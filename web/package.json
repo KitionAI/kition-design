@@ -1,0 +1,43 @@
+{
+  "name": "kition-design-ui",
+  "version": "0.1.0",
+  "private": true,
+  "description": "The Design kit's own editor (Kit Harness Protocol (KHP) 1.0), embedded by hosts over the Kit UI protocol.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "packageManager": "pnpm@10.34.9",
+  "scripts": {
+    "engine": "sh scripts/build-engine.sh",
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "typecheck": "tsc --noEmit",
+    "test:flow": "node tests/flow.mjs chromium && node tests/flow.mjs webkit",
+    "test:design": "node tests/design.mjs chromium && node tests/design.mjs webkit",
+    "test:prototype": "node tests/prototype.mjs chromium && node tests/prototype.mjs webkit",
+    "test:left": "node tests/left.mjs chromium && node tests/left.mjs webkit",
+    "test:menus": "node tests/menus.mjs chromium && node tests/menus.mjs webkit",
+    "test:paint": "node tests/paint.mjs chromium && node tests/paint.mjs webkit",
+    "test:canvas": "node tests/canvas.mjs chromium && node tests/canvas.mjs webkit",
+    "test:versions": "node tests/versions.mjs chromium && node tests/versions.mjs webkit",
+    "test:drafts": "node tests/drafts.mjs chromium && node tests/drafts.mjs webkit",
+    "test:scrub-repeat": "node tests/scrub-repeat.mjs chromium && node tests/scrub-repeat.mjs webkit",
+    "test:hand-input": "node tests/hand/keys.mjs chromium && node tests/hand/keys.mjs webkit && node tests/hand/text.mjs chromium && node tests/hand/text.mjs webkit && node tests/hand/ime.mjs chromium && node tests/hand/ime.mjs webkit && node tests/hand/clipboard.mjs chromium && node tests/hand/clipboard.mjs webkit && node tests/hand/other-platform-keys.mjs chromium && node tests/hand/other-platform-keys.mjs webkit",
+    "test:hand-canvas": "node tests/hand/view.mjs chromium && node tests/hand/view.mjs webkit && node tests/hand/gestures.mjs chromium && node tests/hand/gestures.mjs webkit && node tests/hand/guides.mjs chromium && node tests/hand/guides.mjs webkit && node tests/hand/handles.mjs chromium && node tests/hand/handles.mjs webkit && node tests/hand/vector.mjs chromium && node tests/hand/vector.mjs webkit",
+    "test:hand-accept": "node tests/hand/roundtrips.mjs chromium && node tests/hand/roundtrips.mjs webkit && node tests/hand/first-ten-minutes.mjs chromium && node tests/hand/first-ten-minutes.mjs webkit && node tests/hand/login.mjs chromium && node tests/hand/login.mjs webkit",
+    "test:contract": "node ../../kition-sdk/tools/check-manifest.mjs ../kit.json --module public/engine"
+  },
+  "dependencies": {
+    "@kition/sdk": "npm:@kitionstage/sdk@0.5.2-stage.41",
+    "@kition/tessera": "npm:@kitionstage/tessera@0.1.1-stage.18",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.1.2",
+    "playwright": "1.59.1",
+    "typescript": "6.0.3",
+    "vite": "^8.3.5"
+  }
+}

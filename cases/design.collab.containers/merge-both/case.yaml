@@ -1,0 +1,18 @@
+format: 1
+id: design.collab.containers/merge-both
+feature: design.collab.containers
+intent: >-
+  A design's containers on one line of changes: a text layer is a text field with marks; one person recolours a paint, another then adds one, and both stay (one Paint object per paint); each voter's ballot is its own key; and who has read a comment thread is never replicated. The replicas end identical and each reads what it holds.
+layer: gate
+source:
+  kind: synthetic
+  from: crates/kdm/kdm-model/tests/containers.rs
+  license: Apache-2.0
+input: []
+steps:
+  - cargo-test: { package: kition-design-kdm, test: containers }
+expected:
+  - actual: out:cargo-test
+    compare: exit
+    value: 0
+since: "2026-11-22"

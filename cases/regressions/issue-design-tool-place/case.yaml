@@ -1,0 +1,13 @@
+format: 1
+id: regressions/issue-design-tool-place
+feature: design.agent.ids
+intent: Tool placement holds its pointer-down parent pick and refuses a changed destination while unrelated outside edits apply.
+layer: gate
+dimension: collab
+source: { kind: synthetic, from: Kition Design code review, license: Apache-2.0 }
+input: []
+steps:
+  - cargo-test: { package: kition-design, test: outside, filter: "declared_writes::tool_place" }
+expected:
+  - { actual: exit, compare: exit, value: 0 }
+since: "2026-11-17"

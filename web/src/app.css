@@ -1,0 +1,948 @@
+/*
+ * The Design editor's look. Every interface colour, the radii, shadows, fonts and control heights
+ * come from the host's theme (the Kit UI protocol's `--kit-*` tokens, which the SDK's `applyTheme`
+ * writes on the root with `data-color-scheme`) and Tessera's own tokens (`--kui-*`): this block maps
+ * them onto the `--design-*` names the panels use, so the editor follows whatever skin the host
+ * applies, light or dark. The accent is the host's primary; Kition and the development host give
+ * it the kit's brand colour (`ui.brand` in kit.json). Menus and toasts follow the skin. Only the
+ * content colours (what the canvas and the document show) keep their own values. Panels use
+ * `--design-*` only; see web/README.md.
+ */
+
+:root {
+  /* Surfaces. */
+  --design-bg: var(--kit-surface);
+  --design-panel: var(--kit-surface);
+  --design-hover: var(--kui-hover);
+  /* Tessera has no pressed surface: a step past the hover. */
+  --design-pressed: color-mix(in srgb, var(--kit-text) 10%, var(--kit-surface));
+  /* Fields have no border, so they take a tint of the text: the muted surface (#fafaf9 on white
+     in Paper) would leave them unseen. */
+  --design-field: color-mix(in srgb, var(--kit-text) 5%, var(--kit-surface));
+  --design-title-band: var(--kit-surface-muted);
+
+  /* Text and icons. Tessera has no third text level: the muted text toward the surface. */
+  --design-text: var(--kit-text);
+  --design-text-secondary: var(--kit-text-muted);
+  --design-text-tertiary: color-mix(in srgb, var(--kit-text-muted) 70%, var(--kit-surface));
+  --design-icon: var(--kit-text);
+  --design-icon-secondary: var(--kit-text-muted);
+
+  /* Borders. */
+  --design-border: var(--kit-border);
+  --design-border-strong: color-mix(in srgb, var(--kit-text) 12%, var(--kit-border));
+  --design-field-hover-border: var(--kit-border);
+
+  /* Accent, selection and focus: the host's primary (the kit's brand when the host themes it so). */
+  --design-accent: var(--kit-primary);
+  --design-accent-line: var(--kit-primary);
+  --design-accent-on: var(--kit-primary-text);
+  --design-accent-hover: color-mix(in srgb, var(--kit-primary) 85%, var(--kit-text));
+  --design-accent-text: color-mix(in srgb, var(--kit-primary) 85%, var(--kit-text));
+  --design-selected-row: var(--kit-primary-soft);
+  --design-selected-row-child: color-mix(in srgb, var(--kit-primary-soft) 50%, transparent);
+  --design-focus: var(--kit-primary);
+  /* A menu row under the pointer, as Tessera's menus draw it. */
+  --design-menu-hover: var(--kit-primary-soft);
+
+  /* Status. */
+  --design-danger: var(--kit-danger);
+  --design-success: var(--kui-success);
+  /* Text on a success fill (an avatar, a Ready badge): the surface, which is the far side of the
+     success green in either skin (white on Paper's dark green, near black on Graphite's light one). */
+  --design-on-success: var(--kit-surface);
+  --design-warning: var(--kui-warning);
+
+  /* Content colours: what the canvas and the document show, not the interface. */
+  --design-canvas: #f5f5f5;
+  --design-component: #9747ff;
+  --design-component-const: #9747ff;
+  --design-component-row: #f1e9ff;
+  --design-pink: #f2488c;
+  --design-guide: #f24822;
+  --design-dev-ready: #087d4f;
+  --design-dev-changed: #a75b00;
+  --design-dev-completed: #6e6e73;
+
+  /* Tessera icons draw plain line in the panels; only the toolbar and its flyouts show the tool
+     icons' accents (below), as Tessera's tool rail does. */
+  --tessera-icon-accent-opacity: 0;
+
+  /* Type. Tessera has no weight tokens: its components draw text at 400 and labels, section
+     titles and buttons at 500. The canvas chrome reads the same token (canvas/chrome.ts). */
+  --design-font: var(--kit-font-sans);
+  --design-mono: var(--kit-font-mono);
+  --design-regular: 400;
+  --design-semibold: 500;
+
+  /* Metrics: Tessera's control heights and radii. */
+  --design-row-h: var(--kui-control-sm);
+  --design-field-h: var(--kui-control-2xs);
+  --design-pad: 16px;
+  --design-radius: var(--kit-radius-control);
+  --design-radius-window: var(--kit-radius-card);
+  /* Shadows: the host's card shadow; `--design-shadow` is its colour where a rule draws its own. */
+  --design-shadow: rgba(15, 15, 15, 0.14);
+  --design-popup-shadow: var(--kit-shadow-card);
+  --design-window-shadow: var(--kit-shadow-card);
+  --design-motion: 0.2s;
+}
+
+/* The content colours' dark values; the interface's come from the host's tokens. */
+:root[data-color-scheme='dark'] {
+  --design-canvas: #1e1e1e;
+  --design-component: #d27cff;
+  --design-component-row: #3e3052;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --design-motion: 0s;
+  }
+}
+
+/* Type scale (1.4): the line box is the font's ascent plus descent, so lines are tight. */
+.design-r10 { font: var(--design-regular) var(--kui-font-size-2xs)/1.2 var(--design-font); }
+.design-r11 { font: var(--design-regular) var(--kui-font-size-xs)/1.2 var(--design-font); }
+.design-r115 { font: var(--design-regular) 11.5px/1.2 var(--design-font); }
+.design-r12 { font: var(--design-regular) var(--kui-font-size-sm)/1.2 var(--design-font); }
+.design-s10 { font: var(--design-semibold) var(--kui-font-size-2xs)/1.2 var(--design-font); }
+.design-s11 { font: var(--design-semibold) var(--kui-font-size-xs)/1.2 var(--design-font); }
+.design-s115 { font: var(--design-semibold) 11.5px/1.2 var(--design-font); }
+.design-s12 { font: var(--design-semibold) var(--kui-font-size-sm)/1.2 var(--design-font); }
+.design-s13 { font: var(--design-semibold) var(--kui-font-size-md)/1.2 var(--design-font); }
+.design-mono11 { font: var(--design-regular) var(--kui-font-size-xs)/1.4 var(--design-mono); }
+.design-secondary { color: var(--design-text-secondary); }
+.design-tertiary { color: var(--design-text-tertiary); }
+
+/* ------------------------------------------------------------------------------------------ */
+/* Shell                                                                                        */
+
+.design-shell {
+  position: relative;
+  display: grid;
+  grid-template-columns: 56px var(--design-left, 240px) minmax(0, 1fr) var(--design-right, 240px);
+  grid-template-rows: minmax(0, 1fr);
+  flex: 1;
+  min-height: 0;
+  background: var(--design-bg);
+  color: var(--design-text);
+  font: var(--design-regular) var(--kui-font-size-xs)/1.2 var(--design-font);
+  -webkit-font-smoothing: antialiased;
+}
+
+.design-shell[data-left='closed'] { grid-template-columns: 56px 0 minmax(0, 1fr) var(--design-right, 240px); }
+/* Each region keeps its column when another is not drawn (a closed left panel has display: none). */
+.design-rail { grid-column: 1; }
+.design-left { grid-column: 2; }
+.design-canvas-cell { grid-column: 3; }
+.design-right { grid-column: 4; }
+.design-shell[data-ui='hidden'] { grid-template-columns: 0 0 minmax(0, 1fr) 0; }
+.design-shell[data-ui='hidden'] :is(.design-rail, .design-left, .design-right, .design-pill, .design-help, .design-edge) { display: none; }
+
+.design-shell :focus-visible {
+  outline: 2px solid var(--design-focus);
+  outline-offset: 1px;
+}
+
+:where(.design-shell) button {
+  font: inherit;
+  color: inherit;
+}
+
+/* Left rail (2.1 §2): 56 wide, 1 px border on both sides; the 1 px top row stands for the panel stroke. */
+.design-rail {
+  position: relative;
+  min-height: 0;
+  background: var(--design-panel);
+  border-left: 1px solid var(--design-border);
+  border-right: 1px solid var(--design-border);
+  overflow: hidden;
+}
+
+.kui-button.design-rail-logo[data-size] {
+  position: absolute;
+  top: 9px;
+  left: 9px;
+  width: 36px;
+  height: 32px;
+  min-width: 0;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: var(--kui-radius-md);
+  background: transparent;
+  color: var(--design-icon);
+  cursor: default;
+}
+
+.kui-button.design-rail-logo[data-size]:hover:not(:disabled),
+.kui-button.design-rail-logo[data-size][aria-expanded='true'] { background: var(--design-hover); }
+
+.design-rail-divider {
+  position: absolute;
+  top: 53px;
+  left: 18px;
+  width: 17px;
+  height: 1px;
+  background: var(--design-border);
+}
+
+/* File and Assets are Tessera's vertical Tabs (no box, no underline), Variables a button after them:
+   54 x 48 items 60 apart from 65 down. */
+.kui-tabs.design-rail-tabs { position: absolute; top: 65px; left: 0; display: block; }
+.kui-tabs.design-rail-tabs .kui-tabs-bar { gap: 12px; border: 0; }
+.kui-tabs.design-rail-tabs .kui-tabs-list { gap: 12px; overflow: visible; }
+
+.kui-tabs.design-rail-tabs .kui-tabs-tab,
+.kui-button.design-rail-item[data-size] {
+  position: relative;
+  display: block;
+  flex: none;
+  width: 54px;
+  height: 48px;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--design-text);
+  font: inherit;
+  cursor: default;
+}
+
+.kui-tabs.design-rail-tabs .kui-tabs-tab::after { display: none; }
+.kui-tabs.design-rail-tabs .kui-tabs-tab:focus-visible,
+.kui-button.design-rail-item[data-size]:focus-visible { outline: 0; box-shadow: none; }
+.kui-tabs.design-rail-tabs .kui-tabs-tab:focus-visible .design-rail-item-box,
+.kui-button.design-rail-item[data-size]:focus-visible .design-rail-item-box { box-shadow: 0 0 0 2px var(--design-focus); }
+.kui-button.design-rail-item[data-size]:hover:not(:disabled) { background: transparent; }
+
+.design-rail-item-box {
+  position: absolute;
+  top: 0;
+  left: 9px;
+  width: 36px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--kui-radius-md);
+  color: var(--design-icon);
+}
+
+:is(.kui-tabs-tab, .design-rail-item):hover .design-rail-item-box { background: var(--design-hover); }
+.kui-tabs.design-rail-tabs .kui-tabs-tab[aria-selected='true'] .design-rail-item-box { background: var(--design-selected-row); color: var(--design-accent-text); }
+
+.design-rail-item-label {
+  position: absolute;
+  top: 32px;
+  left: 3px;
+  right: 3px;
+  height: 12px;
+  font: var(--design-regular) var(--kui-font-size-2xs)/12px var(--design-font);
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Side panels (2.1 §1). */
+.design-left,
+.design-right {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--design-panel);
+  border-left: 1px solid var(--design-border);
+  border-right: 1px solid var(--design-border);
+}
+
+.design-shell[data-left='closed'] .design-left { display: none; }
+
+/* Each side panel's whole rect is stroked, so there is a 1 px line at the top and bottom
+ * of the rail and panels, and its seams are 2 px (3 px between the rail and the left panel). */
+.design-rail::after,
+.design-left::after,
+.design-right::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-top: 1px solid var(--design-border);
+  border-bottom: 1px solid var(--design-border);
+  pointer-events: none;
+  z-index: 20;
+}
+
+.design-rail::after,
+.design-left::after { border-right: 1px solid var(--design-border); }
+/* The right panel's 2 px seam is its own border, so its content starts 2 px in, as upstream's. */
+.design-right { border-left-width: 2px; }
+
+.design-panel-scroll {
+  flex: 1;
+  min-height: 0;
+  /* Upstream's 6 px under the tabs row (the item spacing before the panel's scroll area, so
+   * outside it: content scrolls under the gap's lower edge, and the floating bar starts there). */
+  margin-top: 6px;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.design-panel-scroll::after {
+  content: '';
+  display: block;
+  height: 80px;
+}
+
+/* Panel edges: a 10 px grab strip over the seam, a 2 px accent line on hover or drag. */
+.design-edge {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 10px;
+  margin-left: -5px;
+  z-index: 5;
+  cursor: ew-resize;
+  touch-action: none;
+}
+
+.design-edge::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 4px;
+  width: 2px;
+  background: transparent;
+}
+
+.design-edge:hover::after,
+.design-edge[data-dragging='true']::after { background: var(--design-accent-line); }
+
+/* Canvas cell. */
+.design-canvas-cell {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  overflow: hidden;
+  background: var(--design-canvas);
+}
+
+.design-canvas-cell .kui-canvas-region { background: transparent; }
+
+.design-canvas-message {
+  margin: auto;
+  color: var(--design-text-secondary);
+}
+
+/* Files dragged over the canvas: a hint over all of it. */
+.design-drop-hint {
+  position: absolute;
+  inset: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px dashed var(--design-accent-line);
+  border-radius: var(--kit-radius-control);
+  background: color-mix(in srgb, var(--design-accent) 8%, transparent);
+  pointer-events: none;
+  z-index: 5;
+}
+
+.design-drop-hint > span {
+  padding: 6px 12px;
+  border-radius: var(--kui-radius-md);
+  background: var(--design-panel);
+  box-shadow: 0 0 0 1px var(--design-border), var(--design-popup-shadow);
+  color: var(--design-text);
+  font-size: var(--kui-font-size-sm);
+}
+
+/* Auto layout handles over the canvas (2.5 §4): invisible until hovered. */
+.design-al-zone {
+  position: absolute;
+  touch-action: none;
+}
+
+/* The canvas's own cursors (canvas/input): the zoom tool while Z is held, the rulers and guides. */
+.design-canvas-root[data-cursor='zoom-in'] .kui-canvas-surface { cursor: zoom-in !important; }
+.design-canvas-root[data-cursor='zoom-out'] .kui-canvas-surface { cursor: zoom-out !important; }
+.design-canvas-root[data-cursor='ns-resize'] .kui-canvas-surface { cursor: ns-resize !important; }
+.design-canvas-root[data-cursor='ew-resize'] .kui-canvas-surface { cursor: ew-resize !important; }
+.design-canvas-root[data-cursor='nesw-resize'] .kui-canvas-surface { cursor: nesw-resize !important; }
+.design-canvas-root[data-cursor='nwse-resize'] .kui-canvas-surface { cursor: nwse-resize !important; }
+
+/* The area a zoom drag (Z held) fills the view with. */
+.design-zoom-area {
+  position: absolute;
+  border: 1px solid var(--design-accent-line);
+  background: color-mix(in srgb, var(--design-accent) 8%, transparent);
+  pointer-events: none;
+  z-index: 6;
+}
+
+/* A ruler guide being dragged, where it will land. */
+.design-guide-preview { position: absolute; inset: 0; overflow: visible; pointer-events: none; z-index: 6; }
+.design-guide-preview-label { fill: #ffffff; font: var(--design-semibold) var(--kui-font-size-2xs) var(--design-font); }
+
+/* Right panel header (2.1 §3). */
+.design-right-top {
+  position: relative;
+  flex: none;
+  height: 55px;
+}
+
+.design-avatar {
+  position: absolute;
+  top: 13px;
+  /* Upstream's people bar starts 12 in and puts your avatar's centre R + 2 after that. */
+  left: 15px;
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--design-success);
+  color: var(--design-on-success);
+  font: var(--design-semibold) 9.6px/1 var(--design-font);
+}
+
+/* The people chevron: Tessera's IconButton, 16 × 24 beside your avatar. */
+.kui-icon-button.design-people-chevron {
+  position: absolute;
+  top: 13px;
+  left: 41px;
+  width: 16px;
+  height: 24px;
+  padding: 0;
+  border-radius: var(--kui-radius-sm);
+  color: var(--design-icon-secondary);
+}
+
+.kui-icon-button.design-people-chevron:hover:not(:disabled) { background: var(--design-hover); }
+
+/* The people menu (upstream `people_bar`): your row's 16 px avatar 15 in from the row's right, then
+ * a note in `text_secondary` 6 under the row. */
+.design-avatar-small {
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  margin-right: -1px;
+  border-radius: 50%;
+  background: var(--design-success);
+  color: var(--design-on-success);
+  font: var(--design-semibold) 6.4px/1 var(--design-font);
+}
+
+.design-menu-note { padding: 6px 8px; color: var(--kit-text-muted); font-size: var(--kui-font-size-sm); white-space: nowrap; }
+
+.design-present {
+  position: absolute;
+  top: 11px;
+  right: 78px;
+  width: 42px;
+  height: 28px;
+  display: flex;
+  border-radius: 5px;
+}
+
+.design-present:hover,
+.design-present[data-open='true'] { background: var(--design-hover); }
+
+/* Its two parts are Tessera's IconButtons on the split's one hover fill. */
+.design-present .kui-icon-button {
+  height: 28px;
+  padding: 0;
+  background: transparent;
+  color: var(--design-icon);
+}
+
+.design-present .kui-icon-button:hover:not(:disabled) { background: transparent; }
+
+.kui-icon-button.design-present-play { position: relative; width: 26px; }
+/* The triangle's centre is 14 in (upstream: the button's centre less 7). */
+.kui-icon-button.design-present-play > svg { position: absolute; left: 6px; top: 6px; }
+/* The chevron's centre is 33 in (the button's centre plus 12), in the last 16 px. */
+.kui-icon-button.design-present-menu { width: 16px; padding-right: 2px; color: var(--design-icon-secondary); }
+
+/* Share is Tessera's primary Button (sm, 32 px). */
+.design-share {
+  position: absolute;
+  top: 9px;
+  right: 14px;
+  min-width: 56px;
+}
+
+.design-right-tabs {
+  position: relative;
+  flex: none;
+  height: 39px;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding-left: 8px;
+  border-top: 1px solid var(--design-border);
+  border-bottom: 1px solid var(--design-border);
+}
+
+/*
+ * Tab strips (Design/Prototype here, the Actions palette, Keyboard shortcuts, Type settings) are
+ * Tessera's Tabs at size 2xs in the editor's flat look: no box, the open tab on the hover fill.
+ */
+.kui-tabs.design-tabs[data-size] .kui-tabs-bar { gap: 0; }
+.kui-tabs.design-tabs[data-size] .kui-tabs-list { gap: 2px; overflow: visible; }
+.kui-tabs.design-tabs[data-size] .kui-tabs-tab { max-width: none; height: 24px; padding: 0 8px; border: 0; border-radius: 5px; background: transparent; color: var(--design-text-secondary); font: var(--design-semibold) var(--kui-font-size-xs)/1 var(--design-font); }
+.kui-tabs.design-tabs[data-size] .kui-tabs-tab:hover:not(:disabled, [aria-selected='true']) { background: transparent; }
+.kui-tabs.design-tabs[data-size] .kui-tabs-tab[aria-selected='true'] { border: 0; background: var(--design-hover); color: var(--design-text); }
+
+/* Upstream centres the tab in the 40 px row that starts at the top line: 7 under it. */
+.design-right-tabs > .kui-tabs { align-self: flex-start; margin-top: 7px; }
+/* Upstream lays the label out in `text` and its fallback colour never applies: both tabs draw in `text`. */
+.kui-tabs.design-tabs.design-right-tabstrip[data-size] .kui-tabs-tab { color: var(--design-text); line-height: 24px; }
+
+/* The zoom dropdown: Tessera's ghost Button, the percentage at its left and a 10 px chevron. */
+.kui-button.design-zoom-button[data-size] {
+  position: absolute;
+  top: 7px;
+  right: 8px;
+  display: block;
+  width: 56px;
+  height: 24px;
+  padding: 0 0 0 6px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  text-align: left;
+  font: var(--design-regular) var(--kui-font-size-xs)/24px var(--design-font);
+}
+
+.kui-button.design-zoom-button:hover:not(:disabled),
+.kui-button.design-zoom-button[aria-expanded='true'] { background: var(--design-hover); }
+
+.kui-button.design-zoom-button > svg {
+  position: absolute;
+  top: 7px;
+  right: 4px;
+  width: auto;
+  height: auto;
+  color: var(--design-icon-secondary);
+}
+
+/* Bottom toolbar pill (2.1 §4). */
+.design-pill {
+  position: absolute;
+  bottom: 12px;
+  left: 50%;
+  height: 48px;
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  padding-left: 7px;
+  transform: translateX(-50%);
+  border: 1px solid var(--design-border);
+  border-radius: 13px;
+  background: var(--design-panel);
+  box-shadow: 0 3px 6px rgba(0, 0, 0, 0.04), 0 1.5px 3px rgba(0, 0, 0, 0.06), 0 0.5px 1px rgba(0, 0, 0, 0.09);
+  z-index: 10;
+  user-select: none;
+}
+
+
+/* Tool buttons are Tessera's IconButton (sm, 32 px); 4 px apart. */
+.design-tool { flex: none; margin-right: 4px; }
+
+.design-pill,
+.kui-popover[data-testid^='design-flyout-'] { --tessera-icon-accent-opacity: 0.25; }
+
+/* A tool group's caret: Tessera's IconButton, 16 × 32 beside the tool. */
+.kui-icon-button.design-caret {
+  flex: none;
+  width: 16px;
+  height: 32px;
+  margin: 0 4px 0 -2px;
+  padding: 0;
+  border-radius: var(--kui-radius-sm);
+  color: var(--design-icon-secondary);
+}
+
+.kui-icon-button.design-caret:hover:not(:disabled),
+.kui-icon-button.design-caret[aria-expanded='true'] { background: var(--design-hover); }
+
+.design-pill-divider {
+  flex: none;
+  width: 1px;
+  height: 28px;
+  margin: 0 5px 0 2px;
+  background: var(--design-border);
+}
+
+/* The mode switcher: Tessera's Segmented, four 34 × 32 icon cells on the field fill. */
+.kui-segmented.design-modes {
+  flex: none;
+  display: flex;
+  gap: 0;
+  width: 140px;
+  height: 36px;
+  box-sizing: border-box;
+  padding: 2px;
+  border-radius: var(--kit-radius-control);
+  background: var(--design-field);
+}
+
+.design-modes .kui-icon-button[data-size] {
+  height: 32px;
+  border-radius: var(--kui-radius-md);
+  color: var(--design-icon-secondary);
+}
+
+.design-modes .kui-icon-button:hover:not(:disabled) { background: var(--design-hover); }
+.design-modes .kui-icon-button[aria-pressed='true'],
+.design-modes .kui-icon-button[aria-pressed='true']:hover:not(:disabled) { background: var(--design-panel); box-shadow: inset 0 0 0 1px var(--design-border); color: var(--design-accent-text); }
+
+.design-pill-badge {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  margin-right: 8px;
+  padding: 0 12px;
+  border-radius: 13px;
+  background: var(--design-field);
+  color: var(--design-text);
+  font: var(--design-semibold) 11.5px/1 var(--design-font);
+}
+
+.design-pill-badge svg { color: var(--design-icon-secondary); }
+
+.design-pill-hint {
+  margin-right: 12px;
+  color: var(--design-text-secondary);
+  font: var(--design-regular) var(--kui-font-size-sm)/1 var(--design-font);
+  white-space: nowrap;
+}
+
+/* Done is Tessera's primary Button (xs, 28 px), 56 wide. */
+.design-done {
+  flex: none;
+  width: 56px;
+  /* 8 to the pill's edge with its 4 px padding and 1 px border. */
+  margin-right: 3px;
+}
+
+/* Help button (2.1 §4.7): Tessera's Button, a 32 px circle holding a `?`. */
+.kui-button.design-help {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  display: block;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--design-panel);
+  /* Its edge is the border token, so it shows on the dark canvas too; the shadow lifts it. */
+  box-shadow: 0 0 0 1px var(--design-border), 0 1px 3px var(--design-shadow);
+  color: var(--design-text);
+  font: var(--design-regular) 15px/32px var(--design-font);
+  z-index: 10;
+}
+
+.kui-button.design-help:hover:not(:disabled) { background: var(--design-panel); }
+
+/* ------------------------------------------------------------------------------------------ */
+/* Controls (src/ui)                                                                            */
+
+.design-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--design-row-h);
+  padding: 0 var(--design-pad);
+  box-sizing: border-box;
+}
+
+.design-sublabels {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  height: 18px;
+  padding: 0 var(--design-pad) 2px;
+  box-sizing: border-box;
+  color: var(--design-text-secondary);
+  font: var(--design-regular) var(--kui-font-size-2xs)/1.2 var(--design-font);
+}
+
+.design-sublabels > span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.design-separator {
+  height: 1px;
+  margin: 0;
+  border: 0;
+  background: var(--design-border);
+}
+
+.design-note {
+  padding: 6px var(--design-pad);
+  color: var(--design-text-secondary);
+  font: var(--design-regular) var(--kui-font-size-xs)/1.2 var(--design-font);
+}
+
+.design-section-header {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 40px;
+  padding: 0 8px 0 var(--design-pad);
+  box-sizing: border-box;
+  font: var(--design-semibold) var(--kui-font-size-xs)/1.2 var(--design-font);
+  color: var(--design-text);
+}
+
+.design-section-header[data-dim='true'] { color: var(--design-text-secondary); cursor: default; }
+.design-section-header-title { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.design-section-header-actions { display: flex; gap: 0; }
+
+/* Fields: number, text, dropdown. */
+.design-field {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: var(--design-field-h);
+  min-width: 40px;
+  box-sizing: border-box;
+  border-radius: var(--design-radius);
+  background: var(--design-field);
+  color: var(--design-text);
+  font: var(--design-regular) var(--kui-font-size-xs)/1.2 var(--design-font);
+}
+
+.design-field:hover:not([data-disabled='true']) { box-shadow: inset 0 0 0 1px var(--design-field-hover-border); }
+.design-field:focus-within { box-shadow: inset 0 0 0 1px var(--design-accent-line) !important; }
+.design-field[data-disabled='true'] { color: var(--design-text-tertiary); }
+
+.design-field-lead {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  height: 100%;
+  padding-left: 6px;
+  box-sizing: border-box;
+  color: var(--design-text-secondary);
+  cursor: ew-resize;
+  user-select: none;
+  touch-action: none;
+}
+
+.design-field-lead[data-icon='true'] { width: 24px; justify-content: center; padding-left: 0; color: var(--design-icon-secondary); }
+.design-field-lead[data-scrub='false'] { cursor: default; }
+
+.design-field input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0 6px 0 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+
+.design-field input::placeholder { color: var(--design-text-tertiary); }
+.design-field input::selection { background: color-mix(in srgb, var(--design-accent) 30%, transparent); color: var(--design-accent-text); }
+.design-field[data-mixed='true'] input::placeholder,
+.design-field[data-empty='true'] input::placeholder { color: var(--design-text-secondary); }
+
+/*
+ * Text fields are Tessera's TextInput and Textarea in the panels' filled look (`design-text`): no
+ * border, the field fill, the edge on hover and the accent edge while typing. A search field puts a
+ * 12 px search glass before the text (TextInput's `prefix`, its box `design-search`).
+ */
+:is(.kui-input, .kui-textarea).design-text[data-size] {
+  box-sizing: border-box;
+  height: var(--design-field-h);
+  min-height: 0;
+  padding: 0 6px;
+  border: 0;
+  border-radius: var(--design-radius);
+  background: var(--design-field);
+  color: var(--design-text);
+  font: var(--design-regular) var(--kui-font-size-xs)/1.2 var(--design-font);
+  resize: none;
+  transition: none;
+}
+:is(.kui-input, .kui-textarea).design-text[data-size]:hover:not(:disabled) { box-shadow: inset 0 0 0 1px var(--design-field-hover-border); }
+:is(.kui-input, .kui-textarea).design-text[data-size]:focus { border: 0; outline: none; box-shadow: inset 0 0 0 1px var(--design-accent-line); }
+:is(.kui-input, .kui-textarea).design-text::placeholder { color: var(--design-text-tertiary); opacity: 1; }
+:is(.kui-input, .kui-textarea).design-text::selection { background: color-mix(in srgb, var(--design-accent) 30%, transparent); color: var(--design-accent-text); }
+.kui-input-affix.design-search .kui-input-prefix { left: 6px; color: var(--design-icon-secondary); }
+.kui-input-affix.design-search .kui-input.design-text[data-size] { padding-left: 24px; }
+/* Its clear button (`clearable`) at the end: the text stops short of it; the panels' icon colour. */
+.kui-input-affix.design-search[data-clearable] .kui-input.design-text[data-size] { padding-right: 22px; }
+.kui-input-affix.design-search .kui-input-clear { color: var(--design-icon-secondary); }
+.kui-input-affix.design-search .kui-input-clear:hover { background: var(--design-hover); color: var(--design-text); }
+
+/*
+ * Number fields are Tessera's NumberField (ui/fields.ts gives each `design-number`), in the panels'
+ * filled look, as the dropdowns beside them: no border, the field fill, the edge on hover and the
+ * accent edge while typing; the lead without its own fill; the value from the left.
+ */
+.kui-number-field.design-number { border: 0; border-radius: var(--design-radius); background: var(--design-field); color: var(--design-text); font: var(--design-regular) var(--kui-font-size-xs)/1.2 var(--design-font); }
+.kui-number-field.design-number:hover:not(:has(input:disabled)) { box-shadow: inset 0 0 0 1px var(--design-field-hover-border); }
+.kui-number-field.design-number:focus-within { box-shadow: inset 0 0 0 1px var(--design-accent-line); }
+.kui-number-field.design-number .kui-number-field-label { justify-content: center; min-width: 24px; padding: 0 6px; background: transparent; color: var(--design-text-secondary); }
+.kui-number-field.design-number .kui-number-field-label:has(> svg) { width: 24px; padding: 0; color: var(--design-icon-secondary); }
+.kui-number-field.design-number .kui-number-field-input { padding: 0 6px; text-align: left; }
+.kui-number-field.design-number .kui-number-field-label + .kui-number-field-input { padding-left: 0; }
+.kui-number-field.design-number .kui-number-field-input::placeholder { color: var(--design-text-tertiary); opacity: 1; }
+.kui-number-field.design-number[data-mixed] .kui-number-field-input::placeholder,
+.kui-number-field.design-number[data-empty] .kui-number-field-input::placeholder { color: var(--design-text-secondary); }
+.kui-number-field.design-number:has(input:disabled) { color: var(--design-text-tertiary); }
+/* The variable button sits over the value's end while hovered, as it always did: the value keeps the whole width. */
+.kui-number-field.design-number { position: relative; }
+.kui-number-field.design-number .kui-number-field-addon { position: absolute; top: 4px; right: 4px; padding: 0; border-radius: var(--kui-radius-sm); background: var(--design-field); }
+
+/* A dropdown of actions (`ui/dropdownButton.tsx`): Tessera's MenuButton, its Button in the panels' field-coloured dropdown look. */
+.kui-button.design-dropdown[data-size] {
+  position: relative;
+  display: flex;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 0;
+  height: var(--design-field-h);
+  min-width: 40px;
+  padding: 0 22px 0 8px;
+  box-sizing: border-box;
+  border: 0;
+  border-radius: var(--design-radius);
+  background: var(--design-field);
+  color: var(--design-text);
+  font: var(--design-regular) var(--kui-font-size-xs)/1.2 var(--design-font);
+  text-align: left;
+}
+.kui-button.design-dropdown:hover:not(:disabled) { background: var(--design-field); }
+.kui-button.design-dropdown svg { width: auto; height: auto; }
+.kui-button.design-dropdown:disabled { opacity: 1; }
+.design-dropdown:hover:not(:disabled),
+.design-dropdown[aria-expanded='true'] { box-shadow: inset 0 0 0 1px var(--design-field-hover-border); }
+.design-dropdown:disabled { color: var(--design-text-tertiary) !important; }
+.kui-button.design-dropdown:focus-visible { box-shadow: inset 0 0 0 1px var(--design-focus); }
+.design-dropdown-label { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.design-dropdown[data-mixed] .design-dropdown-label { color: var(--design-text-secondary); }
+.design-dropdown-lead { flex: none; display: grid; place-items: center; width: 14px; margin-right: 4px; color: var(--design-icon-secondary); }
+.design-dropdown-art { position: absolute; right: 22px; top: 7px; display: flex; color: var(--design-icon-secondary); pointer-events: none; }
+.design-dropdown > .design-chevron { position: absolute; right: 4px; top: 50%; margin-top: -6px; color: var(--design-icon-secondary); }
+
+/* Tessera's `MenuSelect` in the panels (`ui/menuSelect.ts`): the same field-coloured dropdown. */
+.kui-menu-select.design-dropdown[data-size] { position: relative; gap: 0; height: var(--design-field-h); padding: 0 22px 0 8px; max-width: none; border: 0; border-radius: var(--design-radius); background: var(--design-field); transition: none; }
+.kui-menu-select.design-dropdown:disabled { opacity: 1; }
+.kui-menu-select.design-dropdown:focus-visible { box-shadow: inset 0 0 0 1px var(--design-focus); }
+.kui-menu-select.design-dropdown .kui-menu-select-label { color: inherit; }
+.kui-menu-select.design-dropdown:is([data-mixed], [data-placeholder]) .kui-menu-select-label { color: var(--design-text-secondary); }
+.kui-menu-select.design-dropdown .kui-menu-select-icon { width: 14px; margin-right: 4px; color: var(--design-icon-secondary); }
+.kui-menu-select.design-dropdown .kui-menu-select-dot { width: 9px; height: 9px; margin-right: 7px; box-shadow: none; }
+.kui-menu-select.design-dropdown .kui-menu-select-chevron { position: absolute; right: 4px; top: 50%; margin-top: -6px; color: var(--design-icon-secondary); }
+
+/* Around a comment popover (`comments/CommentsLayer.tsx`): only its presses, no box of its own. */
+.design-panel-presses { display: contents; }
+
+/* The editor's own floating windows (2.7 §0): on Tessera's layer stack (`useLayer`). */
+.design-layer {
+  position: fixed;
+  z-index: 1000;
+  color: var(--design-text);
+  font: var(--design-regular) var(--kui-font-size-xs)/1.2 var(--design-font);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* The light popover: Tessera's `AnchoredPanel` (`ownKeys`: Escape closes it, no key reaches the editor's tools). */
+.design-popover {
+  box-sizing: border-box;
+  padding: 8px;
+  color: var(--design-text);
+  font: var(--design-regular) var(--kui-font-size-xs)/1.2 var(--design-font);
+  -webkit-font-smoothing: antialiased;
+  border: 1px solid var(--design-border);
+  border-radius: var(--design-radius-window);
+  background: var(--design-panel);
+  box-shadow: var(--design-popup-shadow);
+}
+
+/* Tooltip (delay 400 ms; popup frame). */
+.design-tooltip {
+  position: fixed;
+  z-index: 1100;
+  max-width: 320px;
+  /* The popup frame's 8 px margin around 13 px lines. */
+  padding: 8px;
+  border: 1px solid var(--design-border);
+  border-radius: 13px;
+  background: var(--design-panel);
+  box-shadow: var(--design-popup-shadow);
+  color: var(--design-text);
+  font: var(--design-regular) var(--kui-font-size-xs)/13px var(--design-font);
+  white-space: pre;
+  pointer-events: none;
+}
+
+/* Placeholder panels (see src/left, src/design, …). */
+.design-stub-header {
+  padding: 13px var(--design-pad) 0;
+  height: 64px;
+  box-sizing: border-box;
+  border-bottom: 1px solid var(--design-border);
+}
+
+.design-stub-title { font: var(--design-regular) var(--kui-font-size-sm)/1.2 var(--design-font); margin-top: 6px; }
+.design-stub-sub { font: var(--design-regular) var(--kui-font-size-xs)/1.2 var(--design-font); color: var(--design-text-secondary); margin-top: 8px; }
+.design-stub-section { border-bottom: 1px solid var(--design-border); }
+.design-stub-body { min-height: 8px; }
+
+/* Upstream's floating scroll bar (`ui/ScrollBar.tsx`): a 10 px hit
+ * strip on the area's right edge; 2 px while the pointer is over the area, 10 px over the bar. */
+.design-scroll-hidden { scrollbar-width: none; }
+.design-scroll-hidden::-webkit-scrollbar { display: none; }
+
+.design-scrollbar {
+  position: absolute;
+  width: 10px;
+  z-index: 3;
+}
+
+.design-scrollbar::before,
+.design-scrollbar-handle {
+  position: absolute;
+  right: 0;
+  width: 2px;
+  border-radius: 1px;
+  opacity: 0;
+  transition: opacity 0.1s, width 0.1s;
+}
+
+.design-scrollbar::before {
+  content: '';
+  top: 0;
+  bottom: 0;
+  background: color-mix(in srgb, var(--design-field) 40%, transparent);
+}
+
+.design-scrollbar-handle { background: color-mix(in srgb, var(--design-text) 60%, transparent); }
+.design-scrollbar[data-shown]::before,
+.design-scrollbar[data-shown] .design-scrollbar-handle { opacity: 1; }
+.design-scrollbar[data-wide]::before,
+.design-scrollbar[data-wide] .design-scrollbar-handle { width: 10px; border-radius: 5px; }
+.design-scrollbar[data-wide]::before { background: color-mix(in srgb, var(--design-field) 70%, transparent); }
+.design-scrollbar[data-wide] .design-scrollbar-handle { background: var(--design-text); }

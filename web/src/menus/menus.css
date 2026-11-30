@@ -1,0 +1,218 @@
+/* The menus package (2.7): long dark menus, the dialog window, the Actions palette, the keyboard
+   shortcuts dialog and the dialogs' rows. Tokens only (`--design-*`). */
+
+/* ------------------------------------------------------------------------------------------ */
+/* Dialog window (2.7 §0.2): Tessera's `Dialog` (modeless, `portal`) in the window look through
+   `className="design-dialog"`: fill `panel`, 1 px `border`, radius 13, the window shadow; a 56 px
+   title band with the centred title (semibold 13) and the close X 16 px from the right; a 20 px
+   margin around the content (`width` is the content's); the buttons left-aligned, 8 apart. */
+
+.kui-dialog.design-dialog {
+  box-sizing: content-box;
+  min-width: 0;
+  max-width: none;
+  padding: 0 20px 20px;
+  border: 1px solid var(--design-border);
+  border-radius: var(--design-radius-window, 13px);
+  background: var(--design-panel);
+  box-shadow: 0 8px 24px var(--design-shadow);
+  color: var(--design-text);
+  font: var(--design-regular) var(--kui-font-size-xs)/1.2 var(--design-font);
+  overflow: hidden;
+}
+
+.design-dialog > .kui-dialog-title {
+  position: relative;
+  justify-content: center;
+  gap: 0;
+  height: 56px;
+  margin: 0 -20px 20px;
+  box-sizing: border-box;
+  border-bottom: 1px solid var(--design-border);
+  background: var(--design-title-band);
+}
+
+.design-dialog > .kui-dialog-title h2 {
+  flex: none;
+  max-width: calc(100% - 96px);
+  color: var(--design-text);
+  font: var(--design-semibold) var(--kui-font-size-md)/1 var(--design-font);
+}
+
+.design-dialog .kui-dialog-close {
+  position: absolute;
+  right: 16px;
+  top: 50%;
+  margin-top: -12px;
+  border-radius: 5px;
+  color: var(--design-text);
+}
+
+.design-dialog .kui-dialog-close:hover { background: var(--design-hover); color: var(--design-text); }
+
+.design-dialog .kui-dialog-body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  overflow: visible;
+}
+
+.design-dialog-tight .kui-dialog-body { gap: 0; }
+
+.design-dialog .kui-dialog-actions { justify-content: flex-start; gap: 8px; margin-top: 12px; }
+
+/* Folded (`foldable`): the title band only. */
+.kui-dialog.design-dialog[data-folded] { padding-bottom: 0; }
+.design-dialog[data-folded] > .kui-dialog-title { margin-bottom: 0; border-bottom: 0; }
+
+.design-dialog-buttons { display: flex; gap: 8px; margin-top: 6px; }
+.design-dialog-caption { color: var(--design-text); font: var(--design-regular) var(--kui-font-size-xs)/1.35 var(--design-font); }
+.design-dialog-caption[data-tone='secondary'] { color: var(--design-text-secondary); }
+.design-dialog-caption[data-tone='tertiary'] { color: var(--design-text-tertiary); }
+.design-dialog-caption[data-tone='danger'] { color: var(--design-danger); }
+.design-dialog-caption[data-tone='success'] { color: var(--design-success); }
+.design-dialog-strong { font: var(--design-semibold) var(--kui-font-size-sm)/1.3 var(--design-font); }
+.design-dialog-row { display: flex; align-items: center; gap: 8px; min-height: 24px; }
+.design-dialog-row > label { flex: none; color: var(--design-text); }
+.design-dialog-list { max-height: 260px; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; }
+.design-dialog-divider { height: 1px; margin: 10px 0; background: var(--design-border); }
+
+/* Export rows: 30 tall, hover `hover` r5, label regular 12 at +10: a Tessera ListBox (a click
+ * exports), and the whole file's Tessera Button. */
+.kui-list.design-export-rows { margin-top: 4px; overflow: visible; }
+:is(.kui-list-row, .kui-button).design-export-row {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  height: 30px;
+  min-height: 0;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--design-text);
+  font: var(--design-regular) var(--kui-font-size-sm)/1 var(--design-font);
+  text-align: left;
+}
+
+.kui-button.design-export-fig { margin-top: 4px; }
+.kui-list-row.design-export-row:hover:not([aria-disabled]),
+.kui-button.design-export-row:hover:not(:disabled) { background: var(--design-hover); }
+
+/* A plain button (Rename layers' codes): frameless, a fill on hover. */
+
+/* A frameless number field (Preferences' nudge amounts): the number alone until hovered. */
+.design-drag-value .kui-number-field.design-number:not(:hover):not(:focus-within) { background: transparent; box-shadow: none; }
+
+/* Selectable labels (Preferences' theme). */
+.design-select-label { padding: 4px 8px; border: 0; border-radius: 5px; background: transparent; color: var(--design-text); font: inherit; }
+.design-select-label[aria-pressed='true'] { background: var(--design-selected-row); color: var(--design-accent-text); }
+.design-select-label:hover:not([aria-pressed='true']) { background: var(--design-hover); }
+
+/* ------------------------------------------------------------------------------------------ */
+/* Actions palette (2.7 §2) */
+
+.design-palette {
+  position: fixed;
+  z-index: 800;
+  box-sizing: border-box;
+  height: 467px;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--design-border);
+  border-radius: 13px;
+  background: var(--design-panel);
+  box-shadow: 0 8px 32px var(--design-shadow);
+  color: var(--design-text);
+}
+
+/* Measured on upstream (relative to the panel's top T): the hint's centre at T+22, the tabs at
+   T+51..T+73, the list from T+84; a section is 10 px of space and a 22 px label line (its text at
+   +8), rows are 34 tall 6 apart (the item spacing). */
+.kui-input-affix.design-palette-search-box {
+  flex: none;
+  box-sizing: border-box;
+  width: calc(100% - 16px);
+}
+
+.design-palette-search-box .kui-input-prefix { left: 8px; color: var(--design-icon-secondary); }
+
+.kui-input.design-palette-search[data-size] {
+  height: 26px;
+  padding: 0 8px 0 30px;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--design-text);
+  font: var(--design-regular) var(--kui-font-size-lg)/1.2 var(--design-font);
+  transition: none;
+}
+
+.kui-input.design-palette-search[data-size]:focus { box-shadow: none; }
+.design-palette-search-box[data-clearable] .kui-input.design-palette-search[data-size] { padding-right: 30px; }
+
+/* The hint is in the body style (11 px), not the field's 14. */
+.kui-input.design-palette-search::placeholder { color: var(--design-text-tertiary); font-size: var(--kui-font-size-xs); opacity: 1; }
+.kui-tabs.design-palette-tabs { flex: none; margin-top: 16px; }
+.kui-tabs.design-tabs.design-palette-tabs[data-size] .kui-tabs-list { gap: 4px; }
+.kui-tabs.design-tabs.design-palette-tabs[data-size] .kui-tabs-tab { border-radius: var(--kui-radius-md); font: var(--design-regular) var(--kui-font-size-sm)/1 var(--design-font); }
+.design-palette-list { flex: 1; min-height: 0; max-height: 360px; margin-top: 10px; overflow-y: auto; }
+.design-palette-section { height: 32px; box-sizing: border-box; padding: 18px 10px 0; color: var(--design-text-secondary); font: var(--design-regular) 12.5px/14px var(--design-font); }
+
+.design-palette-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 34px;
+  margin-bottom: 6px;
+  padding: 0 10px;
+  box-sizing: border-box;
+  cursor: default;
+}
+
+.design-palette-row[data-active='true']::before { content: ''; position: absolute; inset: 1px 4px; border-radius: var(--kui-radius-md); background: var(--design-hover); }
+.design-palette-row > * { position: relative; }
+.design-palette-label { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font: var(--design-regular) var(--kui-font-size-md)/1 var(--design-font); }
+.design-palette-hint { flex: none; margin-left: 12px; color: var(--design-text-secondary); font: var(--design-regular) var(--kui-font-size-xs)/1 var(--design-font); }
+.design-palette-empty { padding: 18px 10px; color: var(--design-text-secondary); font: var(--design-regular) var(--kui-font-size-sm)/1 var(--design-font); }
+
+/* ------------------------------------------------------------------------------------------ */
+/* Keyboard shortcuts dialog (2.7 §3.3) */
+
+.design-shortcuts-head { display: flex; align-items: center; gap: 2px; }
+.kui-input-affix.design-shortcuts-search { flex: none; }
+.kui-tabs.design-tabstrip { flex: 1; min-width: 0; overflow: hidden; }
+.kui-tabs.design-tabs.design-tabstrip[data-size] .kui-tabs-tab { flex: none; }
+.kui-tabs.design-tabs.design-tabstrip[data-size] .kui-tabs-tab:hover:not(:disabled) { background: var(--design-hover); }
+.design-shortcuts-body { display: grid; grid-template-columns: repeat(3, 1fr); column-gap: 24px; margin-top: 10px; overflow-y: auto; align-content: start; }
+.design-shortcuts-col { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+
+.design-shortcut-row {
+  display: flex;
+  align-items: center;
+  height: 26px;
+  padding: 0 6px;
+  border-radius: var(--kui-radius-sm);
+}
+
+.design-shortcut-row:hover { background: var(--design-hover); }
+.design-shortcut-label { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font: var(--design-regular) var(--kui-font-size-sm)/1 var(--design-font); }
+
+.design-keycap {
+  flex: none;
+  height: 20px;
+  box-sizing: border-box;
+  padding: 0 5px;
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--design-border);
+  border-radius: var(--kui-radius-sm);
+  background: var(--design-field);
+  color: var(--design-text);
+  font: var(--design-regular) var(--kui-font-size-xs)/1 ui-sans-serif, system-ui, -apple-system, sans-serif;
+}
+
+.design-keycap-or { flex: none; margin: 0 4px; color: var(--design-text-tertiary); font: var(--design-regular) var(--kui-font-size-2xs)/1 var(--design-font); }
+.design-shortcuts-empty { color: var(--design-text-secondary); font: var(--design-regular) var(--kui-font-size-sm)/1 var(--design-font); }
+

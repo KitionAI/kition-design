@@ -1,0 +1,1227 @@
+/* The left panel (2.2): file header, Pages, Layers, Assets. Parts sit 6 px apart (the item spacing). */
+
+.design-left-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 1px;
+  margin-right: 1px;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  color: var(--design-text);
+  font: var(--design-regular) var(--kui-font-size-xs)/1.2 var(--design-font);
+}
+
+:where(.design-left-panel) button {
+  font: inherit;
+  color: inherit;
+  cursor: default;
+}
+
+/* File header: 64 tall, a 1 px line at its bottom. */
+.design-file-header {
+  position: relative;
+  flex: none;
+  height: 64px;
+}
+
+.design-file-header::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 63.5px;
+  height: 1px;
+  background: var(--design-border);
+}
+
+.design-file-title {
+  position: absolute;
+  top: 16px;
+  height: 16px;
+  line-height: 16px;
+}
+
+/* The file name: Tessera's ghost Button, the name at its left, cut with an ellipsis. */
+.kui-button.design-file-name[data-size] {
+  position: absolute;
+  left: 12px;
+  right: 46px;
+  top: 12px;
+  display: block;
+  height: 24px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: var(--kui-radius-sm);
+  background: transparent;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font: var(--design-semibold) var(--kui-font-size-md)/24px var(--design-font);
+}
+
+.kui-button.design-file-name:hover:not(:disabled) { background: var(--design-hover); }
+
+.design-file-drafts {
+  position: absolute;
+  left: 16px;
+  top: 40px;
+  height: 12px;
+  line-height: 12px;
+  color: var(--design-text-secondary);
+}
+
+/* Section headers (Pages, Layers): 40 tall, title at +16, 24 px buttons. */
+.design-left-header {
+  position: relative;
+  flex: none;
+  height: 40px;
+}
+
+.design-left-header-title,
+/* The Pages header's title: Tessera's ghost Button folding the pages list. */
+.kui-button.design-left-header-toggle {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: block;
+  width: calc(100% - 40px);
+  height: 40px;
+  padding: 0 0 0 16px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  text-align: left;
+  font: var(--design-semibold) var(--kui-font-size-xs)/40px var(--design-font);
+}
+
+.kui-button.design-left-header-toggle:hover:not(:disabled) { background: transparent; }
+
+/* A header's icon buttons (Tessera's IconButton, 2xs) sit at its right edge. */
+.design-left-header-button {
+  position: absolute;
+  top: 8px;
+}
+
+/* The search row under a header: a 24 px field inset 12. */
+.design-left-search {
+  position: relative;
+  flex: none;
+  height: 32px;
+}
+
+/* The Pages and Layers search (TextInput's box): a 24 px field inset 12. */
+.kui-input-affix.design-left-search-field,
+.kui-input-affix.design-assets-search-field {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  top: 2px;
+  height: 24px;
+}
+
+.design-left-search-field .kui-input.design-text[data-size],
+.design-assets-search-field .kui-input.design-text[data-size] { height: 100%; border-radius: 5px; line-height: 14px; }
+.design-left-search-field .kui-input.design-text[data-size]:hover:not(:disabled),
+.design-assets-search-field .kui-input.design-text[data-size]:hover:not(:disabled) { box-shadow: none; }
+
+/* Upstream's Pages and Layers search edit sits low in the field: its text centre is 5 under the field's. */
+.design-left-search-field .kui-input.design-text[data-size] { padding-top: 10px; }
+
+/* An inline rename (Tessera's RenameField in its box): `panel` fill, 1 px accent border, r4, 2 px around the text's box. */
+.design-left-rename {
+  position: absolute;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  border-radius: var(--kui-radius-sm);
+  background: var(--design-panel);
+  box-shadow: inset 0 0 0 1px var(--design-accent-line);
+}
+
+.design-left-rename .kui-rename {
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  padding: 0 2px;
+  border: 0;
+  border-radius: 0;
+  outline: none !important;
+  background: transparent;
+  color: var(--design-text);
+}
+
+.design-left-rename .kui-rename::selection { background: color-mix(in srgb, var(--design-accent) 30%, transparent); color: var(--design-accent-text); }
+
+/* Pages (Tessera's ListBox): rows 32 tall at a 38 pitch, inset 8, the current and hovered row filled. */
+.design-pages-wrap { display: contents; }
+.design-pages-list.kui-list {
+  position: relative;
+  flex: none;
+  overflow-x: hidden;
+  overflow-y: auto;
+  outline: none;
+  font-size: inherit;
+}
+
+.kui-list-row.design-page-row {
+  margin-inline: 8px;
+  padding: 0 4px 0 10px;
+  border-radius: 5px;
+  color: var(--design-text);
+}
+
+.kui-list-row.design-page-row:hover:not([aria-disabled]),
+.kui-list-row.design-page-row[data-current],
+.kui-list-row.design-page-row[data-selected] { background: var(--design-hover); }
+
+.kui-list-row.design-page-row:focus-visible { box-shadow: 0 0 0 2px var(--design-focus); }
+
+.kui-list-row.design-page-row[data-divider]:is(*, :hover) { position: relative; background: transparent; }
+.kui-list-row.design-page-row[data-divider]::before {
+  content: '';
+  position: absolute;
+  inset: 15.5px 10px auto;
+  height: 1px;
+  background: var(--design-border);
+}
+
+.kui-list-row.design-page-row[data-layer-drop] { box-shadow: inset 0 0 0 2px var(--design-accent-line); }
+.design-page-row[data-drop='before']::before,
+.design-page-row[data-drop='after']::after { left: 8px; right: 8px; border-radius: 0; background: var(--design-accent-line); }
+
+.design-page-row .kui-list-label.design-page-row-name { line-height: 32px; }
+
+/* A page's rename in place (the list's RenameField): the `panel` fill and a 1 px accent border. */
+.design-page-row .kui-rename {
+  width: 100%;
+  min-width: 0;
+  height: 28px;
+  max-height: none;
+  margin-left: -4px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: var(--kui-radius-sm);
+  outline: none !important;
+  background: var(--design-panel);
+  box-shadow: inset 0 0 0 1px var(--design-accent-line);
+  color: var(--design-text);
+  font: inherit;
+}
+
+/* The line between the pages and the layers (a 1 px line, 2 px accent while hovered or dragged). */
+.design-pages-splitter {
+  position: relative;
+  flex: none;
+  height: 1px;
+  background: var(--design-border);
+  cursor: ns-resize;
+}
+
+.design-pages-splitter::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -5px;
+  bottom: -5px;
+}
+
+.design-pages-splitter:hover,
+.design-pages-splitter[data-active='true'] { background: var(--design-accent-line); box-shadow: 0 1px 0 var(--design-accent-line); }
+
+/* Layers: Tessera's TreeView (virtual), rows 32 tall at a 38 pitch, inset 8, r5; the toggle, the
+   icon and the name at 3, 19 and 40 px into the row (16 px a level), the padlock and the eye at its end. */
+.design-layers-wrap { display: contents; }
+
+.design-layers-scroll.kui-list {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  outline: none;
+  font-size: inherit;
+}
+
+.design-layers-scroll[data-dragging='true'] { cursor: grabbing; }
+.design-layers-scroll[data-dragging='refused'] { cursor: not-allowed; }
+
+.design-layers-scroll .kui-list-empty { flex: none; padding: 8px 16px 0; text-align: start; }
+
+.design-layers-empty {
+  color: var(--design-text-secondary);
+  font: var(--design-regular) var(--kui-font-size-xs)/1.35 var(--design-font);
+}
+
+.kui-list-row.design-layer-row {
+  position: relative;
+  gap: 0;
+  margin-inline: 8px;
+  padding-inline-end: 4px;
+  border-radius: 5px;
+  color: var(--design-text);
+}
+
+.kui-list-row.design-layer-row:hover:not([aria-disabled]) { background: transparent; }
+.kui-list-row.design-layer-row:not([data-selected], [data-child]):is(:hover, [data-hovered]) { box-shadow: inset 0 0 0 1px var(--design-accent-line); }
+.kui-list-row.design-layer-row[data-component]:not([data-selected], [data-child]):is(:hover, [data-hovered]) { box-shadow: inset 0 0 0 1px var(--design-component-const); }
+.kui-list-row.design-layer-row[data-selected],
+.kui-list-row.design-layer-row[data-selected]:hover { background: var(--design-selected-row); }
+.kui-list-row.design-layer-row[data-selected][data-component] { background: var(--design-component-row); }
+.kui-list-row.design-layer-row[data-child] { background: var(--design-selected-row-child); border-radius: 0; }
+.kui-list-row.design-layer-row:focus-visible { box-shadow: none; outline: 2px solid var(--design-focus); outline-offset: 1px; }
+
+.design-layer-row .kui-list-toggle,
+.design-layer-row .kui-list-toggle-space { margin-inline: -1px 2px; color: var(--design-icon-secondary); }
+.design-layer-row .kui-list-toggle svg { transition: none; }
+
+.design-layer-icon {
+  display: grid;
+  place-items: center;
+  width: 14px;
+  height: 14px;
+  color: var(--design-icon);
+}
+
+.design-layer-row .kui-list-label.design-layer-name { margin-inline: 7px 10px; line-height: 32px; }
+
+.design-layer-row[data-dimmed] :is(.design-layer-icon, .design-layer-name) { color: var(--design-text-tertiary); }
+.design-layer-row[data-component] :is(.design-layer-icon, .design-layer-name) { color: var(--design-component-const); }
+.design-layer-row[data-component][data-dimmed] :is(.design-layer-icon, .design-layer-name) { color: color-mix(in srgb, var(--design-component-const) 50%, transparent); }
+
+.design-layer-row .kui-list-trailing { gap: 2px; }
+
+/* A layer's rename in place (the tree's RenameField): the `panel` fill and a 1 px accent border, 2 px
+   above and below, from the name's start to the row's end. */
+.design-layer-row .kui-list-label.design-layer-name:has(> .kui-rename) { margin-inline: 1px 0; }
+.design-layer-row .kui-rename {
+  width: 100%;
+  min-width: 0;
+  height: 28px;
+  max-height: none;
+  padding: 0 6px;
+  border: 0;
+  border-radius: var(--kui-radius-sm);
+  outline: none !important;
+  background: var(--design-panel);
+  box-shadow: inset 0 0 0 1px var(--design-accent-line);
+  color: var(--design-text);
+  font: inherit;
+}
+.design-layer-row .kui-rename::selection { background: color-mix(in srgb, var(--design-accent) 30%, transparent); color: var(--design-accent-text); }
+
+/* The eye and padlock (Tessera's EyeButton, off="icon"): 20 px, shown while the row is hovered or
+   while they are on (hidden, locked); the crossed eye and the open padlock in the same colour, no
+   hover fill; a padlock locked with its group in the tertiary text colour. Dev Mode shows only the
+   ones that are on, not dimmed. */
+.design-layer-switches { display: contents; }
+.design-layer-row .kui-eye {
+  width: 20px;
+  height: 20px;
+  visibility: hidden;
+  background: transparent;
+  color: var(--design-icon-secondary) !important;
+}
+.design-layer-row .kui-eye:hover:not(:disabled) { background: transparent; }
+.design-layer-row .kui-eye:disabled { opacity: 1; }
+.design-layer-row .kui-eye[data-inherited] { opacity: 1; color: var(--design-text-tertiary) !important; }
+
+.design-layer-row:hover .kui-eye:not(:disabled),
+.design-layer-row .kui-eye[aria-checked='true'] { visibility: visible; }
+
+/* Drops: a 2 px ring on the row a drop goes into, a 2 px line from the row's indent above or below it. */
+.kui-list-row.design-layer-row[data-drop='inside'] { background: transparent; box-shadow: inset 0 0 0 2px var(--design-accent-line); }
+.design-layer-row[data-drop='before']::before,
+.design-layer-row[data-drop='after']::after { left: calc(4px + var(--design-depth, 0) * 16px); right: 0; border-radius: 0; background: var(--design-accent-line); }
+.design-layer-row[data-drop='after']::after { bottom: -1px; }
+
+/* The pages list and the local styles: their insertion line between rows. */
+.design-insertion-line {
+  position: absolute;
+  height: 2px;
+  background: var(--design-accent-line);
+  pointer-events: none;
+}
+
+/* What a layers drag carries (Tessera's floating preview): its label in a small outlined box. */
+.kui-list-drag-preview:has(> .design-drag-label) {
+  max-width: 240px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 5px;
+  background: var(--design-panel);
+  box-shadow: inset 0 0 0 1px var(--design-accent-line);
+  color: var(--design-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+
+/* Assets. */
+.design-assets-search {
+  position: relative;
+  flex: none;
+  height: 40px;
+}
+
+.kui-input-affix.design-assets-search-field {
+  right: 44px;
+  top: 8px;
+  height: 28px;
+}
+
+.design-assets-libraries {
+  right: 14px;
+  top: 10px;
+}
+
+.design-assets-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding-bottom: 24px;
+}
+
+.design-assets-title {
+  height: 32px;
+  padding-left: 16px;
+  font: var(--design-semibold) var(--kui-font-size-xs)/32px var(--design-font);
+  margin-bottom: 6px;
+}
+
+.design-assets-hint {
+  padding: 2px 16px 10px;
+  color: var(--design-text-secondary);
+  /* Wrapped rows: Inter's ascent and descent. */
+  font: var(--design-regular) var(--kui-font-size-xs)/1.21 var(--design-font);
+}
+
+/* A components folder: Tessera's Disclosure over its tiles, its title row 26 tall. */
+.kui-disclosure.design-assets-fold,
+.kui-disclosure.design-assets-library-fold { border: 0; }
+:is(.design-assets-fold, .design-assets-library-fold) > .kui-disclosure-body { padding: 0; }
+
+.kui-disclosure-trigger.design-assets-folder {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  height: 26px;
+  margin-bottom: 6px;
+  padding: 0 16px 0 15px;
+  border: 0;
+  background: transparent;
+  color: var(--design-text-secondary);
+  font-weight: inherit;
+  text-align: left;
+}
+
+.kui-disclosure-trigger.design-assets-folder svg { flex: none; color: var(--design-icon-secondary); }
+.kui-disclosure-trigger.design-assets-folder span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+
+.design-assets-tiles {
+  display: grid;
+  column-gap: 8px;
+  row-gap: 8px;
+  padding: 0 16px 14px;
+}
+
+.design-asset-tile { outline: none; min-width: 0; }
+
+.design-asset-thumb {
+  position: relative;
+  display: grid;
+  place-items: center;
+  border-radius: var(--kui-radius-md);
+  background: var(--design-field);
+  color: var(--design-component-const);
+}
+
+.design-asset-thumb img { display: block; object-fit: contain; pointer-events: none; }
+.design-asset-tile:hover .design-asset-thumb { box-shadow: inset 0 0 0 1px var(--design-component-const); }
+.design-asset-tile:focus-visible .design-asset-thumb { outline: 2px solid var(--design-focus); outline-offset: 1px; }
+
+.design-asset-hidden {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  color: var(--design-icon-secondary);
+}
+
+.design-asset-label {
+  display: block;
+  height: 22px;
+  padding-top: 2px;
+  box-sizing: border-box;
+  line-height: 18px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.design-asset-tile[data-hidden] .design-asset-label { color: var(--design-text-secondary); }
+.design-asset-page { color: var(--design-text-secondary); }
+
+/* Styles to apply: Tessera's ListBox, 28 px rows, the swatch or icon at 15, the name at 40, a hover fill inset 8. */
+.kui-list.design-assets-styles { overflow: visible; font: inherit; }
+.kui-list-row.design-assets-style {
+  position: relative;
+  height: 28px;
+  min-height: 0;
+  padding: 0 16px 0 40px;
+  border-radius: 0;
+  background: transparent;
+  color: var(--design-text);
+}
+
+.kui-list-row.design-assets-style:hover:not([aria-disabled]) { background: transparent; }
+.kui-list-row.design-assets-style::before {
+  content: '';
+  position: absolute;
+  inset: 1px 8px;
+  border-radius: 5px;
+}
+
+.kui-list-row.design-assets-style:hover::before { background: var(--design-hover); }
+.kui-list-row.design-assets-style > .kui-list-lead { position: absolute; left: 15px; top: 7px; color: var(--design-icon-secondary); }
+.kui-list-row.design-assets-style > .kui-list-label { position: relative; }
+
+.design-left-swatch {
+  width: 14px;
+  height: 14px;
+  /* paint_swatch: a 1 px `border` inside, r2. */
+  border-radius: var(--kui-radius-xs);
+  box-shadow: inset 0 0 0 1px var(--design-border);
+}
+
+.design-asset-ghost {
+  position: fixed;
+  z-index: 1000;
+  width: 64px;
+  height: 64px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--kui-radius-md);
+  background: color-mix(in srgb, var(--design-panel) 90%, transparent);
+  box-shadow: inset 0 0 0 1px var(--design-component-const);
+  color: var(--design-component-const);
+  pointer-events: none;
+}
+
+.design-asset-ghost img { max-width: 56px; max-height: 56px; opacity: 0.85; }
+
+/* The libraries view. */
+/* The libraries view lays its widgets out 6 px after each one. */
+.design-libraries .design-assets-hint,
+.design-libraries .design-sublabels { margin-bottom: 6px; }
+.design-libraries .design-separator { margin-bottom: 6px; }
+.design-libraries-check { display: flex; align-items: center; height: 24px; margin-bottom: 6px; padding-left: 16px; }
+/* add_space(8) before the description and the button, 12 after the button. */
+.design-libraries-field { padding: 8px 16px 6px; }
+.design-libraries-publish { padding: 8px 16px 18px; }
+/* add_space(4) before "Add library file…" and after it. */
+.design-libraries-add { padding: 4px 16px 0; }
+
+.design-libraries-header {
+  position: relative;
+  flex: none;
+  height: 40px;
+  display: flex;
+  align-items: center;
+}
+
+.design-library-row {
+  position: relative;
+  height: 44px;
+}
+
+.design-library-name,
+.design-library-status {
+  position: absolute;
+  left: 16px;
+  right: 72px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.design-library-name { top: 6px; }
+.design-library-status { top: 23px; color: var(--design-text-secondary); }
+.design-library-status[data-error] { color: var(--design-danger); }
+
+/* The Local variables window: no title bar, `panel` fill, r13, the window shadow. */
+.design-vars {
+  z-index: 900;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: var(--design-radius-window);
+  background: var(--design-panel);
+  box-shadow: var(--design-window-shadow), 0 0 0 1px var(--design-border);
+}
+
+.design-vars button { font: inherit; color: inherit; }
+
+.design-vars-header {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 0;
+  height: 44px;
+  padding: 0 10px 0 16px;
+  border-bottom: 1px solid var(--design-border);
+}
+
+.design-vars-header .kui-button { margin-left: 3px; }
+.design-vars-header .kui-button:last-of-type { margin-right: 2px; }
+
+.design-vars-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+
+.design-vars-sidebar {
+  flex: none;
+  width: 200px;
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid var(--design-border);
+}
+
+.design-vars-sidebar-header {
+  position: relative;
+  flex: none;
+  height: 40px;
+  padding-left: 16px;
+  color: var(--design-text-secondary);
+  font: var(--design-semibold) var(--kui-font-size-xs)/40px var(--design-font);
+}
+
+.design-vars-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+.design-vars-collection,
+.design-vars-group {
+  position: relative;
+  height: 30px;
+}
+
+.design-vars-group { height: 26px; }
+
+.design-vars-collection::before,
+.design-vars-group::before {
+  content: '';
+  position: absolute;
+  inset: 1px 8px;
+  border-radius: 5px;
+}
+
+.design-vars-group::before { inset: 0 8px; }
+.design-vars-collection:hover::before { background: var(--design-hover); }
+.design-vars-collection[data-selected]::before { background: var(--design-selected-row); }
+.design-vars-group:hover::before { box-shadow: inset 0 0 0 1px var(--design-border); }
+.design-vars-group[data-on]::before { background: var(--design-hover); box-shadow: none; }
+
+.design-vars-collection-name,
+.design-vars-group-name {
+  position: absolute;
+  left: 16px;
+  right: 40px;
+  top: 0;
+  line-height: 30px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.design-vars-group-name { right: 36px; line-height: 26px; }
+.design-vars-group[data-all] .design-vars-group-name { color: var(--design-text-secondary); }
+
+.design-vars-count {
+  position: absolute;
+  right: 16px;
+  top: 0;
+  line-height: 30px;
+  color: var(--design-text-tertiary);
+}
+
+.design-vars-group .design-vars-count { line-height: 26px; }
+
+.design-vars-table-pane {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.design-vars-search-row {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  height: 40px;
+  padding: 0 16px;
+}
+
+/* The Local variables search (TextInput's box): 220 × 24. */
+.kui-input-affix.design-vars-search {
+  flex: none;
+  width: 220px;
+  height: 24px;
+}
+
+.design-vars-search .kui-input-prefix { left: 7px; }
+.design-vars-search .kui-input.design-text[data-size] { height: 24px; border-radius: 5px; line-height: 16px; }
+.design-vars-search .kui-input.design-text[data-size]:hover:not(:disabled) { box-shadow: none; }
+/* Upstream's text edit sits low in the field. */
+.design-vars-search .kui-input.design-text[data-size] { padding-top: 6px; }
+
+.design-vars-note {
+  flex: 1;
+  min-width: 0;
+  text-align: right;
+  color: var(--design-text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.design-vars-table {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+.design-vars-head {
+  position: relative;
+  min-width: 100%;
+  height: 32px;
+  border-bottom: 1px solid var(--design-border);
+  color: var(--design-text-secondary);
+}
+
+.design-vars-head-name { position: absolute; left: 16px; line-height: 32px; }
+
+.design-vars-mode {
+  position: absolute;
+  top: 4px;
+  height: 24px;
+  padding-left: 4px;
+  border-radius: var(--kui-radius-sm);
+  line-height: 24px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.design-vars-mode[data-editable]:hover { background: var(--design-hover); }
+
+.design-vars-group-header {
+  min-width: 100%;
+  height: 28px;
+  padding: 2px 0 0 16px;
+  box-sizing: border-box;
+  color: var(--design-text-secondary);
+  font: var(--design-semibold) var(--kui-font-size-xs)/26px var(--design-font);
+}
+
+.design-vars-row {
+  position: relative;
+  min-width: 100%;
+  height: 36px;
+  border-bottom: 1px solid var(--design-border);
+  box-sizing: border-box;
+}
+
+.design-vars-row:hover,
+.design-vars-row[data-open] { background: var(--design-hover); }
+
+.design-vars-glyph {
+  position: absolute;
+  left: 17px;
+  top: 10.5px;
+  width: 14px;
+  height: 14px;
+  display: grid;
+  place-items: center;
+  color: var(--design-icon-secondary);
+}
+
+.design-vars-hash { line-height: 14px; }
+
+.design-vars-bool::before {
+  content: '';
+  width: 14px;
+  height: 8px;
+  box-sizing: border-box;
+  border: 1.2px solid var(--design-icon-secondary);
+  border-radius: var(--kui-radius-sm);
+}
+
+.design-vars-bool::after {
+  content: '';
+  position: absolute;
+  right: 2px;
+  top: 5px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--design-icon-secondary);
+}
+
+.design-vars-row-name {
+  position: absolute;
+  left: 40px;
+  width: 192px;
+  line-height: 35px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.design-vars-cell {
+  position: absolute;
+  top: 5.5px;
+  width: 188px;
+  height: 24px;
+}
+
+.design-vars-cell-body {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+}
+
+.design-vars-cell-body > * { flex: 1; min-width: 0; }
+
+.kui-icon-button.design-vars-cell-button[data-size] { position: absolute; right: 0; top: 1px; width: 22px; height: 22px; display: none; border-radius: 5px; color: var(--design-icon-secondary); }
+.design-vars-cell:hover .kui-icon-button.design-vars-cell-button { display: inline-flex; }
+.kui-icon-button.design-vars-cell-button:hover:not(:disabled) { background: var(--design-pressed); }
+
+.design-vars-override {
+  position: absolute;
+  left: -4px;
+  top: 3px;
+  bottom: 3px;
+  width: 2px;
+  border-radius: 1px;
+  background: var(--design-accent);
+}
+
+.design-vars-color {
+  position: relative;
+  height: 24px;
+  border-radius: 5px;
+  background: var(--design-field);
+}
+
+.kui-swatch-button.design-vars-color-swatch[data-size] {
+  position: absolute;
+  left: 6px;
+  top: 5px;
+  width: 14px;
+  height: 14px;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+/* A colour cell's hex: Tessera's TextInput as an inline property field. */
+.kui-input.design-vars-hex[data-size] {
+  position: absolute;
+  left: 28px;
+  right: 44px;
+  top: 4px;
+  width: auto;
+  height: 16px;
+  padding: 0 2px;
+  border: 0;
+  border-radius: var(--kui-radius-sm);
+  outline: none;
+  background: transparent;
+  color: var(--design-text);
+  font: var(--design-regular) var(--kui-font-size-xs)/16px var(--design-font);
+  transition: none;
+}
+
+.kui-input.design-vars-hex[data-size]:focus { background: var(--design-panel); box-shadow: inset 0 0 0 1px var(--design-accent-line); }
+
+.design-vars-alpha {
+  position: absolute;
+  right: 8px;
+  line-height: 24px;
+  color: var(--design-text-secondary);
+}
+
+/* An alias value: Tessera's ghost Button on the field fill, holding the variable's chip. */
+.kui-button.design-vars-alias[data-size] {
+  display: block;
+  height: 24px;
+  padding: 3px;
+  border: 0;
+  border-radius: 5px;
+  background: var(--design-field);
+}
+
+.kui-button.design-vars-alias:hover:not(:disabled) { background: var(--design-field); }
+
+.design-vars-alias-chip {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 18px;
+  padding: 0 4px 0 5px;
+  border-radius: var(--kui-radius-sm);
+  background: var(--design-hover);
+  box-shadow: inset 0 0 0 1px var(--design-border);
+  color: var(--design-icon-secondary);
+}
+
+.kui-button.design-vars-alias:hover .design-vars-alias-chip { box-shadow: inset 0 0 0 1px var(--design-border-strong); }
+.design-vars-alias-chip span { color: var(--design-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.design-vars-none { height: 36px; padding-left: 16px; line-height: 36px; color: var(--design-text-secondary); }
+.design-vars-create { padding: 8px 12px 12px; }
+
+.design-vars-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 24px;
+  color: var(--design-text-secondary);
+}
+
+.design-vars-details {
+  z-index: 950;
+  right: 24px;
+  top: 64px;
+  width: 260px;
+  max-height: calc(100vh - 96px);
+  overflow: auto;
+  padding: 16px;
+  border-radius: var(--design-radius-window);
+  background: var(--design-panel);
+  box-shadow: var(--design-window-shadow), 0 0 0 1px var(--design-border);
+}
+
+.design-vars-details-title { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.design-vars-caption { margin: 6px 0 4px; color: var(--design-text-secondary); }
+.design-vars-code { display: flex; align-items: center; height: 28px; }
+.design-vars-code > span:first-child { width: 60px; }
+
+/* The variable picker and the style picker (r10, padding 8, 240 wide): the skin's surface, outlined
+   and lifted like a menu (the `dark` class names are upstream's; the colours follow the skin). */
+.design-dark-popover {
+  box-sizing: content-box;
+  width: 240px;
+  padding: 8px;
+  border-radius: 10px;
+  background: var(--design-panel);
+  box-shadow: inset 0 0 0 1px var(--design-border), var(--design-popup-shadow);
+  color: var(--design-text);
+  user-select: none;
+}
+
+.design-dark-popover button { font: inherit; color: inherit; }
+
+.design-dark-popover-title { font: var(--design-semibold) var(--kui-font-size-xs)/24px var(--design-font); color: var(--design-text); }
+
+.design-dark-header {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 24px;
+  padding-left: 2px;
+  margin-bottom: 4px;
+}
+
+/* The pickers' fields: Tessera's TextInput and Textarea (2xs) in the picker's filled look. */
+:is(.kui-input, .kui-textarea).design-dark-search[data-size] {
+  display: block;
+  box-sizing: border-box;
+  width: 240px;
+  height: auto;
+  min-height: 24px;
+  margin: 0 0 4px;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: 5px;
+  outline: none;
+  background: var(--design-field);
+  color: var(--design-text);
+  font: var(--design-regular) var(--kui-font-size-xs)/16px var(--design-font);
+  resize: none;
+  transition: none;
+}
+
+:is(.kui-input, .kui-textarea).design-dark-search::placeholder { color: var(--design-text-tertiary); opacity: 1; }
+:is(.kui-input, .kui-textarea).design-dark-search[data-size]:focus { border: 0; box-shadow: inset 0 0 0 1px var(--design-accent-line); }
+
+.design-dark-popover-scroll { overflow-y: auto; overflow-x: hidden; }
+/* A style folder: Tessera's Disclosure, its title a picker row. */
+.kui-disclosure.design-style-fold { border: 0; }
+.design-style-fold > .kui-disclosure-body { padding: 0; }
+.kui-disclosure-trigger.design-style-folder { gap: 0; font-weight: inherit; }
+
+
+/* The variable picker's layout: 6 px after each widget, 4 more around the search (224 wide),
+ * 10 px captions, 26 px rows. */
+.design-var-picker .kui-input.design-dark-search[data-size] { width: 224px; margin: 10px 0 10px; }
+/* The style picker's listing: the search 8 under the header (4 + 4), the first row 13 under it (the item
+ * spacing and the scroll area's). */
+.design-style-picker .design-dark-header + .kui-input.design-dark-search[data-size][data-testid='design-style-search'] { margin: 8px 0 13px; }
+.design-var-picker .design-dark-caption,
+.design-var-picker .design-var-group > .kui-list-heading { padding: 0; margin-bottom: 6px; line-height: 12px; }
+.design-var-picker .kui-list-row.design-var-row { width: 224px; margin-bottom: 6px; }
+
+/* The pickers' variables: Tessera's ListBox, its headings the pickers' captions, its rows picker rows. */
+.kui-list.design-var-list { overflow: visible; font: inherit; }
+.design-var-group > .kui-list-heading { min-height: 0; padding: 2px 0; color: var(--design-text-secondary); font: var(--design-regular) var(--kui-font-size-2xs)/14px var(--design-font); }
+
+.design-dark-caption {
+  padding: 2px 0;
+  color: var(--design-text-secondary);
+  font: var(--design-regular) var(--kui-font-size-2xs)/14px var(--design-font);
+}
+
+.kui-icon-button.design-dark-icon { position: relative; flex: none; border-radius: 5px; color: var(--design-icon); }
+.kui-icon-button.design-dark-icon:hover:not(:disabled) { background: var(--design-menu-hover); }
+
+.kui-button.design-dark-button[data-size] {
+  height: 24px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--design-border-strong);
+  color: var(--design-text);
+  font: var(--design-regular) var(--kui-font-size-xs)/1.2 var(--design-font);
+}
+
+.kui-button.design-dark-button:hover:not(:disabled) { background: var(--design-menu-hover); }
+
+.kui-list-row.design-var-row,
+.design-style-row,
+.kui-disclosure-trigger.design-style-folder,
+.design-style-prop {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 240px;
+  height: 26px;
+  padding: 0 6px 0 26px;
+  box-sizing: border-box;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  text-align: left;
+  color: var(--design-text);
+}
+
+.kui-list-row.design-var-row:hover:not([aria-disabled]),
+.design-style-row:hover,
+.kui-disclosure-trigger.design-style-folder:hover,
+.design-style-prop[data-click]:hover { background: var(--design-menu-hover); }
+
+.kui-list-row.design-var-row > .kui-list-lead,
+.design-style-row-lead,
+.design-style-prop > :first-child { position: absolute; left: 5px; top: 6px; color: var(--design-text); }
+
+.kui-list-row.design-var-row { gap: 0; min-height: 0; }
+.design-var-row-value { flex: none; margin-left: 6px; color: var(--design-text-secondary); }
+
+.design-style-row[data-text] { height: 32px; padding-left: 8px; }
+.design-style-row-name { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; padding-right: 40px; }
+.design-style-row-sample { flex: 1; min-width: 0; display: flex; align-items: center; overflow: hidden; }
+.design-style-row-meta { position: absolute; right: 29px; color: var(--design-text-secondary); font: var(--design-regular) var(--kui-font-size-2xs)/1 var(--design-font); }
+.design-style-row:hover .design-style-row-meta { color: var(--design-text); }
+.design-style-row-var { position: absolute; right: 24px; top: 7.5px; color: var(--design-text-secondary); }
+.design-style-row[data-text] .design-style-row-var { top: 10.5px; right: 58px; }
+.kui-icon-button.design-style-row-edit[data-size] { position: absolute; right: 3px; top: 2px; width: 22px; height: 22px; display: none; }
+.design-style-row[data-text] .kui-icon-button.design-style-row-edit { top: 5px; }
+.design-style-row:hover .kui-icon-button.design-style-row-edit { display: inline-flex; }
+.design-style-row-check { position: absolute; right: 8px; top: 7px; }
+.design-style-row:hover .design-style-row-check { display: none; }
+.design-style-row[data-text] .design-style-row-check { top: 10px; }
+
+.design-style-sample { display: block; object-fit: contain; object-position: left center; }
+.design-style-sample-text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.kui-disclosure-trigger.design-style-folder { padding-left: 22px; color: var(--design-text-secondary); }
+.kui-disclosure-trigger.design-style-folder svg { position: absolute; left: 5px; top: 8px; }
+.kui-disclosure-trigger.design-style-folder span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+
+/* The grid view: Tessera's Gallery; a colour tile is paint_swatch (1 px `border` inside, r2), a text tile an "Ag" sample. */
+/* kit-editor's stylesheet (@kition/sdk 0.5.2-stage.41) still has a ribbon gallery under Tessera's
+ * Gallery class names (a 60 px flex row of 68 px items), loaded after Tessera's: the grid and the
+ * cells' size are put back here until kit-editor drops those rules. */
+.kui-gallery.design-style-grid { display: grid; height: auto; overflow: visible; padding: 4px 0 2px 4px; }
+.kui-gallery-item.design-style-tile { min-width: 0; max-width: none; padding: 0; border: 0; border-radius: var(--kui-radius-sm); display: grid; place-items: center; }
+/* Hover: a 1 px ring 1 px out. */
+.kui-gallery-item.design-style-tile:not([data-text]) { border-radius: var(--kui-radius-xs); box-shadow: inset 0 0 0 1px var(--design-border); }
+.kui-gallery-item.design-style-tile:not([data-text]):hover:not(:disabled) { box-shadow: inset 0 0 0 1px var(--design-border), 0 0 0 1px var(--design-panel), 0 0 0 2px var(--design-text); }
+.kui-gallery-item.design-style-tile[data-text] { border-radius: 5px; background: var(--design-hover); }
+.kui-gallery-item.design-style-tile[data-text]:hover:not(:disabled) { background: var(--design-menu-hover); box-shadow: none; }
+.kui-gallery-item.design-style-tile[data-applied] { box-shadow: 0 0 0 2px var(--design-accent-line) !important; }
+
+/* The style editor's layout: 6 px after each widget plus its add_space (6 under the header and the
+ * name, 8 under the description), 10 px captions, a two-row description 33 tall. */
+.design-style-editor .design-dark-header { margin-bottom: 12px; }
+.design-style-editor .design-dark-caption { padding: 0; margin-bottom: 6px; line-height: 12px; }
+.design-style-editor .kui-input.design-dark-search[data-size] { height: 24px; margin-bottom: 12px; }
+.design-style-editor .kui-textarea.design-dark-search[data-size] { height: 33px; min-height: 33px; padding: 3px 6px; line-height: 13px; margin-bottom: 14px; }
+.design-style-prop > span:nth-child(2) { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+
+.kui-icon-button.design-style-bind[data-size] { width: 20px; height: 20px; display: none; }
+.design-style-prop:hover .kui-icon-button.design-style-bind { display: inline-flex; }
+
+/* A style property bound to a variable: Tessera's Button as a chip that detaches it. */
+.kui-button.design-style-bound[data-size] {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 4px;
+  max-width: 120px;
+  height: 18px;
+  padding: 0 6px 0 4px;
+  border: 0;
+  border-radius: var(--kui-radius-sm);
+  background: var(--design-panel);
+  box-shadow: inset 0 0 0 1px var(--design-border-strong);
+  color: var(--design-text-secondary);
+  font: var(--design-regular) var(--kui-font-size-2xs)/1 var(--design-font);
+}
+
+.kui-button.design-style-bound svg { width: 11px; height: 11px; }
+.kui-button.design-style-bound span { color: var(--design-text); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.kui-button.design-style-bound:hover:not(:disabled) { background: var(--design-menu-hover); }
+
+.design-style-text { display: flex; flex-direction: column; gap: 6px; }
+
+.design-style-text-sample {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 40px;
+  padding-left: 10px;
+  border-radius: 5px;
+  background: var(--design-hover);
+  color: var(--design-text-secondary);
+  font: var(--design-regular) 10.5px/1.3 var(--design-font);
+}
+
+.design-style-text-sample > :first-child { width: 60px; }
+.design-style-field-row { display: flex; gap: 8px; }
+.design-style-text .kui-input.design-text[data-size] { padding: 0 8px; }
+
+.design-style-buttons { display: flex; gap: 8px; margin-top: 8px; }
+
+/* Assets: the library updates banner (44 tall, a selected-row fill inset 12 / 4) and the drag's drop feedback on the canvas. */
+.design-assets-updates {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 36px;
+  margin: 4px 12px;
+  padding: 0 6px 0 10px;
+  border-radius: var(--kui-radius-md);
+  background: var(--design-selected-row);
+  color: var(--design-text);
+}
+/* The banner's label opens the list of what the update changes (one 24 px row each, its library on the right). */
+/* Review: Tessera's link Button in the banner's own colour. */
+.kui-button.design-assets-updates-review { display: inline; height: auto; padding: 0; border: 0; background: transparent; color: inherit; text-align: left; cursor: default; }
+.kui-button.design-assets-updates-review:hover:not(:disabled) { text-decoration: underline; }
+.design-assets-updates-list { margin: 0 12px 6px; }
+.design-assets-updates-row { display: flex; align-items: center; gap: 6px; height: 24px; padding: 0 10px; color: var(--design-text); }
+.design-assets-updates-row > svg { flex: none; color: var(--design-icon-secondary); }
+.design-assets-updates-row > span:nth-child(2) { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.design-assets-updates-library { flex: none; max-width: 45%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--design-text-secondary); font-size: var(--kui-font-size-2xs); }
+/* An enabled library's fold title (`fold_title`): Tessera's Disclosure trigger, 32 px, semibold 11, the chevron at x+21. */
+.kui-disclosure-trigger.design-assets-library {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  height: 32px;
+  margin-bottom: 6px;
+  padding: 0 16px 0 15px;
+  border: 0;
+  background: transparent;
+  color: var(--design-text);
+  font: var(--design-semibold) var(--kui-font-size-xs)/32px var(--design-font);
+  text-align: left;
+}
+.kui-disclosure-trigger.design-assets-library svg { flex: none; color: var(--design-icon-secondary); }
+.kui-disclosure-trigger.design-assets-library span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.design-asset-drop { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; z-index: 3; }
+
+/* The Design panel's local styles (`local_styles`, Tessera's ListBox): 24 px type labels and folder
+   headings, 28 px rows; a drag shows Tessera's line between rows and its floating label. */
+.design-local-styles-label { display: flex; align-items: center; height: 24px; padding: 0 16px; color: var(--design-text-secondary); }
+.design-local-styles-group { position: relative; }
+.design-local-styles-wrap { display: contents; }
+.kui-list.design-local-styles-list { overflow: visible; font: inherit; }
+.design-local-styles-list .kui-list-heading { position: relative; display: block; min-height: 0; height: 24px; padding: 0; color: var(--design-text); font: inherit; }
+.design-local-styles-folder { display: block; height: 24px; padding: 2px 16px; box-sizing: border-box; line-height: 20px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* `ListDrag`'s grip: the 16 px strip left of a row; its handle shows over a hovered or dragged row. */
+.design-local-style-grip { position: absolute; left: 0; top: 0; width: 16px; height: 100%; display: grid; place-items: center; cursor: grab; touch-action: none; }
+.design-local-style-grip > svg { visibility: hidden; background: var(--design-panel); color: var(--design-icon-secondary); }
+.design-local-style:hover .design-local-style-grip > svg,
+.design-local-style[data-dragging] .design-local-style-grip > svg { visibility: visible; }
+.kui-list-row.design-local-style {
+  position: relative;
+  gap: 0;
+  min-height: 0;
+  height: 28px;
+  padding-right: 16px;
+  border-radius: 0;
+  color: var(--design-text);
+}
+.kui-list-row.design-local-style:hover:not([aria-disabled]) { background: var(--design-hover); }
+.kui-list-row.design-local-style:focus-visible { box-shadow: inset 0 0 0 1px var(--design-focus); }
+.kui-list-row.design-local-style[data-dragging] { opacity: 1; }
+.design-local-style > .kui-list-lead > svg { flex: none; color: var(--design-icon-secondary); }
+.design-local-style-swatch { flex: none; width: 16px; height: 16px; }
+.design-local-style .kui-list-label.design-local-style-name { flex: 1; min-width: 0; margin-left: 8px; }
+.design-local-style .kui-list-trailing { margin-left: 8px; }
+.design-local-style-meta { flex: none; color: var(--design-text-secondary); font: var(--design-regular) var(--kui-font-size-2xs)/1 var(--design-font); }
+.design-local-style[data-drop='before']::before,
+.design-local-style[data-drop='after']::after { left: 16px; right: 16px; border-radius: 0; background: var(--design-accent-line); }
+
+/* Local variables: an enabled library's heading and its read-only collections and values. */
+.design-vars-library {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 16px;
+  margin-top: 6px;
+  color: var(--design-text);
+}
+
+.design-vars-collection[data-library] .design-vars-collection-name { left: 34px; }
+
+.design-vars-readonly {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding-left: 6px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

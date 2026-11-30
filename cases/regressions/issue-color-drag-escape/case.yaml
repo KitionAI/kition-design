@@ -1,0 +1,26 @@
+format: 1
+id: regressions/issue-color-drag-escape
+feature: design.paint.fill-stroke
+intent: >-
+  Escape pressed in the middle of a drag in the fill colour picker's saturation/brightness square
+  cancels the drag: the colour goes back to what it was, no "Color" interaction is left open and
+  no undo step is added, and the picker stays open (a second Escape closes it), as Escape does to
+  a number field's scrub. Before, the picker took the Escape and closed in the middle of the drag;
+  the drag's end never came, so its "Color" interaction stayed open. web/tests/paint.mjs drags in the square of the Save frame's
+  fill, presses Escape before releasing, and reads the toolbar's interaction, the fill, the undo
+  history and the picker back.
+layer: gate
+dimension: function
+source:
+  kind: issue
+  from: Kition Design editor review (colour picker drag cut short by Escape)
+  license: owned
+input: []
+steps:
+  - exec:
+      cmd: [node, web/tests/paint.mjs, chromium]
+expected:
+  - { actual: "out:exec", compare: exit, value: 0 }
+since: "2026-11-29"
+timeout_s: 600
+requires: [chromium]

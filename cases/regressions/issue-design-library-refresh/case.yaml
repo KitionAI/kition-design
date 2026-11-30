@@ -1,0 +1,13 @@
+format: 1
+id: regressions/issue-design-library-refresh
+feature: design.agent.ids
+intent: Library refresh, swap and pruning hold consumed local copies and user membership across independent file writes while unrelated edits apply.
+layer: gate
+dimension: collab
+source: { kind: synthetic, from: Kition Design code review, license: Apache-2.0 }
+input: []
+steps:
+  - cargo-test: { package: kition-design, test: outside, filter: "guarded_writes::library_refresh" }
+expected:
+  - { actual: exit, compare: exit, value: 0 }
+since: "2026-11-17"

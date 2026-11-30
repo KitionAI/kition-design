@@ -1,0 +1,19 @@
+format: 1
+id: design.agent.ids/guard-conflicts
+feature: design.agent.ids
+intent: >-
+  With basis, another agent's overlapping edit of my target's name or its deletion refuses my write as changed or deleted, and nothing changes; another agent's edit of unrelated fields or a reparent lets my write apply.
+layer: gate
+source:
+  kind: synthetic
+  from: bindings/headless/tests/premise.rs
+  license: Apache-2.0
+input: []
+steps:
+  - cargo-test: { package: kition-design, test: premise, filter: overlapping_name_and_deletion_refuse_but_unrelated_fields_and_reparent_apply }
+expected:
+  - actual: out:cargo-test
+    compare: exit
+    value: 0
+tags: [headless]
+since: "2026-11-17"

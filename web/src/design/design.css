@@ -1,0 +1,241 @@
+/* The Design panel (2.3): the two field columns follow the panel's width (`col_width`). */
+.design-design {
+  container-type: inline-size;
+  --design-col: max(40px, calc((100cqw - 72px) / 2));
+  color: var(--design-text);
+  font: var(--design-regular) var(--kui-font-size-xs)/1.2 var(--design-font);
+}
+
+.design-design .design-d-row { flex-wrap: nowrap; box-sizing: border-box; }
+.design-d-grow { flex: 1; min-width: 0; display: flex; align-items: center; }
+.design-d-anchor { display: inline-flex; flex: none; }
+.design-d-label { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.design-d-block[data-disabled='true'] > * { opacity: 0.45; }
+.design-d-block[data-disabled='true'] .design-sublabels { opacity: 1; color: var(--design-text-tertiary); }
+
+/* Selection header: the type label's hit area (120 × 24 at +8), Swap orientation beside it, quick actions at the right. */
+.design-d-header { position: relative; height: 40px; }
+/* The type label: Tessera's ghost Button, 120 × 24, the chevron placed as upstream does. */
+.kui-button.design-d-type[data-size] {
+  position: absolute;
+  left: 8px;
+  top: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 4px;
+  width: 120px;
+  height: 24px;
+  padding: 0 0 0 8px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--design-text);
+  font: var(--design-semibold) var(--kui-font-size-md)/1 var(--design-font);
+  text-align: left;
+}
+.kui-button.design-d-type:hover:not(:disabled) { background: var(--design-hover); }
+.design-d-type-label { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.kui-button .design-d-type-chevron { position: absolute; top: 7px; width: 10px; height: 10px; color: var(--design-icon-secondary); }
+.design-d-header .design-d-swap { position: absolute; left: 132px; top: 8px; }
+.design-d-header-actions { position: absolute; right: 8px; top: 8px; display: flex; gap: 2px; }
+
+/* Segments a third of a column wide (alignment, rotate and flip). */
+.design-d-col3 { display: inline-flex; flex: none; }
+.design-d-col3 .kui-segmented > .kui-icon-button { width: calc((var(--design-col) - 4px) / 3); }
+
+/* Sizing: tick marks at the icon's ends when min or max limits are set. */
+.design-d-sizing-lead { position: relative; }
+.design-d-sizing-lead[data-limits='true']::before,
+.design-d-sizing-lead[data-limits='true']::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  width: 1px;
+  height: 8px;
+  margin-top: -4px;
+  background: var(--design-icon-secondary);
+}
+.design-d-sizing-lead[data-limits='true']::before { left: -2px; }
+.design-d-sizing-lead[data-limits='true']::after { left: 15px; }
+
+/* The add-limit slot: Tessera's ghost Button, a quiet field-sized button ("+ Max W"). */
+.kui-button.design-d-add-slot[data-size] {
+  position: relative;
+  display: block;
+  flex: none;
+  height: 24px;
+  padding: 0 0 0 22px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--design-border);
+  color: var(--design-text-secondary);
+  font: var(--design-regular) var(--kui-font-size-xs)/24px var(--design-font);
+  text-align: left;
+}
+.kui-button.design-d-add-slot:hover:not(:disabled) { background: transparent; box-shadow: inset 0 0 0 1px var(--design-field-hover-border); }
+.kui-button.design-d-add-slot > svg { position: absolute; left: 7px; top: 7px; width: 10px; height: 10px; color: var(--design-icon-secondary); }
+
+/* The 3 × 3 alignment grid: dots, the lit cells as accent bars. */
+.design-d-align-grid { position: relative; flex: none; width: 72px; height: 64px; border-radius: 5px; background: var(--design-field); }
+.design-d-align-cell { position: absolute; width: 22px; height: 20px; padding: 0; border: 0; background: transparent; display: grid; place-items: center; }
+.design-d-align-cell > span { width: 3px; height: 3px; border-radius: 50%; background: var(--design-text-tertiary); }
+.design-d-align-cell:hover > span { width: 5px; height: 5px; background: var(--design-accent-line); }
+.design-d-align-cell[data-on='true'] > span { border-radius: 1px; background: var(--design-accent-line); }
+.design-d-align-cell[data-on='true'][data-dir='h'] > span { width: 4px; height: 12px; }
+.design-d-align-cell[data-on='true'][data-dir='v'] > span { width: 12px; height: 4px; }
+.design-d-stack { display: flex; flex-direction: column; gap: 8px; }
+
+/* Bound fields: the variable's name in a chip, a detach button at the right. */
+.design-d-bound { gap: 0; }
+.design-d-bound-lead { flex: none; display: grid; place-items: center; width: 24px; height: 24px; color: var(--design-icon-secondary); }
+.design-d-chip {
+  flex: 1;
+  min-width: 0;
+  height: 18px;
+  margin: 0 2px 0 -2px;
+  padding: 0 5px;
+  border: 0;
+  border-radius: var(--kui-radius-sm);
+  background: var(--design-hover);
+  box-shadow: inset 0 0 0 1px var(--design-border);
+  color: var(--design-text) !important;
+  font: var(--design-regular) var(--kui-font-size-xs)/18px var(--design-font) !important;
+  text-align: left;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.kui-icon-button.design-d-detach { flex: none; margin-right: 2px; color: var(--design-icon-secondary); visibility: hidden; }
+.design-d-bound:hover .design-d-detach { visibility: visible; }
+
+/* Swatches (a checkerboard under the colour) and the section colour dots. */
+.design-d-swatch {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: linear-gradient(var(--swatch), var(--swatch)), repeating-conic-gradient(#d9d9d9 0 25%, #ffffff 0 50%) 0 0 / 8px 8px;
+  box-shadow: inset 0 0 0 1px var(--design-border);
+}
+.design-d-swatch-16 { width: 16px; height: 16px; border-radius: 3px; background-size: auto, 6px 6px; }
+.kui-swatch-button.design-d-page-swatch[data-size] { width: 16px; height: 16px; padding: 0; border: 0; background: none; }
+.design-d-dot { flex: none; width: 18px; height: 18px; padding: 0; border: 0; border-radius: 50%; box-shadow: inset 0 0 0 1px var(--design-border); }
+.design-d-dot[aria-checked='true'] { box-shadow: inset 0 0 0 2px var(--design-accent-line); }
+.design-d-colors[data-disabled='true'] { pointer-events: none; opacity: 0.6; }
+.design-d-colors { box-sizing: border-box; overflow: auto; scrollbar-width: none; }
+.design-d-colors::-webkit-scrollbar { display: none; }
+.design-d-colors-frame { position: relative; }
+.design-d-colors-frame::before,
+.design-d-colors-frame::after { content: ''; position: absolute; left: 0; right: 0; height: 20px; pointer-events: none; z-index: 1; }
+.design-d-colors-frame::before { top: 0; background: linear-gradient(to bottom, color-mix(in srgb, var(--design-panel) calc(var(--fade-top) * 100%), transparent), transparent); }
+.design-d-colors-frame::after { bottom: 0; background: linear-gradient(to top, color-mix(in srgb, var(--design-panel) calc(var(--fade-bottom) * 100%), transparent), transparent); }
+.design-d-color-value { flex: none; display: flex; }
+
+/* Component blocks. */
+.design-d-heading { justify-content: space-between; }
+.design-d-heading-title { font: var(--design-semibold) var(--kui-font-size-xs)/1.2 var(--design-font); color: var(--design-text); }
+.design-d-heading-actions { display: flex; gap: 8px; }
+.design-d-component-icon { flex: none; color: var(--design-component-const); }
+.design-d-icon-secondary { flex: none; color: var(--design-icon-secondary); }
+.design-d-prop-label { flex: none; display: flex; align-items: center; gap: 6px; width: 84px; height: 20px; color: var(--design-text-secondary); overflow: hidden; }
+.design-d-prop-label > svg { flex: none; color: var(--design-icon-secondary); }
+.design-d-prop-label > span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.design-d-description { padding: 0 var(--design-pad); }
+/* A component's description: Tessera's Textarea in the panels' filled look, three lines. */
+.kui-textarea.design-text.design-d-textarea[data-size] { display: block; width: 100%; margin: 0; height: 49px; padding: 5px 6px; border-radius: 5px; line-height: 13px; }
+.design-d-warning { color: var(--design-warning); }
+
+/* Menus: headings (frame preset categories, pages) and notes. */
+/* A heading over some of a menu's rows, as Tessera's menu groups draw theirs. */
+.design-d-menu-heading { padding: 6px 8px 2px; color: var(--kit-text-muted); font-size: var(--kui-font-size-xs); font-weight: 600; white-space: nowrap; }
+.design-d-menu-note { padding: 6px 8px; color: var(--kit-text-muted); font-size: var(--kui-font-size-sm); }
+
+/* Variable modes: the collection's name (0.7 of a column). */
+.design-d-mode-name { flex: none; width: calc(var(--design-col) * 0.7); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+
+/* Export: the size combo, the PDF print row, options, the preview. */
+.design-d-combo { position: relative; flex: none; display: flex; }
+.design-d-combo .kui-input { padding-right: 18px; }
+/* The size's presets: Tessera's IconButton over the field's end, 18 × 24. */
+.kui-icon-button.design-d-combo-chevron { position: absolute; right: 0; top: 0; width: 18px; height: 24px; padding: 0; border-radius: var(--kui-radius-sm); color: var(--design-icon-secondary); }
+.kui-icon-button.design-d-combo-chevron:hover:not(:disabled) { background: var(--design-hover); }
+/* PDF print settings: Tessera's ghost Button, the summary at its left and an ellipsis at its end. */
+.kui-button.design-d-print[data-size] {
+  flex: 1;
+  min-width: 0;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 5px 0 8px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--design-text-secondary);
+  font: var(--design-regular) var(--kui-font-size-xs)/1.2 var(--design-font);
+  text-align: left;
+}
+.kui-button.design-d-print:hover:not(:disabled) { background: var(--design-hover); }
+.kui-button.design-d-print > span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.kui-button.design-d-print > svg { flex: none; width: 14px; height: 14px; color: var(--design-icon-secondary); }
+.design-d-options { display: flex; flex-direction: column; gap: 2px; }
+.design-d-options-label { margin-top: 4px; }
+.design-d-options-row { display: flex; align-items: center; gap: 8px; }
+/* The export's Preview: Tessera's Disclosure, its title a 24 px row in the panel's inset (28 with its margins). */
+.kui-disclosure.design-d-export-preview { border: 0; }
+.kui-disclosure-trigger.design-d-disclosure {
+  box-sizing: border-box;
+  width: calc(100% - 2 * var(--design-pad));
+  height: 24px;
+  margin: 2px var(--design-pad);
+  gap: 2px;
+  padding: 0 0 0 2px;
+  border-radius: 5px;
+  color: var(--design-text);
+  font: var(--design-regular) var(--kui-font-size-xs)/1.2 var(--design-font);
+}
+.kui-disclosure-trigger.design-d-disclosure > svg { color: var(--design-icon-secondary); }
+.kui-disclosure-trigger.design-d-disclosure > span { margin-left: 4px; }
+.kui-disclosure-trigger.design-d-disclosure:hover { background: var(--design-hover); }
+.design-d-export-preview > .kui-disclosure-body { padding: 0; }
+.design-d-preview-wrap { padding: 0 var(--design-pad) 8px; }
+.design-d-preview {
+  height: 160px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--kui-radius-sm);
+  background: repeating-conic-gradient(#e6e6e6 0 25%, #ffffff 0 50%) 0 0 / 16px 16px;
+  box-shadow: inset 0 0 0 1px var(--design-border);
+  overflow: hidden;
+}
+
+/* The Frame tool's presets: a Tessera Disclosure per category, a ghost Button per preset. */
+.kui-disclosure.design-d-preset-group { border: 0; }
+.design-d-preset-group > .kui-disclosure-body { padding: 0; }
+.kui-disclosure-trigger.design-d-preset-cat,
+.kui-button.design-d-preset {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--design-text);
+  text-align: left;
+}
+.kui-disclosure-trigger.design-d-preset-cat { height: 32px; padding: 0 var(--design-pad); gap: 6px; font: var(--design-semibold) var(--kui-font-size-xs)/1.2 var(--design-font); }
+.kui-disclosure-trigger.design-d-preset-cat > svg { color: var(--design-icon-secondary); }
+.kui-button.design-d-preset { height: 28px; padding: 0 var(--design-pad) 0 calc(var(--design-pad) + 16px); justify-content: space-between; font: var(--design-regular) var(--kui-font-size-xs)/1.2 var(--design-font); }
+.kui-button.design-d-preset:hover:not(:disabled) { background: transparent; }
+.kui-disclosure-trigger.design-d-preset-cat:hover::before,
+.kui-button.design-d-preset:hover::before { content: ''; position: absolute; inset: 1px 8px; border-radius: 5px; background: var(--design-hover); z-index: -1; }
+.kui-disclosure-trigger.design-d-preset-cat > *,
+.kui-button.design-d-preset > * { position: relative; }
+
+/* Disabled segments fade like disabled widgets. */
+.kui-swatch-button.design-d-swatch-button[data-size] { flex: none; display: flex; width: 24px; height: 24px; padding: 0; border: 0; background: none; }

@@ -1,0 +1,23 @@
+format: 1
+id: regressions/issue-deterministic-save
+feature: design.agent.act
+intent: >-
+  A document built by the same commands saves the same bytes in a reproducible build (a showcase
+  sample, a gating test): with kition-kit's reproducible-ids feature (dev-dependencies only) and
+  KITION_REPRODUCIBLE_IDS set, the document id, the replica's actor and new objects' ids are
+  counted from that seed (SOURCE_DATE_EPOCH alone no longer changes ids), and
+  the replica writes JSON objects in key order.
+  Before, every build of a sample saved other layer ids, a docId, version and snapshot.
+layer: gate
+source:
+  kind: probe
+  from: a rebuild of the design samples (they saved other bytes on every build)
+  license: owned
+input: []
+steps:
+  - cargo-test: { package: kition-design-kit, test: deterministic_save }
+expected:
+  - actual: out:cargo-test
+    compare: exit
+    value: 0
+since: "2026-11-17"

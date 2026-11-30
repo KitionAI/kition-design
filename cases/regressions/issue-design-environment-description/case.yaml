@@ -1,0 +1,20 @@
+format: 1
+id: regressions/issue-design-environment-description
+feature: design.agent.ids
+intent: Schema descriptions give the environment human labels, scalar bounds and sampling exclusions for identities and discriminator fields.
+layer: gate
+dimension: ai
+source:
+  kind: synthetic
+  from: Kition Design regression suite
+  license: Apache-2.0
+input: []
+steps:
+  - cargo-test:
+      package: kition-design-kit
+      test: environment_description
+expected:
+  - actual: out:cargo-test
+    compare: exit
+    value: 0
+since: "2026-11-17"

@@ -1,0 +1,28 @@
+/* The dialogs' own corrections over the shared dialog window (menus.css), measured on dialog-*.png. */
+
+/* Upstream's plain window (Find and replace): a 40 px title band with the fold triangle at
+   the left and the title centred (regular 13), the close X 6 px from the right, a 12 px margin,
+   frameless buttons right under the fields. */
+.kui-dialog.design-dialog-plain { padding: 0 12px 12px; }
+.design-dialog-plain > .kui-dialog-title { height: 40px; margin: 0 -12px 12px; }
+.design-dialog-plain > .kui-dialog-title h2 { font: var(--design-regular) var(--kui-font-size-md)/1 var(--design-font); }
+.design-dialog-plain .kui-dialog-close { right: 6px; }
+.design-dialog-plain .kui-dialog-actions { margin-top: 6px; }
+
+.design-dialog .kui-dialog-fold {
+  position: absolute;
+  left: 11px;
+  top: 50%;
+  width: 17px;
+  height: 17px;
+  margin: -9px 0 0;
+  border-radius: var(--kui-radius-sm);
+  color: var(--design-text);
+}
+
+/* `widgets::label`: the row height for regular 11 is 13 px (wrapped lines 13 apart). */
+.design-dialog-caption { line-height: 13px; }
+
+/* The default label: regular 12 in `text`, 15 px rows. */
+.design-dialog-label { color: var(--design-text); font: var(--design-regular) var(--kui-font-size-sm)/15px var(--design-font); }
+.design-dialog-label [data-tone='secondary'] { color: var(--design-text-secondary); }
