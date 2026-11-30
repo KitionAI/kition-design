@@ -531,6 +531,8 @@ function StylePaint({ styleId, index, styles, onClose }: { styleId: string; inde
       paint={paint}
       onClose={onClose}
       onChange={(next, phase) => write('style.set', { style: styleId, value: value(next) }, phase, null)}
+      // Escape mid-drag closes the picker; the drag still ends as one step (usePaintWriter).
+      dragEscape="close"
       testId="design-style-color"
     />
   )

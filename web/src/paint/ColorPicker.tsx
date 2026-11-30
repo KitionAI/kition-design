@@ -80,6 +80,11 @@ export type ColorPickerProps = {
   imageProfile?: string
   /** Extra rows under the gradient stop buttons (the stop's variable chip). */
   stopExtra?: ReactNode
+  /**
+   * Escape in the middle of a drag in the square or a slider: `cancel` (the default) puts the colour
+   * back and keeps the picker open; `close` lets the picker close, and the drag ends as one step.
+   */
+  dragEscape?: 'cancel' | 'close'
   testId?: string
 }
 
@@ -122,8 +127,9 @@ export function besideRightPanel(): { left: number; top: number } {
  * Calls `move` with the pointer's position in `el` (0..1 each way) while dragged, then `end`.
  * Escape during the drag ends it with `cancel` instead (the edit goes back) and keeps the key, so
  * the picker stays open, as a number field's scrub does; a second Escape closes the picker.
+ * Without `cancel` the key goes on to the picker, which closes.
  */
-function dragIn(event: ReactPointerEvent<HTMLElement>, move: (x: number, y: number, first: boolean) => void, end: () => void, cancel: () => void) {
+function dragIn(event: ReactPointerEvent<HTMLElement>, move: (x: number, y: number, first: boolean) => void, end: () => void, cancel?: () => void) {
   if (event.button !== 0) return
   event.preventDefault()
   const el = event.currentTarget
@@ -151,7 +157,7 @@ function dragIn(event: ReactPointerEvent<HTMLElement>, move: (x: number, y: numb
   // On the window's capture phase: before the layer stack (document capture, or the picker's own
   // onKeyDown) would close the picker in the middle of the drag.
   const onKey = (e: KeyboardEvent) => {
-    if (e.key !== 'Escape') return
+    if (e.key !== 'Escape' || !cancel) return
     e.preventDefault()
     e.stopPropagation()
     stop()
@@ -165,7 +171,7 @@ function dragIn(event: ReactPointerEvent<HTMLElement>, move: (x: number, y: numb
   el.addEventListener('pointermove', onMove)
   el.addEventListener('pointerup', onUp)
   el.addEventListener('pointercancel', onUp)
-  window.addEventListener('keydown', onKey, true)
+  if (cancel) window.addEventListener('keydown', onKey, true)
 }
 
 export function ColorPicker(props: ColorPickerProps) {
@@ -256,7 +262,7 @@ export function ColorPicker(props: ColorPickerProps) {
       ) : null}
       {paint.type === 'image' && paint.image ? <ImageControls paint={paint} onChange={onChange} presets={props.imagePresets ?? []} onPreset={props.onImagePreset} profile={props.imageProfile} testId={testId} /> : null}
       {paint.type === 'pattern' && paint.pattern ? <PatternControls paint={paint} onChange={onChange} sources={props.patternSources ?? []} testId={testId} /> : null}
-      {edited ? <ColorArea color={edited} onColor={(c, phase) => onChange(withColor(c), phase)} onEyedropper={props.onEyedropper} displayP3={props.displayP3} testId={testId} /> : null}
+      {edited ? <ColorArea color={edited} onColor={(c, phase) => onChange(withColor(c), phase)} onEyedropper={props.onEyedropper} displayP3={props.displayP3} dragEscape={props.dragEscape ?? 'cancel'} testId={testId} /> : null}
       {documentColors.length ? (
         <>
           <div className="design-cp-label">{t('On this page')}</div>
@@ -287,7 +293,7 @@ function Swatches({ colors, onPick, testId }: { colors: Color[]; onPick: (c: Col
 }
 
 /** The saturation/brightness square, hue and alpha sliders, the model fields and the gamut note. */
-function ColorArea({ color, onColor, onEyedropper, displayP3, testId }: { color: Color; onColor: (c: Color, phase: ChangePhase) => void; onEyedropper?: () => void; displayP3?: boolean; testId: string }) {
+function ColorArea({ color, onColor, onEyedropper, displayP3, dragEscape, testId }: { color: Color; onColor: (c: Color, phase: ChangePhase) => void; onEyedropper?: () => void; displayP3?: boolean; dragEscape: 'cancel' | 'close'; testId: string }) {
   const { t } = useDesignKit()
   // The hue and saturation stay while the colour is theirs (a grey keeps its hue).
   const kept = useRef<{ hsb: Hsb; key: string } | null>(null)
@@ -309,13 +315,15 @@ function ColorArea({ color, onColor, onEyedropper, displayP3, testId }: { color:
       event,
       (x, y) => move(x, y),
       () => emit(latest.current.hsb, latest.current.alpha, 'done'),
-      () => {
-        const start = before.current
-        if (!start) return
-        kept.current = start.kept
-        latest.current = { hsb: start.kept?.hsb ?? toHsb(start.color), alpha: start.color.a }
-        onColor(start.color, 'cancel')
-      },
+      dragEscape === 'close'
+        ? undefined
+        : () => {
+            const start = before.current
+            if (!start) return
+            kept.current = start.kept
+            latest.current = { hsb: start.kept?.hsb ?? toHsb(start.color), alpha: start.color.a }
+            onColor(start.color, 'cancel')
+          },
     )
   }
   const hue = cssColor(fromHsb({ h: hsb.h, s: 1, b: 1 }))

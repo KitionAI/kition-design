@@ -764,6 +764,8 @@ function VariableColor({ vars, variable, mode, onClose }: { vars: Variables; var
       kinds={false}
       onClose={onClose}
       onChange={(paint, phase) => write('variable.set', { variable: variable.id, mode, value: cssHexOf(editColor(paint)) }, phase, null)}
+      // Escape mid-drag closes the picker; the drag still ends as one step (usePaintWriter).
+      dragEscape="close"
       testId="design-variables-color"
     />
   )

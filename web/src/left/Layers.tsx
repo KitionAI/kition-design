@@ -202,9 +202,11 @@ export function Layers() {
       () => undefined,
     )
   }
+  // The drag that ended last: Tessera calls `onEnd` (which clears `drag`) before `onDrop`.
+  const ended = useRef<typeof drag.current>(null)
   /** Where `node.reparent` puts the layers dropped at `target`, or null where it is refused. */
-  const spotAt = (target: ListDropTarget): DropSpot | null => {
-    const info = target.key == null ? undefined : drag.current?.drops?.get(Number(target.key))
+  const spotAt = (target: ListDropTarget, now = drag.current): DropSpot | null => {
+    const info = target.key == null ? undefined : now?.drops?.get(Number(target.key))
     if (!info || info.blocked) return null
     return (target.position === 'inside' ? info.drop?.into : target.position === 'before' ? info.drop?.above : info.drop?.below) ?? null
   }
@@ -268,8 +270,9 @@ export function Layers() {
       return spot != null
     },
     onDrop: (target) => {
-      const now = drag.current
-      const spot = spotAt(target)
+      const now = drag.current ?? ended.current
+      ended.current = null
+      const spot = spotAt(target, now)
       if (now && spot && !now.off) void run('node.reparent', { ids: now.ids, ...spot })
     },
     onEnd: (dropped, end) => {
@@ -277,6 +280,7 @@ export function Layers() {
       if (!now) return
       clearHold()
       now.stop()
+      ended.current = dropped ? now : null
       if (drag.current === now) drag.current = null
       setLeft({ drag: null })
       setRefused(false)
