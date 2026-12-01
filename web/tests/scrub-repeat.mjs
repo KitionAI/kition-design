@@ -92,6 +92,8 @@ try {
       await designKit(() => {
         window.__scrub = []
       })
+      // The frame's status bar (KitCommon CM-S3) leaves the panel shorter: the field is scrolled into view.
+      await kit.getByTestId('design-stroke-weight-label').scrollIntoViewIfNeeded()
       const lead = await kit.getByTestId('design-stroke-weight-label').boundingBox()
       const x = lead.x + lead.width / 2
       const y = lead.y + lead.height / 2

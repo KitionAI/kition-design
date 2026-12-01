@@ -94,7 +94,27 @@ export function useKeymap(): Keymap {
   // The keymap is static: kept once answered, so menus opened later show their keys at once.
   if (answered) knownKeymap = answered
   const engine = answered ?? knownKeymap
-  return useMemo(() => mergeKeymap(engine, mac, kind), [engine, mac, kind])
+  const keymap = useMemo(() => mergeKeymap(engine, mac, kind), [engine, mac, kind])
+  lastKeymap = keymap
+  return keymap
+}
+
+/** The keymap the editor's frame uses now (`useKeymap`'s last answer), for keys read outside it. */
+let lastKeymap: Keymap | null = null
+export const currentKeymap = () => lastKeymap
+
+/**
+ * The editor frame's shared keys (KitCommon CM-T4) as the frame reads them off the Mac. A binding
+ * of the kit whose key off the Mac is not its Mac key (Ctrl+Alt+M for Use as mask) is not in the
+ * command list the frame reads, so the shell gives such a key to the binding before the frame.
+ */
+const SHARED_OFF_MAC = /^Control\+(Alt\+[mf]|Shift\+[ep]|[pfgh0=-]|Shift\+g)$/i
+
+/** Whether the key is one of the frame's shared keys, off the Mac. */
+export function sharedKeyOffMac(event: ReactKeyboardEvent | KeyboardEvent) {
+  if (isMac() || !event.ctrlKey || event.metaKey) return false
+  const parts = [event.ctrlKey ? 'Control' : '', event.altKey ? 'Alt' : '', event.shiftKey ? 'Shift' : '', event.key.length === 1 ? event.key.toLowerCase() : event.key].filter(Boolean)
+  return SHARED_OFF_MAC.test(parts.join('+'))
 }
 
 /** Each command's first shortcut, as the menus show it (upstream: the first binding's first key). */

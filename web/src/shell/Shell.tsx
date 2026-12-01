@@ -16,6 +16,7 @@ import { DesignPanel } from '../design/DesignPanel'
 import { PrototypePanel } from '../prototype/PrototypePanel'
 import { DevPanel } from '../dev/DevPanel'
 import { MenusHost } from '../menus/MenusHost'
+import { currentKeymap, keymapKeyDown, sharedKeyOffMac } from '../menus/keymap'
 import { DevHost } from '../dev/DevHost'
 import { VersionHistory, useVersionHistoryOpen } from '../dev/VersionHistory'
 import { PrototypeHost } from '../prototype/PrototypeHost'
@@ -111,7 +112,9 @@ export function Shell({ onView }: { onView: (view: KitCanvasView) => void }) {
   }, [])
 
   const keyDownCapture = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (regionKeyDown(root.current, event)) {
+    const keymap = currentKeymap()
+    // A key of the kit's off the Mac that is one of the frame's shared keys stays the kit's (CM-T4).
+    if (regionKeyDown(root.current, event) || (keymap && sharedKeyOffMac(event) && keymapKeyDown(designKit, keymap, event))) {
       event.preventDefault()
       event.stopPropagation()
     }
