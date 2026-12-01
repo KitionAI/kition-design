@@ -23,7 +23,7 @@ import {
 } from '@kition/sdk/editor'
 import { engineManifest } from './engine'
 import { DESIGN_OVERLAY_STYLE, drawDesignOverlay } from './canvas/engineOverlays'
-import { DesignKitProvider, useDesignKit, type ShellUi } from './kit/context'
+import { DesignKitProvider, useDesignKit, useView, type ShellUi } from './kit/context'
 import { dispatchFromAnswer, dispatchUiRequests } from './kit/requests'
 import { EMPTY_INSPECT, describe, type LeftTab, type RightTab } from './kit/types'
 import { Shell } from './shell/Shell'
@@ -75,9 +75,20 @@ export function App({ host, strings }: { host: HostConnection; strings: DesignSt
     // commands through `plain`.
     setPlainRun(plain)
     // The frame's comments panel lists every page's threads, as the person sees them (their read
-    // state); `comment.list` alone answers the current page's.
+    // state); `comment.list` alone answers the current page's. It reads them through the
+    // binding's panel query (`comments`), which runs no command: a run would move the session's
+    // revision, and the frame reads the threads again on every revision.
     const me = host.init.document.comments?.me
-    const query = <R,>(name: string, params?: Record<string, unknown>) => base.query<R>(name, name === 'comment.list' ? { page: 'all', ...(me ? { author: me } : {}), ...params } : params)
+    const query = async <R,>(name: string, params?: Record<string, unknown>): Promise<R | null> => {
+      if (name !== 'comment.list') return base.query<R>(name, params)
+      const doc = base.session.doc
+      if (!doc) return null
+      try {
+        return JSON.parse(await doc.invoke<string>('query', 'comments', JSON.stringify({ page: 'all', ...(me ? { author: me } : {}), ...params }))) as R
+      } catch {
+        return null
+      }
+    }
     return { ...base, query, run: (id: string, params?: Record<string, unknown>) => clipboardCommand(id, params) ?? plain(id, params) }
   }, [base, host])
   const tools = useEngineTools(session.tool, session.doc != null, session.change, {
@@ -167,16 +178,18 @@ function Frame({ canvas, onView }: { canvas: React.RefObject<KitCanvasHandle | n
   const keymap = useKeymap()
   const exportOptions = useExportOptions()
   const commentOptions = useCommentOptions()
+  // The status bar's zoom control shows the canvas's zoom.
+  const zoom = useView()?.zoom ?? null
   return (
     <EditorFrame
       tabs={tabs}
       defaultTab={DEFAULT_MENU}
       canvas={canvas}
+      zoom={zoom}
       hiddenCommands={notOffered}
       exportOptions={exportOptions}
       commentOptions={commentOptions}
       zoomControl={{ onActualSize: () => void designKit.viewTo('view.zoom100') }}
-      onFit={() => void designKit.viewTo('view.zoomFit')}
       onKeyDown={(event) => shellKeyDown(designKit, event) || keymapKeyDown(designKit, keymap, event)}
     >
       <Shell onView={onView} />

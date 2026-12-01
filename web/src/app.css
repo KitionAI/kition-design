@@ -139,6 +139,11 @@
 .design-right { grid-column: 4; }
 .design-shell[data-ui='hidden'] { grid-template-columns: 0 0 minmax(0, 1fr) 0; }
 .design-shell[data-ui='hidden'] :is(.design-rail, .design-left, .design-right, .design-pill, .design-help, .design-edge) { display: none; }
+/* The frame's comments panel, right of the shell, takes the right panel's place while it shows. */
+.design-shell[data-comments='open'] { grid-template-columns: 56px var(--design-left, 240px) minmax(0, 1fr) 0; }
+.design-shell[data-comments='open'][data-left='closed'] { grid-template-columns: 56px 0 minmax(0, 1fr) 0; }
+.design-shell[data-comments='open'] .design-right { display: none; }
+.design-shell[data-ui='hidden'][data-comments='open'] { grid-template-columns: 0 0 minmax(0, 1fr) 0; }
 
 .design-shell :focus-visible {
   outline: 2px solid var(--design-focus);

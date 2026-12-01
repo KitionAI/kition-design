@@ -4,7 +4,7 @@
  * (`fitPanels`), keyboard regions (F6), and the UI requests the shell answers (panels, Dev Mode).
  */
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
-import type { KitCanvasView } from '@kition/sdk/editor'
+import { useFrameComments, type KitCanvasView } from '@kition/sdk/editor'
 import { DesignCanvas } from '../canvas/DesignCanvas'
 import { useDesignKit } from '../kit/hooks'
 import { regionKeyDown, regionProps } from '../kit/regions'
@@ -117,6 +117,8 @@ export function Shell({ onView }: { onView: (view: KitCanvasView) => void }) {
   }
 
   const hidden = ui.uiHidden
+  // The frame's comments panel takes the right panel's place while it shows (KitCommon CM-C10).
+  const comments = useFrameComments()?.shown === true
   const leftShown = ui.leftOpen && !hidden
   // The comments are the frame's panel, right of this one (KitCommon CM-C10).
   const body = ui.rightTab === 'prototype' ? <PrototypePanel /> : ui.rightTab === 'inspect' ? <DevPanel /> : <DesignPanel />
@@ -126,6 +128,7 @@ export function Shell({ onView }: { onView: (view: KitCanvasView) => void }) {
       className="design-shell"
       data-left={leftShown ? 'open' : 'closed'}
       data-ui={hidden ? 'hidden' : undefined}
+      data-comments={comments ? 'open' : undefined}
       data-tab={ui.rightTab}
       style={{ ['--design-left' as string]: `${widths.left}px`, ['--design-right' as string]: `${widths.right}px` }}
       onKeyDownCapture={keyDownCapture}
@@ -151,7 +154,7 @@ export function Shell({ onView }: { onView: (view: KitCanvasView) => void }) {
         <ScrollBar target={panelScroll} testId="design-right-scrollbar" />
       </aside>
       {leftShown ? <PanelEdge x={56 + widths.left} side="left" width={widths.left} onWidth={resize('left')} label={t('panel.resize')} testId="design-edge-left" /> : null}
-      {hidden ? null : <PanelEdge x={width - widths.right} side="right" width={widths.right} onWidth={resize('right')} label={t('panel.resize')} testId="design-edge-right" />}
+      {hidden || comments ? null : <PanelEdge x={width - widths.right} side="right" width={widths.right} onWidth={resize('right')} label={t('panel.resize')} testId="design-edge-right" />}
       <PrototypeHost />
       <TooltipLayer />
     </div>
