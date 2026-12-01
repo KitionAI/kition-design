@@ -5,11 +5,12 @@
  * data: the export dialog (`exportOptions`), the comments panel (`commentOptions`; the kit draws
  * the pins), the find bar and Properties. See web/README.md.
  */
-import { useCallback, useMemo, useRef, useState } from 'react'
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { toast } from '@kition/tessera/ui'
 import {
   EditorFrame,
   HAND_TOOL,
+  isMac,
   KitEditorProvider,
   useEngineTools,
   useKitEditorState,
@@ -194,6 +195,7 @@ function Frame({ canvas, onView }: { canvas: React.RefObject<KitCanvasHandle | n
   const commentOptions = useCommentOptions()
   // The status bar's zoom control shows the canvas's zoom.
   const zoom = useView()?.zoom ?? null
+  useCededOffMac(keymap)
   return (
     <EditorFrame
       tabs={tabs}
@@ -276,4 +278,33 @@ function useCommentOptions(): CommentsOptions {
     }),
     [],
   )
+}
+
+/** The frame's shared keys off the Mac, and the key a binding of the kit's keymap writes for each. */
+const SHARED_OFF_MAC: ReadonlyArray<[string, string]> = [
+  ['Cmd+Alt+M', 'Ctrl+Alt+M'],
+  ['Cmd+Shift+E', 'Ctrl+Shift+E'],
+  ['Cmd+P', 'Ctrl+P'],
+  ['Cmd+Alt+F', 'Ctrl+Alt+F'],
+  ['Cmd+H', 'Ctrl+H'],
+  ['Cmd+Shift+P', 'Ctrl+Shift+P'],
+]
+
+/**
+ * Off the Mac, a binding of the kit's keymap may hold a shared key that the command list (the Mac's
+ * keys) does not show (Use as mask's Ctrl+Alt+M): the shell gives it to the binding
+ * (`sharedKeyOffMac`), and the frame's root names it with the keys the kit keeps
+ * (`data-ceded-keys`, KitCommon CM-T4).
+ */
+function useCededOffMac(keymap: { bindings: ReadonlyArray<{ keys: readonly string[] }> }) {
+  useLayoutEffect(() => {
+    if (isMac()) return
+    const root = document.querySelector<HTMLElement>('.kui-app')
+    if (!root) return
+    const held = SHARED_OFF_MAC.filter(([, key]) => keymap.bindings.some((binding) => binding.keys.includes(key))).map(([shared]) => shared)
+    const named = new Set((root.dataset.cededKeys ?? '').split(' ').filter(Boolean))
+    if (held.every((key) => named.has(key))) return
+    for (const key of held) named.add(key)
+    root.dataset.cededKeys = [...named].join(' ')
+  })
 }
