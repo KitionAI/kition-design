@@ -203,9 +203,9 @@ zh-CN). The editor follows the host's locale changes.
 ## Open engine requests
 
 - Canvas chrome: a section's size on screen (for "Contents hidden" inside hidden sections).
-- A node link scheme (`kition-design://node/<id>`) that `comment.open`-like commands accept;
-  `comment.zoom` and `comment.open { view }` move the engine's view, which the kit's canvas does
-  not follow (the editor zooms and pans itself).
+- A node link scheme (`kition-design://node/<id>`) that `comment.goto`-like commands accept;
+  `comment.goto { ids }` and `comment.goto { view }` move the engine's view, which the kit's canvas
+  does not follow (the editor zooms and pans itself).
 
 ## kit-editor and Tessera requests
 

@@ -129,7 +129,6 @@ fn parity() -> bool {
         "file.save",
         "file.saveAs",
         "file.export",
-        "file.exportSvg",
         "edit.copyAsText",
         "edit.copyAsCss",
         "edit.copyAsSvg",

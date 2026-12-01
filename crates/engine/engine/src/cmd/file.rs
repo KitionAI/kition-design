@@ -21,10 +21,10 @@ pub(crate) use export::FORBIDDEN_FILE_NAME_CHARS;
 use export::add_member;
 pub(super) use export::export_setting;
 pub use export::{
-    ExportJob, copy_png, drawn_layers, export_area, export_bytes, export_bytes_with, export_jobs, export_scale, exportable_layers, fig_bytes,
-    frames_pdf, jobs_for, safe_file_name,
+    EXPORT_FORMATS, ExportJob, copy_png, drawn_layers, export_area, export_bytes, export_bytes_with, export_jobs, export_scale, exportable_layers,
+    fig_bytes, jobs_for, safe_file_name,
 };
-use export::{export, export_frames_pdf, export_layers, pdf_bytes};
+use export::{export, pdf_bytes};
 #[cfg(test)]
 pub(crate) use load::{installed_family, sketch_line};
 pub use load::{load, load_bytes, load_path};
@@ -107,30 +107,9 @@ pub fn specs() -> Vec<CommandSpec> {
         spec!(
             "file.export",
             "Export",
-            "{ids? (default selection, else the page), format? (png|jpg|svg|pdf|webp|xml (an Android Vector Drawable, with `warnings` for what it changed or left out), or fig: the whole file as .fig, experimental, with `warnings` for what was left out; other apps may not open every file), scale? (default 1) | size? (2x|512w|512h or {by: scale|width|height, value}: a scale, or a width or height in pixels), path? (else returns base64 `data`), bleed? (PDF: points, or with a unit: \"3mm\", \"0.125in\", \"9pt\"), cropMarks?, bleedMarks?, cmyk? (PDF print options), svgIdAttribute? (SVG ids, XML android:name), vdCompat? (XML: bestEffort (default: approximate with a warning)|exact (leave out what can't be exact, with a warning)|ignore (no warnings))}",
+            "{format: png|jpg|webp|svg|pdf|xml|fig (required, except that a path's extension names it and that with exportSettings or assets each setting names its own; given there, only the settings of that format are exported; xml: an Android Vector Drawable, with `warnings` for what it changed or left out; fig: the whole file, experimental, with `warnings` for what was left out, other apps may not open every file; fig takes only format and path), path? (where to write; with perObject a folder; absent: the bytes come back as base64 `data`), ids? (png, jpg, webp, svg, pdf, xml: only these layers; default the selection, else the page), pages? (png, jpg, webp, svg, pdf, xml: the page's visible top-level frames by number in reading order, \"1-3,5\", \"2-\" or \"all\", instead of ids; pdf gives each frame a page), page? (with pages: the page whose frames are numbered, a page id; default the current page), perObject? (png, jpg, webp, svg, pdf, xml: one file per layer, named `<layer><suffix>.<format>`, \"@2x\" when scaled without a suffix, repeats get \" 2\", slashes in a layer name make folders; answers {files: [{name, id, bytes, path | data, warnings (xml only)}]}), suffix? (perObject: added to each file name), exportSettings? (perObject: every layer once per its own export settings, each with its size, suffix, format and options; default layers: the selection, else every layer on the page with export settings; answers {files, skipped (layers without settings)}), assets? (perObject: the Inspect tab's assets in and under the layers instead: layers with export settings, icons as SVG, images as PNG), zip? (perObject without a path: the files come back together as one base64 zip `data`), scale? (png, jpg, webp: the pixel scale, 1 is the document's size; default 1) | size? (png, jpg, webp: 2x|512w|512h or {by: scale|width|height, value}: a scale, or a width or height in pixels), quality? (jpg: 0 to 100; default 90), background? (png, jpg, webp: a colour painted under the picture, or \"transparent\"; default transparent, and white for jpg), contentsOnly? (png, jpg, webp, svg, pdf, xml: only the layers themselves (default true), or everything that shows in their area), includeBoundingBox? (png, jpg, webp, svg, pdf, xml: the layer's own box, cutting off what paints outside it), svgOutlineText? (svg: text as outlines, default true), svgSimplifyStroke? (svg: strokes as stroke attributes where exact, default true), svgIdAttribute? (svg: layer names as ids; xml: as android:name), vdCompat? (xml: bestEffort (default: approximate with a warning)|exact (leave out what can't be exact, with a warning)|ignore (no warnings); with exportSettings: for every XML setting), bleed? (pdf: points, or with a unit: \"3mm\", \"0.125in\", \"9pt\"; the other picture formats accept the print options and leave them out; with exportSettings: for every PDF setting), cropMarks? (pdf), bleedMarks? (pdf), cmyk? (pdf)}  a parameter that does not apply to the chosen format is refused. Answers {format, data | path + bytes, pages (pdf), warnings (xml, fig)}",
             false,
             export
-        ),
-        spec!(
-            "file.exportLayers",
-            "Export layers",
-            "{ids? (default the selection, else every layer on the page with export settings), assets? (true: the Inspect tab's assets in and under them instead: layers with export settings, icons as SVG, images as PNG), dir? (folder to write into; else each file comes back as base64 `data`), zip? (no dir: the files come back together as one base64 zip `data` instead), bleed? (PDF: points, or with a unit: \"3mm\", \"0.125in\", \"9pt\"), cropMarks?, bleedMarks?, cmyk? (PDF print options): for every PDF instead of each setting's own, vdCompat? (bestEffort|exact|ignore: for every XML instead of each setting's own)}  every layer once per export setting, named `<layer><suffix>.<format>` (\"@2x\" when a scaled export has no suffix; repeats get \" 2\"; slashes in a layer name make folders). Returns {files: [{name, id, bytes, path | data, warnings (XML only)}], skipped (layers without settings), data? (zip)}",
-            false,
-            export_layers
-        ),
-        spec!("file.exportSvg", "Export selection as SVG", "{ids?, path?}", false, |s, p| {
-            let mut q = p.clone();
-            if let Some(o) = q.as_object_mut() {
-                o.insert("format".into(), json!("svg"));
-            }
-            export(s, &q)
-        }),
-        spec!(
-            "file.exportFramesPdf",
-            "Export frames to PDF",
-            "{path?, page? (page id, default the current page), bleed? (PDF: points, or with a unit: \"3mm\", \"0.125in\", \"9pt\"), cropMarks?, bleedMarks?, cmyk? (PDF print options)}  every top-level frame in reading order, one PDF page each; returns base64 `data` without a path",
-            false,
-            export_frames_pdf
         ),
         spec!(
             "file.import",
@@ -287,6 +266,28 @@ pub fn fit_export_scale(area: kition_design_geom::Rect, scale: f64) -> f64 {
 /// [`export_bytes_with`] and what the export changed or left out (Android Vector Drawable only;
 /// empty for the other formats).
 pub fn export_file(doc: &Document, ids: &[NodeId], setting: &ExportSetting, scale: f64) -> Result<(Vec<u8>, Vec<String>)> {
+    export_file_with(doc, ids, setting, scale, &kition_design_render::RasterOptions::default())
+}
+
+/// Whether an export of `ids` with `setting` covers the layers' own area (no option or slice
+/// says otherwise).
+fn own_area(doc: &Document, ids: &[NodeId], setting: &ExportSetting) -> bool {
+    setting.contents_only && !setting.include_bounding_box && !ids.iter().any(|i| doc.node(*i).is_some_and(|n| matches!(n.kind, NodeKind::Slice)))
+}
+
+/// The pages a PDF export of `ids` has: one per frame when they are all frames, else one.
+pub fn pdf_page_count(doc: &Document, ids: &[NodeId], setting: &ExportSetting) -> usize {
+    if own_area(doc, ids, setting) && ids.iter().all(|i| doc.node(*i).is_some_and(|n| n.kind.is_frame_like())) { ids.len() } else { 1 }
+}
+
+/// [`export_file`] with a raster export's background and JPEG quality.
+pub fn export_file_with(
+    doc: &Document,
+    ids: &[NodeId],
+    setting: &ExportSetting,
+    scale: f64,
+    raster: &kition_design_render::RasterOptions,
+) -> Result<(Vec<u8>, Vec<String>)> {
     let nothing = || EngineError::Disabled("file.export".into(), "nothing to export".into());
     if ids.is_empty() {
         return Err(nothing());
@@ -297,9 +298,7 @@ pub fn export_file(doc: &Document, ids: &[NodeId], setting: &ExportSetting, scal
     }
     let area = export_area(doc, ids, setting).ok_or_else(nothing)?;
     // The layers' own area unless an option or a slice says otherwise.
-    let own_area = setting.contents_only
-        && !setting.include_bounding_box
-        && !ids.iter().any(|i| doc.node(*i).is_some_and(|n| matches!(n.kind, NodeKind::Slice)));
+    let own_area = own_area(doc, ids, setting);
     match setting.format {
         // SVG and PDF colours are sRGB: a Display P3 file exports converted (out-of-gamut colours clip).
         ExportFormat::Svg => {
@@ -339,7 +338,7 @@ pub fn export_file(doc: &Document, ids: &[NodeId], setting: &ExportSetting, scal
         _ => {
             let pix = kition_design_render::render_area(doc, &drawn, area, fit_export_scale(area, scale))
                 .ok_or_else(|| EngineError::Other("render failed (empty or too large)".into()))?;
-            Ok((kition_design_render::encode_export(&pix, setting.format, doc.color_profile).map_err(EngineError::Other)?, Vec::new()))
+            Ok((kition_design_render::encode_export_with(&pix, setting.format, doc.color_profile, raster).map_err(EngineError::Other)?, Vec::new()))
         }
     }
 }

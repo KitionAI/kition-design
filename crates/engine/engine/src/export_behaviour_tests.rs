@@ -48,8 +48,11 @@ fn name(s: &mut Session, id: NodeId, name: &str) {
     set(s, &[id], json!({"name": name}));
 }
 
-/// The bytes `file.export` returns for `p`.
-fn export(s: &mut Session, p: Value) -> Vec<u8> {
+/// The bytes `file.export` returns for `p` (a PNG unless `p` names a format).
+fn export(s: &mut Session, mut p: Value) -> Vec<u8> {
+    if p.get("format").is_none() {
+        p["format"] = json!("png");
+    }
     let r = ex(s, "file.export", p);
     base64::engine::general_purpose::STANDARD.decode(r["data"].as_str().unwrap()).unwrap()
 }
@@ -120,7 +123,7 @@ fn export_file_names_take_the_suffix_and_slashes_make_folders() {
     let sneaky = rect(&mut s, 80.0, 0.0, 16.0, 16.0, "#000000", None);
     name(&mut s, sneaky, "../up/./x");
     ex(&mut s, "export.add", json!({"ids": [sneaky]}));
-    let r = ex(&mut s, "file.exportLayers", json!({"ids": [icon, close, sneaky]}));
+    let r = ex(&mut s, "file.export", json!({"ids": [icon, close, sneaky], "perObject": true, "exportSettings": true}));
     // (file, derivation)
     let rows: [(&str, &str); 6] = [
         ("Icon.png", "a 1x setting without a suffix is the layer name"),
@@ -138,7 +141,7 @@ fn export_file_names_take_the_suffix_and_slashes_make_folders() {
     let dir = std::env::temp_dir().join(format!("kition-design-export-names-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
-    ex(&mut s, "file.exportLayers", json!({"ids": [close], "dir": dir.to_string_lossy()}));
+    ex(&mut s, "file.export", json!({"ids": [close], "perObject": true, "exportSettings": true, "path": dir.to_string_lossy()}));
     assert!(dir.join("icons").join("close.png").is_file(), "the folder is created");
     let _ = std::fs::remove_dir_all(&dir);
 }
@@ -182,7 +185,7 @@ fn contents_only_leaves_out_overlapping_layers() {
     // The setting is kept on the layer and used by its exports.
     ex(&mut s, "export.add", json!({"ids": [a], "setting": {"size": "1x", "contentsOnly": false}}));
     assert!(!s.doc().unwrap().node(a).unwrap().exports[0].contents_only, "the export setting keeps the option");
-    let r = ex(&mut s, "file.exportLayers", json!({"ids": [a]}));
+    let r = ex(&mut s, "file.export", json!({"ids": [a], "perObject": true, "exportSettings": true}));
     let data = base64::engine::general_purpose::STANDARD.decode(r["files"][0]["data"].as_str().unwrap()).unwrap();
     assert_eq!(pixels(&data).get_pixel(75, 75).0, [0, 0, 255, 255], "a layer's own setting is honoured");
 }
@@ -302,7 +305,7 @@ fn several_layers_and_frames_to_pdf() {
     name(&mut s, b, "B");
     ex(&mut s, "export.add", json!({"ids": [a, b]}));
     ex(&mut s, "export.add", json!({"ids": [b], "setting": {"size": "1x", "format": "svg"}}));
-    let r = ex(&mut s, "file.exportLayers", json!({"ids": [a, b]}));
+    let r = ex(&mut s, "file.export", json!({"ids": [a, b], "perObject": true, "exportSettings": true}));
     assert_eq!(file_names(&r), ["A.png", "B.png", "B.svg"], "several selected layers export one file per layer and setting");
     // docs silent: one-off `file.export` of a selection draws the layers into one file covering them all.
     assert_eq!(png_size(&export(&mut s, json!({"ids": [a, b]}))), (120, 40), "docs silent: a one-off export of several layers is one image");
@@ -311,7 +314,7 @@ fn several_layers_and_frames_to_pdf() {
     let f2 = frame(&mut s, 200.0, 500.0, 100.0, 100.0, true);
     let f3 = frame(&mut s, 400.0, 500.0, 100.0, 100.0, true);
     set(&mut s, &[f3], json!({"visible": false}));
-    let r = ex(&mut s, "file.exportFramesPdf", json!({}));
+    let r = ex(&mut s, "file.export", json!({"format": "pdf", "pages": "all"}));
     assert_eq!(r["pages"], 2, "every visible top-level frame is one page; other layers and hidden frames are left out");
     // A PDF of several frames from the export settings: one page each.
     let pdf = export(&mut s, json!({"ids": [f1, f2], "format": "pdf"}));

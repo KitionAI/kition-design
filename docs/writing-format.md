@@ -38,15 +38,14 @@ Themes, layouts and every other parameter that takes one of a fixed list of valu
 | `colorFormat` | `hex`, `rgb`, `css`, `hsl`, `hsb` | `inspect.properties` |
 | `command` | `style.apply`, `library.applyStyle`, `text.setVariations`, `text.style` | `text.preview` |
 | `decoration` | `none`, `underline`, `strikethrough` | `text.decoration` |
-| `dir` | `1`, `-1` | `comment.next` |
 | `dir` | `right`, `down` | `data.fill` |
 | `direction` | `next`, `previous` | `dev.focus` |
 | `direction` | `horizontal`, `vertical`, `grid` | `layout.add`, `layout.suggest` |
 | `end` | `from`, `to` | `board.reattach` |
 | `field` | `visible`, `characters`, `mainComponent`, `slot` | `component.bindProperty` |
-| `filter` | `all`, `open`, `resolved`, `mine`, `unread` | `comment.next`, `comment.list` |
+| `filter` | `all`, `open`, `resolved`, `mine`, `unread` | `comment.next`, `comment.previous`, `comment.list` |
 | `format` | `png`, `jpg`, `svg`, `pdf`, `webp`, `xml` | `export.set` |
-| `format` | `png`, `jpg`, `svg`, `pdf`, `webp`, `xml`, `fig` | `file.export` |
+| `format` | `png`, `jpg`, `webp`, `svg`, `pdf`, `xml`, `fig` | `file.export` |
 | `format` | `json`, `css` | `variable.export` |
 | `fromSide` | `auto`, `top`, `right`, `bottom`, `left` | `board.connector` |
 | `key` | `Backspace`, `Delete`, `Left`, `Right`, `Up`, `Down`, `Home`, `End`, `Enter`, `Tab`, `Escape`, `SelectAll` | `text.edit.key` |
@@ -66,7 +65,7 @@ Themes, layouts and every other parameter that takes one of a fixed list of valu
 | `side` | `top`, `right`, `bottom`, `left` | `devMode.addMeasurement` |
 | `side` | `left`, `right` | `vector.edit.widthPoint` |
 | `sizing` | `fixed`, `hug`, `fill` | `layout.setTrack` |
-| `sort` | `date`, `page` | `comment.next`, `comment.list` |
+| `sort` | `date`, `page` | `comment.next`, `comment.previous`, `comment.list` |
 | `stamp` | `thumbsUp`, `heart`, `plusOne`, `star`, `question`, `check` | `board.stamp` |
 | `status` | `readyForDev`, `changed`, `completed`, `any` | `inspect.readyForDev` |
 | `style` | `straight`, `elbow`, `curved` | `board.connector`, `board.setStyle`, `tool.connector` |
@@ -83,16 +82,21 @@ Themes, layouts and every other parameter that takes one of a fixed list of valu
 | `type` | `paint`, `text`, `effect`, `grid` | `style.add`, `style.list` |
 | `type` | `color`, `number`, `string`, `boolean` | `variable.add` |
 | `unit` | `px`, `rem` | `inspect.code` |
-| `view` | `fit`, `center`, `keep` | `comment.open` |
+| `vdCompat` | `bestEffort`, `exact`, `ignore` | `file.export` |
+| `view` | `fit`, `center`, `keep` | `comment.goto` |
 | `which` | `fill`, `stroke`, `effect`, `grid`, `text` | `style.detach` |
 
 ## Defaults
 
-No schema states a default; the parameter descriptions name the defaults that exist.
+Defaults the engine states in its schemas (other defaults are named in the parameter descriptions).
+
+| Command | Parameter | Default |
+|---|---|---|
+| `transform.setRotationOrigin` | `reset` | `true` |
 
 ## Commands
 
-512 commands, by menu.
+502 commands, by menu.
 
 ### File
 
@@ -114,24 +118,30 @@ No schema states a default; the parameter descriptions name the defaults that ex
   - `y` number
 - `file.saveVersion` (reads): Opens the version history's save form: the editor saves the version with the host, which keeps saved versions (never the design or its file). No parameters.
 - `file.versionHistory` (reads): Opens the version history panel; the host keeps the saved versions. No parameters.
-- `file.export` (reads): Exports layers (default the selection, else the page) as PNG, JPEG, SVG, PDF, WebP, Android Vector Drawable or the whole .fig, at a scale with print options; answers the data.
+- `file.export` (reads): Exports layers, frames by number or the whole file in one format (png, jpg, webp, svg, pdf, xml, fig), as one file or one per layer (perObject, optionally by each layer's export settings); answers the data.
+  - `assets` boolean
+  - `background` string
   - `bleed` number or string
   - `bleedMarks` boolean
   - `cmyk` boolean
+  - `contentsOnly` boolean
   - `cropMarks` boolean
-  - `format` string, one of `png` | `jpg` | `svg` | `pdf` | `webp` | `xml` | `fig`
-  - `ids` array, default selection, else the page
+  - `exportSettings` boolean
+  - `format` string, one of `png` | `jpg` | `webp` | `svg` | `pdf` | `xml` | `fig`
+  - `ids` array, png, jpg, webp, svg, pdf, xml: only these layers; default the selection, else the page
+  - `includeBoundingBox` boolean
+  - `page` integer, with pages: the page whose frames are numbered, a page id; default the current page
+  - `pages` string or integer
+  - `perObject` boolean
+  - `quality` number
   - `scale` number
+  - `size` number, png, jpg, webp: 2x|512w|512h or {by: scale|width|height, value}: a scale, or a width or height in pixels; one of several alternative parameters
+  - `suffix` string
   - `svgIdAttribute` boolean
-  - `vdCompat` boolean
-- `file.exportFramesPdf` (reads): Exports every top-level frame of a page, in reading order, as one PDF with optional bleed, marks and CMYK.
-  - `bleed` number or string
-  - `bleedMarks` boolean
-  - `cmyk` boolean
-  - `cropMarks` boolean
-  - `page` integer, page id, default the current page
-- `file.exportSvg` (reads): Exports the selected or given layers as SVG markup or to a file.
-  - `ids` array
+  - `svgOutlineText` boolean
+  - `svgSimplifyStroke` boolean
+  - `vdCompat` string, one of `bestEffort` | `exact` | `ignore`
+  - `zip` boolean
 - `file.rename` (writes): Renames the document file.
   - `name` string
 - `file.colorProfile` (writes): Sets the file's colour profile (sRGB or Display P3), converting colour values or reinterpreting them; without a profile answers the current one.
@@ -145,35 +155,62 @@ No schema states a default; the parameter descriptions name the defaults that ex
 - `edit.redo` (writes): Redoes the last undone step in a scope (the person's or the agent's; default the caller's).
   - `scope` string, one of `person` | `agent`
 - `edit.cut` (writes): Removes the selected or given layers and puts them on the clipboard.
+  - `id` integer or string, read by the command beside its listed parameters
   - `ids` array
+  - `index` number, read by the command beside its listed parameters
 - `edit.copy` (reads): Copies the selected or given layers to the clipboard without changing the design.
+  - `id` integer or string, read by the command beside its listed parameters
   - `ids` array
+  - `index` number, read by the command beside its listed parameters
 - `edit.paste` (writes): Pastes the clipboard into a parent (default the current page or frame) at x, y; a copied main component pastes as an instance.
   - `parent` integer or string, an id (a number, or its digits as text)
   - `x` number
   - `y` number, page coordinates of the pasted top-left
-- `edit.pasteOver` (writes): Pastes the clipboard on top of the selection, at the same position. No parameters.
+- `edit.pasteOver` (writes): Pastes the clipboard on top of the selection, at the same position.
+  - `id` integer or string, read by the command beside its listed parameters
+  - `ids` array, read by the command beside its listed parameters
+  - `index` number, read by the command beside its listed parameters
 - `edit.pasteReplace` (writes): Replaces the selected or given layers with the clipboard's content, in their places.
+  - `id` integer or string, read by the command beside its listed parameters
   - `ids` array
+  - `index` number, read by the command beside its listed parameters
 - `edit.duplicate` (writes): Duplicates the selected or given layers, offset by dx, dy (or repeating the last duplicate's offset); answers the copies.
   - `dx` number
   - `dy` number, page offset; default: the offset of the last duplicate when ids are its copies, still selected; else top-level frames to the right with a 100 gap, everything else in place
+  - `id` integer or string, read by the command beside its listed parameters
   - `ids` array
+  - `index` number, read by the command beside its listed parameters
+  - `style` string, read by the command beside its listed parameters
+  - `variable` string, read by the command beside its listed parameters
 - `edit.delete` (writes): Deletes the selected or given layers.
+  - `id` integer or string, read by the command beside its listed parameters
   - `ids` array
+  - `index` number, read by the command beside its listed parameters
 - `edit.findReplace` (writes): Finds text in text layers (or layer names) and replaces it, selecting the matches by default; answers the count.
   - `find` string
+  - `id` integer or string, read by the command beside its listed parameters
+  - `ids` array, read by the command beside its listed parameters
+  - `index` number, read by the command beside its listed parameters
   - `layerNames` boolean
   - `replace` string
   - `select` boolean
 - `edit.copyProperties` (reads): Copies a layer's fills, strokes, effects and text style so edit.pasteProperties can apply them.
   - `id` integer or string, an id
+  - `ids` array, read by the command beside its listed parameters
+  - `index` number, read by the command beside its listed parameters
 - `edit.pasteProperties` (writes): Applies the copied properties (fills, strokes, effects, text style) to the selected or given layers.
+  - `id` integer or string, read by the command beside its listed parameters
   - `ids` array
+  - `index` number, read by the command beside its listed parameters
 - `edit.pickColor` (reads): Picks the colour under the eyedropper and optionally applies it to the selection.
   - `apply` boolean
+  - `id` integer or string, read by the command beside its listed parameters
+  - `ids` array, read by the command beside its listed parameters
+  - `index` number, read by the command beside its listed parameters
 - `edit.setDefaultProperties` (reads): Makes a layer's properties the defaults for new layers of its kind.
   - `id` integer or string, an id
+  - `ids` array, read by the command beside its listed parameters
+  - `index` number, read by the command beside its listed parameters
 - `edit.selectAll` (reads): Selects every layer on the current page (or in the current frame). No parameters.
 - `select.matching` (reads): Selects the layers that match the selected one in kind and properties. No parameters.
 - `edit.deselectAll` (reads): Clears the selection, deselecting every layer. No parameters.
@@ -235,11 +272,16 @@ No schema states a default; the parameter descriptions name the defaults that ex
   - `ids` array
   - `name` string
 - `arrange.ungroup` (writes): Ungroups the selected or given groups, keeping their children in place.
+  - `id` integer or string, read by the command beside its listed parameters
   - `ids` array
 - `object.removeFrame` (writes): Removes the selected frames, keeping their children in place.
   - `ids` array
 - `object.resizeToFit` (writes): Resizes frames, sections and components to fit their contents without moving the contents.
+  - `id` integer or string, read by the command beside its listed parameters
   - `ids` array
+  - `maxLines` number, read by the command beside its listed parameters
+  - `minSize` number, read by the command beside its listed parameters
+  - `orphans` boolean, read by the command beside its listed parameters
 - `layout.add` (writes): Adds auto layout (horizontal, vertical or grid) to the selected or given frames, or wraps other layers in an auto-layout frame.
   - `direction` string, one of `horizontal` | `vertical` | `grid`
   - `ids` array
@@ -265,8 +307,10 @@ No schema states a default; the parameter descriptions name the defaults that ex
 - `component.restoreMain` (writes): Restores a deleted main component from one of its instances, in that instance's place.
   - `id` integer or string, an id
 - `object.mask` (writes): Uses the bottom selected layer as a mask for the layers above it in a group.
+  - `id` integer or string, read by the command beside its listed parameters
   - `ids` array
 - `object.releaseMask` (writes): Releases a mask so the layers above it are no longer clipped.
+  - `id` integer or string, read by the command beside its listed parameters
   - `ids` array
 - `object.setThumbnail` (writes): Sets a frame as the file's thumbnail.
   - `id` integer or string, an id
@@ -293,6 +337,7 @@ No schema states a default; the parameter descriptions name the defaults that ex
 - `vector.outlineStroke` (writes): Converts the strokes of the selected or given layers into filled outlines.
   - `ids` array
 - `object.rasterize` (writes): Replaces the selected or given layers with an image of them at a scale (default 2).
+  - `id` integer or string, read by the command beside its listed parameters
   - `ids` array
   - `scale` number, default 2
 - `object.toggleVisible` (writes): Shows, hides or toggles the visibility of the selected or given layers.
@@ -338,21 +383,33 @@ No schema states a default; the parameter descriptions name the defaults that ex
 
 ### Object > Select layer
 
-- `select.children` (reads): Selects the children of the selected layers. No parameters.
-- `select.parent` (reads): Selects the parent of the selected layers. No parameters.
-- `select.next` (reads): Selects the next sibling of the selected layer. No parameters.
-- `select.previous` (reads): Selects the previous sibling of the selected layer. No parameters.
+- `select.children` (reads): Selects the children of the selected layers.
+  - `id` integer or string, read by the command beside its listed parameters
+  - `ids` array, read by the command beside its listed parameters
+- `select.parent` (reads): Selects the parent of the selected layers.
+  - `id` integer or string, read by the command beside its listed parameters
+  - `ids` array, read by the command beside its listed parameters
+- `select.next` (reads): Selects the next sibling of the selected layer.
+  - `id` integer or string, read by the command beside its listed parameters
+  - `ids` array, read by the command beside its listed parameters
+- `select.previous` (reads): Selects the previous sibling of the selected layer.
+  - `id` integer or string, read by the command beside its listed parameters
+  - `ids` array, read by the command beside its listed parameters
 
 ### Text
 
 - `format.bold` (writes): Toggles bold on the selected or given text layers (or the selected text range).
   - `ids` array
+  - `text` string, read by the command beside its listed parameters
 - `format.italic` (writes): Toggles italic on the selected or given text layers (or the selected text range).
   - `ids` array
+  - `text` string, read by the command beside its listed parameters
 - `format.underline` (writes): Toggles underline on the selected or given text layers (or the selected text range).
   - `ids` array
+  - `text` string, read by the command beside its listed parameters
 - `format.strikethrough` (writes): Toggles strikethrough on the selected or given text layers (or the selected text range).
   - `ids` array
+  - `text` string, read by the command beside its listed parameters
 - `text.link` (writes): Makes the selected or given text (or text range) a hyperlink to url.
   - `ids` array
   - `url` string
@@ -360,70 +417,106 @@ No schema states a default; the parameter descriptions name the defaults that ex
   - `ids` array
 - `text.numberList` (writes): Turns the selected or given text's paragraphs into a numbered list (or back to plain text).
   - `ids` array
-- `text.missingFonts` (reads): Answers the font families the document uses that aren't installed, with the layers that use them. No parameters.
+- `text.missingFonts` (reads): Answers the font families the document uses that aren't installed, with the layers that use them.
+  - `text` string, read by the command beside its listed parameters
 
 ### Text > Alignment
 
 - `format.alignLeft` (writes): Aligns the text of the selected or given text layers to the left.
+  - `id` integer or string, read by the command beside its listed parameters
   - `ids` array
+  - `text` string, read by the command beside its listed parameters
 - `format.alignCenter` (writes): Centres the text of the selected or given text layers.
+  - `id` integer or string, read by the command beside its listed parameters
   - `ids` array
+  - `text` string, read by the command beside its listed parameters
 - `format.alignRight` (writes): Aligns the text of the selected or given text layers to the right.
+  - `id` integer or string, read by the command beside its listed parameters
   - `ids` array
+  - `text` string, read by the command beside its listed parameters
 - `format.justify` (writes): Justifies the text of the selected or given text layers.
+  - `id` integer or string, read by the command beside its listed parameters
   - `ids` array
+  - `text` string, read by the command beside its listed parameters
 
 ### Text > Adjust
 
 - `format.increaseFontSize` (writes): Increases the font size of the selected or given text layers by one step.
   - `ids` array
+  - `text` string, read by the command beside its listed parameters
 - `format.decreaseFontSize` (writes): Decreases the font size of the selected or given text layers by one step.
   - `ids` array
+  - `text` string, read by the command beside its listed parameters
 - `text.weightUp` (writes): Moves the selected or given text to the next heavier font weight available.
   - `ids` array
+  - `text` string, read by the command beside its listed parameters
 - `text.weightDown` (writes): Moves the selected or given text to the next lighter font weight available.
   - `ids` array
+  - `text` string, read by the command beside its listed parameters
 - `text.lineHeightUp` (writes): Increases the line height of the selected or given text layers by one step.
   - `ids` array
+  - `text` string, read by the command beside its listed parameters
 - `text.lineHeightDown` (writes): Decreases the line height of the selected or given text layers by one step.
   - `ids` array
+  - `text` string, read by the command beside its listed parameters
 - `text.trackingUp` (writes): Increases the letter spacing of the selected or given text layers by one step.
+  - `fromGesture` boolean, read by the command beside its listed parameters
+  - `id` integer or string, read by the command beside its listed parameters
   - `ids` array
+  - `text` string, read by the command beside its listed parameters
 - `text.trackingDown` (writes): Decreases the letter spacing of the selected or given text layers by one step.
+  - `fromGesture` boolean, read by the command beside its listed parameters
+  - `id` integer or string, read by the command beside its listed parameters
   - `ids` array
+  - `text` string, read by the command beside its listed parameters
 
 ### Text > Case
 
 - `text.caseOriginal` (writes): Sets the selected or given text back to its original case (no case transform).
   - `ids` array
+  - `text` string, read by the command beside its listed parameters
 - `text.caseUpper` (writes): Displays the selected or given text in uppercase.
   - `ids` array
+  - `text` string, read by the command beside its listed parameters
 - `text.caseLower` (writes): Displays the selected or given text in lowercase.
   - `ids` array
+  - `text` string, read by the command beside its listed parameters
 - `text.caseTitle` (writes): Displays the selected or given text in title case.
   - `ids` array
+  - `text` string, read by the command beside its listed parameters
 
 ### Arrange
 
 - `align.left` (writes): Aligns the selected or given layers to their left edge (or a single layer to its parent).
+  - `id` integer or string, read by the command beside its listed parameters
   - `ids` array
 - `align.hcenter` (writes): Aligns the selected or given layers on their horizontal centres.
+  - `id` integer or string, read by the command beside its listed parameters
   - `ids` array
 - `align.right` (writes): Aligns the selected or given layers to their right edge.
+  - `id` integer or string, read by the command beside its listed parameters
   - `ids` array
 - `align.top` (writes): Aligns the selected or given layers to their top edge.
+  - `id` integer or string, read by the command beside its listed parameters
   - `ids` array
 - `align.vcenter` (writes): Aligns the selected or given layers on their vertical centres.
+  - `id` integer or string, read by the command beside its listed parameters
   - `ids` array
 - `align.bottom` (writes): Aligns the selected or given layers to their bottom edge.
+  - `id` integer or string, read by the command beside its listed parameters
   - `ids` array
 - `distribute.horizontal` (writes): Spaces the selected or given layers evenly horizontally, or by a fixed spacing.
+  - `fromGesture` boolean, read by the command beside its listed parameters
+  - `id` integer or string, read by the command beside its listed parameters
   - `ids` array
   - `spacing` number
 - `distribute.vertical` (writes): Spaces the selected or given layers evenly vertically, or by a fixed spacing.
+  - `fromGesture` boolean, read by the command beside its listed parameters
+  - `id` integer or string, read by the command beside its listed parameters
   - `ids` array
   - `spacing` number
 - `arrange.tidy` (writes): Tidies the selected layers into an evenly spaced grid, or by a fixed spacing.
+  - `id` integer or string, read by the command beside its listed parameters
   - `ids` array
   - `spacing` number
 - `arrange.packH` (writes): Packs the selected layers side by side horizontally with no gaps.
@@ -436,12 +529,19 @@ No schema states a default; the parameter descriptions name the defaults that ex
 ### Vector
 
 - `vector.join` (writes): Joins the selected vector layers' open paths (or the selected points in vector edit mode).
+  - `code` string, read by the command beside its listed parameters
+  - `id` integer or string, read by the command beside its listed parameters
   - `ids` array
+  - `link` string, read by the command beside its listed parameters
 - `vector.smoothJoin` (writes): Joins the selected open paths or points with a smooth curve.
+  - `code` string, read by the command beside its listed parameters
+  - `id` integer or string, read by the command beside its listed parameters
   - `ids` array
+  - `link` string, read by the command beside its listed parameters
 - `vector.deleteHeal` (writes): Deletes the selected vector points and heals the path across the gap.
   - `vertices` integer[]
 - `vector.simplify` (writes): Reduces the points of the selected or given vector layers within a tolerance.
+  - `id` integer or string, read by the command beside its listed parameters
   - `ids` array
   - `tolerance` number
 - `vector.reverse` (writes): Reverses the path direction of the selected or given vector layers.
@@ -494,7 +594,8 @@ No schema states a default; the parameter descriptions name the defaults that ex
 - `tool.star` (reads): Chooses the Star tool in the editor; use shape.star to draw one directly. No parameters.
 - `tool.pen` (reads): Chooses the Pen tool in the editor; use vector.add to make a path directly. No parameters.
 - `tool.pencil` (reads): Chooses the Pencil tool in the editor; use vector.add to make a path directly. No parameters.
-- `tool.text` (reads): Chooses the Text tool in the editor; use text.add to add text directly. No parameters.
+- `tool.text` (reads): Chooses the Text tool in the editor; use text.add to add text directly.
+  - `text` string, read by the command beside its listed parameters
 - `tool.comment` (reads): Chooses the Comment tool in the editor; use comment.add to add a comment directly. No parameters.
 - `tool.shapeBuilder` (reads): Chooses the Shape builder tool in the editor; the design is unchanged. No parameters.
 - `node.add` (writes): Creates a layer of a type (rectangle, ellipse, polygon, star, line, arrow, vector, text, frame, section, component, slice) at x, y in a parent with properties; answers its id.
@@ -587,7 +688,11 @@ No schema states a default; the parameter descriptions name the defaults that ex
   - `x` number
   - `y` number
 - `frame.swapOrientation` (writes): Swaps the width and height of the selected or given frames (portrait and landscape).
+  - `anchor` string, read by the command beside its listed parameters
+  - `height` number, read by the command beside its listed parameters
+  - `id` integer or string, read by the command beside its listed parameters
   - `ids` array
+  - `width` number, read by the command beside its listed parameters
 - `frame.presets` (reads): Answers the device and paper frame presets with their sizes, for frame.add. No parameters.
 - `edit.pasteDesignLayers` (writes): Pastes layers copied from another design app (clipboard HTML or design data) into a parent at x, y.
   - `data` string
@@ -602,6 +707,10 @@ No schema states a default; the parameter descriptions name the defaults that ex
 - `select.remove` (reads): Removes the layers ids from the selection.
   - `ids` array
 - `select.layersAt` (reads): Answers every layer under a page point, front-most first, with its id, name, type and depth.
+  - `id` integer or string, read by the command beside its listed parameters
+  - `ids` array, read by the command beside its listed parameters
+  - `item` string, read by the command beside its listed parameters
+  - `value` string, read by the command beside its listed parameters
   - `x` number
   - `y` number, page coordinates
 - `select.area` (reads): Selects the layers inside a marquee rectangle (adding or including nested layers as asked); answers the selection.
@@ -624,6 +733,7 @@ No schema states a default; the parameter descriptions name the defaults that ex
   - `dw` number
 - `object.opacityKeys` (writes): Sets the selection's opacity from typed digits, as the number keys do (1 is 10%, 0 is 100%, two digits a percentage).
   - `digits` string
+  - `id` integer or string, read by the command beside its listed parameters
   - `ids` array
 - `node.set` (writes): Sets properties of a layer: name, visibility, lock, opacity, blend, position, size, rotation, fills, strokes, effects, corner radius, constraints, auto layout and text fields.
   - `id` integer, The layer to change (default the selection).
@@ -632,6 +742,7 @@ No schema states a default; the parameter descriptions name the defaults that ex
 - `node.get` (reads): Answers one layer's properties by id: its type, geometry, paints, effects, layout and children.
   - `id` integer or string, an id
 - `node.reparent` (writes): Moves layers into another parent at an index among its children.
+  - `id` integer or string, read by the command beside its listed parameters
   - `ids` array
   - `index` integer, a position counted from 0 (the first is 0); final position among parent's children, bottom first; default top
   - `parent` integer or string, an id (a number, or its digits as text)
@@ -652,24 +763,30 @@ No schema states a default; the parameter descriptions name the defaults that ex
   - `index` integer, a position counted from 0 (the first is 0)
 - `fill.set` (writes): Sets the fill at index (default the top one) of the selected or given layers to a paint or colour, with opacity, visibility and blend.
   - `blend` string
+  - `color` string, one of several alternative parameters
   - `ids` array
   - `index` integer, a position counted from 0 (the first is 0)
   - `opacity` number
+  - `paint` json, one of several alternative parameters
   - `visible` boolean
 - `stroke.set` (writes): Sets the stroke at index of the selected or given layers to a paint or colour, with opacity, visibility and blend.
   - `blend` string
+  - `color` string, one of several alternative parameters
   - `ids` array
   - `index` integer, a position counted from 0 (the first is 0)
   - `opacity` number
+  - `paint` json, one of several alternative parameters
   - `visible` boolean
 - `fill.copy` (reads): Copies one fill of a layer (default the top one) so fill.paste can apply it.
   - `id` integer or string, an id
+  - `ids` array, the first layer
   - `index` integer, a position counted from 0 (the first is 0); default the top fill
 - `fill.paste` (writes): Pastes the copied fill onto the selected or given layers, replacing the fill at index or adding one.
   - `ids` array
   - `index` integer, a position counted from 0 (the first is 0); replace the fill there; without: add one
 - `stroke.copy` (reads): Copies one stroke of a layer with its weight, alignment, caps, joins and dashes so stroke.paste can apply it.
   - `id` integer or string, an id
+  - `ids` array, the first layer
   - `index` integer, a position counted from 0 (the first is 0); default the top stroke
 - `stroke.paste` (writes): Pastes the copied stroke with its settings onto the selected or given layers, replacing or adding one.
   - `ids` array
@@ -687,6 +804,8 @@ No schema states a default; the parameter descriptions name the defaults that ex
   - `points` array[], [[t (0-1 along each subpath), scale (× stroke weight)]] (instead of preset); 0-1 along each subpath; × stroke weight; instead of preset
   - `preset` string, one of `uniform` | `wedge` | `taper` | `eye` | `rounded` | `pinch`
 - `stroke.brush` (writes): Applies a stretched or scattered brush preset to the selected strokes, with spacing and jitter, or clears it.
+  - `fromGesture` boolean, read by the command beside its listed parameters
+  - `id` integer or string, read by the command beside its listed parameters
   - `ids` array
   - `preset` string, taper|ink|ribbon|bristle: stretched along the path; dots|stars|confetti|leaves: scattered along it | null: plain
   - `rotationJitter` number
@@ -695,44 +814,58 @@ No schema states a default; the parameter descriptions name the defaults that ex
   - `sizeJitter` number
   - `spacing` number, × weight
 - `effect.add` (writes): Adds an effect (drop shadow, inner shadow, layer or background blur, noise, texture, glass) to the selected or given layers.
+  - `effect` object, read by the command beside its listed parameters
   - `ids` array
   - `type` string, one of `dropShadow` | `innerShadow` | `layerBlur` | `backgroundBlur` | `noise` | `texture` | `glass`
 - `effect.remove` (writes): Removes the effect at index from the selected or given layers.
   - `ids` array
   - `index` integer, a position counted from 0 (the first is 0)
 - `effect.set` (writes): Changes the effect at index on the selected or given layers.
+  - `effect` object, read by the command beside its listed parameters
   - `ids` array
   - `index` integer, a position counted from 0 (the first is 0)
 - `effect.copy` (reads): Copies one effect of a layer (default the top one) so effect.paste can apply it.
   - `id` integer or string, an id
+  - `ids` array, the first layer
   - `index` integer, a position counted from 0 (the first is 0); default the top effect
 - `effect.paste` (writes): Pastes the copied effect onto the selected or given layers, replacing the effect at index or adding one.
   - `ids` array
   - `index` integer, a position counted from 0 (the first is 0); replace the effect there; without: add one
 - `grid.add` (writes): Adds a layout grid (grid, columns or rows) to the selected or given frames.
+  - `grid` object
   - `ids` array
 - `grid.remove` (writes): Removes the layout grid at index from the selected or given frames.
   - `ids` array
   - `index` integer, a position counted from 0 (the first is 0)
-- `export.add` (writes): Adds an export setting (size, suffix, format, PDF bleed) to the selected or given layers, used by file.exportLayers.
+- `export.add` (writes): Adds an export setting (size, suffix, format, PDF bleed) to the selected or given layers, used by file.export with perObject and exportSettings.
   - `ids` array
+  - `setting` object, read by the command beside its listed parameters
 - `export.set` (writes): Edits the export setting at index on the selected or given layers: size, suffix, format and PDF options.
   - `bleed` number or string
   - `bleedMarks` boolean
   - `cmyk` boolean
+  - `contentsOnly` json
   - `cropMarks` boolean
   - `format` string, one of `png` | `jpg` | `svg` | `pdf` | `webp` | `xml`
   - `ids` array
+  - `includeBoundingBox` boolean
   - `index` integer, a position counted from 0 (the first is 0)
   - `size` number, 2x|512w|512h|{by, value}
   - `suffix` string
+  - `svgIdAttribute` json
+  - `svgOutlineText` string
+  - `svgSimplifyStroke` json
   - `vdCompat` boolean
 - `export.remove` (writes): Removes the export setting at index from the selected or given layers.
   - `ids` array
   - `index` integer, a position counted from 0 (the first is 0)
 - `command.batch` (writes): Runs a list of commands as one undo step (later steps can refer to earlier results with as); use it for multi-step edits.
   - `commands` object[], [{command, params, as?}]
+  - `fuel` number, read by the command beside its listed parameters
   - `label` string
+  - `plugin` string, read by the command beside its listed parameters
+  - `x` number, read by the command beside its listed parameters
+  - `y` number, read by the command beside its listed parameters
 - `edit.repeat` (writes): Repeats the last command on the current selection. No parameters.
 - `fill.move` (writes): Moves a fill from one index to another in the fill list of the selected or given layers (bottom first).
   - `from` integer
@@ -751,7 +884,9 @@ No schema states a default; the parameter descriptions name the defaults that ex
   - `ids` array
   - `to` integer
 - `select.colors` (reads): Answers the colours used by the selection (descendants and text ranges included) with the paint slots that use each.
+  - `id` integer or string, read by the command beside its listed parameters
   - `ids` array
+  - `text` string, read by the command beside its listed parameters
 - `select.setPaint` (writes): Replaces the paint in given fill or stroke slots (from select.colors) with a new paint.
   - `paint` string or object
   - `targets` object[], [{id, fills, index, range: [start,end] | null}]
@@ -768,6 +903,7 @@ No schema states a default; the parameter descriptions name the defaults that ex
 - `arrange.spacing` (writes): Sets the horizontal and/or vertical spacing between the selected or given layers.
   - `fromGesture` boolean
   - `horizontal` number
+  - `id` integer or string, read by the command beside its listed parameters
   - `ids` array
   - `vertical` number
 - `arrange.reorder` (writes): Moves one selected layer into another's visual slot (or swaps them) without changing the hierarchy.
@@ -779,6 +915,7 @@ No schema states a default; the parameter descriptions name the defaults that ex
 - `transform.move` (writes): Moves the selected or given layers by dx, dy page units.
   - `dx` number
   - `dy` number
+  - `id` integer or string, read by the command beside its listed parameters
   - `ids` array
 - `transform.moveTo` (writes): Moves the selected or given layers so their top-left is at page coordinates x, y.
   - `ids` array
@@ -790,8 +927,15 @@ No schema states a default; the parameter descriptions name the defaults that ex
   - `degrees` number
   - `ids` array
 - `transform.rotationOrigin` (reads): Shows, hides or toggles the draggable rotation origin of the selection; not saved.
+  - `fuel` number, read by the command beside its listed parameters
   - `on` boolean
+  - `plugin` string, read by the command beside its listed parameters
+  - `x` number, read by the command beside its listed parameters
+  - `y` number, read by the command beside its listed parameters
 - `transform.setRotationOrigin` (reads): Sets the point the selection rotates about (or resets it to the centre) while the selection lasts.
+  - `fuel` number, read by the command beside its listed parameters
+  - `plugin` string, read by the command beside its listed parameters
+  - `reset` boolean, default `true`, one of several alternative parameters
   - `x` number
   - `y` number
 - `transform.scale` (writes): Scales the selected or given layers by a factor about a pivot, scaling strokes, effects and text too (as the Scale tool does).
@@ -802,6 +946,7 @@ No schema states a default; the parameter descriptions name the defaults that ex
 - `transform.resize` (writes): Resizes the selected or given layers to a width and/or height, keeping an anchor point fixed.
   - `anchor` string, one of `tl` | `t` | `tr` | `l` | `c` | `r` | `bl` | `b` | `br`
   - `height` number
+  - `id` integer or string, read by the command beside its listed parameters
   - `ids` array
   - `width` number
 - `object.convertToGroup` (writes): Converts the selected or given frames into groups in place, dropping frame-only properties like auto layout and fills.
@@ -814,51 +959,52 @@ No schema states a default; the parameter descriptions name the defaults that ex
   - `ids` array
   - `name` string
 - `vector.fillRule` (writes): Sets the fill rule (non-zero or even-odd) of a vector layer or one of its filled regions.
+  - `id` integer or string, an id; one of several alternative parameters
+  - `ids` array, one of several alternative parameters
   - `region` integer
   - `rule` string, one of `nonZero` | `evenOdd`
 - `vector.reverseLoop` (writes): Reverses the direction of one loop of a vector's filled region, which changes how the area fills.
+  - `id` integer or string, an id; one of several alternative parameters
+  - `ids` array, one of several alternative parameters
   - `loop` integer
   - `region` integer
 - `section.toggleContents` (writes): Hides or shows the contents of the selected or given sections (a hidden section shows only its name and outline).
   - `hidden` boolean, default: hide unless all are hidden
   - `ids` array
 - `dev.resolveChange` (writes): Marks changed ready-for-dev frames and sections as resolved, back to Ready for dev, with a reason.
+  - `id` integer or string, read by the command beside its listed parameters
   - `ids` array
   - `reason` string
-- `dev.compare` (reads): Answers what changed in a ready-for-dev frame or section since it was marked (or since a saved version, by its replica version).
+- `dev.compare` (reads): Answers what changed in a ready-for-dev frame or section since it was marked (or since a saved version).
   - `id` integer or string, an id; default the first selected layer
   - `show` boolean
-  - `version` string
+  - `snapshot` string
 - `dev.focus` (reads): Shows only one top-level frame or section on the canvas (or the next or previous ready-for-dev one); answers which.
   - `direction` string, one of `next` | `previous`, the next ready-for-dev one, across pages
   - `id` integer or string, an id (a number, or its digits as text)
-- `dev.unfocus` (reads): Leaves focus view so the whole page shows again. No parameters.
+- `dev.unfocus` (reads): Leaves focus view so the whole page shows again.
+  - `direction` string, read by the command beside its listed parameters
+  - `id` integer or string, read by the command beside its listed parameters
+  - `ids` array, read by the command beside its listed parameters
 - `layout.setTrack` (writes): Sets the sizing (fixed, hug or fill) of one column or row track of a grid auto layout.
   - `axis` string, one of `columns` | `rows`
   - `ids` array
   - `index` integer, a position counted from 0 (the first is 0); 0-based
   - `sizing` string, one of `fixed` | `hug` | `fill`
   - `value` number
-- `file.exportLayers` (reads): Exports the selected layers (or every layer with export settings) by their export settings, or their assets, as files or a zip.
-  - `assets` boolean
-  - `bleed` number or string
-  - `bleedMarks` boolean
-  - `cmyk` boolean
-  - `cropMarks` boolean
-  - `ids` array, default the selection, else every layer on the page with export settings
-  - `vdCompat` boolean
-  - `zip` boolean
-- `version.restore` (writes): Gives the design the content it had at a saved version (its replica version, as the host's checkpoint names it) as one undoable edit; the file name, what it published and the comments stay.
-  - `version` required
-- `version.preview` (reads): Shows the design as it was at a saved version (its replica version) on the canvas read-only in place of the document; version.exitPreview goes back.
-  - `id` string
-  - `name`
-  - `time`
-  - `version` required
+- `version.restore` (writes): Gives the design the content a saved version holds (the snapshot the host's checkpoint carries) as one undoable edit; the file name, what it published and the comments stay.
+  - `snapshot` json, the saved version's KDM snapshot, base64, as the host's checkpoint carries it
+- `version.preview` (reads): Shows the design a saved version holds (the snapshot its checkpoint carries) on the canvas read-only in place of the document; version.exitPreview goes back.
+  - `id` string, an id
+  - `name` string
+  - `snapshot` json, base64
+  - `time` number, the host's checkpoint, shown in the banner
 - `version.exitPreview` (reads): Ends a version preview and shows the current document again. No parameters.
 - `page.add` (writes): Adds a page (a name starting with a hyphen adds a divider).
   - `name` string
-- `page.select` (reads): Switches to a page by id or index. No parameters.
+- `page.select` (reads): Switches to a page by id or index.
+  - `id` integer or string, an id; one of several alternative parameters
+  - `index` integer, a position counted from 0 (the first is 0); one of several alternative parameters
 - `page.rename` (writes): Renames a page (default the current one).
   - `id` integer or string, an id
   - `name` string
@@ -867,27 +1013,43 @@ No schema states a default; the parameter descriptions name the defaults that ex
 - `page.duplicate` (writes): Duplicates a page (default the current one) with its layers.
   - `id` integer or string, an id
 - `page.move` (writes): Moves a page to an index in the page list.
+  - `fuel` number, read by the command beside its listed parameters
   - `id` integer or string, an id
   - `index` integer, a position counted from 0 (the first is 0)
+  - `plugin` string, read by the command beside its listed parameters
+  - `x` number, read by the command beside its listed parameters
+  - `y` number, read by the command beside its listed parameters
 - `page.setBackground` (writes): Sets a page's canvas background colour.
   - `color` string
   - `id` integer or string, an id
 - `page.list` (reads): Answers the file's pages with their ids, names and which is current. No parameters.
 - `guide.add` (writes): Adds a vertical or horizontal ruler guide at an offset on a frame or the page; answers its index.
+  - `frame` integer, one of several alternative parameters
   - `offset` number
+  - `page` integer, one of several alternative parameters
   - `vertical` boolean
 - `guide.move` (writes): Moves a ruler guide to a new offset.
+  - `frame` integer, one of several alternative parameters
+  - `id` integer or string, read by the command beside its listed parameters
   - `index` integer, a position counted from 0 (the first is 0)
   - `offset` number
+  - `page` integer, one of several alternative parameters
 - `guide.remove` (writes): Removes a ruler guide (default the selected one).
+  - `frame` integer, one of several alternative parameters
   - `index` integer, a position counted from 0 (the first is 0)
+  - `page` integer, one of several alternative parameters
 - `guide.select` (reads): Selects a ruler guide so it can be deleted or nudged, deselecting layers.
+  - `frame` integer, one of several alternative parameters
   - `index` integer, a position counted from 0 (the first is 0)
-- `guide.clear` (writes): Removes all ruler guides from a frame or the page. No parameters.
+  - `page` integer, one of several alternative parameters
+- `guide.clear` (writes): Removes all ruler guides from a frame or the page.
+  - `frame` integer, one of several alternative parameters
+  - `id` integer or string, read by the command beside its listed parameters
+  - `page` integer, one of several alternative parameters
 - `view.devMode` (reads): Switches the editor into or out of Dev Mode; the design is unchanged. No parameters.
 - `tool.set` (reads): Chooses an editor tool by name; the design is unchanged. Prefer the shape and node commands to create layers directly.
   - `tool` string
-- `tool.place` (reads): Places what a click with a shape or frame tool makes at x, y (default the middle of the view), selected.
+- `tool.place` (writes): Places what a click with a shape or frame tool makes at x, y (default the middle of the view), selected.
   - `tool` string
   - `x` number
   - `y` number, its centre, page coords; default the middle of the view
@@ -903,17 +1065,23 @@ No schema states a default; the parameter descriptions name the defaults that ex
 - `tool.textOnPath` (reads): Chooses the text-on-path tool: a click on a path puts new text on it. No parameters.
 - `text.onPath` (writes): Puts a text layer on a vector or shape path, starting at a fraction along it, optionally flipped.
   - `flip` boolean
+  - `id` integer or string, read by the command beside its listed parameters
+  - `ids` array, the text and the path layer, instead of the selection
   - `path` string, vector or shape layer; default: the selected text and other layer
   - `start` number, 0..1 along the path
   - `text` string, text layer
 - `text.pathOptions` (writes): Sets where text on a path starts and whether it is flipped.
   - `flip` boolean
+  - `id` integer or string, read by the command beside its listed parameters
   - `ids` array
   - `start` number, 0..1 along the path
+  - `text` string, read by the command beside its listed parameters
 - `text.removeFromPath` (writes): Takes text off its path, back to a line of auto-width text.
   - `ids` array
 - `text.caseSmallCaps` (writes): Displays the selected or given text in small caps.
+  - `id` integer or string, read by the command beside its listed parameters
   - `ids` array
+  - `text` string, read by the command beside its listed parameters
 - `text.case` (writes): Sets the letter case display (original, upper, lower, title, small caps) of the selected or given text.
   - `case` string, one of `original` | `upper` | `lower` | `title` | `smallCaps`
   - `ids` array
@@ -924,24 +1092,36 @@ No schema states a default; the parameter descriptions name the defaults that ex
   - `ids` array
   - `style` string, one of `none` | `bulleted` | `numbered`
 - `text.paragraphIndent` (writes): Sets the paragraph indent in pixels of the selected or given text.
+  - `id` integer or string, read by the command beside its listed parameters
   - `ids` array
   - `indent` number
+  - `text` string, read by the command beside its listed parameters
 - `text.paragraphSpacing` (writes): Sets the spacing between paragraphs in pixels of the selected or given text.
+  - `fromGesture` boolean, read by the command beside its listed parameters
+  - `id` integer or string, read by the command beside its listed parameters
   - `ids` array
   - `spacing` number, px
+  - `text` string, read by the command beside its listed parameters
 - `text.maxLines` (writes): Limits the selected or given text to a number of lines, truncating the rest (0 for no limit).
+  - `id` integer or string, read by the command beside its listed parameters
   - `ids` array
   - `lines` integer
+  - `text` string, read by the command beside its listed parameters
 - `text.setFeatures` (writes): Turns OpenType features on or off (or back to the font default) on the selected or given text.
   - `features` object, {tag: bool | null (font default)}; font default
+  - `id` integer or string, an id
+  - `ids` array
   - `replace` boolean
 - `text.setVariations` (writes): Sets variable-font axis values (or back to the style default) on the selected or given text.
+  - `id` integer or string, an id
+  - `ids` array
   - `replace` boolean
   - `variations` object, {axis: number | null (style default)}; style default
 - `text.preview` (reads): Previews what a text style or font command would do on the canvas without an undo step; text.endPreview restores.
   - `command` string, one of `style.apply` | `library.applyStyle` | `text.setVariations` | `text.style`
   - `params` object
-- `text.endPreview` (reads): Ends a text preview, putting the document back as it was. No parameters.
+- `text.endPreview` (reads): Ends a text preview, putting the document back as it was.
+  - `text` string, read by the command beside its listed parameters
 - `text.set` (writes): Replaces the characters of a text layer (default the selected one).
   - `characters` string
   - `id` integer or string, an id
@@ -962,6 +1142,9 @@ No schema states a default; the parameter descriptions name the defaults that ex
 - `text.edit.begin` (reads): Starts editing a text layer with the caret at a character index (default all selected).
   - `caret` integer
   - `id` integer or string, an id
+  - `ids` array, read by the command beside its listed parameters
+  - `index` number, read by the command beside its listed parameters
+  - `text` string, read by the command beside its listed parameters
 - `text.edit.insert` (writes): Types text at the caret of the text being edited, replacing the selected range.
   - `text` string
 - `text.edit.key` (writes): Presses an editing key (backspace, arrows, home, end, enter, tab and more) in the text being edited.
@@ -975,22 +1158,35 @@ No schema states a default; the parameter descriptions name the defaults that ex
   - `extend` boolean
   - `index` integer, a position counted from 0 (the first is 0)
 - `text.edit.selectWord` (reads): Selects the word at a character index in the text being edited.
+  - `id` integer or string, read by the command beside its listed parameters
+  - `ids` array, read by the command beside its listed parameters
   - `index` integer, a position counted from 0 (the first is 0)
+  - `text` string, read by the command beside its listed parameters
 - `text.edit.selectLine` (reads): Selects the line at a character index in the text being edited.
+  - `id` integer or string, read by the command beside its listed parameters
+  - `ids` array, read by the command beside its listed parameters
   - `index` integer, a position counted from 0 (the first is 0)
+  - `text` string, read by the command beside its listed parameters
 - `text.edit.preedit` (reads): Shows IME composition text at the caret (empty cancels); text.edit.insert commits it.
   - `cursor` integer
   - `text` string, empty = cancel
 - `text.edit.selection` (reads): Answers the caret and selected range of the text being edited. No parameters.
-- `text.edit.end` (reads): Stops editing text and commits what was typed, leaving the text layer selected. No parameters.
+- `text.edit.end` (reads): Stops editing text and commits what was typed, leaving the text layer selected.
+  - `id` integer or string, read by the command beside its listed parameters
+  - `ids` array, read by the command beside its listed parameters
+  - `index` number, read by the command beside its listed parameters
+  - `text` string, read by the command beside its listed parameters
 - `text.fonts` (reads): Answers the available font families, or one family's styles with their OpenType features and variation axes.
   - `axes` boolean
   - `family` string, list its styles
   - `features` boolean
   - `style` string
 - `text.refit` (writes): Measures auto-sizing text boxes again in their current fonts (for example after a missing font arrived); answers the layers refitted.
+  - `id` integer or string, read by the command beside its listed parameters
   - `ids` array, these layers and the text in them; default: the whole document
+  - `text` string, read by the command beside its listed parameters
 - `paint.documentColors` (reads): Answers the solid colours used on a page, most used first.
+  - `id` integer or string, read by the command beside its listed parameters
   - `limit` integer
   - `page` integer
 - `style.add` (writes): Creates a paint, text, effect or grid style from a layer (default the first selected) or a value; answers its id.
@@ -1025,16 +1221,23 @@ No schema states a default; the parameter descriptions name the defaults that ex
 - `style.move` (writes): Moves styles before another style or into a folder.
   - `before` integer or string, an id (a number, or its digits as text)
   - `folder` string
+  - `id` integer or string, read by the command beside its listed parameters
+  - `ids` array, read by the command beside its listed parameters
   - `styles` string[], style ids
 - `style.renameFolder` (writes): Renames a style folder, renaming the styles in it.
   - `folder` string
+  - `id` integer or string, read by the command beside its listed parameters
+  - `ids` array, read by the command beside its listed parameters
   - `name` string, "Brand/News"
 - `style.delete` (writes): Deletes a style; layers using it keep their values.
   - `style` string
 - `style.list` (reads): Answers the file's styles, optionally of one type, with their ids, names and values.
   - `type` string, one of `paint` | `text` | `effect` | `grid`
 - `variable.addCollection` (writes): Creates a variable collection with mode names; answers its id.
+  - `id` integer or string, read by the command beside its listed parameters
+  - `modes` array, read by the command beside its listed parameters
   - `name` string
+  - `server` string, read by the command beside its listed parameters
 - `variable.addMode` (writes): Adds a mode to a variable collection, optionally duplicating another mode's values.
   - `collection` integer or string, an id (a number, or its digits as text)
   - `from` integer or string, an id (a number, or its digits as text)
@@ -1051,6 +1254,8 @@ No schema states a default; the parameter descriptions name the defaults that ex
   - `value` json, a value of the variable's type, or {alias: variable} of the same type, no loops
   - `variable` integer or string, an id (a number, or its digits as text)
 - `variable.delete` (writes): Deletes a variable; bound layers keep their values.
+  - `id` integer or string, read by the command beside its listed parameters
+  - `ids` array, read by the command beside its listed parameters
   - `variable` integer or string, an id (a number, or its digits as text)
 - `variable.bind` (writes): Binds a variable to a field of the selected or given layers (a paint colour, effect value, layout size, text property) or unbinds it.
   - `field` string
@@ -1058,6 +1263,7 @@ No schema states a default; the parameter descriptions name the defaults that ex
   - `variable` integer or string, an id (a number, or its digits as text)
 - `variable.setMode` (writes): Sets which mode of a collection frames or the page use (null for the inherited mode).
   - `collection` integer or string, an id (a number, or its digits as text)
+  - `id` integer or string, read by the command beside its listed parameters
   - `ids` array, frames/page
   - `mode` integer or string or null
 - `variable.list` (reads): Answers the file's variable collections, modes and variables with their values. No parameters.
@@ -1075,15 +1281,18 @@ No schema states a default; the parameter descriptions name the defaults that ex
   - `target` string, one of `fill` | `stroke`
 - `image.deletePreset` (writes): Deletes a saved image adjustment preset from the file.
   - `name` string
-- `image.presets` (reads): Answers the built-in and saved image adjustment presets with their filters. No parameters.
+- `image.presets` (reads): Answers the built-in and saved image adjustment presets with their filters.
+  - `id` integer or string, read by the command beside its listed parameters
 - `variable.update` (writes): Edits a variable's name, description, scopes and whether it is hidden from publishing.
   - `codeSyntax` object, {WEB?, iOS?, ANDROID?: name code uses ("" clears)}; "" clears
   - `description` string
   - `hiddenFromPublishing` boolean
+  - `library` string, read by the command beside its listed parameters
   - `name` string
   - `scopes` array or null
   - `variable` integer or string, an id (a number, or its digits as text)
 - `variable.duplicate` (writes): Duplicates a variable; answers the new id.
+  - `id` integer or string, read by the command beside its listed parameters
   - `variable` integer or string, an id (a number, or its digits as text)
 - `variable.renameMode` (writes): Renames a mode of a variable collection.
   - `collection` integer or string, an id (a number, or its digits as text)
@@ -1106,6 +1315,7 @@ No schema states a default; the parameter descriptions name the defaults that ex
   - `variable` integer or string, an id (a number, or its digits as text)
 - `variable.export` (reads): Exports variable collections as the local variables JSON (for variable.import) or as CSS custom properties.
   - `collections` string[], ids or names; default every collection of this file, not library copies
+  - `dart` json, a Dart file for Flutter; one of several alternative parameters
   - `format` string, one of `json` | `css`
 - `variable.import` (writes): Imports variable collections and variables from local variables JSON (an object, text or a path).
   - `variables` object or string
@@ -1120,6 +1330,9 @@ No schema states a default; the parameter descriptions name the defaults that ex
   - `y` number
 - `instance.place` (writes): Places an instance of a component centred at a page point, inside the frame under it.
   - `component` integer or string, an id (a number, or its digits as text)
+  - `fuel` number, read by the command beside its listed parameters
+  - `id` integer or string, read by the command beside its listed parameters
+  - `plugin` string, read by the command beside its listed parameters
   - `x` number
   - `y` number, page point: the instance is centred there, inside the frame under it; auto layout frames insert by position
 - `component.exposeInstance` (writes): Exposes a nested instance's properties on its main component's instances (or stops).
@@ -1127,6 +1340,7 @@ No schema states a default; the parameter descriptions name the defaults that ex
   - `id` integer or string, an id; an instance inside a main component
 - `instance.exposed` (reads): Answers the nested instances whose properties an instance exposes.
   - `id` integer or string, an id; instance
+  - `ids` array, read by the command beside its listed parameters
 - `component.makeSlot` (writes): Makes a frame inside a main component a slot that instances can fill with any content.
   - `id` integer or string, an id; a frame inside a main component
   - `name` string, the slot property's name; the frame's by default
@@ -1136,17 +1350,20 @@ No schema states a default; the parameter descriptions name the defaults that ex
 - `instance.slotInsert` (writes): Inserts an instance of a component into a slot of an instance, optionally clearing the slot first.
   - `component` integer or string, an id (a number, or its digits as text)
   - `id` integer or string, an id; a slot inside an instance, or the instance with `slot`
+  - `ids` array, read by the command beside its listed parameters
   - `index` integer, a position counted from 0 (the first is 0); child index; on top when omitted
   - `replace` boolean
   - `slot` string
 - `instance.resetSlot` (writes): Resets an instance's slot back to its main component's default content.
   - `id` integer or string, an id; a slot inside an instance, or the instance with `slot`
+  - `ids` array, read by the command beside its listed parameters
   - `slot` string
 - `component.resetOverride` (writes): Resets one group of overrides (fills, text, size and more) or all overrides of an instance.
   - `group` string
   - `id` integer or string, an id
 - `instance.swap` (writes): Swaps the selected or given instances to another component.
   - `component` integer or string, an id (a number, or its digits as text)
+  - `id` integer or string, read by the command beside its listed parameters
   - `ids` array
 - `instance.swapAt` (writes): Swaps the instance at a page point to another component, as dropping from the Assets panel with Alt does.
   - `component` integer or string, an id (a number, or its digits as text)
@@ -1176,6 +1393,8 @@ No schema states a default; the parameter descriptions name the defaults that ex
   - `name` string
 - `component.bindProperty` (writes): Binds a layer's visibility, text, swapped component or slot to a component property (or unbinds it).
   - `field` string, one of `visible` | `characters` | `mainComponent` | `slot`
+  - `id` integer or string, read by the command beside its listed parameters
+  - `ids` array, read by the command beside its listed parameters
   - `layer` integer
   - `property` string or null
 - `component.properties` (reads): Answers the properties of a component, set or instance with their types and values.
@@ -1183,6 +1402,7 @@ No schema states a default; the parameter descriptions name the defaults that ex
 - `component.list` (reads): Answers the file's components with their type, page, instance count, Assets panel folder and library. No parameters.
 - `library.publish` (writes): Publishes the file's components, sets, styles and variable collections as a library (all or exactly the given ones).
   - `description` string
+  - `include` array, read by the command beside its listed parameters
 - `library.list` (reads): Answers the enabled libraries with versions and updates, and this file's published library, optionally with their assets.
   - `assets` boolean
 - `library.add` (writes): Enables a library from a published .kdesign file or a share link so its components, styles and variables can be used.
@@ -1192,9 +1412,13 @@ No schema states a default; the parameter descriptions name the defaults that ex
   - `to` integer or string, an id (a number, or its digits as text)
 - `library.remove` (writes): Disables a library; copies still in use stay.
   - `id` integer or string, an id; library id, name or path
+  - `library` string, read by the command beside its listed parameters
 - `library.updates` (reads): Answers the library components, styles and variables that have newer published versions. No parameters.
 - `library.acceptUpdates` (writes): Pulls in updated library components, styles and variables; instances keep their overrides.
+  - `collection` string, read by the command beside its listed parameters
   - `ids` string[], library ids; all when omitted
+  - `library` string, read by the command beside its listed parameters
+  - `name` string, read by the command beside its listed parameters
 - `library.place` (writes): Places an instance of a published library component at a page point (default the view's centre).
   - `component` integer or string, an id (a number, or its digits as text)
   - `library` integer or string, an id (a number, or its digits as text)
@@ -1236,28 +1460,41 @@ No schema states a default; the parameter descriptions name the defaults that ex
   - `library` integer or string, an id (a number, or its digits as text)
   - `name` string, default "<name> (extended)"
 - `proto.interaction.add` (writes): Adds a prototype interaction to a layer: a trigger (click, hover, drag, key, delay and more), actions and a transition.
-  - `action` object, The action it runs: {type, …} as the notes say: {id?, trigger? {type: onClick|onHover|onPress|onDrag|mouseEnter|mouseLeave|mouseDown|mouseUp|afterDelay {ms}|keyPress {key (a key or a combination: Shift+K, Ctrl+Alt+Delete; or a controller button: Gamepad A|B|X|Y|LB|RB|LT|RT|View|Menu|LS|RS|Up|Down|Left|Right|Home)}}, action?: {type: navigate {preserveScroll?}|back|scrollTo {offset? [x, y] (where the layer ends up from the top-left)}|openOverlay {position?, anchor? screen|triggerInside|triggerOutside (default screen; the trigger ones measure the position preset on the layer that opens the overlay: outside puts top presets above it and bottom presets below it, edges lined up), offset? [x, y] (position manual: the overlay's top-left from the top-left of the layer that opens it; without it, right below that layer), close_on_outside? (default true), background?}|swapOverlay|closeOverlay|openUrl {url}|changeTo|setVariable {variable, value | expression (text, e.g. "count + 1")}|setVariableMode {collection, mode}|conditional {blocks [{condition? | expression? (text, e.g. "count >= 3"), actions}]}, dest?}, actions? [..], transition? {type: instant|dissolve|smartAnimate|moveIn|moveOut|push|slideIn|slideOut, direction?: left|right|top|bottom}, durationMs?, easing? linear|easeIn|easeOut|easeInOut|easeInBack|easeOutBack|easeInOutBack|gentle|quick|bouncy|slow|{customBezier {x1, y1, x2, y2}}|{customSpring {mass, stiffness, damping}}}, delayMs? (mouse enter, leave, down and up: how long after the gesture the actions run, up to 600000), dest? (a frame id: with id alone, a click that navigates there)} — or {id, dest} for a click-navigate. Returns {index}
+  - `action` object, The action it runs: {type, …} as the notes say: {id?, ids?, trigger? {type: onClick|onHover|onPress|onDrag|mouseEnter|mouseLeave|mouseDown|mouseUp|afterDelay {ms}|keyPress {key (a key or a combination: Shift+K, Ctrl+Alt+Delete; or a controller button: Gamepad A|B|X|Y|LB|RB|LT|RT|View|Menu|LS|RS|Up|Down|Left|Right|Home)}}, action?: {type: navigate {preserveScroll?}|back|scrollTo {offset? [x, y] (where the layer ends up from the top-left)}|openOverlay {position?, anchor? screen|triggerInside|triggerOutside (default screen; the trigger ones measure the position preset on the layer that opens the overlay: outside puts top presets above it and bottom presets below it, edges lined up), offset? [x, y] (position manual: the overlay's top-left from the top-left of the layer that opens it; without it, right below that layer), close_on_outside? (default true), background?}|swapOverlay|closeOverlay|openUrl {url}|changeTo|setVariable {variable, value | expression (text, e.g. "count + 1")}|setVariableMode {collection, mode}|conditional {blocks [{condition? | expression? (text, e.g. "count >= 3"), actions}]}, dest?}, actions? [..], transition? {type: instant|dissolve|smartAnimate|moveIn|moveOut|push|slideIn|slideOut, direction?: left|right|top|bottom}, durationMs?, easing? linear|easeIn|easeOut|easeInOut|easeInBack|easeOutBack|easeInOutBack|gentle|quick|bouncy|slow|{customBezier {x1, y1, x2, y2}}|{customSpring {mass, stiffness, damping}}}, delayMs? (mouse enter, leave, down and up: how long after the gesture the actions run, up to 600000), dest? (a frame id: with id alone, a click that navigates there)} — or {id, dest} for a click-navigate. Returns {index}
   - `actions` object[], Several actions, in order (instead of action).
   - `delayMs` number, Mouse enter, leave, down and up: how long after the gesture the actions run, up to 600000.
   - `dest` integer, A frame id: with id alone, a click that navigates there.
   - `durationMs` number
   - `easing` string or object, A named easing, or {customBezier {x1, y1, x2, y2}} or {customSpring {mass, stiffness, damping}}.
   - `id` integer, The layer the interaction is on (default the selection).
+  - `ids` integer[], The layers it goes on, each its own interaction (instead of id; default the selection).
   - `transition` object, {type: instant|dissolve|smartAnimate|moveIn|moveOut|push|slideIn|slideOut, direction?: left|right|top|bottom}.
   - `trigger` object, What starts it: {type: onClick|onHover|onPress|onDrag|mouseEnter|mouseLeave|mouseDown|mouseUp|afterDelay {ms}|keyPress {key}} (default onClick).
 - `proto.interaction.clear` (writes): Removes every prototype interaction from the selected or given layers.
+  - `id` integer or string, read by the command beside its listed parameters
   - `ids` array
 - `proto.interaction.remove` (writes): Removes the prototype interaction at index from a layer.
   - `id` integer or string, an id
+  - `ids` array
   - `index` integer, a position counted from 0 (the first is 0)
 - `proto.interaction.set` (writes): Replaces or patches the prototype interaction at index: trigger, actions, transition, duration, easing and delay.
+  - `action` object, read by the command beside its listed parameters
+  - `actions` array, read by the command beside its listed parameters
+  - `delayMs` number, read by the command beside its listed parameters
+  - `durationMs` number, read by the command beside its listed parameters
+  - `easing` string or object, read by the command beside its listed parameters
   - `id` integer or string, an id
+  - `ids` array
   - `index` integer, a position counted from 0 (the first is 0)
+  - `interaction` object, read by the command beside its listed parameters
+  - `transition` object, read by the command beside its listed parameters
+  - `trigger` object, read by the command beside its listed parameters
 - `proto.flow.add` (writes): Adds a prototype flow starting at a top-level frame (default the selection).
   - `name` string
   - `start` number, top-level frame id; default selection
 - `proto.flow.rename` (writes): Renames a prototype flow and sets its description.
   - `description` string
+  - `id` integer or string, read by the command beside its listed parameters
   - `name` string
   - `start` number
 - `proto.flow.remove` (writes): Removes a prototype flow starting point.
@@ -1271,103 +1508,148 @@ No schema states a default; the parameter descriptions name the defaults that ex
   - `rotation` string or integer
   - `width` number
 - `proto.present` (reads): Opens the prototype presenter from a frame (default the selected frame or first flow).
+  - `id` integer or string, read by the command beside its listed parameters
   - `start` number, frame id; default: the selected frame, else the first flow, else the first frame
 - `proto.preview` (reads): Opens a floating live prototype preview over the canvas from a frame.
+  - `id` integer or string, read by the command beside its listed parameters
   - `start` number, frame id; default as proto.present
-- `proto.closePreview` (reads): Closes the floating prototype preview. No parameters.
-- `proto.presentOptions` (reads): Sets how the presenter sizes the prototype and whether it shows the device frame, hotspot hints and inspect. No parameters.
+- `proto.closePreview` (reads): Closes the floating prototype preview.
+  - `force` boolean, read by the command beside its listed parameters
+  - `id` integer or string, read by the command beside its listed parameters
+  - `index` number, read by the command beside its listed parameters
+- `proto.presentOptions` (reads): Sets how the presenter sizes the prototype and whether it shows the device frame, hotspot hints and inspect.
+  - `deviceFrame` boolean, read by the command beside its listed parameters
+  - `hotspotHints` boolean, read by the command beside its listed parameters
+  - `inspect` boolean, read by the command beside its listed parameters
+  - `scale` string, read by the command beside its listed parameters
 - `proto.linkNotice` (reads): Sets whether a presented prototype warns before opening a website link.
   - `show` boolean
 - `proto.action.add` (writes): Adds an action to a prototype interaction, at a path inside conditionals.
+  - `action` object, read by the command beside its listed parameters
   - `id` integer or string, an id
+  - `ids` array
   - `index` integer, a position counted from 0 (the first is 0); interaction
-  - `path` string, where it goes: [n] appends to an interaction with n actions, [i, b, j] inside block b of the conditional i; default: after the last action
+  - `path` integer[], where it goes: [n] appends to an interaction with n actions, [i, b, j] inside block b of the conditional i; default: after the last action
 - `proto.action.set` (writes): Replaces the prototype action at a path in an interaction.
+  - `action` object, read by the command beside its listed parameters
   - `id` integer or string, an id
+  - `ids` array
   - `index` integer, a position counted from 0 (the first is 0)
+  - `path` array, read by the command beside its listed parameters
 - `proto.action.remove` (writes): Removes the prototype action at a path (an interaction keeps at least one).
   - `id` integer or string, an id
+  - `ids` array
   - `index` integer, a position counted from 0 (the first is 0)
-  - `path` string
+  - `path` integer[]
 - `proto.action.move` (writes): Moves a prototype action to another index in the same list.
   - `id` integer or string, an id
+  - `ids` array
   - `index` integer, a position counted from 0 (the first is 0)
-  - `path` string
+  - `path` integer[]
   - `to` integer
 - `proto.conditional.addBlock` (writes): Adds an else-if (with a condition) or else block to a conditional prototype action.
+  - `condition` json, (expression JSON); default condition: the first variable equal to its value; one of several alternative parameters
   - `else` boolean, add the else block; default: an else if before it
   - `expression` string
   - `id` integer or string, an id
+  - `ids` array
   - `index` integer, a position counted from 0 (the first is 0)
-  - `path` string, a conditional action
+  - `path` integer[], a conditional action
 - `proto.conditional.setCondition` (writes): Edits the condition of a block of a conditional prototype action.
   - `block` integer
+  - `condition` json, expression JSON; one of several alternative parameters
   - `expression` string
   - `id` integer or string, an id
+  - `ids` array
   - `index` integer, a position counted from 0 (the first is 0)
-  - `path` string, a conditional action
+  - `path` integer[], a conditional action
+  - `text` string, read by the command beside its listed parameters
 - `proto.conditional.removeBlock` (writes): Removes a block of a conditional prototype action.
   - `block` integer
   - `id` integer or string, an id
+  - `ids` array
   - `index` integer, a position counted from 0 (the first is 0)
-  - `path` string, a conditional action
+  - `path` integer[], a conditional action
 - `proto.evaluate` (reads): Evaluates a prototype expression (variables, modes, arithmetic) on a layer and answers its value.
+  - `expr` json, expression JSON; one of several alternative parameters
   - `expression` string
   - `id` integer or string, an id; the layer it runs on: variables resolve in its modes; default: the document's default modes
-- `comment.add` (writes): Adds a comment thread at a page point, optionally pinned to a layer; answers its id.
+  - `ids` array, read by the command beside its listed parameters
+  - `text` string, read by the command beside its listed parameters
+- `comment.add` (writes): Adds a comment thread with a body at a page point, optionally pinned to a layer, and answers its id; without a body the editor opens a new comment there or on the selection.
   - `anchor` string or boolean
   - `author` string
+  - `body` string
   - `page` integer
-  - `text` string
   - `x` number
   - `y` number
 - `comment.reply` (writes): Replies to a comment thread.
   - `author` string
+  - `body` string
   - `id` integer or string, an id
-  - `text` string
 - `comment.edit` (writes): Edits the first message or a reply of a comment thread.
   - `author` string
+  - `body` string
+  - `comment` integer
   - `id` integer or string, an id
-  - `reply` integer
-  - `text` string
+  - `ids` array, read by the command beside its listed parameters
+  - `index` number, read by the command beside its listed parameters
+  - `link` string, read by the command beside its listed parameters
 - `comment.react` (writes): Adds, removes or toggles an emoji reaction on a comment or reply.
   - `author` string
+  - `comment` integer
   - `emoji` string
   - `id` integer or string, an id
+  - `ids` array, read by the command beside its listed parameters
+  - `index` number, read by the command beside its listed parameters
+  - `link` string, read by the command beside its listed parameters
   - `on` boolean
-  - `reply` integer
-- `comment.resolve` (writes): Resolves (or reopens) a comment thread.
+- `comment.resolve` (writes): Resolves a comment thread, or reopens it with resolved false.
   - `id` integer or string, an id
   - `resolved` boolean
 - `comment.move` (writes): Moves a comment pin to a page point, pinned to a layer or the page.
   - `anchor` string or boolean
   - `id` integer or string, an id
+  - `link` string, read by the command beside its listed parameters
   - `x` number
   - `y` number
 - `comment.delete` (writes): Deletes a comment thread or one reply.
   - `author` string
+  - `comment` integer
   - `id` integer or string, an id
-  - `reply` integer
 - `comment.markRead` (reads): Marks a comment thread (or every thread) read or unread.
   - `author` string
   - `id` integer or string, an id; omit: every thread; one of several alternative parameters
   - `link` string
   - `read` boolean
-- `comment.open` (reads): Opens a comment thread and zooms or centres the view on it.
+- `comment.goto` (reads): Shows a comment thread's page and pin and opens it (zooming or centring the view), or zooms to several threads' pins.
   - `author` string
+  - `id` integer or string, an id; several threads on the current page, to zoom until their pins come apart, opening none; one of several alternative parameters
+  - `ids` array
+  - `link` json, several threads on the current page, to zoom until their pins come apart, opening none; one of several alternative parameters
+  - `maxLines` number, read by the command beside its listed parameters
+  - `minSize` number, read by the command beside its listed parameters
+  - `orphans` boolean, read by the command beside its listed parameters
   - `view` string, one of `fit` | `center` | `keep`
-- `comment.next` (reads): Opens the next or previous comment thread in the filtered list.
+- `comment.next` (reads): Opens the next comment thread in the filtered list.
   - `author` string
-  - `dir` integer, one of `1` | `-1`
   - `filter` string, one of `all` | `open` | `resolved` | `mine` | `unread`
-  - `id` integer or string, an id; the thread to step from; omitted: the first or last
+  - `frame` integer
+  - `id` integer or string, an id; the thread to step from; omitted: the first
   - `page` integer
   - `query` string
   - `sort` string, one of `date` | `page`
-- `comment.zoom` (reads): Zooms the view to fit comment threads on the current page.
-  - `ids` array, comment ids on the current page
+- `comment.previous` (reads): Opens the previous comment thread in the filtered list.
+  - `author` string
+  - `filter` string, one of `all` | `open` | `resolved` | `mine` | `unread`
+  - `frame` integer
+  - `id` integer or string, an id; the thread to step from; omitted: the last
+  - `page` integer
+  - `query` string
+  - `sort` string, one of `date` | `page`
 - `comment.link` (reads): Answers a link to a comment thread.
   - `id` integer or string, an id
+  - `link` string, read by the command beside its listed parameters
 - `comment.people` (reads): Answers the people taking part in the file's comments. No parameters.
 - `comment.list` (reads): Answers comment threads on a page or every page, filtered, sorted and searched.
   - `author` string
@@ -1377,10 +1659,14 @@ No schema states a default; the parameter descriptions name the defaults that ex
   - `query` string
   - `resolved` boolean
   - `sort` string, one of `date` | `page`
-- `vector.edit.begin` (reads): Enters vector edit mode on layers (default the selection), converting shapes to vectors. No parameters.
-- `vector.edit.end` (reads): Leaves vector edit mode. No parameters.
+- `vector.edit.begin` (writes): Enters vector edit mode on layers (default the selection), converting shapes to vectors.
+  - `id` integer or string, an id; one of several alternative parameters
+  - `ids` array, one of several alternative parameters
+- `vector.edit.end` (writes): Leaves vector edit mode. No parameters.
 - `vector.edit.state` (reads): Answers the vector edit overlay and the edited layer's vector network: points, segments, handles and regions. No parameters.
 - `vector.edit.tool` (reads): Chooses the tool used in vector edit mode (move, pen, bend, paint, lasso, cut, eraser, width).
+  - `id` integer or string, read by the command beside its listed parameters
+  - `ids` array, read by the command beside its listed parameters
   - `tool` string, one of `move` | `pen` | `bend` | `paint` | `lasso` | `cut` | `eraser` | `width`
 - `vector.edit.select` (reads): Selects points, segments, handles or regions in vector edit mode.
   - `add` boolean
@@ -1389,7 +1675,9 @@ No schema states a default; the parameter descriptions name the defaults that ex
   - `regions` number[], [i]; filled regions, with their points
   - `segments` number[], [i]
   - `vertices` number[], [i]
-- `vector.edit.selectAll` (reads): Selects every point of the edited vector layers. No parameters.
+- `vector.edit.selectAll` (reads): Selects every point of the edited vector layers.
+  - `id` integer or string, read by the command beside its listed parameters
+  - `ids` array, read by the command beside its listed parameters
 - `vector.edit.moveVertices` (writes): Moves points of the edited vectors by dx, dy local units (default the selected points).
   - `dx` number
   - `dy` number
@@ -1398,6 +1686,8 @@ No schema states a default; the parameter descriptions name the defaults that ex
   - `dx` number
   - `dy` number
 - `vector.edit.position` (writes): Moves the selected points so their top-left is at x, y in the parent's coordinates.
+  - `id` integer or string, read by the command beside its listed parameters
+  - `ids` array, read by the command beside its listed parameters
   - `x` number
   - `y` number
 - `vector.edit.setHandle` (writes): Places one handle of a segment at local x, y, optionally breaking its mirroring.
@@ -1426,6 +1716,8 @@ No schema states a default; the parameter descriptions name the defaults that ex
   - `segment` integer
   - `t` number
 - `vector.edit.delete` (writes): Deletes points and segments (default the selection) of the edited vectors.
+  - `id` integer or string, read by the command beside its listed parameters
+  - `ids` array, read by the command beside its listed parameters
   - `segments` integer[]
   - `vertices` integer[]
 - `vector.edit.cornerRadius` (writes): Sets the corner radius of points.
@@ -1433,16 +1725,26 @@ No schema states a default; the parameter descriptions name the defaults that ex
   - `vertices` integer[]
 - `vector.edit.strokeCap` (writes): Sets the stroke cap (round, square, arrows and more) where the stroke ends at points.
   - `cap` string or null
+  - `id` integer or string, read by the command beside its listed parameters
+  - `ids` array, read by the command beside its listed parameters
   - `vertices` integer[]
 - `vector.edit.strokeJoin` (writes): Sets how the stroke turns (miter, bevel, round) at points.
+  - `code` string, read by the command beside its listed parameters
+  - `id` integer or string, read by the command beside its listed parameters
+  - `ids` array, read by the command beside its listed parameters
   - `join` string or null
+  - `link` string, read by the command beside its listed parameters
   - `vertices` integer[]
 - `vector.edit.paint` (writes): Fills or unfills the closed areas under page points, as the paint bucket does.
-  - `x` number
-  - `y` number
+  - `points` array[], in one of several forms of the parameters
+  - `x` number, in one of several forms of the parameters
+  - `y` number, in one of several forms of the parameters
 - `vector.edit.cut` (writes): Cuts paths at a segment point or vertex, or along a line between two page points.
+  - `from` number[], in one of several forms of the parameters
   - `segment` integer
   - `t` number
+  - `to` number[], in one of several forms of the parameters
+  - `vertex` json, in one of several forms of the parameters
 - `vector.edit.erase` (writes): Erases the parts of paths a brush of radius passes over along page points.
   - `points` array[], page
   - `radius` number, page units, default 8
@@ -1458,16 +1760,25 @@ No schema states a default; the parameter descriptions name the defaults that ex
   - `x` number
   - `y` number, page
 - `vector.edit.penEnd` (reads): Ends the current pen path. No parameters.
-- `vector.edit.bounds` (reads): Answers the bounds of the selected points in the parent's coordinates and on the page. No parameters.
+- `vector.edit.bounds` (reads): Answers the bounds of the selected points in the parent's coordinates and on the page.
+  - `id` integer or string, read by the command beside its listed parameters
+  - `ids` array, read by the command beside its listed parameters
+  - `index` number, read by the command beside its listed parameters
 - `vector.edit.resize` (writes): Scales the selected points' box to a width and height, about its centre or top-left.
   - `center` boolean
   - `height` number
+  - `id` integer or string, read by the command beside its listed parameters
+  - `ids` array, read by the command beside its listed parameters
+  - `index` number, read by the command beside its listed parameters
   - `width` number
 - `vector.edit.rotate` (writes): Rotates the selected points by an angle about a page pivot (default their box centre).
   - `angle` number, degrees, counter-clockwise
   - `cx` number
   - `cy` number, page pivot; default the box centre
 - `vector.edit.transform` (writes): Transforms points (default the selected ones) by a page-space affine matrix.
+  - `id` integer or string, read by the command beside its listed parameters
+  - `ids` array, read by the command beside its listed parameters
+  - `index` number, read by the command beside its listed parameters
   - `matrix` number[], [a, b, c, d, e, f]; page space
   - `vertices` integer[]
 - `vector.edit.widthPoint` (writes): Adds, moves, resizes or removes a variable-width point on the edited path's stroke.
@@ -1503,6 +1814,8 @@ No schema states a default; the parameter descriptions name the defaults that ex
 - `inspect.properties` (reads): Answers a layer's inspect properties (layout, auto layout, typography, fills, strokes, effects) as sections of rows.
   - `colorFormat` string, one of `hex` | `rgb` | `css` | `hsl` | `hsb`
   - `id` integer or string, an id
+  - `ids` array, read by the command beside its listed parameters
+  - `target` string, read by the command beside its listed parameters
 - `inspect.componentCode` (reads): Answers a component's code in a language with its properties as parameters.
   - `id` integer or string, an id; component, set or instance; default the selection
   - `language` string, one of `react` | `leptos` | `vue` | `swiftui` | `compose` | `arkui`, default react
@@ -1536,20 +1849,31 @@ No schema states a default; the parameter descriptions name the defaults that ex
   - `id` integer or string, an id
   - `index` integer, a position counted from 0 (the first is 0); omit: every annotation on the layer
 - `annotation.list` (reads): Answers the annotations on layers or a page, optionally of one category.
+  - `assets` boolean, read by the command beside its listed parameters
   - `category` string
   - `id` integer or string, an id; those layers; one of several alternative parameters
   - `ids` array, those layers; one of several alternative parameters
   - `page` integer, page id, or "all"; default the current page
+  - `query` string, read by the command beside its listed parameters
+  - `server` string, read by the command beside its listed parameters
 - `annotation.categories` (reads): Answers the annotation categories with their colours and use counts. No parameters.
 - `annotation.addCategory` (writes): Adds an annotation category with a name and colour; answers its id.
   - `color` string, default the first unused colour
   - `name` string
 - `annotation.editCategory` (writes): Renames or recolours an annotation category.
+  - `assets` boolean, read by the command beside its listed parameters
   - `color` string
   - `id` integer or string, an id; id or name
   - `name` string
+  - `page` string, read by the command beside its listed parameters
+  - `query` string, read by the command beside its listed parameters
+  - `server` string, read by the command beside its listed parameters
 - `annotation.removeCategory` (writes): Deletes an annotation category; its annotations stay uncategorised.
+  - `assets` boolean, read by the command beside its listed parameters
   - `id` integer or string, an id; id or name
+  - `page` string, read by the command beside its listed parameters
+  - `query` string, read by the command beside its listed parameters
+  - `server` string, read by the command beside its listed parameters
 - `devResource.add` (writes): Adds a developer link (URL and name) to a layer; answers its index.
   - `id` integer or string, an id; default the first selected layer
   - `name` string, default the URL without its scheme
@@ -1570,15 +1894,20 @@ No schema states a default; the parameter descriptions name the defaults that ex
   - `to` integer or string, an id (a number, or its digits as text)
 - `devMode.removeMeasurement` (writes): Removes one or every kept measurement starting from a layer.
   - `from` integer or string, an id (a number, or its digits as text)
+  - `id` integer or string, read by the command beside its listed parameters
+  - `ids` array, read by the command beside its listed parameters
   - `index` integer, a position counted from 0 (the first is 0); omit: every measurement starting from the layer
 - `devMode.measurements` (reads): Answers the kept measurements on a page, with their lines and labels.
   - `id` integer or string, an id; only those from or to this layer
+  - `ids` array, read by the command beside its listed parameters
   - `page` integer, default the current page
 - `measure.distances` (reads): Answers the distance lines from the selection to another layer (default its parent), as Alt-hover shows.
+  - `id` integer or string, read by the command beside its listed parameters
   - `ids` array, default selection
   - `to` integer or string, an id (a number, or its digits as text)
 - `measure.padding` (reads): Answers the padding and gap lines of an auto layout frame, as Shift+Alt-hover shows.
   - `id` integer or string, an id; an auto layout frame or a child; default the selection
+  - `ids` array, read by the command beside its listed parameters
 - `widget.insert` (writes): Inserts a widget drawn by a widget plugin at x, y; answers its state and output.
   - `fuel` integer
   - `plugin` string
@@ -1598,7 +1927,11 @@ No schema states a default; the parameter descriptions name the defaults that ex
   - `id` integer or string, an id; a widget or a layer in one
   - `item` integer, see widget.list
   - `value` json
-- `widget.list` (reads): Answers the widgets in the file with their plugin, state, targets, fields and menu. No parameters.
+- `widget.list` (reads): Answers the widgets in the file with their plugin, state, targets, fields and menu.
+  - `id` integer or string, read by the command beside its listed parameters
+  - `ids` array, read by the command beside its listed parameters
+  - `item` string, read by the command beside its listed parameters
+  - `value` string, read by the command beside its listed parameters
 - `data.fill` (writes): Repeats a frame once per data row, filling named text layers, fills and visibility from each row.
   - `dir` string, one of `right` | `down`
   - `format` object
@@ -1606,7 +1939,7 @@ No schema states a default; the parameter descriptions name the defaults that ex
   - `gap` number
   - `id` integer or string, an id; the frame to repeat
   - `rows` object[], #rrggbb; true or text.fit's {maxLines?, minSize?, orphans?}: size the text to its box; the copy's name; every layer with that name in the copy; up to 500 rows
-  - `scale` number, default 1
+  - `scale` number, png, jpg, webp; default 1
 - `text.fit` (writes): Shrinks the font of text layers so their text fits the box, within a minimum size and line limit.
   - `ids` array, text layers; default the selection
   - `maxLines` integer
@@ -1615,6 +1948,7 @@ No schema states a default; the parameter descriptions name the defaults that ex
 - `board.sticky` (writes): Adds a sticky note with text and colour on a board; answers its id.
   - `author` string or boolean
   - `color` string, yellow|orange|red|pink|violet|blue|green|gray or hex; default the sticky tool's
+  - `id` integer or string, read by the command beside its listed parameters
   - `parent` integer or string, an id (a number, or its digits as text)
   - `text` string
   - `x` number
@@ -1626,6 +1960,7 @@ No schema states a default; the parameter descriptions name the defaults that ex
 - `board.shape` (writes): Adds a shape with text (rectangle, ellipse, diamond, speech bubble and more) on a board.
   - `color` string
   - `height` number, default 160
+  - `id` integer or string, read by the command beside its listed parameters
   - `parent` integer or string, an id (a number, or its digits as text)
   - `shape` string, one of `rectangle` | `roundedRectangle` | `ellipse` | `diamond` | `triangle` | `speechBubble` | `chevron`
   - `text` string
@@ -1636,6 +1971,8 @@ No schema states a default; the parameter descriptions name the defaults that ex
   - `endCap` string
   - `from` integer or string or object
   - `fromSide` string, one of `auto` | `top` | `right` | `bottom` | `left`
+  - `id` integer or string, read by the command beside its listed parameters
+  - `ids` array, read by the command beside its listed parameters
   - `label` string
   - `startCap` string
   - `style` string, one of `straight` | `elbow` | `curved`
@@ -1648,8 +1985,10 @@ No schema states a default; the parameter descriptions name the defaults that ex
   - `target` integer or string or object
 - `board.label` (writes): Sets (or removes) a connector's label text.
   - `id` integer or string, an id; a connector; default the selection
+  - `ids` array, read by the command beside its listed parameters
   - `text` string, empty removes it
 - `board.stamp` (writes): Places a stamp badge (thumbs up, heart, +1, star, question, check) on a board.
+  - `id` integer or string, read by the command beside its listed parameters
   - `stamp` string, one of `thumbsUp` | `heart` | `plusOne` | `star` | `question` | `check`
   - `x` number
   - `y` number, its centre on the page
@@ -1665,14 +2004,21 @@ No schema states a default; the parameter descriptions name the defaults that ex
 - `board.setStyle` (writes): Sets board styles: shape kind and font size of shapes, connector style and caps.
   - `endCap` string
   - `fontSize` number
+  - `id` integer or string, read by the command beside its listed parameters
   - `ids` array
   - `shape` string
   - `startCap` string
   - `style` string, one of `straight` | `elbow` | `curved`
+  - `text` string, read by the command beside its listed parameters
 - `tool.sticky` (reads): Chooses the sticky note tool; use board.sticky to add one directly.
   - `color` string
+  - `id` integer or string, read by the command beside its listed parameters
+  - `target` string, read by the command beside its listed parameters
 - `tool.shape` (reads): Chooses the board shape tool; use board.shape to add one directly.
+  - `id` integer or string, read by the command beside its listed parameters
   - `shape` string
+  - `target` string, read by the command beside its listed parameters
+  - `text` string, read by the command beside its listed parameters
 - `tool.connector` (reads): Chooses the connector tool; use board.connector to connect directly.
   - `style` string, one of `straight` | `elbow` | `curved`
 - `tool.marker` (reads): Chooses the marker tool; use board.ink to draw directly.
@@ -1681,11 +2027,14 @@ No schema states a default; the parameter descriptions name the defaults that ex
   - `color` string
 - `tool.eraser` (reads): Chooses the board eraser that removes marker and highlighter strokes. No parameters.
 - `tool.stamp` (reads): Chooses the stamp tool; use board.stamp to place one directly.
+  - `id` integer or string, read by the command beside its listed parameters
   - `stamp` string
+  - `target` string, read by the command beside its listed parameters
 - `board.timer` (writes): Starts, pauses, resumes, extends or stops the board's countdown timer; answers its state.
   - `action` string, one of `start` | `pause` | `resume` | `add` | `stop`
   - `minutes` number
-- `board.timerState` (reads): Answers the board timer's state and time left. No parameters.
+- `board.timerState` (reads): Answers the board timer's state and time left.
+  - `text` string, read by the command beside its listed parameters
 - `board.vote` (writes): Runs a voting session: starts it, casts or retracts a vote, ends or clears it.
   - `action` string, one of `start` | `cast` | `retract` | `end` | `clear`
   - `id` integer or string, an id; cast, retract: the object
@@ -1694,6 +2043,7 @@ No schema states a default; the parameter descriptions name the defaults that ex
   - `voter` string
   - `votes` integer
 - `board.voteResults` (reads): Answers the voting session's state, your votes and, once ended, the ranked results.
+  - `id` integer or string, read by the command beside its listed parameters
   - `voter` string
 - `board.table` (writes): Adds a table of rows and columns (optionally filled from cells) on a board.
   - `cells` array[]
@@ -1706,16 +2056,27 @@ No schema states a default; the parameter descriptions name the defaults that ex
   - `id` integer or string, an id; a table or a layer in one; default the selection
   - `index` integer, a position counted from 0 (the first is 0); where the new one goes, or which one goes; default the last
 - `board.template` (writes): Places a board template's sections, stickies, shapes and connectors; answers the ids.
+  - `id` integer or string, read by the command beside its listed parameters
   - `name` string, a template id from board.templates
+  - `text` string, read by the command beside its listed parameters
   - `x` number
   - `y` number, its top-left on the page; default centred in the view
-- `board.templates` (reads): Answers the board templates with their names, descriptions and sizes. No parameters.
-- `file.render` (reads): Renders a page, a part, or a diagnostic's target layer of the design as a PNG preview, framed to that content; answers the image with its size, scale and bounds. Use it to look at the result of an edit.
-  - `maxSize` integer, The most pixels on the longer side, 1 to 4096; default 2048. A larger area is drawn at a smaller scale.
-  - `page` integer, The page to draw, counted from 1; default the current page.
+- `board.templates` (reads): Answers the board templates with their names, descriptions and sizes.
+  - `id` integer or string, read by the command beside its listed parameters
+- `page.go` (reads): Makes a page the current one, by its id or its index, as clicking it in the Pages list does; answers its id, index and name. Agents name the page a step acts on with `at.part` instead, which goes there for that step only.
+  - `id` integer or string, The page to go to, by its id (inspect's `pages[].id`), which stays the same when pages are added, moved or renamed.
+  - `index` integer, The page to go to, counted from 0 (its `index` in inspect's `pages`).
+- `page.inspect` (reads): Lists the layers of any page (by id or index), or one layer and the layers in it (by its id), without going to that page: each with its id, name, type, `index` (its place among its siblings, 0 the first child: the bottom unless its frame stacks the first on top) and `z` (its place in paint order, 0 at the bottom), topmost first as the Layers panel shows them.
+  - `id` integer or string, A page's id (inspect's `pages[].id`): that page's layers; or a layer's id: that layer and the layers in it.
+  - `index` integer, The page to list, counted from 0 (its `index` in inspect's `pages`).
+- `file.render` (reads): Draws a view of the design as a PNG preview, a function of the design and the call alone: a page by id or number, a layer, a frame or an area of a page, framed to it; without a target the first page. Never the current page, the selection or the view, and never a change. Use it to look at the result of an edit.
+  - `commands` array, read by the command beside its listed parameters
+  - `id` integer or string, read by the command beside its listed parameters
+  - `maxSize` integer, The most pixels on the longer side, 1 to 4096; default 2048. A larger view is drawn at a smaller scale.
+  - `page` integer, The page to draw, counted from 1.
   - `scale` number, Device pixels per canvas unit, above 0 and up to 2; default 1.
   - `slide` integer, The page to draw, counted from 0 (what hosts send for one part of a document).
-  - `target` object, A diagnostic's target: `path` `layer:<id>` draws that layer where it is on its page, `page` (from 1) a page.
+  - `target` object, The view: a page (`pageId`, or `page` counted from 1), a layer (`objectId`, or a diagnostic's `path` `layer:<id>`), a frame (`frame`), or an `area` of a page; a layer names its page. Without one, the first page.
 
 ## Examples
 
@@ -1723,46 +2084,68 @@ From [`agent/guide.md`](../agent/guide.md).
 
 ### Example 1: a button with auto layout
 
-`design_query` shows `Frame 1` with `key` 2. Make the button frame inside it, then its label:
+`design_inspect {target: {"pageId": 1}}` lists `Frame 1` with id 2. Make the button frame inside it,
+then its label:
 
 ```json
-{"tool": "design_run", "arguments": {"path": "app.kdesign", "steps": [
+design_run {"path": "app.kdesign", "basis": "qx7a", "steps": [
   {"command": "node.add", "params": {"type": "frame", "parent": 2, "x": 40, "y": 280, "width": 160, "height": 44,
     "name": "Button", "props": {"fill": "#5645D4", "cornerRadius": 8}}}
-]}}
+]}
 ```
 
-It answers `{"id": 6368281153765377}`. Then:
+It answers `{"id": 6368281153765377}`, a receipt whose `created` lists it, and a new `revision`.
+Then, by its id:
 
 ```json
-{"tool": "design_run", "arguments": {"path": "app.kdesign", "steps": [
+design_run {"path": "app.kdesign", "basis": "r2kd", "steps": [
   {"command": "text.add", "params": {"text": "Get started", "x": 0, "y": 0, "parent": 6368281153765377,
     "props": {"fontSize": 16, "fill": "#FFFFFF"}}},
-  {"command": "layout.add", "params": {"ids": [6368281153765377], "direction": "horizontal"}},
-  {"command": "node.set", "params": {"id": 6368281153765377,
-    "props": {"paddingLeft": 24, "paddingRight": 24, "paddingTop": 12, "paddingBottom": 12}}}
-]}}
-{"tool": "design_check", "arguments": {"path": "app.kdesign"}}
+  {"command": "layout.add", "on": [6368281153765377], "params": {"direction": "horizontal"}},
+  {"command": "node.set", "on": [6368281153765377],
+    "params": {"props": {"paddingLeft": 24, "paddingRight": 24, "paddingTop": 12, "paddingBottom": 12}}}
+]}
+design_check {"path": "app.kdesign"}
 ```
 
 All three steps answer `"changed": true`, and the check finds nothing wrong.
 
-### Example 2: fix what the check reports, restyle, export
+### Example 2: two pages in one run, without going to either
+
+The design opens on `Home` (id 1). `design_inspect` lists the page `Pricing` with id 7, and
+`design_inspect {target: {"pageId": 7}}` lists its frame `Plan` with id 9. Fill `Plan`, add a badge
+to it, and rename the rectangle `Box` (id 3) on `Home`:
 
 ```json
-{"tool": "design_check", "arguments": {"path": "icons.kdesign"}}
+design_run {"path": "app.kdesign", "basis": "m4c1", "target": {"pageId": 7}, "steps": [
+  {"command": "node.set", "on": [9], "params": {"props": {"fill": "#FF0000"}}},
+  {"command": "node.add", "params": {"type": "ellipse", "parent": 9, "x": 280, "y": 8, "width": 24, "height": 24, "name": "Badge"}},
+  {"command": "arrange.roundToPixels"},
+  {"command": "node.set", "at": {"part": {"pageId": 1}}, "params": {"ids": [3], "props": {"name": "Hero"}}}
+]}
+design_inspect {"path": "app.kdesign", "target": {"pageId": 7}, "preview": true}
+```
+
+The second step's badge is the selection for the third, which acts on it. The receipt names `9`,
+the new badge and `3`; the person is still on `Home` when the call ends, and the saved file opens
+there. The preview draws `Pricing`.
+
+### Example 3: fix what the check reports, restyle, export
+
+```json
+design_check {"path": "icons.kdesign"}
 ```
 
 It answers a note: `"Rectangle" is at 40.5, 40.25 and 120 x 80.5, not on whole pixels`, with target
 `{"page": 1, "path": "layer:3"}` and fix `{"command": "arrange.roundToPixels", "params": {"ids": [3]}}`.
 
 ```json
-{"tool": "design_run", "arguments": {"path": "icons.kdesign", "steps": [
+design_run {"path": "icons.kdesign", "steps": [
   {"command": "arrange.roundToPixels", "params": {"ids": [3]}},
-  {"command": "node.set", "params": {"id": 3, "props": {"fill": "#5645D4", "cornerRadius": 12}}}
-]}}
-{"tool": "design_check", "arguments": {"path": "icons.kdesign"}}
-{"tool": "design_export", "arguments": {"path": "icons.kdesign", "to": "icons.png", "format": "png"}}
+  {"command": "node.set", "params": {"ids": [3], "props": {"fill": "#5645D4", "cornerRadius": 12}}}
+]}
+design_check {"path": "icons.kdesign"}
+design_export {"path": "icons.kdesign", "to": "icons.png", "format": "png"}
 ```
 
 The check then finds nothing wrong, and the export answers the new file it wrote

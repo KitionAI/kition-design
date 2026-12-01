@@ -29,7 +29,7 @@ export const DEFAULT_MENU = 'Edit'
  * the rest wait in its groups' popovers. Undo and Redo are left out: the top bar has them.
  */
 export const PRIMARY_ROWS: Readonly<Record<string, readonly string[]>> = {
-  File: ['file.import', 'file.placeImage', 'file.export', 'file.exportSvg', 'file.versionHistory'],
+  File: ['file.import', 'file.placeImage', 'file.export', 'file.versionHistory'],
   Edit: ['edit.cut', 'edit.copy', 'edit.paste', 'edit.duplicate', 'edit.delete', 'edit.findReplace', 'edit.selectAll'],
   View: ['view.rulers', 'view.pixelGrid', 'view.layoutGrids', 'kit:view.zoomIn', 'kit:view.zoomOut', 'kit:view.zoomFit', 'kit:view.zoomSelection'],
   Object: ['object.frameSelection', 'arrange.group', 'arrange.ungroup', 'layout.add', 'component.add', 'object.mask', 'arrange.bringToFront', 'arrange.sendToBack', 'object.flipH', 'object.flipV'],

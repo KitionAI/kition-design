@@ -83,11 +83,11 @@ fn export_settings_keep_their_compatibility_mode() {
     s.execute("edit.undo", &json!({})).unwrap();
     assert_eq!(s.doc().unwrap().node(f).unwrap().exports[0].vd_compat, VdCompat::Exact);
     // Export layers: one .xml file with its warnings; a vdCompat passed there wins.
-    let r = s.execute("file.exportLayers", &json!({"ids": [f]})).unwrap();
+    let r = s.execute("file.export", &json!({"ids": [f], "perObject": true, "exportSettings": true})).unwrap();
     let file = &r["files"][0];
     assert_eq!(file["name"], "Badge.xml");
     assert_eq!(file["warnings"].as_array().map(Vec::len), Some(2), "exact: left out, so empty");
-    let r = s.execute("file.exportLayers", &json!({"ids": [f], "vdCompat": "ignore"})).unwrap();
+    let r = s.execute("file.export", &json!({"ids": [f], "perObject": true, "exportSettings": true, "vdCompat": "ignore"})).unwrap();
     assert_eq!(r["files"][0]["warnings"], json!([]));
 }
 
@@ -99,7 +99,7 @@ fn bad_values_are_refused_and_change_nothing() {
         assert!(s.execute("file.export", &json!({"ids": [f], "format": "xml", "vdCompat": junk})).is_err(), "{junk}");
         assert!(s.execute("export.set", &json!({"ids": [f], "index": 0, "vdCompat": junk})).is_err(), "{junk}");
         assert!(s.execute("export.add", &json!({"ids": [f], "setting": {"vdCompat": junk}})).is_err(), "{junk}");
-        assert!(s.execute("file.exportLayers", &json!({"ids": [f], "vdCompat": junk})).is_err(), "{junk}");
+        assert!(s.execute("file.export", &json!({"ids": [f], "perObject": true, "exportSettings": true, "vdCompat": junk})).is_err(), "{junk}");
     }
     let n = s.doc().unwrap().node(f).unwrap();
     assert_eq!((n.exports.len(), n.exports[0].vd_compat), (1, VdCompat::BestEffort));

@@ -141,7 +141,7 @@ impl Session {
                     Ok(())
                 }
                 ToolId::Comment => {
-                    self.request_ui("comment.new", json!({"x": ev.x, "y": ev.y}));
+                    self.request_ui("comment.add", json!({"x": ev.x, "y": ev.y}));
                     Ok(())
                 }
                 ToolId::Eyedropper => self.eyedrop(ev),

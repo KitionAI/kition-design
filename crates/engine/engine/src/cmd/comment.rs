@@ -1,6 +1,6 @@
 //! Comments: add, reply, edit, react, resolve, read state, delete, find and reveal comment threads.
 //!
-//! Messages are addressed by `reply` (an index into the replies; omitted: the thread's first
+//! Messages are addressed by `comment` (an index into the replies; omitted: the thread's first
 //! message). `author` is who is acting (default: the name from Preferences, `pref.userName`): only
 //! a message's author edits or deletes it, and only the thread's author deletes the thread.
 
@@ -24,7 +24,7 @@ pub fn now_secs() -> u64 {
     web_time::SystemTime::now().duration_since(web_time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0)
 }
 
-/// A thread's link (`comment.open` takes it).
+/// A thread's link (`comment.goto` takes it).
 pub fn link(id: u64) -> String {
     format!("{LINK_PREFIX}{id}")
 }
@@ -229,12 +229,13 @@ fn req_comment(cmd: &str, s: &Session, p: &Value) -> crate::Result<u64> {
     Ok(id)
 }
 
-/// The thread index of the message `reply` names (0: the first message).
+/// The thread index of the message `comment` names (an index into the replies; absent: the first
+/// message, 0).
 fn message_index(cmd: &str, c: &Comment, p: &Value) -> crate::Result<usize> {
-    if get(p, "reply").is_none() {
+    if get(p, "comment").is_none() {
         return Ok(0);
     }
-    let i = req_index(cmd, p, "reply")?;
+    let i = req_index(cmd, p, "comment")?;
     if i >= c.replies.len() {
         return Err(bad(cmd, format!("no reply {i}")));
     }
@@ -253,7 +254,7 @@ fn author(s: &Session, p: &Value) -> String {
 }
 
 fn text(cmd: &str, p: &Value) -> crate::Result<String> {
-    let t = req_string(cmd, p, "text")?;
+    let t = req_string(cmd, p, "body")?;
     if t.trim().is_empty() {
         return Err(bad(cmd, "comment text is empty"));
     }
@@ -314,12 +315,12 @@ pub fn comment_json(doc: &Document, c: &Comment, user: &str) -> Value {
     v
 }
 
-/// Bring a thread into view (`comment.open`): its page, then `how` (fit, center or keep).
+/// Bring a thread into view (`comment.goto`): its page, then `how` (fit, center or keep).
 fn reveal(s: &mut Session, id: u64, how: &str) -> crate::Result<()> {
     let doc = s.doc()?;
-    let c = doc.comment(id).ok_or_else(|| bad("comment.open", format!("no comment {id}")))?;
+    let c = doc.comment(id).ok_or_else(|| bad("comment.goto", format!("no comment {id}")))?;
     if !doc.pages.contains(&c.page) {
-        return Err(bad("comment.open", format!("comment {id} is on a deleted page")));
+        return Err(bad("comment.goto", format!("comment {id} is on a deleted page")));
     }
     let (x, y) = c.position(doc);
     let frame = frame_of(doc, c).and_then(|f| doc.world_bounds(f));
@@ -353,9 +354,9 @@ fn open(s: &mut Session, id: u64, how: &str, who: &str) -> crate::Result<Value> 
     {
         c.set_read(who, true);
     }
-    s.request_ui("comment.open", json!({"id": id}));
+    s.request_ui("comment.goto", json!({"id": id}));
     let doc = s.doc()?;
-    let c = doc.comment(id).ok_or_else(|| bad("comment.open", "no comment"))?;
+    let c = doc.comment(id).ok_or_else(|| bad("comment.goto", "no comment"))?;
     Ok(comment_json(doc, c, who))
 }
 
@@ -374,14 +375,60 @@ fn list_params(cmd: &str, s: &Session, p: &Value) -> crate::Result<(Option<NodeI
     Ok((page, filter, sort, string(p, "query").unwrap_or_default()))
 }
 
+/// Open the thread after (`dir` 1) or before (-1) `id` in the list `p` describes.
+fn step_thread(s: &mut Session, p: &Value, cmd: &str, dir: i32) -> crate::Result<Value> {
+    let doc = s.doc()?;
+    let who = author(s, p);
+    let (page, filter, sort, text) = list_params(cmd, s, p)?;
+    let ids: Vec<u64> = query(doc, &Query { page, frame: id(p, "frame"), filter, sort, text: &text }, &who).iter().map(|c| c.id).collect();
+    let at = id(p, "id").and_then(|i| ids.iter().position(|x| *x == i.0));
+    let next = match at {
+        Some(i) if dir < 0 => ids.get(i.saturating_sub(1)),
+        Some(i) => ids.get(i + 1).or(ids.get(i)),
+        None if dir < 0 => ids.last(),
+        None => ids.first(),
+    };
+    let Some(&next) = next else { return Err(bad(cmd, "no comments in the list")) };
+    open(s, next, "center", &who)
+}
+
+/// Zoom the view to the pins of the threads `ids` names on the current page, at least doubling
+/// the zoom so pins at one spot come apart.
+fn zoom_to_threads(s: &mut Session, p: &Value) -> crate::Result<Value> {
+    let doc = s.doc()?;
+    let page = s.page()?;
+    let ids: Vec<u64> = get(p, "ids").and_then(Value::as_array).map(|a| a.iter().filter_map(Value::as_u64).collect()).unwrap_or_default();
+    let pts: Vec<geom::Point> =
+        ids.iter().filter_map(|i| doc.comment(*i)).filter(|c| c.page == page).map(|c| geom::Point::from(c.position(doc))).collect();
+    let Some(first) = pts.first() else { return Err(bad("comment.goto", "`ids` names no comment on this page")) };
+    let r = pts.iter().fold(geom::Rect::from_points(*first, *first), |r, pt| r.union_pt(*pt));
+    let v = &mut s.ds_mut()?.view;
+    let zoom = v.zoom;
+    v.fit(r, crate::ViewState::MAX_ZOOM);
+    if v.zoom < zoom * 2.0 {
+        v.set_zoom_at(zoom * 2.0, (v.cx, v.cy));
+    }
+    Ok(json!({"zoom": v.zoom}))
+}
+
 pub fn specs() -> Vec<CommandSpec> {
     vec![
         spec!(
             "comment.add",
             "Add comment",
-            "{x, y, text, page?, author?, anchor? (node id to pin to; true = innermost frame under the point)}",
+            "{body?, x?, y?, page?, author?, anchor? (node id to pin to; true = innermost frame under the point)}  with body: a new thread at the page point x, y; without body: the editor opens a new comment at x, y, or (no point) on the selection, and the document is not changed",
             true,
             |s, p| {
+                if get(p, "body").is_none() {
+                    let mut at = json!({});
+                    for key in ["x", "y", "page", "anchor"] {
+                        if let Some(v) = get(p, key) {
+                            at[key] = v.clone();
+                        }
+                    }
+                    s.request_ui("comment.add", at);
+                    return Ok(json!({}));
+                }
                 let x = req_num("comment.add", p, "x")?;
                 let y = req_num("comment.add", p, "y")?;
                 let text = text("comment.add", p)?;
@@ -403,7 +450,7 @@ pub fn specs() -> Vec<CommandSpec> {
                 Ok(json!({"id": id, "link": link(id)}))
             }
         ),
-        spec!("comment.reply", "Reply to comment", "{id, text, author?}", true, |s, p| {
+        spec!("comment.reply", "Reply to comment", "{id, body, author?}", true, |s, p| {
             let id = req_comment("comment.reply", s, p)?;
             let who = author(s, p);
             let mut r = Message::new(who.clone(), text("comment.reply", p)?, now_secs());
@@ -414,7 +461,7 @@ pub fn specs() -> Vec<CommandSpec> {
             c.touched_by(&who);
             Ok(json!({"reply": c.replies.len() - 1}))
         }),
-        spec!("comment.edit", "Edit comment", "{id, text, reply? (index; omit for the first message), author?}", true, |s, p| {
+        spec!("comment.edit", "Edit comment", "{id, body, comment? (a reply's index; omit for the first message), author?}", true, |s, p| {
             let id = req_comment("comment.edit", s, p)?;
             let t = text("comment.edit", p)?;
             let who = author(s, p);
@@ -435,7 +482,7 @@ pub fn specs() -> Vec<CommandSpec> {
         spec!(
             "comment.react",
             "React to comment",
-            "{id, emoji, reply? (index; omit for the first message), on? (default: toggle), author?}",
+            "{id, emoji, comment? (a reply's index; omit for the first message), on? (default: toggle), author?}",
             true,
             |s, p| {
                 let id = req_comment("comment.react", s, p)?;
@@ -457,7 +504,7 @@ pub fn specs() -> Vec<CommandSpec> {
                 Ok(json!({"on": on}))
             }
         ),
-        spec!("comment.resolve", "Resolve comment", "{id, resolved? (default true)}", true, |s, p| {
+        spec!("comment.resolve", "Resolve comment", "{id, resolved? (default true; false reopens the thread)}", true, |s, p| {
             let id = req_comment("comment.resolve", s, p)?;
             let v = boolean(p, "resolved").unwrap_or(true);
             if let Some(c) = s.doc_mut()?.comment_mut(id) {
@@ -483,24 +530,30 @@ pub fn specs() -> Vec<CommandSpec> {
                 ok()
             }
         ),
-        spec!("comment.delete", "Delete comment", "{id, reply? (index: delete one reply; omit to delete the thread), author?}", true, |s, p| {
-            let id = req_comment("comment.delete", s, p)?;
-            let who = author(s, p);
-            let doc = s.doc_mut()?;
-            let c = doc.comment_mut(id).ok_or_else(|| bad("comment.delete", "no comment"))?;
-            match message_index("comment.delete", c, p)? {
-                0 => {
-                    own("comment.delete", &c.first, &who, "delete this thread")?;
-                    doc.comments.retain(|c| c.id != id);
+        spec!(
+            "comment.delete",
+            "Delete comment",
+            "{id, comment? (a reply's index: delete that reply; omit to delete the thread), author?}",
+            true,
+            |s, p| {
+                let id = req_comment("comment.delete", s, p)?;
+                let who = author(s, p);
+                let doc = s.doc_mut()?;
+                let c = doc.comment_mut(id).ok_or_else(|| bad("comment.delete", "no comment"))?;
+                match message_index("comment.delete", c, p)? {
+                    0 => {
+                        own("comment.delete", &c.first, &who, "delete this thread")?;
+                        doc.comments.retain(|c| c.id != id);
+                    }
+                    i => {
+                        let m = c.message(i).ok_or_else(|| bad("comment.delete", "no message"))?;
+                        own("comment.delete", m, &who, "delete this reply")?;
+                        c.replies.remove(i - 1);
+                    }
                 }
-                i => {
-                    let m = c.message(i).ok_or_else(|| bad("comment.delete", "no message"))?;
-                    own("comment.delete", m, &who, "delete this reply")?;
-                    c.replies.remove(i - 1);
-                }
+                ok()
             }
-            ok()
-        }),
+        ),
         spec!(
             "comment.markRead",
             "Mark comment as read",
@@ -523,15 +576,18 @@ pub fn specs() -> Vec<CommandSpec> {
             }
         ),
         spec!(
-            "comment.open",
-            "Open comment",
-            "{id | link, view? (fit: zoom to the thread's frame, default; center: centre the pin; keep), author?}",
+            "comment.goto",
+            "Go to comment",
+            "{id | link | ids (several threads on the current page, to zoom until their pins come apart, opening none), view? (fit: zoom to the thread's frame, default; center: centre the pin; keep), author?}  shows the thread's page and pin and opens the thread",
             false,
             |s, p| {
-                let id = req_comment("comment.open", s, p)?;
+                if get(p, "id").is_none() && get(p, "link").is_none() && get(p, "ids").is_some() {
+                    return zoom_to_threads(s, p);
+                }
+                let id = req_comment("comment.goto", s, p)?;
                 let how = string(p, "view").unwrap_or_else(|| "fit".into());
                 if !matches!(how.as_str(), "fit" | "center" | "keep") {
-                    return Err(bad("comment.open", "`view` must be fit, center or keep"));
+                    return Err(bad("comment.goto", "`view` must be fit, center or keep"));
                 }
                 open(s, id, &how, &author(s, p))
             }
@@ -539,43 +595,17 @@ pub fn specs() -> Vec<CommandSpec> {
         spec!(
             "comment.next",
             "Next comment",
-            "{id? (the thread to step from; omitted: the first or last), dir? (1 next, -1 previous; default 1), page?, filter?, sort?, query? (the list, as comment.list), author?}",
+            "{id? (the thread to step from; omitted: the first), page?, frame?, filter?, sort?, query? (the list, as comment.list), author?}  opens the next thread of the list",
             false,
-            |s, p| {
-                let dir = num(p, "dir").unwrap_or(1.0);
-                let doc = s.doc()?;
-                let who = author(s, p);
-                let (page, filter, sort, text) = list_params("comment.next", s, p)?;
-                let ids: Vec<u64> =
-                    query(doc, &Query { page, frame: id(p, "frame"), filter, sort, text: &text }, &who).iter().map(|c| c.id).collect();
-                let at = id(p, "id").and_then(|i| ids.iter().position(|x| *x == i.0));
-                let next = match at {
-                    Some(i) if dir < 0.0 => ids.get(i.saturating_sub(1)),
-                    Some(i) => ids.get(i + 1).or(ids.get(i)),
-                    None if dir < 0.0 => ids.last(),
-                    None => ids.first(),
-                };
-                let Some(&next) = next else { return Err(bad("comment.next", "no comments in the list")) };
-                open(s, next, "center", &who)
-            }
+            |s, p| step_thread(s, p, "comment.next", 1)
         ),
-        spec!("comment.zoom", "Zoom to comments", "{ids (comment ids on the current page)}", false, |s, p| {
-            let doc = s.doc()?;
-            let page = s.page()?;
-            let ids: Vec<u64> = get(p, "ids").and_then(Value::as_array).map(|a| a.iter().filter_map(Value::as_u64).collect()).unwrap_or_default();
-            let pts: Vec<geom::Point> =
-                ids.iter().filter_map(|i| doc.comment(*i)).filter(|c| c.page == page).map(|c| geom::Point::from(c.position(doc))).collect();
-            let Some(first) = pts.first() else { return Err(bad("comment.zoom", "`ids` names no comment on this page")) };
-            let r = pts.iter().fold(geom::Rect::from_points(*first, *first), |r, pt| r.union_pt(*pt));
-            let v = &mut s.ds_mut()?.view;
-            let zoom = v.zoom;
-            v.fit(r, crate::ViewState::MAX_ZOOM);
-            // Pins at one spot: at least double the zoom so they come apart.
-            if v.zoom < zoom * 2.0 {
-                v.set_zoom_at(zoom * 2.0, (v.cx, v.cy));
-            }
-            Ok(json!({"zoom": v.zoom}))
-        }),
+        spec!(
+            "comment.previous",
+            "Previous comment",
+            "{id? (the thread to step from; omitted: the last), page?, frame?, filter?, sort?, query? (the list, as comment.list), author?}  opens the previous thread of the list",
+            false,
+            |s, p| step_thread(s, p, "comment.previous", -1)
+        ),
         spec!("comment.link", "Copy link to comment", "{id}", false, |s, p| {
             let id = req_comment("comment.link", s, p)?;
             Ok(json!({"link": link(id)}))
@@ -634,20 +664,20 @@ mod tests {
         let mut s = Session::new();
         let f = s.execute("node.add", &json!({"type": "frame", "x": 100, "y": 100, "width": 200, "height": 200})).unwrap();
         let fid = crate::params::id_of(&f["id"]).unwrap();
-        let c = s.execute("comment.add", &json!({"x": 150, "y": 160, "text": "Tighten this", "anchor": true})).unwrap();
+        let c = s.execute("comment.add", &json!({"x": 150, "y": 160, "body": "Tighten this", "anchor": true})).unwrap();
         let cid = c["id"].as_u64().unwrap();
         assert_eq!(s.doc().unwrap().comment(cid).unwrap().anchor, Some(fid));
         // The pin follows its frame.
         s.execute("node.set", &json!({"id": fid, "props": {"x": 300}})).unwrap();
         let l = s.execute("comment.list", &json!({})).unwrap();
         assert_eq!(l["comments"][0]["x"].as_f64().unwrap(), 350.0);
-        s.execute("comment.reply", &json!({"id": cid, "text": "Done", "author": "Sam"})).unwrap();
+        s.execute("comment.reply", &json!({"id": cid, "body": "Done", "author": "Sam"})).unwrap();
         s.execute("comment.resolve", &json!({"id": cid})).unwrap();
         let open = s.execute("comment.list", &json!({"resolved": false})).unwrap();
         assert!(open["comments"].as_array().unwrap().is_empty());
         assert_eq!(s.doc().unwrap().comment(cid).unwrap().participants(), vec!["You", "Sam"]);
-        assert!(s.execute("comment.add", &json!({"x": 0, "y": 0, "text": "  "})).is_err());
-        assert!(s.execute("comment.reply", &json!({"id": 999, "text": "x"})).is_err());
+        assert!(s.execute("comment.add", &json!({"x": 0, "y": 0, "body": "  "})).is_err());
+        assert!(s.execute("comment.reply", &json!({"id": 999, "body": "x"})).is_err());
         s.execute("comment.delete", &json!({"id": cid})).unwrap();
         assert!(s.doc().unwrap().comments.is_empty());
         assert!(s.undo().unwrap());

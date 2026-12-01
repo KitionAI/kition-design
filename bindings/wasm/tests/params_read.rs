@@ -16,12 +16,10 @@ const HELPERS: &[&str] = &["string", "get", "num", "num_or", "boolean", "id", "r
 /// reaches no file system, so a `path` naming a file to read or write is not offered (KHP A28;
 /// `commands.rs` `WRITES_TO_PATH`); images and imports come as `data`.
 const NOT_PARAMS: &[(&str, &str)] = &[
-    ("file.exportFramesPdf", "path"),
     ("variable.export", "path"),
     ("image.place", "path"),
     ("file.placeImage", "path"),
     ("file.export", "path"),
-    ("file.exportLayers", "dir"),
     ("component.playground", "path"),
     ("codeConnect.export", "path"),
 ];

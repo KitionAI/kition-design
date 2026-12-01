@@ -40,8 +40,6 @@ pub static MENU: &[MenuItem] = &[
     m!("File", "Publish to server…", "collab.publish"),
     m!("File", SEP, ""),
     m!("File", "Export…", "file.export"),
-    m!("File", "Export frames to PDF…", "file.exportFramesPdf"),
-    m!("File", "Export selection as SVG…", "file.exportSvg"),
     m!("File", SEP, ""),
     m!("File", "Duplicate", "file.duplicate"),
     m!("File", "Rename", "file.rename"),

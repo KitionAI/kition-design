@@ -198,7 +198,7 @@ than Node typing, and remote references belong to another file's namespace.
 | `text.edit.{selectWord,selectLine,end}.id` | 3 | Active text editor and character index; `id` unused. |
 | `paint.documentColors.id`; `style.{move,renameFolder}.id` | 3 | Page; `styles`/`before`; folder/name. Extra `id` unused. |
 | `variable.{createCollection,delete,duplicate}.id`; `image.presets.id`; `instance.place.id` | 5 | Allocated collection id; explicit `variable`; list presets; explicit `component` and point. Extra `id` unused. |
-| `proto.{flow.rename,present,preview,closePreview}.id`; `comment.zoom.id` | 5 | `start` or closes preview; zoom uses `ids`. Extra scalar `id` unused. |
+| `proto.{flow.rename,present,preview,closePreview}.id` | 4 | `start` or closes preview. Extra scalar `id` unused. |
 | `vector.edit.{tool,selectAll,position,delete,strokeCap,strokeJoin,bounds}.id` | 7 | Active vector editor, selected vertices/segments and numeric options; `id` unused. |
 | `devMode.removeMeasurement.id`; `widget.list.id` | 2 | Explicit `from`; enumerates widgets. Extra `id` unused. |
 | `board.{sticky,shape,stamp}.id`; `tool.{sticky,shape,stamp}.id` | 6 | Allocated objects or tool options; extra `id` unused. |

@@ -38,7 +38,7 @@ fn rect(s: &mut Session, x: f64, y: f64, parent: Option<NodeId>) -> NodeId {
 
 /// A comment by `author` at a page point, pinned the way the Comment tool pins it.
 fn add(s: &mut Session, x: f64, y: f64, text: &str, author: &str) -> u64 {
-    ex(s, "comment.add", json!({"x": x, "y": y, "text": text, "author": author, "anchor": true}))["id"].as_u64().unwrap()
+    ex(s, "comment.add", json!({"x": x, "y": y, "body": text, "author": author, "anchor": true}))["id"].as_u64().unwrap()
 }
 
 fn comment(s: &Session, c: u64) -> Comment {
@@ -101,7 +101,7 @@ fn comments_pin_to_what_is_under_them() {
         ((100.0, 200.0), None, None, "without an anchor the pin stays on the canvas"),
     ];
     for ((x, y), anchor, want, why) in rows {
-        let mut p = json!({"x": x, "y": y, "text": "Here"});
+        let mut p = json!({"x": x, "y": y, "body": "Here"});
         if let Some(a) = anchor {
             p["anchor"] = a;
         }
@@ -174,13 +174,13 @@ fn threads_replies_and_resolving() {
     let rows: Vec<(&str, Value, fn(&Comment) -> bool, &str)> = vec![
         (
             "comment.reply",
-            json!({"id": c, "text": "Sure", "author": "Sam"}),
+            json!({"id": c, "body": "Sure", "author": "Sam"}),
             |c| c.replies.len() == 1,
             "a reply joins the thread under the first message",
         ),
         (
             "comment.reply",
-            json!({"id": c, "text": "Done", "author": "Ada"}),
+            json!({"id": c, "body": "Done", "author": "Ada"}),
             |c| c.replies.iter().map(|m| m.text.as_str()).eq(["Sure", "Done"]),
             "replies stay in the order they were written",
         ),
@@ -189,11 +189,11 @@ fn threads_replies_and_resolving() {
         ("comment.resolve", json!({"id": c}), |c| c.resolved, "resolving again marks it resolved"),
         (
             "comment.reply",
-            json!({"id": c, "text": "One more thing", "author": "Lin"}),
+            json!({"id": c, "body": "One more thing", "author": "Lin"}),
             |c| !c.resolved && c.replies.len() == 3,
             "silent: replying to a resolved thread reopens it (pinned)",
         ),
-        ("comment.reply", json!({"id": c, "text": "   "}), |c| c.replies.len() == 3, "an empty reply is not sent"),
+        ("comment.reply", json!({"id": c, "body": "   "}), |c| c.replies.len() == 3, "an empty reply is not sent"),
     ];
     for (cmd, p, check, why) in rows {
         let _ = s.execute(cmd, &p);
@@ -210,17 +210,17 @@ fn threads_replies_and_resolving() {
 fn only_authors_edit_and_delete() {
     // (command, params, allowed, derivation)
     let rows: Vec<(&str, Value, bool, &str)> = vec![
-        ("comment.edit", json!({"text": "Fixed typo", "author": "Ada"}), true, "you can edit your own comment"),
-        ("comment.edit", json!({"text": "Hijack", "author": "Sam"}), false, "you can't edit someone else's comment"),
-        ("comment.edit", json!({"reply": 0, "text": "Sure!", "author": "Sam"}), true, "replies are edited by whoever wrote them"),
-        ("comment.edit", json!({"reply": 0, "text": "No", "author": "Ada"}), false, "the thread's author can't edit others' replies"),
-        ("comment.delete", json!({"reply": 0, "author": "Ada"}), false, "silent without accounts: only a reply's author deletes it (pinned)"),
+        ("comment.edit", json!({"body": "Fixed typo", "author": "Ada"}), true, "you can edit your own comment"),
+        ("comment.edit", json!({"body": "Hijack", "author": "Sam"}), false, "you can't edit someone else's comment"),
+        ("comment.edit", json!({"comment": 0, "body": "Sure!", "author": "Sam"}), true, "replies are edited by whoever wrote them"),
+        ("comment.edit", json!({"comment": 0, "body": "No", "author": "Ada"}), false, "the thread's author can't edit others' replies"),
+        ("comment.delete", json!({"comment": 0, "author": "Ada"}), false, "silent without accounts: only a reply's author deletes it (pinned)"),
         ("comment.delete", json!({"author": "Sam"}), false, "silent without accounts: only the thread's author deletes the thread (pinned)"),
-        ("comment.delete", json!({"reply": 0, "author": "Sam"}), true, "you can delete your own reply; the thread stays"),
+        ("comment.delete", json!({"comment": 0, "author": "Sam"}), true, "you can delete your own reply; the thread stays"),
     ];
     let mut s = Session::new();
     let c = add(&mut s, 0.0, 0.0, "Fix tpyo", "Ada");
-    ex(&mut s, "comment.reply", json!({"id": c, "text": "Sure", "author": "Sam"}));
+    ex(&mut s, "comment.reply", json!({"id": c, "body": "Sure", "author": "Sam"}));
     for (cmd, mut p, allowed, why) in rows {
         p["id"] = json!(c);
         assert_eq!(s.execute(cmd, &p).is_ok(), allowed, "{why}");
@@ -230,7 +230,7 @@ fn only_authors_edit_and_delete() {
     assert!(t.first.edited > 0, "an edited comment says so");
     assert!(t.replies.is_empty());
     // Deleting the first message deletes the whole thread.
-    ex(&mut s, "comment.reply", json!({"id": c, "text": "Hm", "author": "Sam"}));
+    ex(&mut s, "comment.reply", json!({"id": c, "body": "Hm", "author": "Sam"}));
     ex(&mut s, "comment.delete", json!({"id": c, "author": "Ada"}));
     assert!(s.doc().unwrap().comment(c).is_none(), "deleting the first comment deletes the thread with its replies");
     assert!(s.undo().unwrap(), "deleting is one undo step");
@@ -286,7 +286,7 @@ fn comment_shortcuts() {
     ex(&mut s, "tool.comment", json!({}));
     let down = crate::tools::PointerEvent::at(crate::tools::PointerKind::Down, 120.0, 80.0, 1.0);
     s.pointer(&down).unwrap();
-    let req = s.ui_requests.iter().rev().find(|r| r.kind == "comment.new").expect("a new comment is asked for");
+    let req = s.ui_requests.iter().rev().find(|r| r.kind == "comment.add").expect("a new comment is asked for");
     assert_eq!((req.data["x"].as_f64(), req.data["y"].as_f64()), (Some(120.0), Some(80.0)));
     assert!(s.ds().unwrap().view.comments, "silent: comments show on the canvas by default (pinned)");
     ex(&mut s, "view.comments", json!({}));
@@ -336,18 +336,18 @@ fn filtering_and_searching_comments() {
 fn stepping_between_comments() {
     let mut s = Session::new();
     let (a, b, c, p1, p2) = threads(&mut s);
-    let opened = |s: &mut Session, p: Value| ex(s, "comment.next", p)["id"].as_u64().unwrap();
-    // (params, opened, page shown after, derivation)
-    let rows: Vec<(Value, u64, NodeId, &str)> = vec![
-        (json!({}), b, p1, "stepping starts at the newest thread on the page"),
-        (json!({"id": b}), a, p1, "next goes on down the list"),
-        (json!({"id": a}), a, p1, "silent: past the last thread it stays on the last (pinned)"),
-        (json!({"id": a, "dir": -1}), b, p1, "previous goes back up the list"),
-        (json!({"id": b, "filter": "open"}), a, p1, "the list's filter decides what is stepped through"),
-        (json!({"page": "all"}), c, p2, "across all pages the view goes to the thread's page"),
+    let opened = |s: &mut Session, cmd: &str, p: Value| ex(s, cmd, p)["id"].as_u64().unwrap();
+    // (command, params, opened, page shown after, derivation)
+    let rows: Vec<(&str, Value, u64, NodeId, &str)> = vec![
+        ("comment.next", json!({}), b, p1, "stepping starts at the newest thread on the page"),
+        ("comment.next", json!({"id": b}), a, p1, "next goes on down the list"),
+        ("comment.next", json!({"id": a}), a, p1, "silent: past the last thread it stays on the last (pinned)"),
+        ("comment.previous", json!({"id": a}), b, p1, "previous goes back up the list"),
+        ("comment.next", json!({"id": b, "filter": "open"}), a, p1, "the list's filter decides what is stepped through"),
+        ("comment.next", json!({"page": "all"}), c, p2, "across all pages the view goes to the thread's page"),
     ];
-    for (p, want, page, why) in rows {
-        assert_eq!(opened(&mut s, p), want, "{why}");
+    for (cmd, p, want, page, why) in rows {
+        assert_eq!(opened(&mut s, cmd, p), want, "{why}");
         assert_eq!(s.page().unwrap(), page, "{why}");
     }
     ex(&mut s, "comment.markRead", json!({"author": "Sam"}));
@@ -359,7 +359,7 @@ fn comments_survive_saving_and_stay_put_on_copy_paste() {
     let mut s = Session::new();
     let k = scene(&mut s);
     let c = add(&mut s, 100.0, 200.0, "Pinned", "Ada");
-    ex(&mut s, "comment.reply", json!({"id": c, "text": "Agreed @Ada", "author": "Sam"}));
+    ex(&mut s, "comment.reply", json!({"id": c, "body": "Agreed @Ada", "author": "Sam"}));
     ex(&mut s, "comment.react", json!({"id": c, "emoji": "🎉", "author": "Lin"}));
     ex(&mut s, "comment.resolve", json!({"id": c}));
     add(&mut s, 900.0, 900.0, "Loose", "Ada");
@@ -416,9 +416,9 @@ fn restoring_a_version() {
     let v1 = crate::cmd::file::saved_version(&mut s);
     let b = rect(&mut s, 100.0, 0.0, None);
     let c =
-        ex(&mut s, "comment.add", json!({"x": 120, "y": 20, "text": "Is this box needed?", "author": "Sam", "anchor": b}))["id"].as_u64().unwrap();
+        ex(&mut s, "comment.add", json!({"x": 120, "y": 20, "body": "Is this box needed?", "author": "Sam", "anchor": b}))["id"].as_u64().unwrap();
     assert_eq!(comment(&s, c).anchor, Some(b));
-    ex(&mut s, "comment.reply", json!({"id": c, "text": "Yes", "author": "Ada"}));
+    ex(&mut s, "comment.reply", json!({"id": c, "body": "Yes", "author": "Ada"}));
     ex(&mut s, "file.rename", json!({"name": "Shop v2"}));
 
     ex(&mut s, "version.restore", json!({"snapshot": v1}));
@@ -463,11 +463,11 @@ fn comments_and_restores_in_a_live_session() {
     use crate::collab_live_tests::{Room, frame_and_rect};
     let mut room = Room::new(crate::collab_tests::base(), 2, 7);
     let (f, _) = frame_and_rect(room.server.document());
-    let c = ex(room.s(0), "comment.add", json!({"x": 50, "y": 50, "text": "Thoughts?", "author": "Ada", "anchor": true}))["id"].as_u64().unwrap();
+    let c = ex(room.s(0), "comment.add", json!({"x": 50, "y": 50, "body": "Thoughts?", "author": "Ada", "anchor": true}))["id"].as_u64().unwrap();
     room.settle();
     // (person, command, params, derivation)
     let rows: Vec<(usize, &str, Value, &str)> = vec![
-        (1, "comment.reply", json!({"id": c, "text": "Bigger", "author": "Sam"}), "a reply from someone else reaches everyone"),
+        (1, "comment.reply", json!({"id": c, "body": "Bigger", "author": "Sam"}), "a reply from someone else reaches everyone"),
         (1, "comment.react", json!({"id": c, "emoji": "👍", "author": "Sam"}), "so does a reaction"),
         (0, "comment.resolve", json!({"id": c}), "and resolving"),
     ];
@@ -482,7 +482,7 @@ fn comments_and_restores_in_a_live_session() {
     // A version saved now (the host's checkpoint of this replica's version).
     let v = crate::cmd::file::saved_version(room.s(0));
     ex(room.s(1), "transform.move", json!({"ids": [f], "dx": 40, "dy": 0}));
-    let d = ex(room.s(1), "comment.add", json!({"x": 900, "y": 900, "text": "Later", "author": "Sam"}))["id"].as_u64().unwrap();
+    let d = ex(room.s(1), "comment.add", json!({"x": 900, "y": 900, "body": "Later", "author": "Sam"}))["id"].as_u64().unwrap();
     room.settle();
     // Restoring in a session changes the design for everyone and keeps everyone's comments.
     ex(room.s(0), "version.restore", json!({"snapshot": v}));

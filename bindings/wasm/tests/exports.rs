@@ -1,8 +1,9 @@
 //! Create and export (KHP A41, K5): every `creates` entry of `kit.json` makes a new design that
 //! saves, reopens, and checks clean, and every `exports` entry's command, given only its format,
-//! answers a file an independent reader reads back at the page's size (PNG and JPEG through the
-//! `image` decoders, SVG through `usvg`, PDF by its structure and, where poppler is installed,
-//! `pdfinfo`); exporting never changes the design.
+//! answers a file a reader reads back at the page's size (PNG, JPEG and WebP through the `image`
+//! decoders, SVG through `usvg`, PDF by its structure and, where poppler is installed, `pdfinfo`,
+//! the Android Vector Drawable by its viewport, the .fig file by opening it again); exporting never
+//! changes the design.
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::indexing_slicing, clippy::panic)]
 
 use std::path::Path;
@@ -68,7 +69,7 @@ fn every_exports_entry_writes_a_file_a_reader_reads_back() {
     let manifest = manifest();
     let exports = manifest["exports"].as_array().unwrap();
     let extensions: Vec<&str> = exports.iter().map(|entry| entry["extension"].as_str().unwrap()).collect();
-    assert_eq!(extensions, ["png", "jpg", "svg", "pdf"]);
+    assert_eq!(extensions, ["png", "jpg", "webp", "svg", "pdf", "xml", "fig"]);
     let mut doc = basic();
     let (revision, saved) = (doc.revision(), doc.save_file(None).unwrap());
     for entry in exports {
@@ -77,8 +78,12 @@ fn every_exports_entry_writes_a_file_a_reader_reads_back() {
         assert!(!listed.mutates && listed.schema.is_some(), "{command}");
         let bytes = exported(&mut doc, command, extension);
         match extension {
-            "png" | "jpg" => {
-                let format = if extension == "png" { image::ImageFormat::Png } else { image::ImageFormat::Jpeg };
+            "png" | "jpg" | "webp" => {
+                let format = match extension {
+                    "png" => image::ImageFormat::Png,
+                    "jpg" => image::ImageFormat::Jpeg,
+                    _ => image::ImageFormat::WebP,
+                };
                 let picture = image::load_from_memory_with_format(&bytes, format).unwrap();
                 assert_eq!((picture.width(), picture.height()), (400, 300), "{extension}");
             }
@@ -88,6 +93,17 @@ fn every_exports_entry_writes_a_file_a_reader_reads_back() {
                 assert!(tree.root().has_children());
             }
             "pdf" => read_pdf(&bytes),
+            "xml" => {
+                let xml = String::from_utf8(bytes).unwrap();
+                assert!(
+                    xml.contains("<vector") && xml.contains("android:viewportWidth=\"400\"") && xml.contains("android:viewportHeight=\"300\""),
+                    "{xml}"
+                );
+            }
+            "fig" => {
+                let reopened = DesignDocument::open("export.fig", &bytes).unwrap();
+                assert!(reopened.inspect().unwrap()["layers"].as_u64().unwrap() > 0, "the .fig opens with its layers");
+            }
             other => panic!("no reader for {other}"),
         }
         assert!(entry["mime"].as_str().is_some(), "{extension} has a MIME type");

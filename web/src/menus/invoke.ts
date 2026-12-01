@@ -74,8 +74,6 @@ const DIALOG_COMMANDS: Record<string, (designKit: DesignKit) => void> = {
   'vector.offset': () => openDialog('offset'),
   'object.moveToPage': () => openDialog('moveToPage'),
   'file.export': () => openDialog('export'),
-  'file.exportSvg': () => openDialog('export'),
-  'file.exportFramesPdf': (designKit) => void exportFramesPdf(designKit),
   // File ▸ Save to version history (⌥⌘S): the version panel's save form, as upstream.
   'file.saveVersion': () => openVersionHistory(true),
   'file.import': (designKit) => void importFile(designKit, false),
@@ -268,13 +266,6 @@ export async function saveExport(designKit: DesignKit, name: string, bytes: Uint
 export function fileName(name: string, extension: string) {
   const base = name.replace(/[\\/:*?"<>|]+/g, '-').trim() || 'Untitled'
   return `${base}.${extension}`
-}
-
-async function exportFramesPdf(designKit: DesignKit) {
-  const answer = await designKit.run<{ data?: string }>('file.exportFramesPdf', {})
-  if (typeof answer?.data !== 'string') return
-  const written = await saveExport(designKit, fileName(designKit.inspect.name || 'Frames', 'pdf'), fromBase64(answer.data))
-  if (written) toast.info(designKit.t('Exported {name}', { name: written }))
 }
 
 const IMPORT_TYPES = ['kdesign', 'fig', 'json', 'svg', 'sketch', 'png', 'jpg', 'jpeg', 'gif', 'webp']

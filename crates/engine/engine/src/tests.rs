@@ -468,7 +468,6 @@ fn every_command_survives_junk_params() {
                 | "file.saveAs"
                 | "file.import"
                 | "file.export"
-                | "file.exportSvg"
                 | "file.placeImage"
                 | "image.place"
                 | "file.revert"
@@ -501,7 +500,7 @@ fn export_frames_to_pdf() {
     let a = id(&s.execute("frame.add", &json!({"x": 0, "y": 0, "width": 200, "height": 100})).unwrap());
     let b = id(&s.execute("frame.add", &json!({"x": 300, "y": 0, "width": 120, "height": 80})).unwrap());
     s.execute("shape.rectangle", &json!({"x": 10, "y": 10, "width": 50, "height": 50})).unwrap();
-    let r = s.execute("file.exportFramesPdf", &json!({})).unwrap();
+    let r = s.execute("file.export", &json!({"format": "pdf", "pages": "all"})).unwrap();
     assert_eq!(r["pages"], 2);
     use base64::Engine as _;
     let bytes = base64::engine::general_purpose::STANDARD.decode(r["data"].as_str().unwrap()).unwrap();
@@ -517,8 +516,8 @@ fn export_frames_to_pdf() {
     // A page without frames is refused, not panicking.
     s.execute("page.add", &json!({})).ok();
     let empty = s.doc().unwrap().pages.last().copied().unwrap();
-    assert!(s.execute("file.exportFramesPdf", &json!({"page": empty})).is_err());
-    assert!(s.execute("file.exportFramesPdf", &json!({"page": a})).is_err());
+    assert!(s.execute("file.export", &json!({"format": "pdf", "pages": "all", "page": empty})).is_err());
+    assert!(s.execute("file.export", &json!({"format": "pdf", "pages": "all", "page": a})).is_err());
 }
 
 #[test]

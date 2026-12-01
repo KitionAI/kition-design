@@ -898,7 +898,7 @@ fn pin(rest: &mut Rest<'_>, page: NodeId, by_default: bool) {
 fn comment(rest: &mut Rest<'_>) {
     let doc = rest.doc;
     let thread = rest.params.get("id").and_then(Value::as_u64).and_then(|id| doc.comments.iter().find(|c| c.id == id));
-    let reply = rest.params.get("reply").is_some_and(|r| !r.is_null());
+    let reply = rest.params.get("comment").is_some_and(|r| !r.is_null());
     let (id, page) = (thread.map(|c| c.id), thread.map(|c| c.page));
     let thread_reads = |rest: &mut Rest<'_>, fields: &[&str]| {
         if let Some(id) = id {

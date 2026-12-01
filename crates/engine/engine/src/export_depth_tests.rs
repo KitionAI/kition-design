@@ -26,11 +26,11 @@ fn export_depth_errors_reach_commands_and_preserve_existing_files() {
         std::fs::write(&path, b"previous export").unwrap();
         s.doc_mut().unwrap().get_mut(root).unwrap().exports = vec![ExportSetting { format, ..Default::default() }];
         let mut commands = vec![
-            ("file.export", json!({"ids": [root], "format": format.ext(), "size": "512w", "path": path})),
-            ("file.exportLayers", json!({"ids": [root], "dir": dir})),
+            ("file.export", json!({"ids": [root], "format": format.ext(), "path": path})),
+            ("file.export", json!({"ids": [root], "perObject": true, "exportSettings": true, "path": dir})),
         ];
         if format == ExportFormat::Pdf {
-            commands.push(("file.exportFramesPdf", json!({"path": path})));
+            commands.push(("file.export", json!({"format": "pdf", "pages": "all", "path": path})));
         }
         for (command, params) in commands {
             let error = s.execute(command, &params).unwrap_err().to_string();

@@ -69,11 +69,11 @@ fn export_settings_keep_print_options() {
     s.execute("edit.undo", &json!({})).unwrap();
     assert!(!print(&s).crop_marks);
     // "Export layers" uses each setting's own options ...
-    let r = s.execute("file.exportLayers", &json!({"ids": [f]})).unwrap();
+    let r = s.execute("file.export", &json!({"ids": [f], "perObject": true, "exportSettings": true})).unwrap();
     let t = pdf_text(&r["files"][0]);
     assert!(t.contains("/TrimBox[") && !t.contains("0 0 0 RG"), "a bleed, no marks: {t}");
     // ... unless options are passed for all of them.
-    let r = s.execute("file.exportLayers", &json!({"ids": [f], "bleed": 0})).unwrap();
+    let r = s.execute("file.export", &json!({"ids": [f], "perObject": true, "exportSettings": true, "bleed": 0})).unwrap();
     assert!(!pdf_text(&r["files"][0]).contains("/TrimBox["));
     // Saved with the file and read back.
     let json = serde_json::to_value(&s.doc().unwrap().node(f).unwrap().exports).unwrap();
@@ -84,7 +84,7 @@ fn export_settings_keep_print_options() {
 fn the_frames_pdf_takes_print_options() {
     let (mut s, _) = session();
     s.execute("frame.add", &json!({"x": 300, "y": 0, "width": 50, "height": 50, "name": "Card"})).unwrap();
-    let r = s.execute("file.exportFramesPdf", &json!({"bleed": "3mm", "bleedMarks": true})).unwrap();
+    let r = s.execute("file.export", &json!({"format": "pdf", "pages": "all", "bleed": "3mm", "bleedMarks": true})).unwrap();
     assert_eq!(r["pages"], json!(2));
     let t = pdf_text(&r);
     assert_eq!(t.matches("/TrimBox[").count(), 2, "{t}");

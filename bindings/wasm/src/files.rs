@@ -39,7 +39,6 @@ mod tests {
         ("style.move", "folder"),
         ("style.renameFolder", "folder"),
         // A direction.
-        ("comment.next", "dir"),
         ("data.fill", "dir"),
     ];
 

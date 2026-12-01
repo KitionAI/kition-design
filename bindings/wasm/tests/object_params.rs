@@ -43,7 +43,6 @@ const ALLOW: &[(&str, &str, &str)] = &[
     ("proto.present", "id", "reads start; this extra schema member is unused"),
     ("proto.preview", "id", "reads start; this extra schema member is unused"),
     ("proto.closePreview", "id", "closes the preview; this extra schema member is unused"),
-    ("comment.zoom", "id", "reads ids of threads; this extra schema member is unused"),
     ("vector.edit.tool", "id", "uses the active vector editor; this extra schema member is unused"),
     ("vector.edit.selectAll", "id", "uses the active vector editor; this extra schema member is unused"),
     ("vector.edit.position", "id", "uses the active vector editor; this extra schema member is unused"),
@@ -154,7 +153,7 @@ fn resources_keep_their_command_ids_in_the_model_after_reopen() {
     let variable =
         doc.execute("variable.add", serde_json::json!({"collection":collection, "name":"Spacing", "type":"number", "value":8})).unwrap()["id"]
             .clone();
-    let thread = doc.execute("comment.add", serde_json::json!({"text":"Review", "x":5, "y":5})).unwrap()["id"].clone();
+    let thread = doc.execute("comment.add", serde_json::json!({"body":"Review", "x":5, "y":5})).unwrap()["id"].clone();
     let bytes = doc.save_file(None).unwrap();
     for mut doc in [doc, DesignDocument::open("Ids.kdesign", &bytes).unwrap()] {
         let mut exchange = Exchange::new();

@@ -312,7 +312,7 @@ try {
 
   // 10. Comments: add one, its pin shows with View ▸ Comments, the thread opens and resolves.
   const added = await designKit(async () => {
-    const r = await window.designKit.run('comment.add', { x: 100, y: 100, text: 'Check the spacing' })
+    const r = await window.designKit.run('comment.add', { x: 100, y: 100, body: 'Check the spacing' })
     await window.designKit.refresh()
     return r
   })

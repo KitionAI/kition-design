@@ -14,7 +14,7 @@ fn frame(s: &mut Session, x: f64, y: f64, name: &str) -> NodeId {
 }
 
 fn add(s: &mut Session, x: f64, y: f64, text: &str, author: &str) -> u64 {
-    s.execute("comment.add", &json!({"x": x, "y": y, "text": text, "author": author, "anchor": true})).unwrap()["id"].as_u64().unwrap()
+    s.execute("comment.add", &json!({"x": x, "y": y, "body": text, "author": author, "anchor": true})).unwrap()["id"].as_u64().unwrap()
 }
 
 fn list(s: &mut Session, p: Value) -> Vec<u64> {
@@ -74,24 +74,24 @@ fn pins_follow_their_layer_to_another_page_and_can_be_moved() {
 fn only_authors_edit_and_delete_their_messages() {
     let mut s = Session::new();
     let c = add(&mut s, 0.0, 0.0, "First", "You");
-    s.execute("comment.reply", &json!({"id": c, "text": "Second", "author": "Sam"})).unwrap();
+    s.execute("comment.reply", &json!({"id": c, "body": "Second", "author": "Sam"})).unwrap();
     // Sam's reply isn't yours to edit or delete, nor is your thread Sam's to delete.
-    assert!(s.execute("comment.edit", &json!({"id": c, "reply": 0, "text": "Nope"})).is_err());
-    assert!(s.execute("comment.delete", &json!({"id": c, "reply": 0})).is_err());
+    assert!(s.execute("comment.edit", &json!({"id": c, "comment": 0, "body": "Nope"})).is_err());
+    assert!(s.execute("comment.delete", &json!({"id": c, "comment": 0})).is_err());
     assert!(s.execute("comment.delete", &json!({"id": c, "author": "Sam"})).is_err());
-    assert!(s.execute("comment.edit", &json!({"id": c, "reply": -1, "text": "x"})).is_err());
-    assert!(s.execute("comment.edit", &json!({"id": c, "reply": 5, "text": "x"})).is_err());
-    s.execute("comment.edit", &json!({"id": c, "text": "  First, edited  "})).unwrap();
+    assert!(s.execute("comment.edit", &json!({"id": c, "comment": -1, "body": "x"})).is_err());
+    assert!(s.execute("comment.edit", &json!({"id": c, "comment": 5, "body": "x"})).is_err());
+    s.execute("comment.edit", &json!({"id": c, "body": "  First, edited  "})).unwrap();
     let m = comment(&s, c).first;
     assert_eq!(m.text, "First, edited");
     assert!(m.edited > 0);
-    s.execute("comment.edit", &json!({"id": c, "reply": 0, "text": "Second!", "author": "Sam"})).unwrap();
+    s.execute("comment.edit", &json!({"id": c, "comment": 0, "body": "Second!", "author": "Sam"})).unwrap();
     assert_eq!(comment(&s, c).replies[0].text, "Second!");
-    s.execute("comment.delete", &json!({"id": c, "reply": 0, "author": "Sam"})).unwrap();
+    s.execute("comment.delete", &json!({"id": c, "comment": 0, "author": "Sam"})).unwrap();
     assert!(comment(&s, c).replies.is_empty());
     // Your name from Preferences signs and owns your comments.
     s.execute("pref.userName", &json!({"name": "  Ada  "})).unwrap();
-    let d = s.execute("comment.add", &json!({"x": 0, "y": 0, "text": "Mine"})).unwrap()["id"].as_u64().unwrap();
+    let d = s.execute("comment.add", &json!({"x": 0, "y": 0, "body": "Mine"})).unwrap()["id"].as_u64().unwrap();
     assert_eq!(comment(&s, d).first.author, "Ada");
     assert!(s.execute("comment.delete", &json!({"id": c})).is_err());
     s.execute("comment.delete", &json!({"id": d})).unwrap();
@@ -103,10 +103,10 @@ fn only_authors_edit_and_delete_their_messages() {
 fn reactions_toggle_per_person() {
     let mut s = Session::new();
     let c = add(&mut s, 0.0, 0.0, "Ship it?", "You");
-    s.execute("comment.reply", &json!({"id": c, "text": "Yes", "author": "Sam"})).unwrap();
+    s.execute("comment.reply", &json!({"id": c, "body": "Yes", "author": "Sam"})).unwrap();
     assert_eq!(s.execute("comment.react", &json!({"id": c, "emoji": "👍"})).unwrap()["on"], true);
     s.execute("comment.react", &json!({"id": c, "emoji": "👍", "author": "Sam"})).unwrap();
-    s.execute("comment.react", &json!({"id": c, "emoji": "🎉", "reply": 0})).unwrap();
+    s.execute("comment.react", &json!({"id": c, "emoji": "🎉", "comment": 0})).unwrap();
     let m = comment(&s, c);
     assert_eq!(m.first.reactions[0].users, vec!["You", "Sam"]);
     assert_eq!(m.replies[0].reactions[0].emoji, "🎉");
@@ -159,7 +159,7 @@ fn read_state_follows_new_messages() {
     s.execute("comment.markRead", &json!({})).unwrap();
     assert!(std::sync::Arc::ptr_eq(&doc, &s.ds().unwrap().doc));
     // A reply makes it unread for everyone else; mark unread puts it back.
-    s.execute("comment.reply", &json!({"id": c, "text": "More", "author": "Sam"})).unwrap();
+    s.execute("comment.reply", &json!({"id": c, "body": "More", "author": "Sam"})).unwrap();
     assert!(comment(&s, c).is_unread("You"));
     s.execute("comment.markRead", &json!({})).unwrap();
     s.execute("comment.markRead", &json!({"link": format!("kition-design://comment/{c}"), "read": false})).unwrap();
@@ -249,26 +249,26 @@ fn links_open_and_zoom_to_a_thread() {
     s.execute("page.add", &json!({"name": "Elsewhere"})).unwrap();
     assert_ne!(s.page().unwrap(), p1);
     s.ui_requests.clear();
-    let r = s.execute("comment.open", &json!({"link": link})).unwrap();
+    let r = s.execute("comment.goto", &json!({"link": link})).unwrap();
     assert_eq!(r["id"], c);
     assert_eq!(r["unread"], false);
     assert_eq!(s.page().unwrap(), p1);
     let v = &s.ds().unwrap().view;
     assert!(v.zoom <= 1.0 && (v.cx - 1100.0).abs() < 1.0 && (v.cy - 1100.0).abs() < 1.0);
-    assert!(s.ui_requests.iter().any(|u| u.kind == "comment.open" && u.data["id"] == c));
+    assert!(s.ui_requests.iter().any(|u| u.kind == "comment.goto" && u.data["id"] == c));
     // Centre keeps the zoom.
     s.execute("view.set", &json!({"zoom": 3, "cx": 0, "cy": 0})).unwrap();
-    s.execute("comment.open", &json!({"id": c, "view": "center"})).unwrap();
+    s.execute("comment.goto", &json!({"id": c, "view": "center"})).unwrap();
     let v = &s.ds().unwrap().view;
     assert_eq!((v.zoom, v.cx, v.cy), (3.0, 1050.0, 1060.0));
-    assert!(s.execute("comment.open", &json!({"id": c, "view": "nowhere"})).is_err());
-    assert!(s.execute("comment.open", &json!({"link": "kition-design://comment/99"})).is_err());
+    assert!(s.execute("comment.goto", &json!({"id": c, "view": "nowhere"})).is_err());
+    assert!(s.execute("comment.goto", &json!({"link": "kition-design://comment/99"})).is_err());
     // Zooming to a cluster of pins at least doubles the zoom.
     let d = add(&mut s, 1052.0, 1061.0, "Near", "Sam");
     s.execute("view.set", &json!({"zoom": 0.1})).unwrap();
-    let z = s.execute("comment.zoom", &json!({"ids": [c, d]})).unwrap()["zoom"].as_f64().unwrap();
+    let z = s.execute("comment.goto", &json!({"ids": [c, d]})).unwrap()["zoom"].as_f64().unwrap();
     assert!(z >= 0.2);
-    assert!(s.execute("comment.zoom", &json!({"ids": [12345]})).is_err());
+    assert!(s.execute("comment.goto", &json!({"ids": [12345]})).is_err());
 }
 
 #[test]
@@ -279,7 +279,8 @@ fn next_steps_through_the_list_across_pages() {
     let b = add(&mut s, 0.0, 0.0, "Two", "Sam");
     // Page order: `a` (first page), then `b`.
     let step = |s: &mut Session, from: Option<u64>, dir: i32| {
-        s.execute("comment.next", &json!({"id": from, "dir": dir, "page": "all", "sort": "page"})).unwrap()["id"].as_u64().unwrap()
+        let cmd = if dir < 0 { "comment.previous" } else { "comment.next" };
+        s.execute(cmd, &json!({"id": from, "page": "all", "sort": "page"})).unwrap()["id"].as_u64().unwrap()
     };
     assert_eq!(step(&mut s, None, 1), a);
     let first_page = s.doc().unwrap().pages[0];

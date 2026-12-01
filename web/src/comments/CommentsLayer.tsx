@@ -3,7 +3,8 @@
  * popover (header with Resolve, More and Close; messages with reactions and their own menus; a
  * reply composer with @mentions), and the draft composer. Pins show with the Comment tool, View ▸
  * Comments, or while a thread or draft is open. A click toggles a thread, dragging your own pin
- * moves it, a cluster zooms in; the Comment tool's press asks for a draft (`comment.new`).
+ * moves it, a cluster zooms in; the Comment tool's press and `comment.add` without a body ask for a
+ * draft (the `comment.add` request).
  */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent as ReactKeyboardEvent } from 'react'
 import { createPortal } from 'react-dom'
@@ -27,7 +28,7 @@ export type Thread = Message & { id: number; x: number; y: number; resolved: boo
 // The open thread or draft (page coordinates), shared with the UI requests. `posted`: the open
 // thread is the one the person just posted, whose reply field does not take the keyboard (the next
 // key is the canvas's: V, R or Escape leave the Comment tool).
-type State = { open: number | null; draft: { x: number; y: number } | null; posted?: boolean }
+type State = { open: number | null; draft: { x: number; y: number; anchor?: number | boolean } | null; posted?: boolean }
 let state: State = { open: null, draft: null }
 const listeners = new Set<() => void>()
 function setState(next: Partial<State>) {
@@ -198,7 +199,7 @@ function MessageView({ thread, message, index, people, me, colors }: { thread: T
   const [editing, setEditing] = useState(false)
   const [menu, setMenu] = useState<HTMLElement | null>(null)
   const [react, setReact] = useState<HTMLElement | null>(null)
-  const reply = index === 0 ? {} : { reply: index - 1 }
+  const reply = index === 0 ? {} : { comment: index - 1 }
   const when = message.edited > 0 ? t('{when} · edited', { when: ago(designKit, message.created) }) : ago(designKit, message.created)
   const mine = message.author === me
   const items: MenuEntry[] = [
@@ -220,7 +221,7 @@ function MessageView({ thread, message, index, people, me, colors }: { thread: T
       </div>
       {editing ? (
         <div style={{ marginLeft: 36 }}>
-          <Composer placeholder={t('Edit comment')} people={people} me={me} initial={message.text} onPost={(text) => void run('comment.edit', { id: thread.id, text, ...reply }).then(() => setEditing(false))} onEscape={() => setEditing(false)} />
+          <Composer placeholder={t('Edit comment')} people={people} me={me} initial={message.text} onPost={(text) => void run('comment.edit', { id: thread.id, body: text, ...reply }).then(() => setEditing(false))} onEscape={() => setEditing(false)} />
           <div className="design-comment-hint">{t('Enter to save · Esc to cancel')}</div>
         </div>
       ) : (
@@ -351,7 +352,7 @@ export function ThreadPopover({ thread, spot, rect, people, me, colors, focusRep
           <MessageView key={`${index}:${message.created}`} thread={thread} message={message} index={index} people={people} me={me} colors={colors} />
         ))}
       </div>
-      <Composer key={thread.id} placeholder={t('Reply')} people={people} me={me} onPost={(text) => void after(run('comment.reply', { id: thread.id, text }))} testId="design-comment-composer" focus={focusReply} />
+      <Composer key={thread.id} placeholder={t('Reply')} people={people} me={me} onPost={(text) => void after(run('comment.reply', { id: thread.id, body: text }))} testId="design-comment-composer" focus={focusReply} />
       {moreAt ? <ContextMenu anchor={moreAt} align="end" minWidth={180} portal returnFocus={menuReturn} onClose={() => setMoreAt(null)}>{menuRows(moreItems)}</ContextMenu> : null}
     </Popover>
   )
@@ -370,14 +371,28 @@ export function CommentsLayer() {
   const drag = useRef<{ id: number; x: number; y: number; moved: boolean } | null>(null)
   const [dragAt, setDragAt] = useState<{ id: number; dx: number; dy: number } | null>(null)
 
-  // The engine asks: open a thread (a link, `comment.open`), or start a draft (the Comment tool's press).
-  useUiRequest('comment.open', (data) => {
+  // The engine asks: open a thread (a link, `comment.goto`), or start a draft (the Comment tool's
+  // press at a point, or `comment.add` without a body: at its point, else on the selection's corner,
+  // pinned to the first selected layer).
+  useUiRequest('comment.goto', (data) => {
     const id = (data as { id?: unknown })?.id
     if (typeof id === 'number') openThread(id)
   })
-  useUiRequest('comment.new', (data) => {
-    const at = data as { x?: number; y?: number }
-    if (typeof at?.x === 'number' && typeof at.y === 'number') setState({ draft: { x: at.x, y: at.y }, open: null })
+  useUiRequest('comment.add', (data) => {
+    const at = data as { x?: number; y?: number; anchor?: number | boolean }
+    const anchor = typeof at?.anchor === 'number' || typeof at?.anchor === 'boolean' ? at.anchor : undefined
+    if (typeof at?.x === 'number' && typeof at.y === 'number') {
+      setState({ draft: { x: at.x, y: at.y, ...(anchor === undefined ? {} : { anchor }) }, open: null })
+      return
+    }
+    const bounds = designKit.inspect.selectionBounds
+    const first = designKit.inspect.selection[0]
+    if (!bounds || first === undefined) {
+      toast.info(t('Select a layer to comment on, or click with the Comment tool'))
+      return
+    }
+    const area = designKit.inspect.area
+    setState({ draft: { x: area.x + bounds.x + bounds.width, y: area.y + bounds.y, anchor: anchor ?? first }, open: null })
   })
 
   // Presses at the comments' place in the canvas's order (canvas/input/order.ts): the pins, the
@@ -543,7 +558,7 @@ export function CommentsLayer() {
               // draft replaces `state.draft`, so this draft's object still being there means
               // nothing happened (no timing involved).
               const posting = draft
-              void run<{ id?: number }>('comment.add', { x: posting.x, y: posting.y, text, anchor: true }).then(async (answer) => {
+              void run<{ id?: number }>('comment.add', { x: posting.x, y: posting.y, body: text, anchor: posting.anchor ?? true }).then(async (answer) => {
                 await refresh()
                 if (state.draft === posting) setState({ draft: null, open: typeof answer?.id === 'number' ? answer.id : null, posted: true })
               })

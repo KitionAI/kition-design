@@ -73,32 +73,217 @@ pub fn copy_png(doc: &Document, ids: &[NodeId]) -> Option<kition_design_render::
     kition_design_render::render_area(doc, &crate::cmd::edit::z_sorted(doc, ids), area, 2.0)
 }
 
+/// The formats `file.export` writes, as `format` names them: the manifest's `exports`.
+pub const EXPORT_FORMATS: [&str; 7] = ["png", "jpg", "webp", "svg", "pdf", "xml", "fig"];
+
+/// Raster formats.
+const RASTER: &[&str] = &["png", "jpg", "webp"];
+
+/// Every format but `.fig` (which is always the whole file).
+const PICTURES: &[&str] = &["png", "jpg", "webp", "svg", "pdf", "xml"];
+
+/// The formats each parameter of `file.export` applies to: given with another format, it is
+/// refused, not ignored. The PDF print options are accepted by every picture format and only PDF
+/// uses them.
+const APPLIES: &[(&str, &[&str])] = &[
+    ("ids", PICTURES),
+    ("pages", PICTURES),
+    ("page", PICTURES),
+    ("perObject", PICTURES),
+    ("scale", RASTER),
+    ("size", RASTER),
+    ("background", RASTER),
+    ("quality", &["jpg"]),
+    ("contentsOnly", PICTURES),
+    ("includeBoundingBox", PICTURES),
+    ("svgOutlineText", &["svg"]),
+    ("svgSimplifyStroke", &["svg"]),
+    ("svgIdAttribute", &["svg", "xml"]),
+    ("vdCompat", &["xml"]),
+    ("bleed", PICTURES),
+    ("cropMarks", PICTURES),
+    ("bleedMarks", PICTURES),
+    ("cmyk", PICTURES),
+];
+
+/// Parameters a layer's export settings decide (`exportSettings`, `assets`): refused there.
+const SET_BY_SETTINGS: &[&str] = &[
+    "scale",
+    "size",
+    "background",
+    "quality",
+    "contentsOnly",
+    "includeBoundingBox",
+    "svgOutlineText",
+    "svgSimplifyStroke",
+    "svgIdAttribute",
+    "suffix",
+];
+
+/// Whether `p` gives `key` (null and an empty list give nothing).
+fn given(p: &Value, key: &str) -> bool {
+    match get(p, key) {
+        None | Some(Value::Null) => false,
+        Some(Value::Array(a)) => !a.is_empty(),
+        Some(_) => true,
+    }
+}
+
+/// The format `p` asks for: `format`, else the extension of `path`. None only where the layers'
+/// export settings name the formats (`by_settings`).
+fn export_format(cmd: &str, p: &Value, by_settings: bool) -> Result<Option<&'static str>> {
+    let named = match get(p, "format") {
+        None | Some(Value::Null) => string(p, "path").map(|path| ext(&path)).filter(|e| !e.is_empty() && !by_settings),
+        Some(Value::String(f)) => Some(f.trim().to_lowercase()),
+        Some(_) => return Err(bad(cmd, "format: png|jpg|webp|svg|pdf|xml|fig")),
+    };
+    match named {
+        Some(f) => {
+            let f = if f == "jpeg" { "jpg".to_string() } else { f };
+            EXPORT_FORMATS.iter().find(|x| **x == f).copied().map(Some).ok_or_else(|| bad(cmd, "format: png|jpg|webp|svg|pdf|xml|fig"))
+        }
+        None if by_settings => Ok(None),
+        None => Err(bad(cmd, "`format` is required: png|jpg|webp|svg|pdf|xml|fig")),
+    }
+}
+
+/// Refuse what does not go with the chosen format and mode (CM-F3).
+fn check_applies(cmd: &str, p: &Value, format: Option<&str>, per_object: bool, by_settings: bool) -> Result<()> {
+    if format == Some("fig")
+        && let Some((key, _)) = APPLIES.iter().find(|(key, _)| given(p, key))
+    {
+        return Err(bad(cmd, format!("`{key}` does not apply to fig: a .fig export is always the whole file")));
+    }
+    if by_settings {
+        if let Some(key) = SET_BY_SETTINGS.iter().find(|key| given(p, key)) {
+            return Err(bad(cmd, format!("`{key}` comes from each layer's export settings here: leave it out with exportSettings or assets")));
+        }
+    } else if let Some(f) = format {
+        for (key, formats) in APPLIES {
+            if given(p, key) && !formats.contains(&f) {
+                return Err(bad(cmd, format!("`{key}` does not apply to {f} (it applies to {})", formats.join(", "))));
+            }
+        }
+    }
+    if !per_object && let Some(key) = ["exportSettings", "assets", "suffix", "zip"].into_iter().find(|key| given(p, key)) {
+        return Err(bad(cmd, format!("`{key}` goes with perObject: true")));
+    }
+    if given(p, "zip") && given(p, "path") {
+        return Err(bad(cmd, "`zip` is for an export without a path"));
+    }
+    if given(p, "page") && !given(p, "pages") {
+        return Err(bad(cmd, "`page` goes with `pages`"));
+    }
+    if given(p, "pages") && given(p, "ids") {
+        return Err(bad(cmd, "give `ids` or `pages`, not both"));
+    }
+    Ok(())
+}
+
+/// The top-level frames of a page that `pages` numbers ("1-3,5", "2-" to the last, "all"), in
+/// reading order; hidden frames are not counted.
+fn frames_by_number(cmd: &str, s: &Session, p: &Value) -> Result<Vec<NodeId>> {
+    let doc = s.doc()?;
+    let page = match id(p, "page") {
+        Some(pg) if doc.node(pg).is_some_and(Node::is_page) => pg,
+        Some(_) => return Err(bad(cmd, "`page` is not a page")),
+        None => s.page()?,
+    };
+    let mut frames = doc.top_frames(page);
+    frames.retain(|f| doc.node(*f).is_some_and(|n| n.visible));
+    if frames.is_empty() {
+        return Err(EngineError::Disabled(cmd.into(), "the page has no visible frames".into()));
+    }
+    let text = match get(p, "pages") {
+        Some(Value::String(t)) => t.trim().to_string(),
+        Some(Value::Number(n)) => n.to_string(),
+        _ => return Err(bad(cmd, "pages: a range such as \"1-3,5\" or \"all\"")),
+    };
+    let numbers = page_range(&text, frames.len())
+        .ok_or_else(|| bad(cmd, format!("pages: a range such as \"1-3,5\" within the page's {} frames", frames.len())))?;
+    Ok(numbers.into_iter().filter_map(|i| frames.get(i).copied()).collect())
+}
+
+/// The 0-based indices a range such as "1-3,5", "2-" or "all" names among `count` items, in the
+/// order given without repeats; None when it is malformed, empty or past the end.
+fn page_range(text: &str, count: usize) -> Option<Vec<usize>> {
+    if text.eq_ignore_ascii_case("all") {
+        return Some((0..count).collect());
+    }
+    let mut out = Vec::new();
+    for part in text.split(',') {
+        let part = part.trim();
+        let (a, b) = part.split_once('-').map_or((part, part), |(a, b)| (a.trim(), b.trim()));
+        let first: usize = a.parse().ok().filter(|n| *n >= 1)?;
+        let last: usize = if b.is_empty() { count } else { b.parse().ok()? };
+        if first > last || last > count {
+            return None;
+        }
+        for i in first - 1..last {
+            if !out.contains(&i) {
+                out.push(i);
+            }
+        }
+    }
+    (!out.is_empty()).then_some(out)
+}
+
+/// The colour and JPEG quality `p` sets for a raster export.
+fn raster_options(cmd: &str, p: &Value) -> Result<kition_design_render::RasterOptions> {
+    let mut o = kition_design_render::RasterOptions::default();
+    match get(p, "background") {
+        None | Some(Value::Null) => {}
+        Some(Value::String(t)) if t.trim().eq_ignore_ascii_case("transparent") => {}
+        Some(_) => {
+            o.background = Some(color(p, "background").ok_or_else(|| bad(cmd, "background: a colour such as \"#FFFFFF\", or \"transparent\""))?)
+        }
+    }
+    match get(p, "quality") {
+        None | Some(Value::Null) => {}
+        Some(v) => {
+            let q = v.as_f64().filter(|q| q.is_finite() && (0.0..=100.0).contains(q)).ok_or_else(|| bad(cmd, "quality: 0 to 100"))?;
+            o.quality = (q.round() as u8).max(1);
+        }
+    }
+    Ok(o)
+}
+
 pub(super) fn export(s: &mut Session, p: &Value) -> Result<Value> {
     let cmd = "file.export";
-    let fig = match string(p, "format") {
-        Some(f) => f.eq_ignore_ascii_case("fig"),
-        None => string(p, "path").is_some_and(|pp| ext(&pp) == "fig"),
-    };
-    if fig {
+    let per_object = boolean(p, "perObject").unwrap_or(false);
+    let assets = boolean(p, "assets").unwrap_or(false);
+    let by_settings = per_object && (assets || boolean(p, "exportSettings").unwrap_or(false));
+    let format = export_format(cmd, p, by_settings)?;
+    check_applies(cmd, p, format, per_object, by_settings)?;
+    if format == Some("fig") {
         return export_fig(s, p);
     }
-    let doc = s.doc()?;
-    let mut ids = targets(s, p);
-    if ids.is_empty() {
-        ids = doc.get(s.page()?)?.children.clone();
+    let chosen = if given(p, "pages") { Some(frames_by_number(cmd, s, p)?) } else { Some(targets(s, p)).filter(|t| !t.is_empty()) };
+    if by_settings {
+        return export_by_settings(s, p, chosen, assets, format.and_then(ExportFormat::from_ext));
     }
+    let doc = s.doc()?;
+    let ids = match chosen {
+        Some(ids) => ids,
+        None => doc.get(s.page()?)?.children.clone(),
+    };
     let mut setting = export_setting(cmd, ExportSetting::default(), p)?;
-    if string(p, "format").is_none()
-        && let Some(f) = string(p, "path").and_then(|pp| ExportFormat::from_ext(&ext(&pp)))
-    {
-        setting.format = f;
+    setting.format = format.and_then(ExportFormat::from_ext).ok_or_else(|| bad(cmd, "format: png|jpg|webp|svg|pdf|xml|fig"))?;
+    let raster = raster_options(cmd, p)?;
+    if per_object {
+        if size_param(cmd, p)?.is_none() && given(p, "scale") {
+            let value = num_or(p, "scale", 1.0).clamp(0.01, ExportSize::MAX_SCALE);
+            setting.size = ExportSize::Scale { value };
+        }
+        let jobs = jobs_for(ids.iter().map(|i| (*i, vec![setting.clone()])), doc);
+        return write_jobs(cmd, doc, p, &jobs, &raster, None, None);
     }
     let scale = match size_param(cmd, p)? {
         Some(_) => export_scale(doc, &ids, &setting),
         None => num_or(p, "scale", 1.0).clamp(0.01, ExportSize::MAX_SCALE),
     };
     let format = setting.format;
-    let (bytes, warnings) = export_file(doc, &ids, &setting, scale)?;
+    let (bytes, warnings) = export_file_with(doc, &ids, &setting, scale, &raster)?;
     let mut out = match string(p, "path") {
         Some(path) => {
             write(&path, &bytes)?;
@@ -106,6 +291,9 @@ pub(super) fn export(s: &mut Session, p: &Value) -> Result<Value> {
         }
         None => json!({"format": format.ext(), "data": base64::engine::general_purpose::STANDARD.encode(&bytes)}),
     };
+    if format == ExportFormat::Pdf {
+        out["pages"] = json!(pdf_page_count(doc, &ids, &setting));
+    }
     // Android Vector Drawables say what they changed or left out (an empty list when nothing).
     if format == ExportFormat::VectorDrawable {
         out["warnings"] = json!(warnings);
@@ -212,7 +400,7 @@ fn size_param(cmd: &str, p: &Value) -> Result<Option<ExportSize>> {
     size.map(Some).ok_or_else(|| bad(cmd, "size: 2x, 512w or 512h (or {by: scale|width|height, value})"))
 }
 
-/// Most files one `file.exportLayers` writes.
+/// Most files one `file.export` writes.
 const MAX_EXPORT_FILES: usize = 1000;
 
 /// Most bytes the files of one zip export add up to: the files, the archive and its base64 copy
@@ -224,7 +412,7 @@ pub(super) fn add_member<'a>(members: &mut Vec<(&'a str, Vec<u8>)>, name: &'a st
     let total = members.iter().map(|(_, b)| b.len()).sum::<usize>().saturating_add(bytes.len());
     if total > limit {
         let mb = limit >> 20;
-        return Err(bad("file.exportLayers", format!("the files would pass {mb} MB as one zip: export fewer layers at a time, or to a folder")));
+        return Err(bad("file.export", format!("the files would pass {mb} MB as one zip: export fewer layers at a time, or to a folder")));
     }
     members.push((name, bytes));
     Ok(())
@@ -288,32 +476,54 @@ pub fn exportable_layers(doc: &Document, page: NodeId) -> Vec<NodeId> {
     doc.subtree(page).into_iter().skip(1).filter(|i| doc.node(*i).is_some_and(|n| !n.exports.is_empty())).collect()
 }
 
-pub(super) fn export_layers(s: &mut Session, p: &Value) -> Result<Value> {
-    let cmd = "file.exportLayers";
+/// `file.export` with `perObject` and `exportSettings` or `assets`: every layer once per export
+/// setting (only those of `only`, when a format is given), or the Inspect tab's assets.
+fn export_by_settings(s: &mut Session, p: &Value, chosen: Option<Vec<NodeId>>, assets: bool, only: Option<ExportFormat>) -> Result<Value> {
+    let cmd = "file.export";
     let doc = s.doc()?;
-    let assets = boolean(p, "assets").unwrap_or(false);
-    let mut ids = targets(s, p);
-    if ids.is_empty() {
-        ids = if assets { vec![s.page()?] } else { exportable_layers(doc, s.page()?) };
+    let ids = match chosen {
+        Some(ids) => ids,
+        None if assets => vec![s.page()?],
+        None => exportable_layers(doc, s.page()?),
+    };
+    let mut jobs = if assets { crate::devinspect::asset_jobs(doc, &ids) } else { export_jobs(doc, &ids) };
+    if let Some(f) = only {
+        jobs.retain(|j| j.setting.format == f);
     }
-    let jobs = if assets { crate::devinspect::asset_jobs(doc, &ids) } else { export_jobs(doc, &ids) };
     if jobs.is_empty() {
         return Err(EngineError::Disabled(cmd.into(), "no export settings (add one with export.add)".into()));
     }
-    let dir = string(p, "dir");
-    // The browser saves one download at a time: several files go as one zip.
-    let zip = dir.is_none() && boolean(p, "zip").unwrap_or(false);
-    let mut members = Vec::new();
     // Print options passed here stand in for every PDF setting's own.
     let print = has_print_param(p).then(|| print_param(cmd, p, PrintSettings::default())).transpose()?;
     // And a compatibility mode for every Android Vector Drawable.
     let compat = vd_compat_param(cmd, p)?;
+    let mut r = write_jobs(cmd, doc, p, &jobs, &kition_design_render::RasterOptions::default(), print, compat)?;
+    let with_settings: std::collections::BTreeSet<NodeId> = jobs.iter().map(|j| j.id).collect();
+    r["skipped"] = json!(ids.len().saturating_sub(with_settings.len()));
+    Ok(r)
+}
+
+/// Write each job's file: into the folder `path` names, else as base64 `data` each, or (`zip`)
+/// together as one zip. `print` and `compat` stand in for each setting's own.
+fn write_jobs(
+    cmd: &str,
+    doc: &Document,
+    p: &Value,
+    jobs: &[ExportJob],
+    raster: &kition_design_render::RasterOptions,
+    print: Option<PrintSettings>,
+    compat: Option<VdCompat>,
+) -> Result<Value> {
+    let dir = string(p, "path");
+    // The browser saves one download at a time: several files go as one zip.
+    let zip = dir.is_none() && boolean(p, "zip").unwrap_or(false);
+    let mut members = Vec::new();
     let mut files = Vec::with_capacity(jobs.len());
-    for job in &jobs {
+    for job in jobs {
         let setting =
             ExportSetting { print: print.unwrap_or(job.setting.print), vd_compat: compat.unwrap_or(job.setting.vd_compat), ..job.setting.clone() };
         let scale = export_scale(doc, &[job.id], &setting);
-        let (bytes, warnings) = export_file(doc, &[job.id], &setting, scale)?;
+        let (bytes, warnings) = export_file_with(doc, &[job.id], &setting, scale, raster)?;
         let mut f = json!({"name": job.file, "id": job.id, "bytes": bytes.len()});
         if setting.format == ExportFormat::VectorDrawable {
             f["warnings"] = json!(warnings);
@@ -334,12 +544,14 @@ pub(super) fn export_layers(s: &mut Session, p: &Value) -> Result<Value> {
         }
         files.push(f);
     }
-    let with_settings: std::collections::BTreeSet<NodeId> = jobs.iter().map(|j| j.id).collect();
-    let mut r = json!({"files": files, "skipped": ids.len().saturating_sub(with_settings.len())});
+    let mut r = json!({"files": files});
     if zip {
         let archive =
             kition_design_format::zip_files(members.iter().map(|(n, b)| (*n, b.as_slice()))).map_err(|e| EngineError::Other(e.to_string()))?;
         r["data"] = json!(base64::engine::general_purpose::STANDARD.encode(&archive));
+    }
+    if r["files"].as_array().is_some_and(Vec::is_empty) {
+        return Err(EngineError::Disabled(cmd.into(), "nothing to export".into()));
     }
     Ok(r)
 }
@@ -349,34 +561,4 @@ pub(super) fn export_layers(s: &mut Session, p: &Value) -> Result<Value> {
 pub(super) fn pdf_bytes(doc: &Document, groups: &[Vec<NodeId>], print: &PrintSettings, area: Option<kition_design_geom::Rect>) -> Result<Vec<u8>> {
     let opts = kition_design_pdf::PdfOptions { title: Some(doc.name.clone()), print: *print, area, ..Default::default() };
     kition_design_pdf::export_groups(doc, groups, &opts).map_err(|e| EngineError::Other(e.to_string()))
-}
-
-/// Every top-level frame of `page` (reading order) as one PDF page each, and the page count.
-pub fn frames_pdf(doc: &Document, page: NodeId, print: &PrintSettings) -> Result<(Vec<u8>, usize)> {
-    let mut frames = doc.top_frames(page);
-    frames.retain(|f| doc.node(*f).is_some_and(|n| n.visible));
-    if frames.is_empty() {
-        return Err(EngineError::Disabled("file.exportFramesPdf".into(), "the page has no visible frames".into()));
-    }
-    let groups: Vec<Vec<NodeId>> = frames.iter().map(|f| vec![*f]).collect();
-    Ok((pdf_bytes(&doc.in_srgb(), &groups, print, None)?, frames.len()))
-}
-
-/// Every top-level frame of a page (reading order), one PDF page each.
-pub(super) fn export_frames_pdf(s: &mut Session, p: &Value) -> Result<Value> {
-    let doc = s.doc()?;
-    let page = match id(p, "page") {
-        Some(pg) if doc.node(pg).is_some_and(Node::is_page) => pg,
-        Some(_) => return Err(bad("file.exportFramesPdf", "`page` is not a page")),
-        None => s.page()?,
-    };
-    let print = print_param("file.exportFramesPdf", p, PrintSettings::default())?;
-    let (bytes, pages) = frames_pdf(doc, page, &print)?;
-    match string(p, "path") {
-        Some(path) => {
-            write(&path, &bytes)?;
-            Ok(json!({"path": path, "bytes": bytes.len(), "pages": pages}))
-        }
-        None => Ok(json!({"format": "pdf", "pages": pages, "data": base64::engine::general_purpose::STANDARD.encode(&bytes)})),
-    }
 }

@@ -113,11 +113,18 @@ fn templates_export_to_png_svg_and_pdf() {
         let first = frames.first().map(|f| f.0).unwrap();
         for format in ["png", "svg", "pdf"] {
             let out = s
-                .execute("file.export", &json!({"ids": [first], "format": format, "scale": 0.25}))
+                .execute(
+                    "file.export",
+                    &if format == "png" {
+                        json!({"ids": [first], "format": format, "scale": 0.25})
+                    } else {
+                        json!({"ids": [first], "format": format})
+                    },
+                )
                 .unwrap_or_else(|e| panic!("{} as {format}: {e}", t.id));
             assert!(out["data"].as_str().is_some_and(|d| d.len() > 100), "{} as {format}", t.id);
         }
-        let pdf = s.execute("file.exportFramesPdf", &json!({})).unwrap();
+        let pdf = s.execute("file.export", &json!({"format": "pdf", "pages": "all"})).unwrap();
         assert!(pdf["data"].as_str().is_some_and(|d| d.len() > 100), "{}", t.id);
     }
 }

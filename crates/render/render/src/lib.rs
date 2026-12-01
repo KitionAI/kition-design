@@ -446,16 +446,54 @@ pub fn encode_webp(p: &Pixmap) -> Result<Vec<u8>, String> {
 /// `cICP` code points; Display P3 JPEG and WebP files embed the ICC profile (untagged files are read
 /// as sRGB). SVG, PDF and Vector Drawable are not pixel formats: an error.
 pub fn encode_export(p: &Pixmap, format: ExportFormat, profile: ColorProfile) -> Result<Vec<u8>, String> {
+    encode_export_with(p, format, profile, &RasterOptions::default())
+}
+
+/// How a raster export is encoded besides its format: the colour under transparent areas and the
+/// JPEG quality.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct RasterOptions {
+    /// Painted under the picture (None: PNG and WebP keep transparency, JPEG goes over white).
+    pub background: Option<Color>,
+    /// JPEG quality, 1 to 100.
+    pub quality: u8,
+}
+
+impl Default for RasterOptions {
+    fn default() -> Self {
+        Self { background: None, quality: 90 }
+    }
+}
+
+/// [`encode_export`] with a background and a JPEG quality.
+pub fn encode_export_with(p: &Pixmap, format: ExportFormat, profile: ColorProfile, opts: &RasterOptions) -> Result<Vec<u8>, String> {
     let icc = (!profile.is_srgb()).then(|| profile.icc());
+    let flat;
+    let p = match (opts.background, format) {
+        (Some(bg), ExportFormat::Png | ExportFormat::Webp) => {
+            flat = over_background(p, bg).ok_or("the picture is too large")?;
+            &flat
+        }
+        _ => p,
+    };
     match format {
         ExportFormat::Png => {
             let png = png_with(p, icc)?;
             Ok(if profile.is_srgb() { png_insert_chunk(png, b"sRGB", &[0]) } else { png_insert_chunk(png, b"cICP", &profile.cicp()) })
         }
-        ExportFormat::Jpg => jpeg_with(p, Color::WHITE, 90, icc),
+        ExportFormat::Jpg => jpeg_with(p, opts.background.unwrap_or(Color::WHITE), opts.quality, icc),
         ExportFormat::Webp => webp_with(p, icc),
         ExportFormat::Svg | ExportFormat::Pdf | ExportFormat::VectorDrawable => Err(format!("{} is not a pixel format", format.label())),
     }
+}
+
+/// `p` drawn over a plain `background`.
+fn over_background(p: &Pixmap, background: Color) -> Option<Pixmap> {
+    let mut out = Pixmap::new(p.width(), p.height())?;
+    let [r, g, b, a] = background.to_rgba8();
+    out.fill(tiny_skia::Color::from_rgba8(r, g, b, a));
+    out.draw_pixmap(0, 0, p.as_ref(), &tiny_skia::PixmapPaint::default(), tiny_skia::Transform::identity(), None);
+    Some(out)
 }
 
 /// Insert a chunk right after a PNG's `IHDR` (where colour-space chunks go: before `PLTE` and

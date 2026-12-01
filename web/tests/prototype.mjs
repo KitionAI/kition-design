@@ -119,7 +119,7 @@ try {
 
     // Comments: the pins of the frame's comments; a pin opens its thread; Escape closes the thread first.
     const home = (await query('node', { id: HOME })).absoluteBounds
-    const added = await run('comment.add', { x: home.x + 100, y: home.y + 200, text: 'Presenter comment', anchor: true })
+    const added = await run('comment.add', { x: home.x + 100, y: home.y + 200, body: 'Presenter comment', anchor: true })
     await kit.getByTestId('design-proto-present-comments').click()
     const pin = kit.getByTestId(`design-proto-present-pin-${added.id}`)
     step('player: Comments shows the frame\'s pins', await until(async () => (await pin.count()) === 1))

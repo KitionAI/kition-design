@@ -239,15 +239,8 @@ pub fn list(session: &Session) -> Vec<KitCommand> {
 /// Exports whose parameter names a file or folder to write: the kit reaches no file system (every
 /// command runs confined to no folder), so they answer the files' bytes and their schemas leave
 /// that parameter out (KHP A28: a parameter naming a file is typed `file` or not offered).
-const WRITES_TO_PATH: &[(&str, &str)] = &[
-    ("file.exportSvg", "path"),
-    ("file.exportFramesPdf", "path"),
-    ("variable.export", "path"),
-    ("file.export", "path"),
-    ("file.exportLayers", "dir"),
-    ("component.playground", "path"),
-    ("codeConnect.export", "path"),
-];
+const WRITES_TO_PATH: &[(&str, &str)] =
+    &[("variable.export", "path"), ("file.export", "path"), ("component.playground", "path"), ("codeConnect.export", "path")];
 
 trait WithoutFilePaths {
     fn without_file_paths(self) -> Self;

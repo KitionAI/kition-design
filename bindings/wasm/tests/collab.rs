@@ -440,11 +440,11 @@ fn a_restore_through_the_host_keeps_the_name_the_publication_and_the_comments() 
 
     let added = doc.execute("shape.rectangle", json!({ "x": 200, "y": 150, "width": 30, "height": 30 })).unwrap();
     let added = new_id(&added);
-    let thread = doc.execute("comment.add", json!({ "x": 210, "y": 160, "text": "Is this box needed?", "author": "Sam", "anchor": added })).unwrap()
+    let thread = doc.execute("comment.add", json!({ "x": 210, "y": 160, "body": "Is this box needed?", "author": "Sam", "anchor": added })).unwrap()
         ["id"]
         .as_u64()
         .unwrap();
-    doc.execute("comment.reply", json!({ "id": thread, "text": "Yes", "author": "Ada" })).unwrap();
+    doc.execute("comment.reply", json!({ "id": thread, "body": "Yes", "author": "Ada" })).unwrap();
     doc.execute("file.rename", json!({ "name": "Shop v2" })).unwrap();
     doc.execute("library.publish", json!({})).unwrap();
     let published = view(&doc).published.clone();

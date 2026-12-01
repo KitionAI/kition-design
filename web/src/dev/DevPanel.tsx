@@ -615,7 +615,7 @@ function Assets({ ids }: { ids: number[] }) {
   return (
     <>
       <Separator />
-      <SectionHeader title={t('Assets')} actions={assets.length ? [{ icon: UploadIcon, label: t('Export all'), onClick: () => void run('file.exportLayers', { ids: assets.map((a) => a.id), assets: true }), testId: 'design-dev-export-all' }] : []} />
+      <SectionHeader title={t('Assets')} actions={assets.length ? [{ icon: UploadIcon, label: t('Export all'), onClick: () => void run('file.export', { ids: assets.map((a) => a.id), perObject: true, assets: true }), testId: 'design-dev-export-all' }] : []} />
       {assets.length === 0 ? <Note>{t('No assets: no export settings, icons or images. Add export settings in the Design tab.')}</Note> : assets.map((asset) => <AssetRow key={asset.id} asset={asset} />)}
       <div style={{ height: 4 }} />
     </>

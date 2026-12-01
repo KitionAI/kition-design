@@ -541,7 +541,7 @@
   "description": "Runs a list of commands as one undo step (later steps can refer to earlier results with as); use it for multi-step edits."
  },
  "comment.add": {
-  "description": "Adds a comment thread at a page point, optionally pinned to a layer; answers its id.",
+  "description": "Adds a comment thread with a body at a page point, optionally pinned to a layer, and answers its id; without a body the editor opens a new comment there or on the selection.",
   "params": {
    "anchor": {
     "oneOf": [
@@ -555,6 +555,9 @@
    },
    "author": {
     "type": "string"
+   },
+   "body": {
+    "type": "string"
    }
   }
  },
@@ -564,7 +567,7 @@
    "author": {
     "type": "string"
    },
-   "reply": {
+   "comment": {
     "type": "integer"
    }
   }
@@ -575,8 +578,33 @@
    "author": {
     "type": "string"
    },
-   "reply": {
+   "body": {
+    "type": "string"
+   },
+   "comment": {
     "type": "integer"
+   }
+  }
+ },
+ "comment.goto": {
+  "description": "Shows a comment thread's page and pin and opens it (zooming or centring the view), or zooms to several threads' pins.",
+  "output": {
+   "type": "json"
+  },
+  "params": {
+   "author": {
+    "type": "string"
+   },
+   "ids": {
+    "type": "array"
+   },
+   "view": {
+    "enum": [
+     "fit",
+     "center",
+     "keep"
+    ],
+    "type": "string"
    }
   }
  },
@@ -665,20 +693,13 @@
   }
  },
  "comment.next": {
-  "description": "Opens the next or previous comment thread in the filtered list.",
+  "description": "Opens the next comment thread in the filtered list.",
   "output": {
    "type": "json"
   },
   "params": {
    "author": {
     "type": "string"
-   },
-   "dir": {
-    "enum": [
-     1,
-     -1
-    ],
-    "type": "integer"
    },
    "filter": {
     "enum": [
@@ -702,25 +723,6 @@
    }
   }
  },
- "comment.open": {
-  "description": "Opens a comment thread and zooms or centres the view on it.",
-  "output": {
-   "type": "json"
-  },
-  "params": {
-   "author": {
-    "type": "string"
-   },
-   "view": {
-    "enum": [
-     "fit",
-     "center",
-     "keep"
-    ],
-    "type": "string"
-   }
-  }
- },
  "comment.people": {
   "description": "Answers the people taking part in the file's comments.",
   "output": {
@@ -736,20 +738,51 @@
    "type": "object"
   }
  },
+ "comment.previous": {
+  "description": "Opens the previous comment thread in the filtered list.",
+  "output": {
+   "type": "json"
+  },
+  "params": {
+   "author": {
+    "type": "string"
+   },
+   "filter": {
+    "enum": [
+     "all",
+     "open",
+     "resolved",
+     "mine",
+     "unread"
+    ],
+    "type": "string"
+   },
+   "query": {
+    "type": "string"
+   },
+   "sort": {
+    "enum": [
+     "date",
+     "page"
+    ],
+    "type": "string"
+   }
+  }
+ },
  "comment.react": {
   "description": "Adds, removes or toggles an emoji reaction on a comment or reply.",
   "params": {
    "author": {
     "type": "string"
    },
+   "comment": {
+    "type": "integer"
+   },
    "emoji": {
     "type": "string"
    },
    "on": {
     "type": "boolean"
-   },
-   "reply": {
-    "type": "integer"
    }
   }
  },
@@ -758,21 +791,18 @@
   "params": {
    "author": {
     "type": "string"
+   },
+   "body": {
+    "type": "string"
    }
   }
  },
  "comment.resolve": {
-  "description": "Resolves (or reopens) a comment thread.",
+  "description": "Resolves a comment thread, or reopens it with resolved false.",
   "params": {
    "resolved": {
     "type": "boolean"
    }
-  }
- },
- "comment.zoom": {
-  "description": "Zooms the view to fit comment threads on the current page.",
-  "output": {
-   "type": "json"
   }
  },
  "component.add": {
@@ -1392,7 +1422,7 @@
   "description": "Changes the effect at index on the selected or given layers."
  },
  "export.add": {
-  "description": "Adds an export setting (size, suffix, format, PDF bleed) to the selected or given layers, used by file.exportLayers."
+  "description": "Adds an export setting (size, suffix, format, PDF bleed) to the selected or given layers, used by file.export with perObject and exportSettings."
  },
  "export.remove": {
   "description": "Removes the export setting at index from the selected or given layers."
@@ -1444,12 +1474,15 @@
   }
  },
  "file.export": {
-  "description": "Exports layers (default the selection, else the page) as PNG, JPEG, SVG, PDF, WebP, Android Vector Drawable or the whole .fig, at a scale with print options; answers the data.",
+  "description": "Exports layers, frames by number or the whole file in one format (png, jpg, webp, svg, pdf, xml, fig), as one file or one per layer (perObject, optionally by each layer's export settings); answers the data.",
   "output": {
    "additionalProperties": true,
    "properties": {
     "data": {
      "type": "string"
+    },
+    "files": {
+     "type": "array"
     },
     "format": {
      "type": "string"
@@ -1458,6 +1491,12 @@
    "type": "object"
   },
   "params": {
+   "assets": {
+    "type": "boolean"
+   },
+   "background": {
+    "type": "string"
+   },
    "bleed": {
     "oneOf": [
      {
@@ -1474,123 +1513,72 @@
    "cmyk": {
     "type": "boolean"
    },
+   "contentsOnly": {
+    "type": "boolean"
+   },
    "cropMarks": {
+    "type": "boolean"
+   },
+   "exportSettings": {
     "type": "boolean"
    },
    "format": {
     "enum": [
      "png",
      "jpg",
+     "webp",
      "svg",
      "pdf",
-     "webp",
      "xml",
      "fig"
     ],
     "type": "string"
    },
+   "includeBoundingBox": {
+    "type": "boolean"
+   },
+   "pages": {
+    "oneOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "integer"
+     }
+    ]
+   },
+   "perObject": {
+    "type": "boolean"
+   },
+   "quality": {
+    "type": "number"
+   },
    "scale": {
     "type": "number"
+   },
+   "suffix": {
+    "type": "string"
    },
    "svgIdAttribute": {
     "type": "boolean"
    },
+   "svgOutlineText": {
+    "type": "boolean"
+   },
+   "svgSimplifyStroke": {
+    "type": "boolean"
+   },
    "vdCompat": {
-    "type": "boolean"
-   }
-  }
- },
- "file.exportFramesPdf": {
-  "description": "Exports every top-level frame of a page, in reading order, as one PDF with optional bleed, marks and CMYK.",
-  "output": {
-   "additionalProperties": true,
-   "properties": {
-    "data": {
-     "type": "string"
-    },
-    "format": {
-     "type": "string"
-    },
-    "pages": {
-     "type": "number"
-    }
-   },
-   "type": "object"
-  },
-  "params": {
-   "bleed": {
-    "oneOf": [
-     {
-      "type": "number"
-     },
-     {
-      "type": "string"
-     }
-    ]
-   },
-   "bleedMarks": {
-    "type": "boolean"
-   },
-   "cmyk": {
-    "type": "boolean"
-   },
-   "cropMarks": {
-    "type": "boolean"
-   }
-  }
- },
- "file.exportLayers": {
-  "description": "Exports the selected layers (or every layer with export settings) by their export settings, or their assets, as files or a zip.",
-  "output": {
-   "type": "json"
-  },
-  "params": {
-   "assets": {
-    "type": "boolean"
-   },
-   "bleed": {
-    "oneOf": [
-     {
-      "type": "number"
-     },
-     {
-      "type": "string"
-     }
-    ]
-   },
-   "bleedMarks": {
-    "type": "boolean"
-   },
-   "cmyk": {
-    "type": "boolean"
-   },
-   "cropMarks": {
-    "type": "boolean"
-   },
-   "dir": {
+    "enum": [
+     "bestEffort",
+     "exact",
+     "ignore"
+    ],
     "type": "string"
-   },
-   "vdCompat": {
-    "type": "boolean"
    },
    "zip": {
     "type": "boolean"
    }
-  }
- },
- "file.exportSvg": {
-  "description": "Exports the selected or given layers as SVG markup or to a file.",
-  "output": {
-   "additionalProperties": true,
-   "properties": {
-    "data": {
-     "type": "string"
-    },
-    "format": {
-     "type": "string"
-    }
-   },
-   "type": "object"
   }
  },
  "file.import": {

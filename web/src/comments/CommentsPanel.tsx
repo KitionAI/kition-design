@@ -77,7 +77,7 @@ export function CommentsPanel() {
 
   const go = (thread: Thread) => {
     openThread(thread.id)
-    // Centre its pin (upstream `comment.open {view: "center"}`; the canvas owns the view here).
+    // Centre its pin (`comment.goto {view: "center"}`; the canvas owns the view here).
     const handle = designKit.canvas.current
     const now = handle?.view()
     if (handle && now && thread.page === inspect.page) handle.panTo(thread.x - inspect.area.x - now.width / now.zoom / 2, thread.y - inspect.area.y - now.height / now.zoom / 2)

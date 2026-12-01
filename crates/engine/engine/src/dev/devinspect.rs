@@ -305,7 +305,7 @@ pub fn specs() -> Vec<CommandSpec> {
         spec!(
             "inspect.assets",
             "Inspect assets",
-            "{ids? (default the selection)} → {assets: [{id, name, kind: export|icon|image, exports}]}  the layers in and under them to hand over as files: those with export settings, icons (small, vector shapes only; SVG) and images (PNG). Export them with `file.exportLayers {assets: true}`",
+            "{ids? (default the selection)} → {assets: [{id, name, kind: export|icon|image, exports}]}  the layers in and under them to hand over as files: those with export settings, icons (small, vector shapes only; SVG) and images (PNG). Export them with `file.export {perObject: true, assets: true}`",
             false,
             |s, p| {
                 let ids = targets(s, p);

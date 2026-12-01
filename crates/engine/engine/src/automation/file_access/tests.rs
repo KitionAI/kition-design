@@ -235,7 +235,7 @@ fn commands_run_confined_read_and_write_only_inside() {
         let e = s.execute("file.export", &json!({"format": "png", "path": f.p("outside/x.png")})).unwrap_err().to_string();
         assert!(e.contains("automation path rejected"), "{e}");
         assert!(s.execute("file.export", &json!({"format": "png", "path": f.p("root/x.png")})).is_ok());
-        assert!(s.execute("file.exportLayers", &json!({"dir": f.p("outside/layers")})).is_err());
+        assert!(s.execute("file.export", &json!({"perObject": true, "exportSettings": true, "path": f.p("outside/layers")})).is_err());
         assert!(s.execute("file.open", &json!({"path": bait})).is_err());
         assert!(s.execute("file.import", &json!({"path": bait})).is_err());
         assert!(s.execute("file.placeImage", &json!({"path": f.p("outside/secret.txt")})).is_err());

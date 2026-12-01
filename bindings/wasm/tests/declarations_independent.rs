@@ -174,7 +174,7 @@ fn build() -> Fixture {
     ex("variable.bind", json!({ "ids": [r], "field": "fill", "variable": primary }));
     ex("proto.interaction.add", json!({ "id": r, "dest": x }));
     ex("proto.flow.add", json!({ "start": x, "name": "Flow 1" }));
-    let thread = id(&ex("comment.add", json!({ "x": 10, "y": 10, "text": "Look", "anchor": r })));
+    let thread = id(&ex("comment.add", json!({ "x": 10, "y": 10, "body": "Look", "anchor": r })));
     let lib = ex("library.add", json!({ "path": LIBRARY }));
     let lib_id = lib["id"].clone();
     let lib_blue = lib["styles"][0]["id"].clone();
@@ -4518,13 +4518,13 @@ const ROWS: &[Row] = &[
         &[("$R", "prototype.interactions", false)],
     ),
     // comment.add: a thread on the current page at the point, signed with the preferences' name (no author given)
-    r("comment.add", r##"{"x": 1600, "y": 50, "text": "Hello"}"##, &[], "part,mode", &[("$P1", "-", false)]),
+    r("comment.add", r##"{"x": 1600, "y": 50, "body": "Hello"}"##, &[], "part,mode", &[("$P1", "-", false)]),
     // comment.add: page given, author given: no editor state
-    r("comment.add", r##"{"x": 10, "y": 10, "text": "Hello", "page": "$P2", "author": "Sam"}"##, &[], "", &[("$P2", "-", false)]),
+    r("comment.add", r##"{"x": 10, "y": 10, "body": "Hello", "page": "$P2", "author": "Sam"}"##, &[], "", &[("$P2", "-", false)]),
     // comment.add: anchor true: pinned to the innermost visible frame under the point ($F, the topmost container there), in its local coordinates
     r(
         "comment.add",
-        r##"{"x": 250, "y": 50, "text": "Here", "author": "Sam", "anchor": true}"##,
+        r##"{"x": 250, "y": 50, "body": "Here", "author": "Sam", "anchor": true}"##,
         &[],
         "part",
         &[("$P1", "-", false), ("picks", COMMENT_PICKS, false), ("$F", "frame,visible,kind", true)],
@@ -4532,15 +4532,15 @@ const ROWS: &[Row] = &[
     // comment.add: anchor a layer id on the page: pinned to it in its local coordinates (its world transform)
     r(
         "comment.add",
-        r##"{"x": 20, "y": 20, "text": "Box", "author": "Sam", "anchor": "$R"}"##,
+        r##"{"x": 20, "y": 20, "body": "Box", "author": "Sam", "anchor": "$R"}"##,
         &[],
         "part",
         &[("$P1", "-", false), ("$R", "frame", true)],
     ),
     // comment.reply: appends a message, reopens the thread (resolved := false) and sets who has read it (in the anchor)
-    r("comment.reply", r##"{"id": "$Th", "text": "Done", "author": "Sam"}"##, &[], "", &[("$Th", "anchor,resolved", false)]),
+    r("comment.reply", r##"{"id": "$Th", "body": "Done", "author": "Sam"}"##, &[], "", &[("$Th", "anchor,resolved", false)]),
     // comment.edit: replaces the first message's text (author checked only to refuse; same text is no write)
-    r("comment.edit", r##"{"id": "$Th", "text": "Edited"}"##, &[], "", &[("$Th", "comments", false)]),
+    r("comment.edit", r##"{"id": "$Th", "body": "Edited"}"##, &[], "", &[("$Th", "comments", false)]),
     // comment.react: toggles the author's reaction on the first message (its reactions read to decide)
     r("comment.react", r##"{"id": "$Th", "emoji": "👍", "author": "Sam"}"##, &[], "", &[("$Th", "comments", false)]),
     // comment.resolve: sets resolved
@@ -4559,9 +4559,9 @@ const ROWS: &[Row] = &[
     r("comment.delete", r##"{"id": "$Th"}"##, &[], "", &[("$Th", "-", false)]),
     // comment.delete: one reply by index
     s(
-        r##"[["comment.reply", {"id": "$Th", "text": "r", "author": "Sam"}]]"##,
+        r##"[["comment.reply", {"id": "$Th", "body": "r", "author": "Sam"}]]"##,
         "comment.delete",
-        r##"{"id": "$Th", "reply": 0, "author": "Sam"}"##,
+        r##"{"id": "$Th", "comment": 0, "author": "Sam"}"##,
         &[],
         "",
         &[("$Th", "comments", false)],
@@ -6419,7 +6419,7 @@ const ROWS: &[Row] = &[
         &[("$R", "prototype.interactions", false)],
     ),
     // comment.reply: without author: signed with the preferences' name (written as the author and as who has read it)
-    r("comment.reply", r##"{"id": "$Th", "text": "Done"}"##, &[], "mode", &[("$Th", "anchor,resolved", false)]),
+    r("comment.reply", r##"{"id": "$Th", "body": "Done"}"##, &[], "mode", &[("$Th", "anchor,resolved", false)]),
     // comment.react: without author: the preferences' name reacts (its reaction read to toggle)
     r("comment.react", r##"{"id": "$Th", "emoji": "👍"}"##, &[], "mode", &[("$Th", "comments", false)]),
     // codeConnect.remove: without id: the selection's component

@@ -192,7 +192,8 @@ export function ExportDialog({ onClose }: { onClose: () => void }) {
       return
     }
     onClose()
-    const answer = await run<{ data?: string; warnings?: unknown[] }>('file.export', { ids, format: preset.format, scale: preset.scale, ...(preset.format === 'pdf' ? print : {}) })
+    const raster = preset.format === 'png' || preset.format === 'jpg' || preset.format === 'webp'
+    const answer = await run<{ data?: string; warnings?: unknown[] }>('file.export', { ids, format: preset.format, ...(raster ? { scale: preset.scale } : {}), ...(preset.format === 'pdf' ? print : {}) })
     if (typeof answer?.data !== 'string') return
     const base = ids.length === 1 ? ((await designKit.query<{ name?: string }>('node', { id: ids[0] }).catch(() => null))?.name ?? 'Export') : 'Export'
     const suffix = preset.scale !== 1 && preset.format !== 'svg' && preset.format !== 'pdf' && preset.format !== 'xml' ? `@${preset.scale}x` : ''
@@ -202,7 +203,7 @@ export function ExportDialog({ onClose }: { onClose: () => void }) {
 
   const exportLayers = async () => {
     onClose()
-    const answer = await run<{ files?: Array<{ name: string; data?: string }> }>('file.exportLayers', inspect.selection.length ? { ids: inspect.selection } : {})
+    const answer = await run<{ files?: Array<{ name: string; data?: string }> }>('file.export', { perObject: true, exportSettings: true, ...(inspect.selection.length ? { ids: inspect.selection } : {}) })
     for (const file of answer?.files ?? []) {
       if (typeof file.data !== 'string') continue
       const written = await saveExport(designKit, file.name.split('/').pop() ?? file.name, fromBase64(file.data))

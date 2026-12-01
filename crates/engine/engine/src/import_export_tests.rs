@@ -184,7 +184,7 @@ fn export_layers_uses_each_layers_settings() {
     s.execute("export.add", &json!({"ids": [a], "setting": {"size": "512w", "format": "png"}})).unwrap();
     s.execute("export.add", &json!({"ids": [b], "setting": {"format": "svg"}})).unwrap();
 
-    let r = s.execute("file.exportLayers", &json!({"ids": [a, b, c]})).unwrap();
+    let r = s.execute("file.export", &json!({"ids": [a, b, c], "perObject": true, "exportSettings": true})).unwrap();
     let files = r["files"].as_array().unwrap();
     let names: Vec<&str> = files.iter().map(|f| f["name"].as_str().unwrap()).collect();
     assert_eq!(names, ["Icon.png", "Icon@2x.png", "Icon 2.png", "Logo/Dark.svg"], "unique names; a slash makes a folder");
@@ -198,17 +198,17 @@ fn export_layers_uses_each_layers_settings() {
     // Without ids or a selection: every layer on the page with settings; into a folder.
     s.set_selection(Vec::new());
     let dir = temp_dir("exportlayers");
-    let r = s.execute("file.exportLayers", &json!({"dir": dir.to_string_lossy()})).unwrap();
+    let r = s.execute("file.export", &json!({"perObject": true, "exportSettings": true, "path": dir.to_string_lossy()})).unwrap();
     assert_eq!(r["files"].as_array().map(Vec::len), Some(4));
     assert!(dir.join("Icon@2x.png").is_file() && dir.join("Logo").join("Dark.svg").is_file());
     let _ = std::fs::remove_dir_all(&dir);
 
     // Nothing to export.
-    assert!(s.execute("file.exportLayers", &json!({"ids": [c]})).is_err());
+    assert!(s.execute("file.export", &json!({"ids": [c], "perObject": true, "exportSettings": true})).is_err());
     // `file.export` takes the same sizes.
-    let r = s.execute("file.export", &json!({"ids": [a], "size": "128w"})).unwrap();
+    let r = s.execute("file.export", &json!({"ids": [a], "format": "png", "size": "128w"})).unwrap();
     assert_eq!(png_width(&base64::engine::general_purpose::STANDARD.decode(r["data"].as_str().unwrap()).unwrap()), 128);
-    assert!(s.execute("file.export", &json!({"ids": [a], "size": "-2x"})).is_err());
+    assert!(s.execute("file.export", &json!({"ids": [a], "format": "png", "size": "-2x"})).is_err());
 }
 
 #[test]

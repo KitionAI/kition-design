@@ -291,19 +291,19 @@ async fn comment_reply_indexes_hold_the_message_and_order() {
     for necessary in [true, false] {
         let f = Fixture::new(Guard::Premise);
         let thread = rewrite(&f, |d| {
-            let id = d.execute("comment.add", json!({"x":10,"y":10,"text":"Thread"})).unwrap()["id"].clone();
+            let id = d.execute("comment.add", json!({"x":10,"y":10,"body":"Thread"})).unwrap()["id"].clone();
             for text in ["First", "Second"] {
-                d.execute("comment.reply", json!({"id":id,"text":text})).unwrap();
+                d.execute("comment.reply", json!({"id":id,"body":text})).unwrap();
             }
             id
         });
         let basis = f.basis().await;
         if necessary {
-            f.colleague(&[("comment.delete", json!({"id":thread,"reply":0}))]);
+            f.colleague(&[("comment.delete", json!({"id":thread,"comment":0}))]);
         } else {
             f.colleague(&[("node.set", json!({"id":f.b,"props":{"opacity":0.5}}))]);
         }
-        outcome(&f, &basis, "comment.edit", json!({"id":thread,"reply":0,"text":"Agent"}), necessary).await;
+        outcome(&f, &basis, "comment.edit", json!({"id":thread,"comment":0,"body":"Agent"}), necessary).await;
         f.shutdown().await;
     }
 }
@@ -423,7 +423,7 @@ async fn stored_resources_and_nested_setters_hold_their_inputs() {
 async fn legacy_numeric_thread_and_node_ids_do_not_share_a_guard_identity() {
     for necessary in [true, false] {
         let f = Fixture::new(Guard::Premise);
-        rewrite(&f, |d| d.execute("comment.add", json!({"text":"Original","x":10,"y":10})).unwrap());
+        rewrite(&f, |d| d.execute("comment.add", json!({"body":"Original","x":10,"y":10})).unwrap());
         let opened = DesignDocument::open(FILE, &f.bytes()).unwrap();
         let mut legacy = opened.session().doc().unwrap().clone();
         legacy.comments[0].id = f.a;
@@ -432,11 +432,11 @@ async fn legacy_numeric_thread_and_node_ids_do_not_share_a_guard_identity() {
         let thread = DesignDocument::open(FILE, &f.bytes()).unwrap().session().doc().unwrap().comments[0].id;
         let basis = f.basis().await;
         if necessary {
-            f.colleague(&[("comment.edit", json!({"id":thread,"text":"Colleague"}))]);
+            f.colleague(&[("comment.edit", json!({"id":thread,"body":"Colleague"}))]);
         } else {
             f.colleague(&[("node.set", json!({"id":f.a,"props":{"opacity":0.5}}))]);
         }
-        outcome(&f, &basis, "comment.edit", json!({"id":thread,"text":"Agent"}), necessary).await;
+        outcome(&f, &basis, "comment.edit", json!({"id":thread,"body":"Agent"}), necessary).await;
         f.shutdown().await;
     }
 }
@@ -536,7 +536,7 @@ async fn restoring_a_version_holds_its_snapshot_not_just_its_label() {
         if necessary {
             f.colleague(&[("object.rename", json!({"ids":[f.a],"name":"Replaced snapshot"}))]);
         } else {
-            f.colleague(&[("comment.add", json!({"text":"Unrelated conversation","x":1,"y":1}))]);
+            f.colleague(&[("comment.add", json!({"body":"Unrelated conversation","x":1,"y":1}))]);
         }
         outcome(&f, &basis, "version.restore", json!({"snapshot":version}), necessary).await;
         if !necessary {
@@ -555,7 +555,7 @@ async fn restoring_a_version_holds_the_styles_it_replaces() {
         if necessary {
             f.colleague(&[("style.set", json!({"style":f.style,"description":"Colleague"}))]);
         } else {
-            f.colleague(&[("comment.add", json!({"text":"Unrelated conversation","x":1,"y":1}))]);
+            f.colleague(&[("comment.add", json!({"body":"Unrelated conversation","x":1,"y":1}))]);
         }
         outcome(&f, &basis, "version.restore", json!({"snapshot":version}), necessary).await;
         f.shutdown().await;
