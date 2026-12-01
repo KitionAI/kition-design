@@ -112,13 +112,24 @@ export function Shell({ onView }: { onView: (view: KitCanvasView) => void }) {
   }, [])
 
   const keyDownCapture = (event: KeyboardEvent<HTMLDivElement>) => {
-    const keymap = currentKeymap()
-    // A key of the kit's off the Mac that is one of the frame's shared keys stays the kit's (CM-T4).
-    if (regionKeyDown(root.current, event) || (keymap && sharedKeyOffMac(event) && keymapKeyDown(designKit, keymap, event))) {
+    if (regionKeyDown(root.current, event)) {
       event.preventDefault()
       event.stopPropagation()
     }
   }
+
+  // A key of the kit's off the Mac that is one of the frame's shared keys stays the kit's (CM-T4):
+  // the window sees it before the frame, wherever the keyboard is in the editor.
+  useEffect(() => {
+    const down = (event: globalThis.KeyboardEvent) => {
+      const keymap = currentKeymap()
+      if (!keymap || event.defaultPrevented || !sharedKeyOffMac(event) || !keymapKeyDown(designKit, keymap, event)) return
+      event.preventDefault()
+      event.stopPropagation()
+    }
+    window.addEventListener('keydown', down, true)
+    return () => window.removeEventListener('keydown', down, true)
+  }, [designKit])
 
   const hidden = ui.uiHidden
   const leftShown = ui.leftOpen && !hidden
