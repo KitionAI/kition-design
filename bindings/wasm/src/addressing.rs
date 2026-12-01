@@ -37,7 +37,7 @@ fn additional(id: &str) -> &'static [Reference] {
         | "board.shape" => &[("parent", NODE, false)],
         "node.reparent" => &[("parent", NODE, false)],
         "image.place" => &[("parent", NODE, false), ("target", NODE, false)],
-        "object.moveToPage" | "paint.documentColors" | "inspect.readyForDev" => &[("page", NODE, false)],
+        "object.moveToPage" | "file.export" | "paint.documentColors" | "inspect.readyForDev" => &[("page", NODE, false)],
         "fill.pattern" => &[("source", NODE, false)],
         "arrange.reorder" => &[("source", NODE, false), ("target", NODE, false)],
         "guide.add" | "guide.move" | "guide.remove" | "guide.select" | "guide.clear" => &[("frame", NODE, false), ("page", NODE, false)],
