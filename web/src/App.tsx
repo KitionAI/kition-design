@@ -1,19 +1,22 @@
 /**
  * The DesignKit editor: kit-editor's session, commands and frame (Menus display: the engine's menus in
- * the frame's top bar, with Undo, Redo and Save), and inside it the upstream editor's layout
- * (`Shell`). See web/README.md.
+ * the frame's top bar, with Undo, Redo and Save; the status bar with the zoom), and inside it the
+ * upstream editor's layout (`Shell`). The frame draws KitCommon 1.0's shared parts from the kit's
+ * data: the export dialog (`exportOptions`), the comments panel (`commentOptions`; the kit draws
+ * the pins), the find bar and Properties. See web/README.md.
  */
-import { useCallback, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react'
+import { useCallback, useMemo, useRef, useState } from 'react'
 import { toast } from '@kition/tessera/ui'
 import {
   EditorFrame,
   HAND_TOOL,
   KitEditorProvider,
   useEngineTools,
-  useFrameDisplay,
   useKitEditorState,
   useKitSession,
-  type DisplayModeState,
+  type CommentAnchor,
+  type CommentsOptions,
+  type ExportOptions,
   type HostConnection,
   type KitCanvasHandle,
   type KitCanvasView,
@@ -34,9 +37,13 @@ import { useMenuTabs } from './menus/model'
 import type { DesignStrings } from './strings'
 import { runInText } from './kit/textEditing'
 import { onDevicePixels, placedHandleRef } from './canvas/view'
+import { documentBase, runExport } from './design/exportFiles'
 
 /** The hand is the host's (kit-editor's pan); every other tool runs in the engine. */
 const HOST_TOOLS = { hand: HAND_TOOL }
+
+/** The formats that draw layers (every format but `.fig`, which is always the whole file). */
+const PICTURES = ['png', 'jpg', 'webp', 'svg', 'pdf', 'xml'] as const
 
 /** The pencil's stroke keeps every sample: none gives way to the next while the engine answers. */
 const keepsDragSamples = (tool: string) => tool === 'pencil'
@@ -67,8 +74,12 @@ export function App({ host, strings }: { host: HostConnection; strings: DesignSt
     // Copy, Cut and Paste go through the system clipboard (menus/clipboard.ts), which runs its
     // commands through `plain`.
     setPlainRun(plain)
-    return { ...base, run: (id: string, params?: Record<string, unknown>) => clipboardCommand(id, params) ?? plain(id, params) }
-  }, [base])
+    // The frame's comments panel lists every page's threads, as the person sees them (their read
+    // state); `comment.list` alone answers the current page's.
+    const me = host.init.document.comments?.me
+    const query = <R,>(name: string, params?: Record<string, unknown>) => base.query<R>(name, name === 'comment.list' ? { page: 'all', ...(me ? { author: me } : {}), ...params } : params)
+    return { ...base, query, run: (id: string, params?: Record<string, unknown>) => clipboardCommand(id, params) ?? plain(id, params) }
+  }, [base, host])
   const tools = useEngineTools(session.tool, session.doc != null, session.change, {
     initial: 'move',
     hostTools: HOST_TOOLS,
@@ -87,12 +98,12 @@ export function App({ host, strings }: { host: HostConnection; strings: DesignSt
   const [leftOpen, setLeftOpen] = useState(true)
   const [mainMenu, setMainMenu] = useState(false)
   const [actions, setActions] = useState(false)
-  // The frame's display (inside EditorFrame, below), for View > Show/Hide UI.
-  const display = useRef<DisplayModeState | null>(null)
-  const toggleFocus = useCallback(() => display.current?.toggleFocus(), [])
+  // View > Panels > Show/Hide UI: the panels, the toolbar and the help button go, the canvas stays.
+  const [uiHidden, setUiHidden] = useState(false)
+  const toggleUi = useCallback(() => setUiHidden((hidden) => !hidden), [])
   const ui = useMemo<ShellUi>(
-    () => ({ rightTab, setRightTab, leftTab, setLeftTab, leftOpen, setLeftOpen, uiHidden: false, toggleFocus, mainMenu, setMainMenu, actions, setActions }),
-    [actions, leftOpen, leftTab, mainMenu, rightTab, toggleFocus],
+    () => ({ rightTab, setRightTab, leftTab, setLeftTab, leftOpen, setLeftOpen, uiHidden, toggleUi, mainMenu, setMainMenu, actions, setActions }),
+    [actions, leftOpen, leftTab, mainMenu, rightTab, toggleUi, uiHidden],
   )
   const inspect = session.state ?? EMPTY_INSPECT
   const engine = session.doc
@@ -129,7 +140,7 @@ export function App({ host, strings }: { host: HostConnection; strings: DesignSt
   const content = useMemo(
     () => (
       <>
-        <Frame canvas={canvas} display={display} onView={onView} />
+        <Frame canvas={canvas} onView={onView} />
         <LibraryFiles />
       </>
     ),
@@ -148,25 +159,94 @@ export function App({ host, strings }: { host: HostConnection; strings: DesignSt
 /** Commands whose keys the frame does not bind (keymap.ts `NOT_OFFERED`: the keyboard marquee). */
 const notOffered = (id: string) => NOT_OFFERED.has(id)
 
-function Frame({ canvas, display, onView }: { canvas: React.RefObject<KitCanvasHandle | null>; display: RefObject<DisplayModeState | null>; onView: (view: KitCanvasView) => void }) {
+function Frame({ canvas, onView }: { canvas: React.RefObject<KitCanvasHandle | null>; onView: (view: KitCanvasView) => void }) {
   const designKit = useDesignKit()
   // The top bar's menus are the main menu's (the menus package), so both agree.
   const tabs = useMenuTabs()
   // The frame's own keys, before its command shortcuts: the shell's, then every binding's second keys.
   const keymap = useKeymap()
+  const exportOptions = useExportOptions()
+  const commentOptions = useCommentOptions()
   return (
-    <EditorFrame tabs={tabs} defaultTab={DEFAULT_MENU} canvas={canvas} statusBar={false} hiddenCommands={notOffered} onKeyDown={(event) => shellKeyDown(designKit, event) || keymapKeyDown(designKit, keymap, event)}>
-      <FrameDisplay into={display} />
+    <EditorFrame
+      tabs={tabs}
+      defaultTab={DEFAULT_MENU}
+      canvas={canvas}
+      hiddenCommands={notOffered}
+      exportOptions={exportOptions}
+      commentOptions={commentOptions}
+      zoomControl={{ onActualSize: () => void designKit.viewTo('view.zoom100') }}
+      onFit={() => void designKit.viewTo('view.zoomFit')}
+      onKeyDown={(event) => shellKeyDown(designKit, event) || keymapKeyDown(designKit, keymap, event)}
+    >
       <Shell onView={onView} />
     </EditorFrame>
   )
 }
 
-/** Hands the frame's display state (Focus) to the editor's own commands, which run outside the frame. */
-function FrameDisplay({ into }: { into: RefObject<DisplayModeState | null> }) {
-  const display = useFrameDisplay()
-  useLayoutEffect(() => {
-    into.current = display
-  }, [display, into])
-  return null
+/**
+ * The export dialog's data (KitCommon CM-F8): the selection, this page or frames by number for
+ * the formats that draw layers (`.fig` is always the whole file), and the fields `file.export`'s
+ * schema does not draw by itself. The engine writes the files (`runExport`).
+ */
+function useExportOptions(): ExportOptions {
+  const designKit = useDesignKit()
+  const { t } = designKit
+  const latest = useRef(designKit)
+  latest.current = designKit
+  const selected = designKit.inspect.selection.length > 0
+  return useMemo<ExportOptions>(
+    () => ({
+      scopes: [
+        { id: 'selection', label: t('Selection'), formats: PICTURES, disabled: !selected, params: () => ({ ids: latest.current.inspect.selection.map(String) }) },
+        { id: 'page', label: t('This page'), formats: PICTURES, params: () => ({ ids: [String(latest.current.inspect.page)] }) },
+        { id: 'frames', label: t('Frames'), formats: PICTURES, range: true },
+      ],
+      defaultScope: 'selection',
+      fields: {
+        assets: null,
+        exportSettings: null,
+        zip: null,
+        suffix: null,
+        page: null,
+        size: null,
+        contentsOnly: { label: t('Contents only') },
+        includeBoundingBox: { label: t('Include bounding box') },
+        svgOutlineText: { label: t('Outline text') },
+        svgSimplifyStroke: { label: t('Simplify stroke') },
+        svgIdAttribute: { label: t('Include id attribute') },
+        vdCompat: { label: t('Compatibility') },
+        bleed: { kind: 'number', label: t('Bleed'), min: 0, max: 144, unit: 'pt' },
+        cropMarks: { label: t('Crop marks') },
+        bleedMarks: { label: t('Bleed marks') },
+        cmyk: { label: t('CMYK colour') },
+      },
+      formatLabels: { webp: 'WebP', xml: 'XML (Android Vector Drawable)', fig: '.fig (experimental)' },
+      run: (params, { editor }) => runExport(editor, params, documentBase(editor)),
+    }),
+    [selected, t],
+  )
+}
+
+/**
+ * The comments' data for the frame (KitCommon CM-C): a new thread goes on the first selected
+ * layer, named by the layer; the panel shows the open threads first, as the kit's did.
+ */
+function useCommentOptions(): CommentsOptions {
+  const designKit = useDesignKit()
+  const latest = useRef(designKit)
+  latest.current = designKit
+  return useMemo<CommentsOptions>(
+    () => ({
+      selectionAnchor: async (): Promise<CommentAnchor | null> => {
+        const kit = latest.current
+        const first = kit.inspect.selection[0]
+        if (first === undefined) return null
+        const node = await kit.query<{ name?: string }>('node', { id: first }).catch(() => null)
+        return { ids: [String(first)], page: String(kit.inspect.page), ...(node?.name ? { label: node.name } : {}) }
+      },
+      defaultFilter: 'open',
+    }),
+    [],
+  )
 }

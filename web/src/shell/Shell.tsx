@@ -4,7 +4,7 @@
  * (`fitPanels`), keyboard regions (F6), and the UI requests the shell answers (panels, Dev Mode).
  */
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
-import { useFrameMode, type KitCanvasView } from '@kition/sdk/editor'
+import type { KitCanvasView } from '@kition/sdk/editor'
 import { DesignCanvas } from '../canvas/DesignCanvas'
 import { useDesignKit } from '../kit/hooks'
 import { regionKeyDown, regionProps } from '../kit/regions'
@@ -15,7 +15,6 @@ import { DesignPanel } from '../design/DesignPanel'
 import { PrototypePanel } from '../prototype/PrototypePanel'
 import { DevPanel } from '../dev/DevPanel'
 import { MenusHost } from '../menus/MenusHost'
-import { CommentsPanel } from '../comments/CommentsPanel'
 import { DevHost } from '../dev/DevHost'
 import { VersionHistory, useVersionHistoryOpen } from '../dev/VersionHistory'
 import { PrototypeHost } from '../prototype/PrototypeHost'
@@ -47,7 +46,6 @@ export function Shell({ onView }: { onView: (view: KitCanvasView) => void }) {
   const root = useRef<HTMLDivElement>(null)
   const [width, setWidth] = useState(1440)
   const [asked, setAsked] = useState(storedWidths)
-  const focus = useFrameMode() === 'focus'
   const versions = useVersionHistoryOpen()
 
   useLayoutEffect(() => {
@@ -118,10 +116,10 @@ export function Shell({ onView }: { onView: (view: KitCanvasView) => void }) {
     }
   }
 
-  const hidden = focus || ui.uiHidden
+  const hidden = ui.uiHidden
   const leftShown = ui.leftOpen && !hidden
-  // The Comment tool shows the Comments panel in place of the Design panel (2.5 §17).
-  const body = ui.rightTab === 'prototype' ? <PrototypePanel /> : ui.rightTab === 'inspect' ? <DevPanel /> : designKit.inspect.tool === 'comment' ? <CommentsPanel /> : <DesignPanel />
+  // The comments are the frame's panel, right of this one (KitCommon CM-C10).
+  const body = ui.rightTab === 'prototype' ? <PrototypePanel /> : ui.rightTab === 'inspect' ? <DevPanel /> : <DesignPanel />
   return (
     <div
       ref={root}

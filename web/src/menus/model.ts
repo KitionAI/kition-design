@@ -3,9 +3,9 @@
  * (`catalog.ts`), their translated labels, shortcuts and check marks, and how a row runs.
  */
 import { useMemo, useRef } from 'react'
-import { catalogTabs, type FrameTab, type MenuRow } from '@kition/sdk/editor'
+import { catalogTabs, fileMenu, SHARED_LABELS, type FrameTab, type MenuRow } from '@kition/sdk/editor'
 import { useDesignKit, useQuery } from '../kit/hooks'
-import { checkedIds, kitId, menuRows, PRIMARY_ROWS, TOGGLES, VIEW_MENUS, type EngineRow } from './catalog'
+import { checkedIds, kitId, menuRows, TOGGLES, VIEW_MENUS, type EngineRow } from './catalog'
 import { prettyShortcut } from '../ui/shortcuts'
 import { runMenuCommand } from './invoke'
 import { useKitShortcuts, useShortcuts } from './keymap'
@@ -22,11 +22,14 @@ export type MenuModel = {
 /** The upstream id of a row (`kit:view.zoomIn` → `view.zoomIn`). */
 export const rowId = (row: MenuRow) => kitId(row.command) ?? row.command
 
+/** The File menu's rows of KitCommon 1.0 (CM-S1): `fileMenu` places them; the File menu's other rows are the kit's own. */
+const COMMON_FILE_ROWS: ReadonlySet<string> = new Set(['file.newFromTemplate', 'file.import', 'file.place', 'file.saveCopy', 'file.export', 'file.print', 'file.properties'])
+
 /** The engine's catalog never changes: kept once answered, so a menu opened later draws whole at once. */
 let knownRows: EngineRow[] | null = null
 
 export function useMenuModel(): MenuModel {
-  const { strings } = useDesignKit()
+  const { strings, editor } = useDesignKit()
   const answered = useQuery<EngineRow[]>('menus')
   if (answered) knownRows = answered
   const engine = answered ?? knownRows
@@ -34,15 +37,20 @@ export function useMenuModel(): MenuModel {
   const prefs = useQuery<Record<string, unknown>>('prefs')
   const shown = useShortcuts()
   const keys = useKitShortcuts()
-  const rows = useMemo(
-    () =>
-      menuRows(engine ?? []).map((row) => {
-        if (row.command === '---') return row
-        const id = kitId(row.command) ?? row.command
-        return { ...row, label: strings.menuLabel(id, row.label), shortcut: keys.get(id) ?? null }
-      }),
-    [engine, keys, strings],
-  )
+  const rows = useMemo(() => {
+    const all = menuRows(engine ?? []).map((row) => {
+      if (row.command === '---') return row
+      const id = kitId(row.command) ?? row.command
+      // A shared action's label is the shared string (KitCommon CM-T1).
+      const shared = SHARED_LABELS[id]
+      return { ...row, label: shared ? editor.t(shared) : strings.menuLabel(id, row.label), shortcut: keys.get(id) ?? null }
+    })
+    // The File menu (CM-S1): the shared rows in their order and the kit's own rows in their group.
+    const own = all.filter((row) => row.path[0] === 'File' && row.path.length === 1 && row.command !== '---' && !COMMON_FILE_ROWS.has(row.command)).map((row) => ({ label: row.label, command: row.command, shortcut: row.shortcut ?? null }))
+    const file = fileMenu(editor, { own }).map((row) => (row.command === '---' ? row : { ...row, shortcut: keys.get(row.command) ?? row.shortcut ?? null }))
+    return [...file, ...all.filter((row) => row.path[0] !== 'File')]
+    // `editor` is a new object after every engine answer: the menu follows its commands and host.
+  }, [editor.byId, editor.host, editor.t, engine, keys, strings])
   const checked = useMemo(() => checkedIds(checkedAnswer?.ids, prefs), [checkedAnswer, prefs])
   return { rows, shown, checked }
 }
@@ -67,5 +75,5 @@ export function useMenuTabs(): FrameTab[] {
     },
     [checked],
   )
-  return useMemo(() => catalogTabs(barRows, { phrase: designKit.strings.phrase, view: VIEW_MENUS, primary: PRIMARY_ROWS, onCommand: run, onKitCommand: run, checked: isChecked }), [barRows, designKit.strings.phrase, isChecked, run])
+  return useMemo(() => catalogTabs(barRows, { phrase: designKit.strings.phrase, view: VIEW_MENUS, onCommand: run, onKitCommand: run, checked: isChecked }), [barRows, designKit.strings.phrase, isChecked, run])
 }

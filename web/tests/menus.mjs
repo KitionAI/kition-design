@@ -1,6 +1,6 @@
 // The menus package in a real browser (2.7, 2.5 §17-18): node tests/menus.mjs [chromium|webkit]
 // The main menu and the top bar agree, checks follow the engine, the Actions palette, the keymap
-// (no key runs twice), the dialogs, the context menus, comments, and View > Show/Hide UI (Focus). Starts its own Vite server
+// (no key runs twice), the dialogs, the context menus, comments, and View > Show/Hide UI. Starts its own Vite server
 // unless DESIGN_ORIGIN names a running one. Prints PASS or FAIL per step.
 import { chromium, webkit } from 'playwright'
 import { createServer } from 'vite'
@@ -141,29 +141,18 @@ try {
   step('the search finds Flatten with both keys', found.some((row) => row.includes('Flatten') && row.includes('or')), found.join(' | '))
   await kit.getByTestId('design-dialog-shortcuts-close').click()
 
-  // 5. Find and replace through the frame's Cmd+F (one dialog, no parameters form).
+  // 5. Find through the frame's Cmd+F: the editor frame's find bar (KitCommon CM-S7), no dialog or parameters form.
   await focusCanvas()
   await page.keyboard.press(`${mod}+f`)
-  await until(async () => (await kit.getByTestId('design-dialog-find').count()) === 1)
-  step('Cmd+F opens Find and replace', (await kit.getByTestId('design-dialog-find').count()) === 1 && (await kit.locator('.kui-dialog').count()) === 1)
-  await kit.getByTestId('design-find-input').fill('Light')
-  await kit.getByTestId('design-find-find').click()
+  await until(async () => (await kit.getByTestId('design-find-bar').count()) === 1)
+  step('Cmd+F opens Find', (await kit.getByTestId('design-find-bar').count()) === 1 && (await kit.locator('.kui-dialog').count()) === 0)
+  await kit.getByTestId('design-find-bar-input').fill('Light')
+  await page.keyboard.press('Enter')
   await until(async () => (await inspect()).selection.length > 0)
   step('Find selects the matches', (await inspect()).selection.length > 0, `${(await inspect()).selection.length} selected`)
-  {
-    // Upstream's plain window: 338 wide, a 40 px title band whose triangle folds it to the title.
-    const box = await kit.getByTestId('design-dialog-find').boundingBox()
-    step('Find and replace is the plain window, 338 wide', Math.abs(box.width - 338) < 1, String(box.width))
-    await kit.getByTestId('design-dialog-find-fold').click()
-    await until(async () => (await kit.getByTestId('design-find-input').count()) === 0)
-    step('its triangle folds it to the title band', (await kit.getByTestId('design-find-input').count()) === 0 && Math.abs((await kit.getByTestId('design-dialog-find').boundingBox()).height - 42) < 2)
-    await kit.getByTestId('design-dialog-find-fold').click()
-    await until(async () => (await kit.getByTestId('design-find-input').count()) === 1)
-    step('and unfolds it', (await kit.getByTestId('design-find-input').count()) === 1)
-  }
   await page.keyboard.press('Escape')
-  await until(async () => (await kit.getByTestId('design-dialog-find').count()) === 0)
-  step('Escape closes the dialog', (await kit.getByTestId('design-dialog-find').count()) === 0)
+  await until(async () => (await kit.getByTestId('design-find-bar').count()) === 0)
+  step('Escape closes the find bar', (await kit.getByTestId('design-find-bar').count()) === 0)
 
   // 6. Rename layers: two layers, F2 (the keymap's second key), a pattern, one undo step.
   const doc = await designKit(() => window.designKit.query('document', { depth: 1 }))
@@ -310,9 +299,11 @@ try {
   step('the help menu lists only what works here', help.length === 2 && help[0].startsWith('Keyboard shortcuts') && help[1].startsWith('About'), help.join(','))
   await page.keyboard.press('Escape')
 
-  // 10. Comments: add one, its pin shows with View ▸ Comments, the thread opens and resolves.
+  // 10. Comments: add one (by the host's person), its pin shows with View ▸ Comments, the thread
+  // opens and resolves. The thread is Tessera's CommentThread in the pin's popover (KitCommon CM-C9).
   const added = await designKit(async () => {
-    const r = await window.designKit.run('comment.add', { x: 100, y: 100, body: 'Check the spacing' })
+    const me = window.designKit.editor.host.init.document.comments?.me
+    const r = await window.designKit.run('comment.add', { anchor: { ids: [], point: { x: 100, y: 100 } }, body: 'Check the spacing', ...(me ? { author: me } : {}) })
     await window.designKit.refresh()
     return r
   })
@@ -322,11 +313,12 @@ try {
   await kit.locator('[data-testid^="design-comment-pin-"]').first().click()
   await until(async () => (await kit.getByTestId('design-comment-thread').count()) === 1)
   step('a click opens its thread', (await kit.getByTestId('design-comment-thread').count()) === 1)
-  await kit.getByTestId('design-comment-composer').fill('Done')
+  await kit.getByTestId('design-comment-reply-input').fill('Done')
   await page.keyboard.press('Enter')
-  const thread = async () => (await designKit(async () => (await window.designKit.query('comments')).comments))?.find((c) => c.id === pinId)
-  await until(async () => ((await thread())?.replies?.length ?? 0) === 1)
-  step('Enter posts a reply', ((await thread())?.replies?.length ?? 0) === 1)
+  const thread = async () => (await designKit(async () => (await window.designKit.query('comments')).threads))?.find((c) => c.id === pinId)
+  const replies = async () => ((await thread())?.comments?.length ?? 1) - 1
+  await until(async () => (await replies()) === 1)
+  step('Enter posts a reply', (await replies()) === 1)
   await kit.getByTestId('design-comment-resolve').click()
   await until(async () => (await thread())?.resolved === true)
   step('Resolve resolves the thread', (await thread())?.resolved === true)
@@ -344,15 +336,16 @@ try {
   const pinNow = await thread()
   step("a cancelled pin drag moves nothing and opens nothing", typeof pinAt.x === "number" && pinNow.x === pinAt.x && pinNow.y === pinAt.y && (await kit.getByTestId('design-comment-thread').count()) === 0, `${JSON.stringify(pinAt)} → ${pinNow.x},${pinNow.y}`)
 
-  // The Comment tool: the Comments panel lists threads; a press on the canvas starts a draft.
+  // The Comment tool: the Comments panel (the editor frame's, KitCommon CM-C10) lists threads; a
+  // press on the canvas starts a draft.
   await designKit(() => window.designKit.tools.select('comment'))
   await until(async () => (await kit.getByTestId('design-comments-panel').count()) === 1)
   step('the Comment tool shows the Comments panel', (await kit.getByTestId('design-comments-panel').count()) === 1)
-  await kit.getByTestId('design-comments-filter').click()
-  await kit.locator('.kui-layer [role="menu"] [role^="menuitem"]').filter({ hasText: 'All comments' }).click()
-  await until(async () => (await kit.getByTestId(`design-comments-row-${pinId}`).count()) === 1)
-  step('All comments lists the resolved thread', (await kit.getByTestId(`design-comments-row-${pinId}`).count()) === 1)
-  await kit.getByTestId(`design-comments-row-${pinId}`).click()
+  await kit.getByTestId('design-comments-panel-filter-all').click()
+  const row = kit.locator(`[data-testid="design-comments-panel-thread"][data-thread="${pinId}"]`)
+  await until(async () => (await row.count()) === 1)
+  step('All comments lists the resolved thread', (await row.count()) === 1)
+  await row.click()
   await until(async () => (await kit.getByTestId('design-comment-thread').count()) === 1)
   step('a row opens its thread', (await kit.getByTestId('design-comment-thread').count()) === 1)
   await page.keyboard.press('Escape')
@@ -363,9 +356,9 @@ try {
   await page.mouse.click(spot.x, spot.y)
   await until(async () => (await kit.getByTestId('design-comment-draft').count()) === 1)
   step('a press with the Comment tool starts a draft', (await kit.getByTestId('design-comment-draft').count()) === 1)
-  const count = async () => (await designKit(async () => (await window.designKit.query('comments', { page: 'all' })).comments.length))
+  const count = async () => (await designKit(async () => (await window.designKit.query('comments', { page: 'all' })).threads.length))
   const had = await count()
-  await kit.getByTestId('design-comment-draft-text').fill('A new note')
+  await kit.getByTestId('design-comment-draft-text-input').fill('A new note')
   await page.keyboard.press('Enter')
   await until(async () => (await count()) === had + 1)
   step('Enter posts the draft as a thread', (await count()) === had + 1)
@@ -380,7 +373,7 @@ try {
   await page.keyboard.press('Escape')
   await page.mouse.click(spot.x + 60, spot.y + 40)
   await until(async () => (await kit.getByTestId('design-comment-draft').count()) === 1)
-  await kit.getByTestId('design-comment-draft-text').fill('Another note')
+  await kit.getByTestId('design-comment-draft-text-input').fill('Another note')
   await designKit(() => {
     const doc = window.designKit.doc
     const { execute, tool } = doc
@@ -412,7 +405,7 @@ try {
   step('the post waits for the editor to refresh', (await designKit(() => window.commentPostHold.held)) === true && (await count()) === had + 2)
   // The person presses elsewhere on the canvas: the Comment tool starts a new draft there.
   await page.mouse.click(spot.x - 120, spot.y + 80)
-  const newDraft = async () => (await kit.getByTestId('design-comment-draft').count()) === 1 && (await kit.getByTestId('design-comment-draft-text').inputValue()) === ''
+  const newDraft = async () => (await kit.getByTestId('design-comment-draft').count()) === 1 && (await kit.getByTestId('design-comment-draft-text-input').inputValue()) === ''
   await until(newDraft)
   step('a press while the post is on its way starts a new draft', await newDraft())
   // Release the refresh and wait until it has settled (the editor's local revision moves when it
@@ -423,7 +416,7 @@ try {
   await until(async () => (await designKit(settled)) > refreshes)
   await designKit(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))))
   step('the post leaves the new draft open and its thread closed', (await kit.getByTestId('design-comment-draft').count()) === 1 && (await kit.getByTestId('design-comment-thread').count()) === 0, `drafts ${await kit.getByTestId('design-comment-draft').count()}, threads ${await kit.getByTestId('design-comment-thread').count()}`)
-  const posted = (await designKit(async () => (await window.designKit.query('comments', { page: 'all' })).comments))?.find((c) => c.text === 'Another note')?.id
+  const posted = (await designKit(async () => (await window.designKit.query('comments', { page: 'all' })).threads))?.find((c) => c.comments[0]?.body === 'Another note')?.id
   const postedPin = kit.getByTestId(`design-comment-pin-${posted}`)
   await until(async () => (await postedPin.count()) === 1)
   step('its pin shows, not open', typeof posted === 'number' && (await postedPin.count()) === 1 && (await postedPin.getAttribute('data-open')) === null, `pin ${posted}`)
@@ -435,15 +428,15 @@ try {
   await designKit(() => window.designKit.tools.select('move'))
   await until(async () => (await inspect()).tool === 'move')
 
-  // View > Panels > Show/Hide UI is kit-editor's Focus display (designKit.platform.display-modes/show-hide-ui);
-  // with nothing selected, Escape leaves it.
+  // View > Panels > Show/Hide UI hides the panels, the toolbar and the help button (the editor's
+  // own: the frame has no Focus display since KitCommon 1.0); with nothing selected, Escape shows them.
   await focusCanvas()
-  const frameApp = kit.locator('.kui-app')
-  const modeBefore = await frameApp.getAttribute('data-mode')
+  const shell = kit.getByTestId('design-shell')
+  const modeBefore = await shell.getAttribute('data-ui')
   await kit.getByTestId('design-menu-View').click()
   await kit.locator('[role^="menuitem"]').filter({ hasText: /^Panels/ }).hover()
   await kit.getByTestId('design-control-view.toggleUi').click()
-  step('View > Show/Hide UI enters Focus', await until(async () => (await frameApp.getAttribute('data-mode')) === 'focus'))
+  step('View > Show/Hide UI hides the UI', await until(async () => (await shell.getAttribute('data-ui')) === 'hidden'))
   // Where the Escape went, for the step's detail: the keyboard's target, and whether any window
   // listener stopped or took it.
   await designKit(() => {
@@ -478,7 +471,7 @@ try {
     window.focusEscapeTarget = at ? `${at.tagName.toLowerCase()}${at.getAttribute('data-testid') ? `[${at.getAttribute('data-testid')}]` : ''}${at.className && typeof at.className === 'string' ? `.${at.className.split(' ')[0]}` : ''}` : 'none'
   })
   await page.keyboard.press('Escape')
-  const focusLeft = await until(async () => (await frameApp.getAttribute('data-mode')) === modeBefore)
+  const focusLeft = await until(async () => (await shell.getAttribute('data-ui')) === modeBefore)
   await designKit(() => window.focusEscapeRestore())
   const where = await designKit(() => ({
     escape: window.focusEscape,
@@ -493,7 +486,7 @@ try {
     openPins: [...document.querySelectorAll('.design-comment-pin[data-open]')].map((pin) => pin.getAttribute('data-testid')),
     tool: window.designKit.inspect.tool,
   }))
-  step('Escape leaves the Focus Show/Hide UI entered', focusLeft, `${modeBefore} -> ${await frameApp.getAttribute('data-mode')}; ${JSON.stringify(where)}`)
+  step('Escape shows the UI Show/Hide UI hid', focusLeft, `${modeBefore} -> ${await shell.getAttribute('data-ui')}; ${JSON.stringify(where)}`)
 } catch (error) {
   failures += 1
   shots.failed('error')

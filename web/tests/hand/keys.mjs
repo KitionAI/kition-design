@@ -141,14 +141,14 @@ try {
     await until(() => toolIs('move'), 40)
   })
 
-  // Cmd+F still opens Find and replace after a field had the keyboard.
+  // Cmd+F still opens Find (the editor frame's find bar) after a field had the keyboard.
   await part('Cmd+F', async () => {
     await selectRect()
     await typeInField('design-design-x', '80')
     await page.keyboard.press(`${mod}+f`)
-    step('Cmd+F after Enter in a field opens Find and replace', await until(async () => (await kit.getByTestId('design-dialog-find').count()) === 1, 40), `focus ${await focused()}`)
+    step('Cmd+F after Enter in a field opens Find', await until(async () => (await kit.getByTestId('design-find-bar').count()) === 1, 40), `focus ${await focused()}`)
     await page.keyboard.press('Escape')
-    await until(async () => (await kit.getByTestId('design-dialog-find').count()) === 0)
+    await until(async () => (await kit.getByTestId('design-find-bar').count()) === 0)
   })
 
   // The Actions palette closed with Escape leaves the keyboard to the canvas.
@@ -170,7 +170,7 @@ try {
     await page.keyboard.press('c')
     await until(() => toolIs('comment'), 40)
     await page.mouse.click(empty.x - 40, empty.y + 60)
-    await until(async () => (await kit.getByTestId('design-comment-draft-text').count()) === 1)
+    await until(async () => (await kit.getByTestId('design-comment-draft-text-input').count()) === 1)
     await page.keyboard.type('Looks good')
     await page.keyboard.press('Enter')
     await until(async () => (await kit.getByTestId('design-comment-draft').count()) === 0)
@@ -180,7 +180,7 @@ try {
     await page.keyboard.press('c')
     await until(() => toolIs('comment'), 40)
     await page.mouse.click(empty.x - 40, empty.y + 140)
-    await until(async () => (await kit.getByTestId('design-comment-draft-text').count()) === 1)
+    await until(async () => (await kit.getByTestId('design-comment-draft-text-input').count()) === 1)
     await page.keyboard.type('Second note')
     await page.keyboard.press('Enter')
     await until(async () => (await kit.getByTestId('design-comment-draft').count()) === 0)

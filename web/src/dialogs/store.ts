@@ -9,7 +9,6 @@ export type DialogKind =
   | 'about'
   | 'preferences'
   | 'shortcuts'
-  | 'findReplace'
   | 'batchRename'
   | 'link'
   | 'offset'
@@ -17,7 +16,6 @@ export type DialogKind =
   | 'colorProfile'
   | 'missingFonts'
   | 'importReport'
-  | 'export'
 
 export type OpenDialog = { kind: DialogKind; data: Record<string, unknown>; key: number }
 

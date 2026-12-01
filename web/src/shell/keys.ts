@@ -2,7 +2,7 @@
  * The shell's own keys (2.7 §3), for upstream commands the kit's engine leaves to the editor (the
  * view, the panels): zoom steps and fits, Shift+E Design and Prototype, Alt+1/2 and Alt+8/9 panels,
  * Shift+I Resources, Cmd+K Actions, the number keys for opacity, the arrows that pan with
- * nothing selected, and vector edit mode's tool letters and Cmd+A. The frame gives every other key to the tools and the engine's command
+ * nothing selected, Escape showing the UI View ▸ Show/Hide UI hid, and vector edit mode's tool letters and Cmd+A. The frame gives every other key to the tools and the engine's command
  * shortcuts.
  */
 import type { KeyboardEvent } from 'react'
@@ -93,6 +93,11 @@ export function shellKeyDown(designKit: DesignKit, event: KeyboardEvent): boolea
   // a field): the shell's own region handler sees only keys from inside the shell.
   if (event.key === 'F6' && regionKeyDown(document.querySelector<HTMLElement>('.design-shell'), event)) return true
   if (vectorEditKey(designKit, event) || opacityKey(designKit, event) || panKey(designKit, event)) return true
+  // View ▸ Show/Hide UI hid the panels: Escape with nothing selected shows them again.
+  if (ui.uiHidden && event.key === 'Escape' && !event.shiftKey && !event.altKey && !event.metaKey && !event.ctrlKey && !designKit.inspect.selection.length && !designKit.tools.wantsText && designKit.inspect.editing === 'none') {
+    ui.toggleUi()
+    return true
+  }
   if (mod && !event.altKey && (code === 'Equal' || code === 'Minus' || code === 'NumpadAdd' || code === 'NumpadSubtract')) {
     void designKit.viewTo(code === 'Minus' || code === 'NumpadSubtract' ? 'view.zoomOut' : 'view.zoomIn')
     return true

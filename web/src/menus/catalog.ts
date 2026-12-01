@@ -21,25 +21,8 @@ export const TOP_MENUS = ['File', 'Edit', 'View', 'Object', 'Text', 'Arrange', '
 /** Menus a read-only document keeps in the top bar. */
 export const VIEW_MENUS = ['View', 'Help']
 
-/** The tab the frame opens on in Single line and Classic. */
+/** The tab the frame opens on in Classic. */
 export const DEFAULT_MENU = 'Edit'
-
-/**
- * The rows each menu's tab shows in Single line's row (kit-editor's `primary`), the most used first;
- * the rest wait in its groups' popovers. Undo and Redo are left out: the top bar has them.
- */
-export const PRIMARY_ROWS: Readonly<Record<string, readonly string[]>> = {
-  File: ['file.import', 'file.placeImage', 'file.export', 'file.versionHistory'],
-  Edit: ['edit.cut', 'edit.copy', 'edit.paste', 'edit.duplicate', 'edit.delete', 'edit.findReplace', 'edit.selectAll'],
-  View: ['view.rulers', 'view.pixelGrid', 'view.layoutGrids', 'kit:view.zoomIn', 'kit:view.zoomOut', 'kit:view.zoomFit', 'kit:view.zoomSelection'],
-  Object: ['object.frameSelection', 'arrange.group', 'arrange.ungroup', 'layout.add', 'component.add', 'object.mask', 'arrange.bringToFront', 'arrange.sendToBack', 'object.flipH', 'object.flipV'],
-  Text: ['format.bold', 'format.italic', 'format.underline', 'format.strikethrough', 'text.link', 'text.bulletList', 'text.numberList'],
-  Arrange: ['align.left', 'align.hcenter', 'align.right', 'align.top', 'align.vcenter', 'align.bottom', 'distribute.horizontal', 'distribute.vertical', 'arrange.tidy'],
-  Vector: ['vector.join', 'vector.smoothJoin', 'vector.deleteHeal', 'vector.simplify', 'vector.reverse', 'vector.offset'],
-  Preferences: ['view.snapGeometry', 'view.snapObjects', 'view.snapPixel', 'kit:app.preferences'],
-  Libraries: ['kit:libraries.open', 'kit:libraries.publish'],
-  Help: ['kit:help.shortcuts'],
-}
 
 /** An engine catalog row, as `query('menus')` answers it. */
 export type EngineRow = { path: string[]; label: string; command: string }

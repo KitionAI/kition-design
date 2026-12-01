@@ -66,14 +66,12 @@ export function refusedInDevMode(designKit: DesignKit) {
 
 /** Engine commands whose values a dialog asks for (upstream opens its dialog instead of running them). */
 const DIALOG_COMMANDS: Record<string, (designKit: DesignKit) => void> = {
-  'edit.findReplace': () => openDialog('findReplace'),
   'object.batchRename': (designKit) => {
     if (designKit.inspect.selection.length) openDialog('batchRename', { ids: designKit.inspect.selection })
   },
   'text.link': () => openDialog('link'),
   'vector.offset': () => openDialog('offset'),
   'object.moveToPage': () => openDialog('moveToPage'),
-  'file.export': () => openDialog('export'),
   // File ▸ Save to version history (⌥⌘S): the version panel's save form, as upstream.
   'file.saveVersion': () => openVersionHistory(true),
   'file.import': (designKit) => void importFile(designKit, false),
@@ -129,8 +127,8 @@ const KIT_ACTIONS: Record<string, (designKit: DesignKit) => void> = {
     if (id === undefined) return
     void writeText(`kition-design://node/${id}`).then((ok) => ok && toast.info(designKit.t('Link copied')))
   },
-  // View > Show/Hide UI: kit-editor's Focus display.
-  'view.toggleUi': (designKit) => designKit.ui.toggleFocus(),
+  // View > Show/Hide UI: the panels, the toolbar and the help button go, the canvas stays.
+  'view.toggleUi': (designKit) => designKit.ui.toggleUi(),
   'view.panelWidths': () => ask('panel.widths'),
   'view.layers': () => ask('panel.layers'),
   'view.assets': () => ask('panel.assets'),

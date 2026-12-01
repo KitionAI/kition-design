@@ -29,10 +29,10 @@ export type ShellUi = {
   setLeftTab: (tab: LeftTab) => void
   leftOpen: boolean
   setLeftOpen: (open: boolean) => void
-  /** View > Hide UI (Cmd+\ upstream; kit-editor's Focus mode here). */
+  /** View > Panels > Show/Hide UI: the panels, the toolbar and the help button are hidden. */
   uiHidden: boolean
-  /** Shows or hides the UI: enters or leaves kit-editor's Focus display (`useFrameDisplay`). */
-  toggleFocus: () => void
+  /** Shows or hides the UI. */
+  toggleUi: () => void
   /** The main menu (logo button) is open. */
   mainMenu: boolean
   setMainMenu: (open: boolean) => void

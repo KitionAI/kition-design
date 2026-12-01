@@ -1,10 +1,10 @@
 /**
- * The Edit and Object dialogs (2.7 §4.3-§4.5): Find and replace, Rename layers (batch rename) and
- * the menu input dialogs (Create link, Offset path, Move to page).
+ * The Edit and Object dialogs (2.7 §4.4-§4.5): Rename layers (batch rename) and the menu input
+ * dialogs (Create link, Offset path, Move to page). Find and replace is the editor frame's find bar.
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useDesignKit, useQuery } from '../kit/hooks'
-import { Button, Checkbox, toast, Dialog, NumberField, TextInput } from '@kition/tessera/ui'
+import { Button, Checkbox, Dialog, NumberField, TextInput } from '@kition/tessera/ui'
 import { committed, fieldProps } from '../ui'
 import { Caption } from './Caption'
 import { batchRename } from './rename'
@@ -32,51 +32,6 @@ function Input({ value, onChange, placeholder, width, onEnter, autoFocus, testId
         }}
         data-testid={testId}
       />
-  )
-}
-
-/** Find and replace (§4.3): upstream's plain window over the canvas's top-left, 338 wide; Find selects matches (layer names too), Replace all changes text only. */
-export function FindReplaceDialog({ onClose }: { onClose: () => void }) {
-  const { t, run } = useDesignKit()
-  const [find, setFind] = useState('')
-  const [replace, setReplace] = useState('')
-  const go = async (replacing: boolean) => {
-    if (!find) return
-    const answer = await run<{ matches?: unknown[] }>('edit.findReplace', replacing ? { find, replace, layerNames: false } : { find, layerNames: true })
-    if (answer) {
-      const n = Array.isArray(answer.matches) ? answer.matches.length : 0
-      toast.info(t('{n} matches', { n }))
-    }
-  }
-  // Upstream anchors it at (260, 120) in the window: 80 below the tab strip, here under the top bar.
-  const top = (document.querySelector('.design-shell')?.getBoundingClientRect().top ?? 37) + 80
-  return (
-    <Dialog
-      title={t('Find and replace')}
-      width={312}
-      foldable
-      position={{ x: 260, y: top }}
-      modal={false}
-      escapeFrom="anywhere"
-      closeButton
-      portal
-      onClose={onClose}
-      testId="design-dialog-find"
-      actions={
-        <>
-          <Button variant="ghost" size="2xs" onClick={() => void go(false)} data-testid="design-find-find">
-            {t('Find')}
-          </Button>
-          <Button variant="ghost" size="2xs" onClick={() => void go(true)} data-testid="design-find-replace-all">
-            {t('Replace all')}
-          </Button>
-        </>
-      }
-      className="design-dialog design-dialog-plain"
-    >
-      <Input value={find} onChange={setFind} placeholder={t('Find')} width={260} onEnter={() => void go(false)} testId="design-find-input" />
-      <Input value={replace} onChange={setReplace} placeholder={t('Replace with')} width={260} testId="design-replace-input" />
-    </Dialog>
   )
 }
 

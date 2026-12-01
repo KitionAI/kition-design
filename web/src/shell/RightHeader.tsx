@@ -1,14 +1,14 @@
 /**
  * The right panel's header (2.1 §3): the top bar (your avatar and the people menu, the Present
- * split button, Share) and the tab row (Design, Prototype, the zoom dropdown and its menu).
- * Kition has no online share here, so Share stays disabled and says so.
+ * split button, Share) and the tab row (Design, Prototype). The zoom is the editor frame's, in the
+ * status bar (KitCommon CM-S2). Kition has no online share here, so Share stays disabled and says so.
  */
 import { useRef, useState } from 'react'
 import { ChevronDownIcon, PlayIcon } from '@kition/tessera/icons/react'
 import { Button, ContextMenu, IconButton, Tabs } from '@kition/tessera/ui'
-import { useChecked, useDesignKit, useView } from '../kit/hooks'
+import { useDesignKit } from '../kit/hooks'
 import { dispatchUiRequests } from '../kit/requests'
-import { menuRows, type MenuEntry, type MenuChoice } from '../ui/menuRows'
+import { menuRows } from '../ui/menuRows'
 import { prettyShortcut, tip } from '../ui/shortcuts'
 import { menuReturn } from '../kit/focus'
 
@@ -26,7 +26,6 @@ export function RightHeader() {
           activeKey={ui.rightTab}
           onChange={(tab) => ui.setRightTab(tab === 'prototype' ? 'prototype' : 'design')}
         />
-        <ZoomButton />
       </div>
     </>
   )
@@ -88,48 +87,5 @@ function TopBar() {
         {t('Share')}
       </Button>
     </div>
-  )
-}
-
-function ZoomButton() {
-  const { t, run, viewTo } = useDesignKit()
-  const view = useView()
-  const checked = useChecked()
-  const button = useRef<HTMLButtonElement>(null)
-  const [open, setOpen] = useState(false)
-  const zoom = view?.zoom ?? 1
-  const check = (id: string, label: string, shortcut: string | null, params: Record<string, unknown> = {}): MenuChoice => ({
-    label: t(label),
-    checked: checked.has(id),
-    shortcut: prettyShortcut(shortcut),
-    onSelect: () => void run(id, params),
-    testId: `design-zoom-${label.replace(/\W+/g, '-').toLowerCase()}`,
-  })
-  const items: MenuEntry[] = [
-    { label: t('Zoom in'), shortcut: prettyShortcut('Cmd+='), onSelect: () => void viewTo('view.zoomIn') },
-    { label: t('Zoom out'), shortcut: prettyShortcut('Cmd+-'), onSelect: () => void viewTo('view.zoomOut') },
-    { label: t('Zoom to fit'), shortcut: prettyShortcut('Shift+1'), onSelect: () => void viewTo('view.zoomFit') },
-    { label: t('Zoom to 50%'), onSelect: () => void viewTo('view.zoom50') },
-    { label: t('Zoom to 100%'), shortcut: prettyShortcut('Shift+0'), onSelect: () => void viewTo('view.zoom100') },
-    { label: t('Zoom to 200%'), onSelect: () => void viewTo('view.zoom200') },
-    { label: t('Zoom to selection'), shortcut: prettyShortcut('Shift+2'), onSelect: () => void viewTo('view.zoomSelection') },
-    { type: 'separator' },
-    // `checked` does not say which scale is on (see web/README.md, engine requests): 1x shows it.
-    check('view.pixelPreview', 'Pixel preview 1x', null, { on: !checked.has('view.pixelPreview'), scale: 1 }),
-    { ...(check('view.pixelPreview', 'Pixel preview 2x', null, { on: !checked.has('view.pixelPreview'), scale: 2 }) as MenuChoice), checked: false },
-    check('view.pixelGrid', 'Pixel grid', "Shift+'"),
-    check('view.snapPixel', 'Snap to pixel grid', "Cmd+Shift+'"),
-    check('view.layoutGrids', 'Layout grids', 'Shift+G'),
-    check('view.rulers', 'Rulers', 'Shift+R'),
-    check('view.outlines', 'Outlines', 'Cmd+Shift+O'),
-  ]
-  return (
-    <>
-      <Button ref={button} size="2xs" variant="ghost" className="design-zoom-button" aria-haspopup="menu" aria-expanded={open} aria-label={t('Zoom')} onClick={() => setOpen((now) => !now)} data-testid="design-zoom">
-        {Math.round(zoom * 100)}%
-        <ChevronDownIcon size={10} />
-      </Button>
-      {open ? <ContextMenu anchor={button.current} align="end" offset={0} minWidth={200} portal returnFocus={menuReturn} onClose={() => setOpen(false)} label={t('Zoom')} testId="design-zoom-menu">{menuRows(items)}</ContextMenu> : null}
-    </>
   )
 }

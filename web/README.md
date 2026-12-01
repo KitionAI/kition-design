@@ -28,10 +28,17 @@ its top bar holds the engine's menus (File … Libraries, from the engine's cata
 Ask Agent, the display-mode button and Save, which keeps the frame contract (host buttons, hidden
 and disabled elements, read-only, display modes, the command dialogs, Save through the host, Cmd+S
 and the engine's shortcuts). Everything under the top bar is the upstream layout (`Shell`): rail,
-left panel, canvas, floating toolbar, right panel. The frame's status bar is off (upstream has
-none; its zoom is in the right panel header). Single line and Classic modes show the frame's
-command row above the same layout; Focus (Cmd+\\) hides the rail, panels and toolbar, as
-upstream's View > Hide UI does. The logo button still opens upstream's main menu.
+left panel, canvas, floating toolbar, right panel; under it the frame's status bar with its zoom
+control. Classic shows the frame's command row above the same layout; View > Panels > Show/Hide
+UI hides the panels, toolbar and help button (Escape with nothing selected shows them). The logo
+button still opens upstream's main menu.
+
+The actions every kit shares (KitCommon 1.0) are the frame's: File ▸ Export…, the top bar's export
+button and Mod+Shift+E open its export dialog (the scopes and fields come from `App.tsx`'s
+`useExportOptions`, the files from `file.export`), the comments button and panel list the threads
+(`comment.list`; the kit draws the pins and the thread beside its pin, `src/comments/`), Mod+F
+opens the find bar (`edit.find`, `edit.replace`) and File ▸ Properties… the properties dialog
+(`file.properties`). The File menu's shared rows come from `fileMenu`.
 
 Share opens no online session in Kition: the button is drawn but disabled, with a tooltip saying
 sharing happens in Kition. Present asks for the `present` UI request (the prototype package
@@ -43,7 +50,7 @@ draws the player); Preview runs `proto.preview`.
 |---|---|
 | `src/kit/` | context, hooks, types, UI requests, F6 regions |
 | `src/ui/` | the control kit (below) |
-| `src/shell/` | layout, rail, toolbar pill and flyouts, right header and zoom menu, help, shell keys |
+| `src/shell/` | layout, rail, toolbar pill and flyouts, right header, help, shell keys |
 | `src/canvas/` | `DesignCanvas` (kit-editor canvas, page background, chrome, auto layout handles), `chrome.ts`, and `engineOverlays.ts` (the engine's overlays in the upstream style) |
 | `src/left/` | `LeftPanel`: file header, Pages, Layers, Assets and libraries, Local variables, the variable and style pickers |
 | `src/design/` | `DesignPanel`: the section router and the structure sections |
@@ -52,7 +59,7 @@ draws the player); Preview runs `proto.preview`.
 | `src/dev/` | `DevPanel`, Dev Mode's Inspect, and version history (the host's checkpoints, `checkpoints.ts`) |
 | `src/menus/` | `MainMenu` and the top bar's menus from one model (`model.ts`), the keymap and key dispatcher, `ActionsPalette`, the canvas context menu, `MenusHost` (mounted in the canvas cell) |
 | `src/dialogs/` | the dialogs (`openDialog(kind, data)`), the dialog window |
-| `src/comments/` | comment pins, threads and the Comments panel (Comment tool) |
+| `src/comments/` | comment pins (Tessera's `CommentMarker`) and the thread or new comment beside a pin (`CommentThread`, `CommentComposer`) |
 
 ## Extension points
 

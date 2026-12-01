@@ -1,14 +1,12 @@
 /**
- * The File and Text dialogs (2.7 §4.1, §4.6-§4.9): Color profile, Missing fonts, Import report,
- * Export, and the kit's About (upstream's About is Kition's; this one names the kit, its version
- * and licence).
+ * The File and Text dialogs (2.7 §4.1, §4.6-§4.8): Color profile, Missing fonts, Import report,
+ * and the kit's About (upstream's About is Kition's; this one names the kit, its version and
+ * licence). Export is the editor frame's export dialog (KitCommon CM-F7).
  */
 import { useState } from 'react'
 import manifest from '../../../kit.json'
 import { useDesignKit, useQuery } from '../kit/hooks'
-import { Button, Checkbox, ListBox, RadioGroup, toast, Dialog, NumberField } from '@kition/tessera/ui'
-import { committed, fieldProps } from '../ui'
-import { fileName, fromBase64, saveExport } from '../menus/invoke'
+import { Button, RadioGroup, Dialog } from '@kition/tessera/ui'
 import { own } from '../menus/strings'
 import { Caption } from './Caption'
 
@@ -146,130 +144,6 @@ export function ImportReportDialog({ data, onClose }: { data: Record<string, unk
           {notes.length > MAX_NOTES ? <Caption>{t('{n} more notes omitted from this report', { n: notes.length - MAX_NOTES })}</Caption> : null}
         </>
       )}
-    </Dialog>
-  )
-}
-
-type Job = { id: number; file: string }
-type Preset = { label: string; format: string; scale: number; extension: string }
-
-const PRESETS: Preset[] = [
-  { label: 'PNG @1x', format: 'png', scale: 1, extension: 'png' },
-  { label: 'PNG @2x', format: 'png', scale: 2, extension: 'png' },
-  { label: 'PNG @3x', format: 'png', scale: 3, extension: 'png' },
-  { label: 'JPG @2x', format: 'jpg', scale: 2, extension: 'jpg' },
-  { label: 'WebP @2x', format: 'webp', scale: 2, extension: 'webp' },
-  { label: 'SVG', format: 'svg', scale: 1, extension: 'svg' },
-  { label: 'PDF', format: 'pdf', scale: 1, extension: 'pdf' },
-  { label: 'XML', format: 'xml', scale: 1, extension: 'xml' },
-]
-
-const SHOWN_JOBS = 6
-
-/** Export (§4.9): the layers' export settings, the selection (or the page) as one file, and the whole file as .fig. */
-export function ExportDialog({ onClose }: { onClose: () => void }) {
-  const designKit = useDesignKit()
-  const { t, run, inspect } = designKit
-  const page = useQuery<{ nodes?: unknown[]; page?: { id: number } }>('selection')
-  const settings = useQuery<{ jobs: Job[] }>('exportSettings', inspect.selection.length ? { ids: inspect.selection } : {})
-  const document = useQuery<{ pages?: Array<{ id: number; children?: Array<{ id: number }> }> }>('document', { depth: 1 }, { skip: inspect.selection.length > 0 })
-  const [bleed, setBleed] = useState(0)
-  const [cropMarks, setCropMarks] = useState(false)
-  const [bleedMarks, setBleedMarks] = useState(false)
-  const [cmyk, setCmyk] = useState(false)
-  const jobs = settings?.jobs ?? []
-  const ids = inspect.selection.length ? inspect.selection : (document?.pages?.find((p) => p.id === (page?.page?.id ?? inspect.page))?.children ?? document?.pages?.[0]?.children ?? []).map((child) => child.id)
-  const print = { bleed: `${bleed}mm`, cropMarks, bleedMarks, cmyk }
-
-  const exported = (name: string, warnings: unknown) => {
-    const n = Array.isArray(warnings) ? warnings.length : 0
-    toast.info(n ? t('Exported {name}; {n} kinds of content were left out', { name, n }) : t('Exported {name}', { name }))
-  }
-
-  const saveOne = async (preset: Preset) => {
-    if (!ids.length) {
-      toast.info(t('Nothing to export'))
-      return
-    }
-    onClose()
-    const raster = preset.format === 'png' || preset.format === 'jpg' || preset.format === 'webp'
-    const answer = await run<{ data?: string; warnings?: unknown[] }>('file.export', { ids, format: preset.format, ...(raster ? { scale: preset.scale } : {}), ...(preset.format === 'pdf' ? print : {}) })
-    if (typeof answer?.data !== 'string') return
-    const base = ids.length === 1 ? ((await designKit.query<{ name?: string }>('node', { id: ids[0] }).catch(() => null))?.name ?? 'Export') : 'Export'
-    const suffix = preset.scale !== 1 && preset.format !== 'svg' && preset.format !== 'pdf' && preset.format !== 'xml' ? `@${preset.scale}x` : ''
-    const written = await saveExport(designKit, fileName(`${base}${suffix}`, preset.extension), fromBase64(answer.data))
-    if (written) exported(written, answer.warnings)
-  }
-
-  const exportLayers = async () => {
-    onClose()
-    const answer = await run<{ files?: Array<{ name: string; data?: string }> }>('file.export', { perObject: true, exportSettings: true, ...(inspect.selection.length ? { ids: inspect.selection } : {}) })
-    for (const file of answer?.files ?? []) {
-      if (typeof file.data !== 'string') continue
-      const written = await saveExport(designKit, file.name.split('/').pop() ?? file.name, fromBase64(file.data))
-      if (written) toast.info(t('Exported {name}', { name: written }))
-    }
-  }
-
-  const saveFig = async () => {
-    onClose()
-    const answer = await run<{ data?: string; warnings?: unknown[] }>('file.export', { format: 'fig' })
-    if (typeof answer?.data !== 'string') return
-    const written = await saveExport(designKit, fileName(inspect.name.replace(/\.[^.]+$/, '') || 'Untitled', 'fig'), fromBase64(answer.data))
-    if (written) exported(written, answer.warnings)
-  }
-
-  const layers = new Set(jobs.map((job) => job.id)).size
-  return (
-    <Dialog title={t('Export')} width={320} modal={false} escapeFrom="anywhere" closeButton portal onClose={onClose} testId="design-dialog-export" className="design-dialog">
-      {jobs.length ? (
-        <>
-          <Caption tone="secondary">{t("With the layers' export settings")}</Caption>
-          {jobs.slice(0, SHOWN_JOBS).map((job, index) => (
-            <div key={index} style={{ font: 'var(--design-regular) 12px/1.4 var(--design-font)' }}>
-              {job.file}
-            </div>
-          ))}
-          {jobs.length > SHOWN_JOBS ? <Caption tone="secondary">{t('and {n} more', { n: jobs.length - SHOWN_JOBS })}</Caption> : null}
-          <div style={{ marginTop: 6 }}>
-            <Button size="2xs" variant="primary" onClick={() => void exportLayers()} data-testid="design-export-layers">
-              {t('Export {n} layers', { n: layers })}
-            </Button>
-          </div>
-          <div className="design-dialog-divider" />
-        </>
-      ) : null}
-      <Caption tone="secondary">{t('{n} layers as one file', { n: ids.length })}</Caption>
-      <ListBox
-        label={t('{n} layers as one file', { n: ids.length })}
-        className="design-export-rows"
-        selectionFollowsFocus={false}
-        selected={[]}
-        onSelect={(_keys, { key }) => {
-          const preset = PRESETS.find((one) => one.label === key)
-          if (preset) void saveOne(preset)
-        }}
-        rows={PRESETS.map((preset) => ({ key: preset.label, label: preset.label, className: 'design-export-row', testId: `design-export-${preset.format}-${preset.scale}` }))}
-      />
-      <Caption tone="secondary" style={{ marginTop: 6 }}>
-        {t('PDF print options')}
-      </Caption>
-      <div className="design-dialog-row">
-        <Caption tone="secondary">{t('Bleed')}</Caption>
-        <span style={{ flex: 1, minWidth: 0, marginRight: 4 }}>
-          <NumberField {...fieldProps(bleed, { suffix: ' mm' })} label={t('Bleed')} lead={false} min={0} max={100} width="100%" onChange={committed(setBleed)} />
-        </span>
-      </div>
-      <Checkbox size="2xs" checked={cropMarks} label={t('Crop marks')} onChange={setCropMarks} />
-      <Checkbox size="2xs" checked={bleedMarks} label={t('Bleed marks')} onChange={setBleedMarks} />
-      {bleedMarks && bleed === 0 ? <Caption tone="secondary">{t('Bleed marks need a bleed')}</Caption> : null}
-      <Checkbox size="2xs" checked={cmyk} label={t('CMYK colour')} onChange={setCmyk} />
-      <div className="design-dialog-divider" />
-      <Caption tone="secondary">{t('The whole file')}</Caption>
-      <Button variant="ghost" className="design-export-row design-export-fig" onClick={() => void saveFig()} data-testid="design-export-fig">
-        {t('.fig (experimental)')}
-      </Button>
-      <Caption tone="secondary">{t('Other apps may not open every .fig file exported here.')}</Caption>
     </Dialog>
   )
 }

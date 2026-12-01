@@ -96,7 +96,6 @@ status = "draft — needs native review"
 [commands]
 "annotation.add" = "Agregar anotación"
 "annotation.addCategory" = "Agregar categoría de anotación"
-"comment.add" = "Agregar comentario"
 "component.addProperty" = "Agregar propiedad de componente"
 "component.addVariant" = "Agregar variante"
 "devMode.addMeasurement" = "Agregar medición"

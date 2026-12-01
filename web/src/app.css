@@ -507,34 +507,6 @@
 /* Upstream lays the label out in `text` and its fallback colour never applies: both tabs draw in `text`. */
 .kui-tabs.design-tabs.design-right-tabstrip[data-size] .kui-tabs-tab { color: var(--design-text); line-height: 24px; }
 
-/* The zoom dropdown: Tessera's ghost Button, the percentage at its left and a 10 px chevron. */
-.kui-button.design-zoom-button[data-size] {
-  position: absolute;
-  top: 7px;
-  right: 8px;
-  display: block;
-  width: 56px;
-  height: 24px;
-  padding: 0 0 0 6px;
-  border: 0;
-  border-radius: 5px;
-  background: transparent;
-  text-align: left;
-  font: var(--design-regular) var(--kui-font-size-xs)/24px var(--design-font);
-}
-
-.kui-button.design-zoom-button:hover:not(:disabled),
-.kui-button.design-zoom-button[aria-expanded='true'] { background: var(--design-hover); }
-
-.kui-button.design-zoom-button > svg {
-  position: absolute;
-  top: 7px;
-  right: 4px;
-  width: auto;
-  height: auto;
-  color: var(--design-icon-secondary);
-}
-
 /* Bottom toolbar pill (2.1 §4). */
 .design-pill {
   position: absolute;

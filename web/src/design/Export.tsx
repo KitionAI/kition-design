@@ -1,19 +1,21 @@
 /**
  * Export (2.3 "Export section", upstream `panels/export_panel.rs`): a row per export setting (size,
  * suffix, format, advanced options, remove; a PDF's print settings), the Preview disclosure, and
- * the Export button, which renders each job with the binding's `exportNodeWith` (the setting's
- * size, contents only, SVG and PDF options) and hands the file to the host (`exportFile`). The
- * page's Export section exports the page as one PNG.
+ * the Export button, which exports the layers by their settings through the one export command
+ * (`file.export` with `perObject` and `exportSettings`, KitCommon CM-F) and writes the files beside
+ * the document. The page's Export section exports the page as one PNG the same way. The settings
+ * are the document's; the frame's export dialog (File ▸ Export…) is the one export dialog.
  */
 import { useEffect, useRef, useState } from 'react'
 import { useDesignKit, useQuery } from '../kit/hooks'
 import { ChevronDownIcon, EllipsisIcon, MinusIcon, PlusIcon } from '@kition/tessera/icons/react'
-import { Button, Checkbox, Disclosure, IconButton, MenuSelect, RadioGroup, TextInput, toast, ContextMenu, AnchoredPanel } from '@kition/tessera/ui'
+import { Button, Checkbox, Disclosure, IconButton, MenuSelect, RadioGroup, TextInput, ContextMenu, AnchoredPanel } from '@kition/tessera/ui'
 import { DROPDOWN, menuRows, Note, SectionHeader, type MenuEntry } from '../ui'
 import { useDesign } from './hooks'
 import { Line, WideButton } from './fields'
 import { common, fmt, type ExportSetting, type ExportSize } from './model'
 import { fieldDone, KeyboardReturn, menuReturn } from '../kit/focus'
+import { exportBeside } from './exportFiles'
 
 const FORMATS: Array<[string, string]> = [
   ['png', 'PNG'],
@@ -42,17 +44,6 @@ function parseSize(text: string): ExportSize | null {
 
 type Job = { id: number; setting: ExportSetting; file: string }
 
-/** Renders `jobs` with `exportNodeWith` (each with its whole setting) and writes each through the host; answers the files written. */
-async function exportJobs(designKit: ReturnType<typeof useDesignKit>, jobs: Job[]) {
-  const written: string[] = []
-  for (const job of jobs) {
-    const answer = await designKit.invoke<Uint8Array | ArrayBuffer>('exportNodeWith', String(job.id), JSON.stringify({ setting: job.setting }))
-    const bytes = answer instanceof Uint8Array ? answer : new Uint8Array(answer)
-    written.push(await designKit.editor.host.exportFile(job.file, bytes))
-  }
-  return written
-}
-
 export function ExportSection() {
   const designKit = useDesignKit()
   const { t, run } = designKit
@@ -64,17 +55,8 @@ export function ExportSection() {
   const text = nodes.every((n) => n.type === 'TEXT')
   const layers = [...new Set(jobs.map((j) => j.id))]
   const name = layers.length === 1 ? (nodes.find((n) => n.id === layers[0])?.name ?? '') : ''
-  const run_ = async () => {
-    try {
-      // The settings as the engine has them now: a format picked just before the click may not
-      // have reached this panel's answer yet.
-      const now = (await designKit.query<{ jobs: Job[] }>('exportSettings', { ids }).catch(() => null))?.jobs ?? jobs
-      const written = await exportJobs(designKit, now)
-      toast.info(written.length === 1 ? t('Exported {name}', { name: written[0].split('/').pop() ?? '' }) : t('Exported {n} files', { n: written.length }))
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : String(error))
-    }
-  }
+  // The layers by their own export settings, as the engine has them when the export runs.
+  const run_ = () => exportBeside(designKit.editor, { ids, perObject: true, exportSettings: true })
   return (
     <div data-testid="design-design-export">
       <SectionHeader
@@ -327,12 +309,7 @@ export function PageExport({ page, name }: { page: number; name: string }) {
       <WideButton
         label={designKit.t('Export page as PNG')}
         testId="design-design-export-page"
-        onClick={() =>
-          void exportJobs(designKit, [{ id: page, setting: DEFAULT_SETTING, file: `${name}.png` }]).then(
-            (written) => toast.info(designKit.t('Exported {name}', { name: written[0]?.split('/').pop() ?? '' })),
-            (error: unknown) => toast.error(error instanceof Error ? error.message : String(error)),
-          )
-        }
+        onClick={() => void exportBeside(designKit.editor, { format: 'png', ids: [page] }, name)}
       />
     </>
   )

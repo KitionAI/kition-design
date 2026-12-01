@@ -15,6 +15,7 @@ import { COLOR_FORMATS, LANGUAGES, STATUS_COLORS, copyText, setDev, useDev, type
 import { NoteField, PropList, TwoLineRow, toBytes, useThumbnail, type Prop } from './widgets'
 import './dev.css'
 import { fieldDone, KeyboardReturn } from '../kit/focus'
+import { exportBeside } from '../design/exportFiles'
 
 export type Section = { title: string; rows: Prop[] }
 type Category = { id: string; name: string; color: string; count: number }
@@ -609,13 +610,13 @@ const FORMATS = ['PNG', 'JPG', 'SVG', 'PDF', 'WebP', 'XML'] as const
 type Format = (typeof FORMATS)[number]
 
 function Assets({ ids }: { ids: number[] }) {
-  const { t, run } = useDesignKit()
+  const { t, editor } = useDesignKit()
   const answer = useQuery<{ assets: Array<{ id: number; name: string; kind: string; exports: string[] }> }>('devAssets', { ids })
   const assets = answer?.assets ?? []
   return (
     <>
       <Separator />
-      <SectionHeader title={t('Assets')} actions={assets.length ? [{ icon: UploadIcon, label: t('Export all'), onClick: () => void run('file.export', { ids: assets.map((a) => a.id), perObject: true, assets: true }), testId: 'design-dev-export-all' }] : []} />
+      <SectionHeader title={t('Assets')} actions={assets.length ? [{ icon: UploadIcon, label: t('Export all'), onClick: () => void exportBeside(editor, { ids: assets.map((a) => a.id), perObject: true, assets: true }), testId: 'design-dev-export-all' }] : []} />
       {assets.length === 0 ? <Note>{t('No assets: no export settings, icons or images. Add export settings in the Design tab.')}</Note> : assets.map((asset) => <AssetRow key={asset.id} asset={asset} />)}
       <div style={{ height: 4 }} />
     </>
@@ -625,20 +626,14 @@ function Assets({ ids }: { ids: number[] }) {
 const formats = new Map<number, (typeof FORMATS)[number]>()
 
 function AssetRow({ asset }: { asset: { id: number; name: string; exports: string[] } }) {
-  const { t, invoke, editor } = useDesignKit()
+  const { t, editor } = useDesignKit()
   const thumb = useThumbnail(asset.id, 40)
   const initial = FORMATS.find((f) => asset.exports[0]?.toUpperCase().startsWith(f.toUpperCase())) ?? 'PNG'
   const [format, setFormat] = useState<(typeof FORMATS)[number]>(formats.get(asset.id) ?? initial)
   const exportIt = async () => {
     const ext = format === 'XML' ? 'xml' : format.toLowerCase()
-    const name = `${asset.name.split('/').pop() ?? asset.name}.${ext === 'jpg' ? 'jpg' : ext}`
-    try {
-      const bytes = toBytes(await invoke('exportNode', String(asset.id), ext, 1))
-      await editor.host.exportFile(name, bytes)
-      toast.info(t('Exported {name}', { name }))
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : String(error))
-    }
+    // One asset in the chosen format, through the one export command (KitCommon CM-F).
+    await exportBeside(editor, { format: ext, ids: [asset.id] }, asset.name.split('/').pop() ?? asset.name)
   }
   return (
     <div className="design-dev-asset" role="button" data-tip={t('Export {name}', { name: asset.name })} data-testid={`design-dev-asset-${asset.id}`} onClick={() => void exportIt()}>

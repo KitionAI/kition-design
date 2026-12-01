@@ -14,7 +14,8 @@ import { useDesignKit, useQuery } from '../kit/hooks'
 import { Note, SectionHeader } from '../ui'
 import { InspectSections, type Section } from '../dev/DevPanel'
 import { useDev } from '../dev/store'
-import { openThread, PinFace, ThreadPopover, useOpenComment, type Pin, type Thread } from '../comments/CommentsLayer'
+import { CommentMarker } from '@kition/tessera/ui'
+import { openThread, ThreadPopover, useOpenComment, type Pin } from '../comments/CommentsLayer'
 import type { PlayerState } from './Player'
 
 type Box = { x: number; y: number; width: number; height: number }
@@ -97,20 +98,21 @@ export function PresentInspectPanel({ inspected }: { inspected: Inspected | null
 
 type Pins = { pins: Pin[] }
 
+/** A thread as `comment.list` answers it, with where its pin is on the page (design's own `x`, `y`). */
+type Listed = { id: number; resolved: boolean; x: number; y: number; comments: Array<{ author: string; name?: string }> }
+
 /** The comments on the presented frame: their pins over the screen, and the open thread. */
 export function PresentComments({ s, scale }: { s: PlayerState; scale: number }) {
   const open = useOpenComment()
   const frame = s.current
-  const list = useQuery<{ comments: Thread[] }>('comments', { frame, filter: 'open' })
+  const list = useQuery<{ threads: Listed[] }>('comments', { frame, filter: 'open' })
   const node = useQuery<{ absoluteBounds?: Box | null }>('node', { id: frame, depth: 0 })
-  // Each pin's face (initials, colour) as the canvas draws it; no clusters at this zoom.
+  // Each pin's initials as the canvas draws them; no clusters at this zoom.
   const faces = useQuery<Pins>('commentPins', { zoom: 4096, ...(open != null ? { open } : {}) })
-  const people = useQuery<{ people: string[]; you: string }>('commentPeople', {}, { skip: open == null })
   const byId = useMemo(() => new Map((faces?.pins ?? []).map((pin) => [pin.id, pin])), [faces])
-  const colors = useMemo(() => new Map((faces?.pins ?? []).map((pin) => [pin.author, pin.color])), [faces])
   const fb = node?.absoluteBounds
   if (!fb || !s.frame || !s.screen) return null
-  const threads = [...(list?.comments ?? [])].reverse()
+  const threads = [...(list?.threads ?? [])].reverse()
   return (
     <>
       {threads.map((thread) => {
@@ -118,28 +120,16 @@ export function PresentComments({ s, scale }: { s: PlayerState; scale: number })
         const x = s.frame!.x + thread.x - fb.x
         const y = s.frame!.y + thread.y - fb.y
         if (x < 0 || y < 0 || x > s.screen!.width || y > s.screen!.height) return null
-        const face = byId.get(thread.id)
-        return (
-          <PresentPin
-            key={thread.id}
-            thread={thread}
-            face={{ initials: face?.initials ?? thread.author.slice(0, 1).toUpperCase(), color: face?.color ?? 'var(--design-success)', resolved: thread.resolved, unread: thread.unread }}
-            left={x * scale}
-            top={y * scale}
-            open={open === thread.id}
-            people={people?.people ?? []}
-            me={people?.you ?? 'You'}
-            colors={colors}
-          />
-        )
+        const first = thread.comments[0]
+        return <PresentPin key={thread.id} thread={thread} name={first?.name ?? first?.author ?? ''} initial={byId.get(thread.id)?.initials} left={x * scale} top={y * scale} open={open === thread.id} />
       })}
     </>
   )
 }
 
-function PresentPin({ thread, face, left, top, open, people, me, colors }: { thread: Thread; face: Pick<Pin, 'initials' | 'color' | 'resolved' | 'unread'>; left: number; top: number; open: boolean; people: string[]; me: string; colors: ReadonlyMap<string, string> }) {
+function PresentPin({ thread, name, initial, left, top, open }: { thread: Listed; name: string; initial?: string; left: number; top: number; open: boolean }) {
   const { t } = useDesignKit()
-  const ref = useRef<HTMLButtonElement>(null)
+  const ref = useRef<HTMLSpanElement>(null)
   const [spot, setSpot] = useState<{ x: number; y: number } | null>(null)
   useLayoutEffect(() => {
     const r = ref.current?.getBoundingClientRect()
@@ -147,21 +137,10 @@ function PresentPin({ thread, face, left, top, open, people, me, colors }: { thr
   }, [open, left, top])
   return (
     <>
-      <button
-        ref={ref}
-        type="button"
-        className="design-comment-pin"
-        data-open={open || undefined}
-        data-resolved={face.resolved || undefined}
-        style={{ left, top: top - 28 }}
-        aria-label={`${thread.author}: ${t('Comment')}`}
-        onPointerDown={(event) => event.stopPropagation()}
-        onClick={() => openThread(open ? null : thread.id)}
-        data-testid={`design-proto-present-pin-${thread.id}`}
-      >
-        <PinFace pin={face} />
-      </button>
-      {open && spot ? <ThreadPopover thread={thread} spot={spot} rect={new DOMRect(0, 0, window.innerWidth, window.innerHeight)} people={people} me={me} colors={colors} /> : null}
+      <span ref={ref} className="design-comment-pin" data-open={open || undefined} data-resolved={thread.resolved || undefined} style={{ left, top: top - 24 }} onPointerDown={(event) => event.stopPropagation()}>
+        <CommentMarker variant="pin" name={name || t('Comment')} {...(initial ? { initial } : {})} resolved={thread.resolved} selected={open} onPress={() => openThread(open ? null : thread.id)} testId={`design-proto-present-pin-${thread.id}`} />
+      </span>
+      {open && spot ? <ThreadPopover id={thread.id} spot={spot} rect={new DOMRect(0, 0, window.innerWidth, window.innerHeight)} /> : null}
     </>
   )
 }
