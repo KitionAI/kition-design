@@ -14,11 +14,11 @@ fn frame(s: &mut Session, x: f64, y: f64, name: &str) -> NodeId {
 }
 
 fn add(s: &mut Session, x: f64, y: f64, text: &str, author: &str) -> u64 {
-    s.execute("comment.add", &json!({"x": x, "y": y, "body": text, "author": author, "anchor": true})).unwrap()["id"].as_u64().unwrap()
+    s.execute("comment.add", &json!({"anchor": {"point": {"x": x, "y": y}}, "body": text, "author": author})).unwrap()["id"].as_u64().unwrap()
 }
 
 fn list(s: &mut Session, p: Value) -> Vec<u64> {
-    s.execute("comment.list", &p).unwrap()["comments"].as_array().unwrap().iter().map(|c| c["id"].as_u64().unwrap()).collect()
+    s.execute("comment.list", &p).unwrap()["threads"].as_array().unwrap().iter().map(|c| c["id"].as_u64().unwrap()).collect()
 }
 
 fn comment(s: &Session, id: u64) -> Comment {
@@ -61,12 +61,12 @@ fn pins_follow_their_layer_to_another_page_and_can_be_moved() {
     s.execute("object.moveToPage", &json!({"ids": [f], "page": p2})).unwrap();
     assert_eq!(comment(&s, c).page, p2);
     assert_eq!(comment(&s, c).anchor, Some(f));
-    // Moving a pin onto another frame pins it there; `anchor: false` leaves it on the page.
+    // Moving a pin onto another frame pins it there; `ids: []` leaves it on the page.
     s.execute("object.moveToPage", &json!({"ids": [f], "page": p1})).unwrap();
-    s.execute("comment.move", &json!({"id": c, "x": 450, "y": 20})).unwrap();
+    s.execute("comment.move", &json!({"id": c, "anchor": {"point": {"x": 450, "y": 20}}})).unwrap();
     assert_eq!(comment(&s, c).anchor, Some(g));
     assert_eq!(comment(&s, c).position(s.doc().unwrap()), (450.0, 20.0));
-    s.execute("comment.move", &json!({"id": c, "x": 1000, "y": 20, "anchor": false})).unwrap();
+    s.execute("comment.move", &json!({"id": c, "anchor": {"ids": [], "point": {"x": 1000, "y": 20}}})).unwrap();
     assert_eq!(comment(&s, c).anchor, None);
 }
 
@@ -74,44 +74,43 @@ fn pins_follow_their_layer_to_another_page_and_can_be_moved() {
 fn only_authors_edit_and_delete_their_messages() {
     let mut s = Session::new();
     let c = add(&mut s, 0.0, 0.0, "First", "You");
-    s.execute("comment.reply", &json!({"id": c, "body": "Second", "author": "Sam"})).unwrap();
+    let reply = s.execute("comment.reply", &json!({"id": c, "body": "Second", "author": "Sam"})).unwrap()["comment"].clone();
     // Sam's reply isn't yours to edit or delete, nor is your thread Sam's to delete.
-    assert!(s.execute("comment.edit", &json!({"id": c, "comment": 0, "body": "Nope"})).is_err());
-    assert!(s.execute("comment.delete", &json!({"id": c, "comment": 0})).is_err());
+    assert!(s.execute("comment.edit", &json!({"id": c, "comment": reply, "body": "Nope", "author": "You"})).is_err());
+    assert!(s.execute("comment.delete", &json!({"id": c, "comment": reply, "author": "You"})).is_err());
     assert!(s.execute("comment.delete", &json!({"id": c, "author": "Sam"})).is_err());
     assert!(s.execute("comment.edit", &json!({"id": c, "comment": -1, "body": "x"})).is_err());
     assert!(s.execute("comment.edit", &json!({"id": c, "comment": 5, "body": "x"})).is_err());
-    s.execute("comment.edit", &json!({"id": c, "body": "  First, edited  "})).unwrap();
+    s.execute("comment.edit", &json!({"id": c, "body": "  First, edited  ", "author": "You"})).unwrap();
     let m = comment(&s, c).first;
     assert_eq!(m.text, "First, edited");
     assert!(m.edited > 0);
-    s.execute("comment.edit", &json!({"id": c, "comment": 0, "body": "Second!", "author": "Sam"})).unwrap();
+    s.execute("comment.edit", &json!({"id": c, "comment": reply, "body": "Second!", "author": "Sam"})).unwrap();
     assert_eq!(comment(&s, c).replies[0].text, "Second!");
-    s.execute("comment.delete", &json!({"id": c, "comment": 0, "author": "Sam"})).unwrap();
+    s.execute("comment.delete", &json!({"id": c, "comment": reply, "author": "Sam"})).unwrap();
     assert!(comment(&s, c).replies.is_empty());
-    // Your name from Preferences signs and owns your comments.
-    s.execute("pref.userName", &json!({"name": "  Ada  "})).unwrap();
-    let d = s.execute("comment.add", &json!({"x": 0, "y": 0, "body": "Mine"})).unwrap()["id"].as_u64().unwrap();
+    // The author the host gives (KitCommon CM-C5) signs and owns the comments.
+    let d = s.execute("comment.add", &json!({"anchor": {"ids": [], "point": {"x": 0, "y": 0}}, "body": "Mine", "author": "  Ada  "})).unwrap()["id"]
+        .as_u64()
+        .unwrap();
     assert_eq!(comment(&s, d).first.author, "Ada");
-    assert!(s.execute("comment.delete", &json!({"id": c})).is_err());
-    s.execute("comment.delete", &json!({"id": d})).unwrap();
-    s.execute("pref.userName", &json!({"name": " "})).unwrap();
-    assert_eq!(s.prefs.user_name, "You");
+    assert!(s.execute("comment.delete", &json!({"id": c, "author": "Ada"})).is_err());
+    s.execute("comment.delete", &json!({"id": d, "author": "Ada"})).unwrap();
 }
 
 #[test]
 fn reactions_toggle_per_person() {
     let mut s = Session::new();
     let c = add(&mut s, 0.0, 0.0, "Ship it?", "You");
-    s.execute("comment.reply", &json!({"id": c, "body": "Yes", "author": "Sam"})).unwrap();
-    assert_eq!(s.execute("comment.react", &json!({"id": c, "emoji": "👍"})).unwrap()["on"], true);
+    let reply = s.execute("comment.reply", &json!({"id": c, "body": "Yes", "author": "Sam"})).unwrap()["comment"].clone();
+    assert_eq!(s.execute("comment.react", &json!({"id": c, "emoji": "👍", "author": "You"})).unwrap()["on"], true);
     s.execute("comment.react", &json!({"id": c, "emoji": "👍", "author": "Sam"})).unwrap();
-    s.execute("comment.react", &json!({"id": c, "emoji": "🎉", "comment": 0})).unwrap();
+    s.execute("comment.react", &json!({"id": c, "emoji": "🎉", "comment": reply, "author": "You"})).unwrap();
     let m = comment(&s, c);
     assert_eq!(m.first.reactions[0].users, vec!["You", "Sam"]);
     assert_eq!(m.replies[0].reactions[0].emoji, "🎉");
     // Toggling off removes the person; the last one removes the reaction. `on` forces a state.
-    assert_eq!(s.execute("comment.react", &json!({"id": c, "emoji": "👍"})).unwrap()["on"], false);
+    assert_eq!(s.execute("comment.react", &json!({"id": c, "emoji": "👍", "author": "You"})).unwrap()["on"], false);
     s.execute("comment.react", &json!({"id": c, "emoji": "👍", "author": "Sam", "on": false})).unwrap();
     s.execute("comment.react", &json!({"id": c, "emoji": "👍", "author": "Sam", "on": false})).unwrap();
     assert!(comment(&s, c).first.reactions.is_empty());
@@ -135,7 +134,7 @@ fn mentions_and_people() {
     let mut s = Session::new();
     let c = add(&mut s, 0.0, 0.0, "Ask @Ada", "Sam");
     s.execute("comment.react", &json!({"id": c, "emoji": "👀", "author": "Lin"})).unwrap();
-    let p = s.execute("comment.people", &json!({})).unwrap();
+    let p = s.execute("comment.people", &json!({"author": "You"})).unwrap();
     assert_eq!(p["people"], json!(["Lin", "Sam"]));
     assert_eq!(p["you"], "You");
     // A thread you're mentioned in is yours.
@@ -149,20 +148,20 @@ fn read_state_follows_new_messages() {
     let c = add(&mut s, 0.0, 0.0, "From Sam", "Sam");
     assert!(comment(&s, c).is_unread("You"));
     assert!(!comment(&s, c).is_unread("Sam"));
-    assert_eq!(list(&mut s, json!({"filter": "unread"})), vec![c]);
+    assert_eq!(list(&mut s, json!({"filter": "unread", "author": "You"})), vec![c]);
     let before = s.ds().unwrap().history.undo.len();
-    assert_eq!(s.execute("comment.markRead", &json!({"id": c})).unwrap()["changed"], 1);
-    assert!(list(&mut s, json!({"filter": "unread"})).is_empty());
+    assert_eq!(s.execute("comment.markRead", &json!({"id": c, "author": "You"})).unwrap()["changed"], 1);
+    assert!(list(&mut s, json!({"filter": "unread", "author": "You"})).is_empty());
     // Read state isn't an undo step, and marking what's already read changes nothing.
     assert_eq!(s.ds().unwrap().history.undo.len(), before);
     let doc = s.ds().unwrap().doc.clone();
-    s.execute("comment.markRead", &json!({})).unwrap();
+    s.execute("comment.markRead", &json!({"author": "You"})).unwrap();
     assert!(std::sync::Arc::ptr_eq(&doc, &s.ds().unwrap().doc));
     // A reply makes it unread for everyone else; mark unread puts it back.
     s.execute("comment.reply", &json!({"id": c, "body": "More", "author": "Sam"})).unwrap();
     assert!(comment(&s, c).is_unread("You"));
-    s.execute("comment.markRead", &json!({})).unwrap();
-    s.execute("comment.markRead", &json!({"link": format!("kition-design://comment/{c}"), "read": false})).unwrap();
+    s.execute("comment.markRead", &json!({"author": "You"})).unwrap();
+    s.execute("comment.markRead", &json!({"link": format!("kition-design://comment/{c}"), "read": false, "author": "You"})).unwrap();
     assert!(comment(&s, c).is_unread("You"));
     assert!(!comment(&s, c).is_unread("Sam"));
     assert!(s.execute("comment.markRead", &json!({"link": "nope"})).is_err());
@@ -212,14 +211,14 @@ fn filters_sort_search_and_frames() {
     assert_eq!(list(&mut s, json!({"page": "all", "filter": "open"})).len(), 2);
     assert_eq!(list(&mut s, json!({"page": "all", "filter": "resolved"})), vec![a]);
     // Yours: threads you wrote in or are mentioned in.
-    let mine = list(&mut s, json!({"page": "all", "filter": "mine"}));
+    let mine = list(&mut s, json!({"page": "all", "filter": "mine", "author": "You"}));
     assert!(mine.contains(&b) && mine.contains(&c) && !mine.contains(&a));
     assert_eq!(list(&mut s, json!({"page": "all", "query": "LOGO"})), vec![a]);
     // The frame's name matches too, and each thread names its frame and page.
     assert_eq!(list(&mut s, json!({"page": "all", "query": "home"})), vec![a]);
     assert_eq!(list(&mut s, json!({"frame": home})), vec![a]);
     let all = s.execute("comment.list", &json!({"page": "all"})).unwrap();
-    let ja = all["comments"].as_array().unwrap().iter().find(|j| j["id"] == a).unwrap().clone();
+    let ja = all["threads"].as_array().unwrap().iter().find(|j| j["id"] == a).unwrap().clone();
     assert_eq!(ja["frameName"], "Home");
     assert_eq!(ja["pageName"], "Page 1");
     assert_eq!(ja["link"], format!("kition-design://comment/{a}"));
@@ -249,7 +248,7 @@ fn links_open_and_zoom_to_a_thread() {
     s.execute("page.add", &json!({"name": "Elsewhere"})).unwrap();
     assert_ne!(s.page().unwrap(), p1);
     s.ui_requests.clear();
-    let r = s.execute("comment.goto", &json!({"link": link})).unwrap();
+    let r = s.execute("comment.goto", &json!({"link": link, "author": "You"})).unwrap();
     assert_eq!(r["id"], c);
     assert_eq!(r["unread"], false);
     assert_eq!(s.page().unwrap(), p1);
@@ -280,7 +279,7 @@ fn next_steps_through_the_list_across_pages() {
     // Page order: `a` (first page), then `b`.
     let step = |s: &mut Session, from: Option<u64>, dir: i32| {
         let cmd = if dir < 0 { "comment.previous" } else { "comment.next" };
-        s.execute(cmd, &json!({"id": from, "page": "all", "sort": "page"})).unwrap()["id"].as_u64().unwrap()
+        s.execute(cmd, &json!({"id": from, "page": "all", "sort": "page", "author": "You"})).unwrap()["id"].as_u64().unwrap()
     };
     assert_eq!(step(&mut s, None, 1), a);
     let first_page = s.doc().unwrap().pages[0];

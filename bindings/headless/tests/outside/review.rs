@@ -290,20 +290,23 @@ async fn resizing_a_plain_frame_holds_its_constrained_children() {
 async fn comment_reply_indexes_hold_the_message_and_order() {
     for necessary in [true, false] {
         let f = Fixture::new(Guard::Premise);
-        let thread = rewrite(&f, |d| {
-            let id = d.execute("comment.add", json!({"x":10,"y":10,"body":"Thread"})).unwrap()["id"].clone();
-            for text in ["First", "Second"] {
-                d.execute("comment.reply", json!({"id":id,"body":text})).unwrap();
-            }
-            id
+        // The first reply, named by its id as comment.list gives it.
+        let made = rewrite(&f, |d| {
+            let id = d.execute("comment.add", json!({"anchor":{"ids":[],"point":{"x":10,"y":10}},"body":"Thread"})).unwrap()["id"].clone();
+            let replies: Vec<Value> = ["First", "Second"]
+                .into_iter()
+                .map(|text| d.execute("comment.reply", json!({"id":id,"body":text})).unwrap()["comment"].clone())
+                .collect();
+            json!([id, replies[0]])
         });
+        let (thread, first) = (made[0].clone(), made[1].clone());
         let basis = f.basis().await;
         if necessary {
-            f.colleague(&[("comment.delete", json!({"id":thread,"comment":0}))]);
+            f.colleague(&[("comment.delete", json!({"id":thread,"comment":first}))]);
         } else {
             f.colleague(&[("node.set", json!({"id":f.b,"props":{"opacity":0.5}}))]);
         }
-        outcome(&f, &basis, "comment.edit", json!({"id":thread,"comment":0,"body":"Agent"}), necessary).await;
+        outcome(&f, &basis, "comment.edit", json!({"id":thread,"comment":first,"body":"Agent"}), necessary).await;
         f.shutdown().await;
     }
 }
@@ -354,7 +357,7 @@ async fn normalization_search_and_layout_dependencies_are_held() {
                 "component-users" => ("component.editProperty", json!({"id":f.component,"name":"Label","newName":"Title"})),
                 "layout-props" => ("node.set", json!({"id":f.frame,"props":{"gap":30}})),
                 "text-membership" => ("format.bold", json!({"ids":[f.frame]})),
-                _ => ("edit.findReplace", json!({"find":"Original","replace":"Agent"})),
+                _ => ("edit.replace", json!({"text":"Original","replacement":"Agent","all":true})),
             };
             let answer = f.write(&basis, command, params).await;
             if (answer["error"]["code"] == "conflict") != necessary || (!necessary && answer.get("error").is_some()) {
@@ -423,7 +426,7 @@ async fn stored_resources_and_nested_setters_hold_their_inputs() {
 async fn legacy_numeric_thread_and_node_ids_do_not_share_a_guard_identity() {
     for necessary in [true, false] {
         let f = Fixture::new(Guard::Premise);
-        rewrite(&f, |d| d.execute("comment.add", json!({"body":"Original","x":10,"y":10})).unwrap());
+        rewrite(&f, |d| d.execute("comment.add", json!({"body":"Original","anchor":{"ids":[],"point":{"x":10,"y":10}}})).unwrap());
         let opened = DesignDocument::open(FILE, &f.bytes()).unwrap();
         let mut legacy = opened.session().doc().unwrap().clone();
         legacy.comments[0].id = f.a;
@@ -536,7 +539,7 @@ async fn restoring_a_version_holds_its_snapshot_not_just_its_label() {
         if necessary {
             f.colleague(&[("object.rename", json!({"ids":[f.a],"name":"Replaced snapshot"}))]);
         } else {
-            f.colleague(&[("comment.add", json!({"body":"Unrelated conversation","x":1,"y":1}))]);
+            f.colleague(&[("comment.add", json!({"body":"Unrelated conversation","anchor":{"ids":[],"point":{"x":1,"y":1}}}))]);
         }
         outcome(&f, &basis, "version.restore", json!({"snapshot":version}), necessary).await;
         if !necessary {
@@ -555,7 +558,7 @@ async fn restoring_a_version_holds_the_styles_it_replaces() {
         if necessary {
             f.colleague(&[("style.set", json!({"style":f.style,"description":"Colleague"}))]);
         } else {
-            f.colleague(&[("comment.add", json!({"body":"Unrelated conversation","x":1,"y":1}))]);
+            f.colleague(&[("comment.add", json!({"body":"Unrelated conversation","anchor":{"ids":[],"point":{"x":1,"y":1}}}))]);
         }
         outcome(&f, &basis, "version.restore", json!({"snapshot":version}), necessary).await;
         f.shutdown().await;

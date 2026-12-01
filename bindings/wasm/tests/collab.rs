@@ -440,8 +440,12 @@ fn a_restore_through_the_host_keeps_the_name_the_publication_and_the_comments() 
 
     let added = doc.execute("shape.rectangle", json!({ "x": 200, "y": 150, "width": 30, "height": 30 })).unwrap();
     let added = new_id(&added);
-    let thread = doc.execute("comment.add", json!({ "x": 210, "y": 160, "body": "Is this box needed?", "author": "Sam", "anchor": added })).unwrap()
-        ["id"]
+    let thread = doc
+        .execute(
+            "comment.add",
+            json!({ "anchor": { "ids": [added], "point": { "x": 10, "y": 10 } }, "body": "Is this box needed?", "author": "Sam" }),
+        )
+        .unwrap()["id"]
         .as_u64()
         .unwrap();
     doc.execute("comment.reply", json!({ "id": thread, "body": "Yes", "author": "Ada" })).unwrap();

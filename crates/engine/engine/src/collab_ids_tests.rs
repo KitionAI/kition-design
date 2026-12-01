@@ -18,7 +18,7 @@ fn creations(who: usize, round: usize) -> Vec<(&'static str, Value)> {
         ("variable.duplicate", json!({"variable": "v0"})),
         ("variable.addCollection", json!({"name": name})),
         ("variable.addMode", json!({"collection": name, "name": "Dark"})),
-        ("comment.add", json!({"x": 10 * who, "y": 10 * round, "body": name})),
+        ("comment.add", json!({"anchor": {"ids": [], "point": {"x": 10 * who, "y": 10 * round}}, "body": name})),
     ]
 }
 
@@ -72,7 +72,7 @@ fn outside_a_session_the_ids_are_unchanged() {
     assert_eq!(id(s.execute("variable.addCollection", &json!({"name": "More"})).unwrap()), "VariableCollectionId:2");
     assert_eq!(id(s.execute("variable.addMode", &json!({"collection": "More", "name": "Dark"})).unwrap()), "VariableCollectionId:2/mode2");
     assert_eq!(id(s.execute("variable.add", &json!({"collection": "More", "name": "x", "type": "number", "value": 1})).unwrap()), "VariableID:5");
-    assert_eq!(id(s.execute("comment.add", &json!({"x": 0, "y": 0, "body": "hi"})).unwrap()), 1);
+    assert_eq!(id(s.execute("comment.add", &json!({"anchor": {"ids": [], "point": {"x": 0, "y": 0}}, "body": "hi"})).unwrap()), 1);
 }
 
 #[test]

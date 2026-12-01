@@ -83,8 +83,7 @@ const RASTER: &[&str] = &["png", "jpg", "webp"];
 const PICTURES: &[&str] = &["png", "jpg", "webp", "svg", "pdf", "xml"];
 
 /// The formats each parameter of `file.export` applies to: given with another format, it is
-/// refused, not ignored. The PDF print options are accepted by every picture format and only PDF
-/// uses them.
+/// refused, not ignored (KitCommon CM-F3).
 const APPLIES: &[(&str, &[&str])] = &[
     ("ids", PICTURES),
     ("pages", PICTURES),
@@ -100,10 +99,10 @@ const APPLIES: &[(&str, &[&str])] = &[
     ("svgSimplifyStroke", &["svg"]),
     ("svgIdAttribute", &["svg", "xml"]),
     ("vdCompat", &["xml"]),
-    ("bleed", PICTURES),
-    ("cropMarks", PICTURES),
-    ("bleedMarks", PICTURES),
-    ("cmyk", PICTURES),
+    ("bleed", &["pdf"]),
+    ("cropMarks", &["pdf"]),
+    ("bleedMarks", &["pdf"]),
+    ("cmyk", &["pdf"]),
 ];
 
 /// Parameters a layer's export settings decide (`exportSettings`, `assets`): refused there.

@@ -211,7 +211,7 @@ fn a_register_that_does_not_read_leaves_the_rest_of_the_document() {
 }
 
 fn message(id: u64, author: &str, text: &str, created: u64) -> kition_design_doc::Message {
-    kition_design_doc::Message { id, author: author.into(), text: text.into(), created, edited: 0, reactions: Vec::new() }
+    kition_design_doc::Message { id, author: author.into(), name: String::new(), text: text.into(), created, edited: 0, reactions: Vec::new() }
 }
 
 /// Comment messages keep their objects by identity (their message ids), not by place.
@@ -422,7 +422,10 @@ fn a_repaired_style_key_or_comment_id_never_takes_a_live_one() {
             // `key` is the thread's tool id: required and creation-only, so a writer gives it
             // with the creation, as the anchor's id (`write.rs`).
             fields.insert("key".into(), serde_json::json!(key));
-            fields.insert("anchor".into(), serde_json::json!({ "object": "design", "id": key, "page": page.0, "x": 0.0, "y": 0.0 }));
+            fields.insert(
+                "anchor".into(),
+                serde_json::json!({ "ids": ["design"], "page": page.0.to_string(), "point": { "x": 0.0, "y": 0.0 }, "id": key }),
+            );
             fields.insert("resolved".into(), serde_json::json!(false));
             tx.create_with_id("CommentThread", &id, fields)?;
             let mut m = serde_json::Map::new();

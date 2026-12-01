@@ -136,6 +136,9 @@ pub struct Session {
     pub last_command: Option<(String, Value)>,
     /// Status / toast message for the UI.
     pub message: Option<String>,
+    /// The match `edit.find` shows (the search, by its text and options, and the layer), so the
+    /// next call with the same search goes on from it.
+    pub found: Option<(String, kition_design_doc::NodeId)>,
     /// Library files read for the open documents.
     pub libraries: library::Cache,
     /// Plugin modules loaded in this session and the last plugin run.

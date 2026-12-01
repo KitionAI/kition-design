@@ -285,9 +285,11 @@ making `Node.kind` optional would misstate the model. All 100 generated tasks ea
   (`library::pending`), and updates every copy (`library::import`). Style, collection and variable
   copies have ids derived from the asset (`<library>:<key>`, the engine's), so the same asset copied
   by a draft and meanwhile is one copy once the repair keeps one object of the key (V11).
-- **Comments** follow M23: each design thread is a `CommentThread` whose `anchor` names the anchor
-  layer's (or the page's) object and adds design's keys (`id`, `page`, `x`, `y`, `node`);
-  its first message and replies are `Comment`s (`author`, `body`, `created` as ISO 8601 UTC, and
+- **Comments** follow M23: each design thread is a `CommentThread` whose `anchor` is KitCommon's
+  anchor (`ids`, the anchor layer's or else the page's object; `page`, the page's id as a string;
+  `point`, the pin's `x` and `y` in the anchor layer's space, else the page's) with design's keys
+  (`id`, the thread's, and `node`, the anchor layer's); its first message and replies are
+  `Comment`s (`author` and `name` as the host gives them, `body`, `created` as ISO 8601 UTC, and
   design's `edited` and `reactions`). Concurrent replies to one thread are both kept. A message
   keeps its `Comment` object by identity, its author and `created` time (among messages of one
   identity, by order), never by its place in the thread: deleting a reply deletes that reply's

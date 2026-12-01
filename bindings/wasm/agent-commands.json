@@ -541,20 +541,60 @@
   "description": "Runs a list of commands as one undo step (later steps can refer to earlier results with as); use it for multi-step edits."
  },
  "comment.add": {
-  "description": "Adds a comment thread with a body at a page point, optionally pinned to a layer, and answers its id; without a body the editor opens a new comment there or on the selection.",
+  "description": "Adds a comment thread with a body at its anchor (by default on the first selected layer) and answers its id.",
   "params": {
    "anchor": {
-    "oneOf": [
-     {
-      "type": "string"
+    "type": "object",
+    "additionalProperties": true,
+    "description": "Where the thread is (KitCommon CM-C3); the first selected layer by default.",
+    "properties": {
+     "ids": {
+      "type": "array",
+      "items": {
+       "oneOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "integer"
+        }
+       ]
+      },
+      "description": "The layer it is on; [] the page itself; absent: the innermost frame under the point."
      },
-     {
-      "type": "boolean"
+     "page": {
+      "oneOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "integer"
+       }
+      ],
+      "description": "The page's id; the layer's page by default, else the current page."
+     },
+     "point": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+       "x": {
+        "type": "number"
+       },
+       "y": {
+        "type": "number"
+       }
+      },
+      "description": "The pin: in the layer's space with ids, else on the page; the layer's top right corner by default."
      }
-    ]
+    }
    },
    "author": {
-    "type": "string"
+    "type": "string",
+    "description": "Who writes it: the host's identity."
+   },
+   "name": {
+    "type": "string",
+    "description": "The author's display name."
    },
    "body": {
     "type": "string"
@@ -568,7 +608,8 @@
     "type": "string"
    },
    "comment": {
-    "type": "integer"
+    "type": "string",
+    "description": "The comment's id, as comment.list gives it. Absent or the first comment: the whole thread."
    }
   }
  },
@@ -576,13 +617,19 @@
   "description": "Edits the first message or a reply of a comment thread.",
   "params": {
    "author": {
-    "type": "string"
+    "type": "string",
+    "description": "Who writes it: the host's identity."
    },
    "body": {
     "type": "string"
    },
    "comment": {
-    "type": "integer"
+    "type": "string",
+    "description": "The comment's id, as comment.list gives it. Absent: the first comment."
+   },
+   "name": {
+    "type": "string",
+    "description": "The author's display name."
    }
   }
  },
@@ -615,11 +662,11 @@
   }
  },
  "comment.list": {
-  "description": "Answers comment threads on a page or every page, filtered, sorted and searched.",
+  "description": "Answers the comment threads of the current page or every page, filtered, sorted and searched, with their anchors and comments.",
   "output": {
    "additionalProperties": true,
    "properties": {
-    "comments": {
+    "threads": {
      "type": "array"
     }
    },
@@ -678,17 +725,52 @@
   }
  },
  "comment.move": {
-  "description": "Moves a comment pin to a page point, pinned to a layer or the page.",
+  "description": "Gives a comment thread another anchor: a layer, a frame under a point, or a point on the page.",
   "params": {
    "anchor": {
-    "oneOf": [
-     {
-      "type": "string"
+    "type": "object",
+    "additionalProperties": true,
+    "description": "Where the thread is (KitCommon CM-C3).",
+    "properties": {
+     "ids": {
+      "type": "array",
+      "items": {
+       "oneOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "integer"
+        }
+       ]
+      },
+      "description": "The layer it is on; [] the page itself; absent: the innermost frame under the point."
      },
-     {
-      "type": "boolean"
+     "page": {
+      "oneOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "integer"
+       }
+      ],
+      "description": "The page's id; the layer's page by default, else the current page."
+     },
+     "point": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+       "x": {
+        "type": "number"
+       },
+       "y": {
+        "type": "number"
+       }
+      },
+      "description": "The pin: in the layer's space with ids, else on the page; the layer's top right corner by default."
      }
-    ]
+    }
    }
   }
  },
@@ -736,6 +818,11 @@
     }
    },
    "type": "object"
+  },
+  "params": {
+   "author": {
+    "type": "string"
+   }
   }
  },
  "comment.previous": {
@@ -776,7 +863,8 @@
     "type": "string"
    },
    "comment": {
-    "type": "integer"
+    "type": "string",
+    "description": "The comment's id, as comment.list gives it. Absent: the first comment."
    },
    "emoji": {
     "type": "string"
@@ -790,10 +878,15 @@
   "description": "Replies to a comment thread.",
   "params": {
    "author": {
-    "type": "string"
+    "type": "string",
+    "description": "Who writes it: the host's identity."
    },
    "body": {
     "type": "string"
+   },
+   "name": {
+    "type": "string",
+    "description": "The author's display name."
    }
   }
  },
@@ -1275,20 +1368,80 @@
  "edit.duplicate": {
   "description": "Duplicates the selected or given layers, offset by dx, dy (or repeating the last duplicate's offset); answers the copies."
  },
- "edit.findReplace": {
-  "description": "Finds text in text layers (or layer names) and replaces it, selecting the matches by default; answers the count.",
+ "edit.find": {
+  "description": "Finds text in the text layers of the current page (or in layer names) and selects the next match, going round; answers how many matches there are and which is shown.",
+  "output": {
+   "additionalProperties": true,
+   "properties": {
+    "count": {
+     "type": "number"
+    },
+    "current": {
+     "type": "number"
+    }
+   },
+   "type": "object"
+  },
   "params": {
-   "find": {
+   "text": {
     "type": "string"
+   },
+   "matchCase": {
+    "type": "boolean",
+    "default": false
+   },
+   "wholeWord": {
+    "type": "boolean",
+    "default": false
    },
    "layerNames": {
-    "type": "boolean"
+    "type": "boolean",
+    "default": true,
+    "description": "Layer names too, besides the text of text layers."
    },
-   "replace": {
+   "backward": {
+    "type": "boolean",
+    "description": "The match before the one shown."
+   }
+  }
+ },
+ "edit.replace": {
+  "description": "Replaces text in the match shown (then shows the next) or, with all, in every match on the current page; answers the matches left.",
+  "output": {
+   "additionalProperties": true,
+   "properties": {
+    "count": {
+     "type": "number"
+    },
+    "current": {
+     "type": "number"
+    }
+   },
+   "type": "object"
+  },
+  "params": {
+   "text": {
     "type": "string"
    },
-   "select": {
-    "type": "boolean"
+   "replacement": {
+    "type": "string"
+   },
+   "matchCase": {
+    "type": "boolean",
+    "default": false
+   },
+   "wholeWord": {
+    "type": "boolean",
+    "default": false
+   },
+   "layerNames": {
+    "type": "boolean",
+    "default": false,
+    "description": "Layer names too, besides the text of text layers."
+   },
+   "all": {
+    "type": "boolean",
+    "description": "Every match on the current page."
    }
   }
  },
@@ -1492,10 +1645,12 @@
   },
   "params": {
    "assets": {
-    "type": "boolean"
+    "type": "boolean",
+    "description": "Formats: png, jpg, webp, svg, pdf, xml. With perObject: the Inspect tab's assets in and under the layers (layers with export settings, icons as SVG, images as PNG) instead of the layers."
    },
    "background": {
-    "type": "string"
+    "type": "string",
+    "description": "Formats: png, jpg, webp. A colour painted under the picture, or \"transparent\"; transparent when absent, and white for jpg."
    },
    "bleed": {
     "oneOf": [
@@ -1505,22 +1660,32 @@
      {
       "type": "string"
      }
-    ]
+    ],
+    "description": "Formats: pdf. The bleed in points, or a length with a unit (\"3mm\", \"0.125in\", \"9pt\"), up to 144 pt."
    },
    "bleedMarks": {
-    "type": "boolean"
+    "type": "boolean",
+    "default": false,
+    "description": "Formats: pdf. Bleed marks."
    },
    "cmyk": {
-    "type": "boolean"
+    "type": "boolean",
+    "default": false,
+    "description": "Formats: pdf. CMYK colour."
    },
    "contentsOnly": {
-    "type": "boolean"
+    "type": "boolean",
+    "default": true,
+    "description": "Formats: png, jpg, webp, svg, pdf, xml. Only the layers themselves, or (false) everything that shows in their area."
    },
    "cropMarks": {
-    "type": "boolean"
+    "type": "boolean",
+    "default": false,
+    "description": "Formats: pdf. Crop marks."
    },
    "exportSettings": {
-    "type": "boolean"
+    "type": "boolean",
+    "description": "Formats: png, jpg, webp, svg, pdf, xml. With perObject: every layer once per its own export settings, each with its size, suffix, format and options."
    },
    "format": {
     "enum": [
@@ -1532,10 +1697,32 @@
      "xml",
      "fig"
     ],
-    "type": "string"
+    "type": "string",
+    "description": "The format: png, jpg, webp, svg, pdf, xml (an Android Vector Drawable) or fig (the whole file, experimental). Without it the path's extension decides. With exportSettings or assets each setting names its own."
+   },
+   "ids": {
+    "items": {
+     "description": "an id",
+     "oneOf": [
+      {
+       "type": "integer"
+      },
+      {
+       "type": "string"
+      }
+     ]
+    },
+    "type": "array",
+    "description": "Formats: png, jpg, webp, svg, pdf, xml. Only these layers; the selection by default, else the page."
    },
    "includeBoundingBox": {
-    "type": "boolean"
+    "type": "boolean",
+    "default": false,
+    "description": "Formats: png, jpg, webp, svg, pdf, xml. The layer's own box, cutting off what paints outside it."
+   },
+   "page": {
+    "type": "integer",
+    "description": "Formats: png, jpg, webp, svg, pdf, xml. With pages: the page whose frames are numbered, a page id; the current page by default."
    },
    "pages": {
     "oneOf": [
@@ -1545,28 +1732,50 @@
      {
       "type": "integer"
      }
-    ]
+    ],
+    "description": "Formats: png, jpg, webp, svg, pdf, xml. The page's visible top-level frames by number in reading order (\"1-3,5\", \"2-\" or \"all\"), in place of the layers; pdf gives each frame a page."
    },
    "perObject": {
-    "type": "boolean"
+    "type": "boolean",
+    "default": false,
+    "description": "Formats: png, jpg, webp, svg, pdf, xml. One file per layer, named after the layer."
    },
    "quality": {
-    "type": "number"
+    "type": "integer",
+    "minimum": 0,
+    "maximum": 100,
+    "default": 90,
+    "description": "Formats: jpg. The quality, 0 to 100."
    },
    "scale": {
-    "type": "number"
+    "type": "number",
+    "minimum": 0.01,
+    "maximum": 1000,
+    "default": 1,
+    "description": "Formats: png, jpg, webp. The pixel scale; 1 is the document's size."
+   },
+   "size": {
+    "type": "number",
+    "description": "Formats: png, jpg, webp. Instead of scale: 2x, 512w or 512h (or {by: scale|width|height, value})."
    },
    "suffix": {
-    "type": "string"
+    "type": "string",
+    "description": "Formats: png, jpg, webp, svg, pdf, xml. With perObject: added to each file name."
    },
    "svgIdAttribute": {
-    "type": "boolean"
+    "type": "boolean",
+    "default": false,
+    "description": "Formats: svg, xml. Layer names as ids (xml: as android:name)."
    },
    "svgOutlineText": {
-    "type": "boolean"
+    "type": "boolean",
+    "default": true,
+    "description": "Formats: svg. Text as outlines."
    },
    "svgSimplifyStroke": {
-    "type": "boolean"
+    "type": "boolean",
+    "default": true,
+    "description": "Formats: svg. Strokes as stroke attributes where exact."
    },
    "vdCompat": {
     "enum": [
@@ -1574,10 +1783,46 @@
      "exact",
      "ignore"
     ],
-    "type": "string"
+    "type": "string",
+    "default": "bestEffort",
+    "description": "Formats: xml. bestEffort approximates with a warning, exact leaves out what can't be exact, ignore gives no warnings."
    },
    "zip": {
-    "type": "boolean"
+    "type": "boolean",
+    "description": "Formats: png, jpg, webp, svg, pdf, xml. With perObject and no path: the files come back as one base64 zip."
+   }
+  }
+ },
+ "file.inspect": {
+  "description": "Answers the whole file: its pages (the current one in depth), styles, variables, images, colour profile, selection and undo state.",
+  "output": {
+   "type": "object",
+   "additionalProperties": true,
+   "properties": {
+    "name": {
+     "type": "string"
+    },
+    "pages": {
+     "type": "array"
+    },
+    "currentPage": {
+     "type": "number"
+    },
+    "selection": {
+     "type": "array"
+    },
+    "styles": {
+     "type": "array"
+    },
+    "variables": {
+     "type": "number"
+    },
+    "images": {
+     "type": "number"
+    },
+    "colorProfile": {
+     "type": "string"
+    }
    }
   }
  },
@@ -1603,6 +1848,34 @@
       "type": "string"
      }
     ]
+   }
+  }
+ },
+ "file.properties": {
+  "description": "Answers the file's facts (pages, frames, layers, components, styles, variables, images, comments, colour profile) and its metadata (its name); with set, changes the metadata.",
+  "output": {
+   "type": "object",
+   "additionalProperties": true,
+   "properties": {
+    "facts": {
+     "type": "array"
+    },
+    "metadata": {
+     "type": "object",
+     "additionalProperties": true
+    }
+   }
+  },
+  "params": {
+   "set": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "name": {
+      "type": "string"
+     }
+    },
+    "description": "The metadata to change."
    }
   }
  },
@@ -5710,14 +5983,14 @@
   "output": {
    "additionalProperties": true,
    "properties": {
-    "on": {
+    "value": {
      "type": "boolean"
     }
    },
    "type": "object"
   },
   "params": {
-   "on": {
+   "value": {
     "type": "boolean"
    }
   }

@@ -251,7 +251,8 @@ pub fn author_color(name: &str) -> &'static str {
 ///   pinSize }                                       // PIN px
 /// ```
 ///
-/// `filter`: `all` (default), `open`, `resolved`, `mine`, `unread` (the Comments panel's filter).
+/// `filter`: `all` (default), `open`, `resolved`, `mine`, `unread`; `me`: the person (the host's
+/// identity), whose pins are `mine` and whose read state `unread` is.
 pub fn comment_pins(doc: &DesignDocument, params: &Value) -> Result<Value, String> {
     let session = doc.session();
     let ds = doc.ds()?;
@@ -263,7 +264,8 @@ pub fn comment_pins(doc: &DesignDocument, params: &Value) -> Result<Value, Strin
         Some(f) => Filter::parse(f).ok_or_else(|| format!("invalid-params: `filter` is all, open, resolved, mine or unread, not {f:?}"))?,
     };
     let open = params.get("open").and_then(Value::as_u64);
-    let me = cc::user_name(session);
+    // The person: the identity the host gives (KitCommon CM-C5).
+    let me = params.get("me").and_then(Value::as_str).unwrap_or_default().to_owned();
     let q = Query { page: Some(ds.page), filter, ..Query::default() };
     let mut list = cc::query(d, &q, &me);
     list.reverse();

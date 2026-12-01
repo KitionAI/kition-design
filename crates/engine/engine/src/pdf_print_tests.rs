@@ -32,10 +32,10 @@ fn one_off_pdf_exports_take_print_options() {
     let r = s.execute("file.export", &json!({"ids": [f], "format": "pdf", "bleed": "0.125in", "cropMarks": true, "cmyk": true})).unwrap();
     let t = pdf_text(&r);
     assert!(t.contains("/TrimBox[33 33 233 133]") && t.contains("/BleedBox[24 24 242 142]"), "{t}");
-    // Numbers are points; other formats ignore the options.
+    // Numbers are points; another format refuses the options (KitCommon CM-F3).
     let t = pdf_text(&s.execute("file.export", &json!({"ids": [f], "format": "pdf", "bleed": 9})).unwrap());
     assert!(t.contains("/TrimBox[9 9 209 109]"), "{t}");
-    assert!(s.execute("file.export", &json!({"ids": [f], "format": "png", "bleed": "3mm"})).is_ok());
+    assert!(s.execute("file.export", &json!({"ids": [f], "format": "png", "bleed": "3mm"})).is_err());
 }
 
 #[test]

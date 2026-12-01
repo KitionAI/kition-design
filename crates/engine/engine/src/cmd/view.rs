@@ -267,7 +267,15 @@ pub fn specs() -> Vec<CommandSpec> {
         spec!("view.layoutGrids", "Layout grids", "{on?}", false, |s, p| toggle(s, p, "view.layoutGrids")),
         spec!("view.rulers", "Rulers", "{on?}", false, |s, p| toggle(s, p, "view.rulers")),
         spec!("view.slices", "Slices", "{on?}", false, |s, p| toggle(s, p, "view.slices")),
-        spec!("view.comments", "Comments", "{on?}", false, |s, p| toggle(s, p, "view.comments")),
+        // KitCommon's `value` (CM-C10) for the comment pins; the shared toggle reads `on`.
+        spec!("view.comments", "Comments", "{value? (default: toggle)}", false, |s, p| {
+            let on = match get(p, "value") {
+                None | Some(Value::Null) => json!({}),
+                Some(v) => json!({"on": bool_of(v).ok_or_else(|| bad("view.comments", "`value` must be true or false"))?}),
+            };
+            let r = toggle(s, &on, "view.comments")?;
+            Ok(json!({"value": r.get("on").cloned().unwrap_or(Value::Null)}))
+        }),
         spec!("view.multiplayerCursors", "Multiplayer cursors", "{on?}  others' cursors in a live session", false, |s, p| {
             toggle(s, p, "view.multiplayerCursors")
         }),
@@ -393,12 +401,6 @@ pub fn specs() -> Vec<CommandSpec> {
             s.prefs.nudge_small = num(p, "small").unwrap_or(s.prefs.nudge_small).clamp(0.01, 1000.0);
             s.prefs.nudge_big = num(p, "big").unwrap_or(s.prefs.nudge_big).clamp(0.01, 10000.0);
             Ok(json!({"small": s.prefs.nudge_small, "big": s.prefs.nudge_big}))
-        }),
-        spec!("pref.userName", "Your name in comments", "{name (blank: the default, \"You\")}", false, |s, p| {
-            let name = req_string("pref.userName", p, "name")?;
-            let name: String = name.trim().chars().filter(|c| !c.is_control()).take(64).collect();
-            s.prefs.user_name = if name.is_empty() { super::comment::DEFAULT_AUTHOR.into() } else { name };
-            Ok(json!({"name": s.prefs.user_name}))
         }),
         spec!(
             "pref.publishServer",

@@ -376,12 +376,13 @@ pub fn unix_time(text: &str) -> u64 {
     chrono::DateTime::parse_from_rfc3339(text).ok().and_then(|t| u64::try_from(t.timestamp()).ok()).unwrap_or(0)
 }
 
-/// A comment thread's anchor (KitModel M23): the object it is about (the anchor layer's, else
-/// the page's) and design's own keys: the thread's `id`, its `page`, the pin's `x` and `y` and the
+/// A comment thread's anchor (KitModel M23, KitCommon CM-C3): `ids`, the object it is on (the
+/// anchor layer's, else the page's), `page` (the page's id, as a string) and `point` (the pin, in the
+/// anchor layer's space, else the page's), with design's own keys: the thread's `id` and the
 /// anchor layer (`node`). Who has read a thread is each person's own (`Comment.read_by`): never
 /// replicated ([`crate::read`] keeps the view's).
 pub fn thread_anchor(c: &Comment, object: &str) -> Value {
-    let mut anchor = json!({ "object": object, "id": c.id, "page": c.page.0, "x": c.x, "y": c.y });
+    let mut anchor = json!({ "ids": [object], "page": c.page.0.to_string(), "point": { "x": c.x, "y": c.y }, "id": c.id });
     if let Some(a) = c.anchor {
         anchor["node"] = json!(a.0);
     }
@@ -393,7 +394,15 @@ pub fn message_fields(m: &Message) -> KdmResult<Fields> {
     let reactions = if m.reactions.is_empty() { Value::Null } else { serde_json::to_value(&m.reactions).map_err(kdm_err)? };
     let edited = if m.edited == 0 { Value::Null } else { json!(m.edited) };
     let key = if m.id == 0 { Value::Null } else { json!(m.id) };
-    Ok(vec![("author", json!(m.author)), ("created", json!(iso_time(m.created))), ("edited", edited), ("reactions", reactions), ("key", key)])
+    let name = if m.name.is_empty() { Value::Null } else { json!(m.name) };
+    Ok(vec![
+        ("author", json!(m.author)),
+        ("name", name),
+        ("created", json!(iso_time(m.created))),
+        ("edited", edited),
+        ("reactions", reactions),
+        ("key", key),
+    ])
 }
 
 pub fn message_from(registers: &BTreeMap<&str, Value>, body: String) -> Message {
@@ -401,6 +410,7 @@ pub fn message_from(registers: &BTreeMap<&str, Value>, body: String) -> Message 
     Message {
         id: registers.get("key").and_then(Value::as_u64).unwrap_or(0),
         author: text("author"),
+        name: text("name"),
         text: body,
         created: unix_time(&text("created")),
         edited: registers.get("edited").and_then(Value::as_u64).unwrap_or(0),
@@ -415,10 +425,11 @@ pub fn comment_from(anchor: &Value, resolved: bool, mut messages: Vec<Message>) 
         return None;
     }
     let first = messages.remove(0);
-    let num = |key: &str| anchor.get(key).and_then(Value::as_f64).unwrap_or(0.0);
+    let point = anchor.get("point");
+    let num = |key: &str| point.and_then(|p| p.get(key)).and_then(Value::as_f64).unwrap_or(0.0);
     Some(Comment {
         id: anchor.get("id").and_then(Value::as_u64)?,
-        page: NodeId(anchor.get("page").and_then(Value::as_u64)?),
+        page: NodeId(anchor.get("page").and_then(Value::as_str).and_then(|p| p.parse().ok())?),
         x: num("x"),
         y: num("y"),
         anchor: anchor.get("node").and_then(Value::as_u64).map(NodeId),

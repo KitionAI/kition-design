@@ -44,7 +44,7 @@
 //! | `missingFonts` | — | `text.missingFonts` |
 //! | `textStyles` | `{ query? }` | `{ styles: [{ id, name, folder, label, description, style }] }`: local text styles with their typography (`style`, `node.set`'s keys), for the style picker and `textPreview` |
 //! | `recentColors` | — | `{ colors: ["#rrggbb" or "#rrggbbaa"], picked: null or colour }`: the colour picker's recent swatches, newest first, and what the eyedropper picked for it (`edit.pickColor { apply: false }`) |
-//! | `prefs` | — | `{ nudgeSmall, nudgeBig, keepTool, renameDuplicates, highlightOnHover, numberKeysOpacity, showDimensions, reduceMotion, userName }` |
+//! | `prefs` | — | `{ nudgeSmall, nudgeBig, keepTool, renameDuplicates, highlightOnHover, numberKeysOpacity, showDimensions, reduceMotion }` |
 //! | `keymap` | `{ platform?: "mac" or "other" }` | `{ bindings: [{ group, id, title, keys, shown, context }], gestures: [{ group, label, keys }] }`: the default shortcuts (`keys` as kits write them, `shown` the engine's display text, `context` `canvas`, `text` or `both`) |
 //! | `toolbar` | — | `{ tool, devMode, readOnly, isBoard, vectorEdit: null or { tool }, shapeBuilder: bool, interaction }` (see [`toolbar`]) |
 //! | `layersAt` | `{ x, y }` (document pixels) | `select.layersAt`: `{ layers: [{ id, name, type, depth }] }`, as the engine lists them (the frame, then the layers in it) |
@@ -52,7 +52,7 @@
 //! | `paddingLines` | `{ id? }` | `measure.padding` in document pixels: `{ frame, lines }` |
 //! | `redlines` | `{ page?, id? }` | `devMode.measurements` in document pixels: `[{ from, fromName, index, to, toName, side, labels, lines }]` |
 //! | `commentPeople` | — | `comment.people`: `{ people, you }` |
-//! | `commentPins` | `{ zoom?, filter?, open? }` | pins and clusters in document pixels ([`crate::canvas::comment_pins`]) |
+//! | `commentPins` | `{ zoom?, filter?, open?, me? }` | pins and clusters in document pixels ([`crate::canvas::comment_pins`]) |
 //! | `protoConnections` | `{ zoom?, x?, y? }` | prototype connections, "+" handles and hit tests ([`crate::canvas::proto_connections`]) |
 //! | `paintHandles` | `{ id, index, fills? }` | gradient or crop handles ([`crate::canvas::paint_handles`]) |
 //! | `blurHandles` | `{ id, index }` | a progressive blur's points ([`crate::canvas::blur_handles`]) |
@@ -460,7 +460,6 @@ fn prefs(doc: &DesignDocument) -> Value {
         "numberKeysOpacity": p.number_keys_opacity,
         "showDimensions": p.show_dimensions,
         "reduceMotion": p.reduce_motion,
-        "userName": kition_design_engine::cmd::comment::user_name(doc.session()),
     })
 }
 

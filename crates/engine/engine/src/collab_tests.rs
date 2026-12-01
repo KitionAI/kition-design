@@ -74,7 +74,7 @@ pub(crate) fn random_command(doc: &Document, rng: &mut Rng, with_undo: bool) -> 
             _ => ("page.move", json!({"id": one(&doc.pages, rng), "index": rng.below(3)})),
         },
         23 => ("object.moveToPage", json!({"ids": [one(&layers, rng)], "page": one(&doc.pages, rng)})),
-        24 => ("comment.add", json!({"x": x, "y": y, "body": "Looks good", "page": one(&doc.pages, rng)})),
+        24 => ("comment.add", json!({"anchor": {"ids": [], "page": one(&doc.pages, rng), "point": {"x": x, "y": y}}, "body": "Looks good"})),
         25 => match rng.below(3) {
             0 => ("variable.addCollection", json!({"name": "Tokens"})),
             1 => ("variable.add", json!({"collection": "Tokens", "name": format!("v{}", rng.below(4)), "type": "color", "value": color(rng)})),

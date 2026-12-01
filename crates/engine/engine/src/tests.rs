@@ -170,7 +170,7 @@ fn find_replace_replaces_every_occurrence_when_replacement_contains_find() {
     ] {
         let mut s = sess();
         let t = id(&s.execute("text.add", &json!({"text": text, "x": 0, "y": 0})).unwrap());
-        s.execute("edit.findReplace", &json!({"find": find, "replace": replace})).unwrap();
+        s.execute("edit.replace", &json!({"text": find, "replacement": replace, "all": true})).unwrap();
         assert_eq!(s.doc().unwrap().node(t).unwrap().kind.text().unwrap().characters, want, "{text}: {find} -> {replace}");
     }
 }
@@ -179,7 +179,7 @@ fn find_replace_replaces_every_occurrence_when_replacement_contains_find() {
 fn find_replace_rejects_empty_find() {
     let mut s = sess();
     let t = id(&s.execute("text.add", &json!({"text": "cat", "x": 0, "y": 0})).unwrap());
-    assert!(s.execute("edit.findReplace", &json!({"find": "", "replace": "x"})).is_err());
+    assert!(s.execute("edit.replace", &json!({"text": "", "replacement": "x", "all": true})).is_err());
     assert_eq!(s.doc().unwrap().node(t).unwrap().kind.text().unwrap().characters, "cat");
 }
 
@@ -647,8 +647,8 @@ fn find_replace_matches_and_replaces_case_insensitively() {
     let u = id(&s.execute("text.add", &json!({"text": "İ HELLO hello", "x": 0, "y": 40})).unwrap());
     let f = id(&s.execute("frame.add", &json!({"x": 0, "y": 80, "width": 50, "height": 50, "name": "HELLO box"})).unwrap());
     let chars = |s: &Session, i| s.doc().unwrap().node(i).unwrap().kind.text().unwrap().characters.clone();
-    let r = s.execute("edit.findReplace", &json!({"find": "hello", "replace": "bye", "layerNames": true})).unwrap();
-    assert_eq!(r["matches"], json!([t, u, f]));
+    let r = s.execute("edit.replace", &json!({"text": "hello", "replacement": "bye", "layerNames": true, "all": true})).unwrap();
+    assert_eq!(r["ids"], json!([t, u, f]));
     assert_eq!(chars(&s, t), "bye");
     assert_eq!(chars(&s, u), "İ bye bye");
     assert_eq!(s.doc().unwrap().node(f).unwrap().name, "bye box");
@@ -659,7 +659,7 @@ fn find_replace_changing_only_the_case_replaces_every_occurrence() {
     let mut s = sess();
     let t = id(&s.execute("text.add", &json!({"text": "kition and KITION, kition", "x": 0, "y": 0})).unwrap());
     let f = id(&s.execute("frame.add", &json!({"x": 0, "y": 80, "width": 50, "height": 50, "name": "kition / kition"})).unwrap());
-    s.execute("edit.findReplace", &json!({"find": "kition", "replace": "Kition", "layerNames": true})).unwrap();
+    s.execute("edit.replace", &json!({"text": "kition", "replacement": "Kition", "layerNames": true, "all": true})).unwrap();
     assert_eq!(s.doc().unwrap().node(t).unwrap().kind.text().unwrap().characters, "Kition and Kition, Kition");
     assert_eq!(s.doc().unwrap().node(f).unwrap().name, "Kition / Kition");
 }

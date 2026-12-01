@@ -107,7 +107,7 @@ pub fn specs() -> Vec<CommandSpec> {
         spec!(
             "file.export",
             "Export",
-            "{format: png|jpg|webp|svg|pdf|xml|fig (required, except that a path's extension names it and that with exportSettings or assets each setting names its own; given there, only the settings of that format are exported; xml: an Android Vector Drawable, with `warnings` for what it changed or left out; fig: the whole file, experimental, with `warnings` for what was left out, other apps may not open every file; fig takes only format and path), path? (where to write; with perObject a folder; absent: the bytes come back as base64 `data`), ids? (png, jpg, webp, svg, pdf, xml: only these layers; default the selection, else the page), pages? (png, jpg, webp, svg, pdf, xml: the page's visible top-level frames by number in reading order, \"1-3,5\", \"2-\" or \"all\", instead of ids; pdf gives each frame a page), page? (with pages: the page whose frames are numbered, a page id; default the current page), perObject? (png, jpg, webp, svg, pdf, xml: one file per layer, named `<layer><suffix>.<format>`, \"@2x\" when scaled without a suffix, repeats get \" 2\", slashes in a layer name make folders; answers {files: [{name, id, bytes, path | data, warnings (xml only)}]}), suffix? (perObject: added to each file name), exportSettings? (perObject: every layer once per its own export settings, each with its size, suffix, format and options; default layers: the selection, else every layer on the page with export settings; answers {files, skipped (layers without settings)}), assets? (perObject: the Inspect tab's assets in and under the layers instead: layers with export settings, icons as SVG, images as PNG), zip? (perObject without a path: the files come back together as one base64 zip `data`), scale? (png, jpg, webp: the pixel scale, 1 is the document's size; default 1) | size? (png, jpg, webp: 2x|512w|512h or {by: scale|width|height, value}: a scale, or a width or height in pixels), quality? (jpg: 0 to 100; default 90), background? (png, jpg, webp: a colour painted under the picture, or \"transparent\"; default transparent, and white for jpg), contentsOnly? (png, jpg, webp, svg, pdf, xml: only the layers themselves (default true), or everything that shows in their area), includeBoundingBox? (png, jpg, webp, svg, pdf, xml: the layer's own box, cutting off what paints outside it), svgOutlineText? (svg: text as outlines, default true), svgSimplifyStroke? (svg: strokes as stroke attributes where exact, default true), svgIdAttribute? (svg: layer names as ids; xml: as android:name), vdCompat? (xml: bestEffort (default: approximate with a warning)|exact (leave out what can't be exact, with a warning)|ignore (no warnings); with exportSettings: for every XML setting), bleed? (pdf: points, or with a unit: \"3mm\", \"0.125in\", \"9pt\"; the other picture formats accept the print options and leave them out; with exportSettings: for every PDF setting), cropMarks? (pdf), bleedMarks? (pdf), cmyk? (pdf)}  a parameter that does not apply to the chosen format is refused. Answers {format, data | path + bytes, pages (pdf), warnings (xml, fig)}",
+            "{format: png|jpg|webp|svg|pdf|xml|fig (required, except that a path's extension names it and that with exportSettings or assets each setting names its own; given there, only the settings of that format are exported; xml: an Android Vector Drawable, with `warnings` for what it changed or left out; fig: the whole file, experimental, with `warnings` for what was left out, other apps may not open every file; fig takes only format and path), path? (where to write; with perObject a folder; absent: the bytes come back as base64 `data`), ids? (png, jpg, webp, svg, pdf, xml: only these layers; default the selection, else the page), pages? (png, jpg, webp, svg, pdf, xml: the page's visible top-level frames by number in reading order, \"1-3,5\", \"2-\" or \"all\", instead of ids; pdf gives each frame a page), page? (with pages: the page whose frames are numbered, a page id; default the current page), perObject? (png, jpg, webp, svg, pdf, xml: one file per layer, named `<layer><suffix>.<format>`, \"@2x\" when scaled without a suffix, repeats get \" 2\", slashes in a layer name make folders; answers {files: [{name, id, bytes, path | data, warnings (xml only)}]}), suffix? (perObject: added to each file name), exportSettings? (perObject: every layer once per its own export settings, each with its size, suffix, format and options; default layers: the selection, else every layer on the page with export settings; answers {files, skipped (layers without settings)}), assets? (perObject: the Inspect tab's assets in and under the layers instead: layers with export settings, icons as SVG, images as PNG), zip? (perObject without a path: the files come back together as one base64 zip `data`), scale? (png, jpg, webp: the pixel scale, 1 is the document's size; default 1) | size? (png, jpg, webp: 2x|512w|512h or {by: scale|width|height, value}: a scale, or a width or height in pixels), quality? (jpg: 0 to 100; default 90), background? (png, jpg, webp: a colour painted under the picture, or \"transparent\"; default transparent, and white for jpg), contentsOnly? (png, jpg, webp, svg, pdf, xml: only the layers themselves (default true), or everything that shows in their area), includeBoundingBox? (png, jpg, webp, svg, pdf, xml: the layer's own box, cutting off what paints outside it), svgOutlineText? (svg: text as outlines, default true), svgSimplifyStroke? (svg: strokes as stroke attributes where exact, default true), svgIdAttribute? (svg: layer names as ids; xml: as android:name), vdCompat? (xml: bestEffort (default: approximate with a warning)|exact (leave out what can't be exact, with a warning)|ignore (no warnings); with exportSettings: for every XML setting), bleed? (pdf: points, or with a unit: \"3mm\", \"0.125in\", \"9pt\"; with exportSettings: for every PDF setting), cropMarks? (pdf), bleedMarks? (pdf), cmyk? (pdf)}  a parameter that does not apply to the chosen format is refused. Answers {format, data | path + bytes, pages (pdf), warnings (xml, fig)}",
             false,
             export
         ),
@@ -151,6 +151,20 @@ pub fn specs() -> Vec<CommandSpec> {
                 s.active = s.docs.len() - 1;
                 Ok(json!({"index": s.active}))
             }
+        ),
+        spec!(
+            "file.inspect",
+            "Inspect file",
+            "{}  the whole file: its pages (the current one in depth), styles, variables, selection and undo state",
+            false,
+            |s, _| { Ok(crate::inspect::document(s, 1, false)) }
+        ),
+        spec!(
+            "file.properties",
+            "Properties",
+            "{set? (an object of the metadata to change: name, the file's name)}  answers {facts: [{label, value}], metadata: {name}}; with set, changes the metadata it names",
+            true,
+            properties
         ),
         spec!("file.rename", "Rename file", "{name}", true, |s, p| {
             let name = req_string("file.rename", p, "name")?;
@@ -387,3 +401,46 @@ mod staging_write_tests;
 
 #[cfg(test)]
 mod zip_cap_tests;
+
+/// `file.properties` (KitCommon CM-S10): the file's facts, and its metadata (the name) to read or,
+/// with `set`, to change.
+fn properties(s: &mut Session, p: &Value) -> Result<Value> {
+    let cmd = "file.properties";
+    match get(p, "set") {
+        None | Some(Value::Null) => {}
+        Some(Value::Object(set)) => {
+            for (key, value) in set {
+                match (key.as_str(), value) {
+                    ("name", Value::String(name)) if !name.trim().is_empty() => {
+                        let name = name.trim().to_string();
+                        if s.doc()?.name != name {
+                            s.doc_mut()?.name = name;
+                        }
+                    }
+                    ("name", _) => return Err(bad(cmd, "`set.name` must be a name, not empty")),
+                    _ => return Err(bad(cmd, format!("`{key}` is not metadata of a design file (name)"))),
+                }
+            }
+        }
+        Some(_) => return Err(bad(cmd, "`set` is an object of metadata: {name}")),
+    }
+    let doc = s.doc()?;
+    let layers = doc.nodes().filter(|n| !n.is_page()).count();
+    let frames: usize = doc.pages.iter().map(|pg| doc.top_frames(*pg).len()).sum();
+    let components = doc.nodes().filter(|n| matches!(n.kind, NodeKind::Component { .. })).count();
+    let fact = |label: &str, value: String| json!({"label": label, "value": value});
+    Ok(json!({
+        "facts": [
+            fact("Pages", doc.pages.len().to_string()),
+            fact("Top-level frames", frames.to_string()),
+            fact("Layers", layers.to_string()),
+            fact("Components", components.to_string()),
+            fact("Styles", doc.styles.len().to_string()),
+            fact("Variables", doc.variables.variables.len().to_string()),
+            fact("Images", doc.images.len().to_string()),
+            fact("Comments", doc.comments.len().to_string()),
+            fact("Color profile", doc.color_profile.id().to_string()),
+        ],
+        "metadata": {"name": doc.name},
+    }))
+}

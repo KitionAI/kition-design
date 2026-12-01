@@ -59,7 +59,7 @@ pub(super) fn rest(rest: &mut Rest<'_>) {
         "edit.cut" => cut(rest),
         "edit.paste" | "edit.pasteDesignLayers" | "edit.pasteOver" | "edit.pasteReplace" => paste(rest),
         "edit.duplicate" => duplicate(rest),
-        "edit.findReplace" => find_replace(rest),
+        "edit.find" | "edit.replace" => find_replace(rest),
         "edit.pasteProperties" => paste_properties(rest),
         "edit.pickColor" => tool_switch(rest),
         "tool.place" => {
@@ -421,13 +421,13 @@ fn unplace_descendants(rest: &mut Rest<'_>, root: NodeId) {
     }
 }
 
-/// Find and replace scans every layer of the current page (`cmd/edit/props.rs:30-63`): its kind
-/// (is it text) and characters, or its name; a changed text re-sizes and its parent re-flows.
+/// Find and replace scan every layer of the current page (`cmd/edit/props.rs` hits): its kind (is
+/// it text) and characters, or its name; a changed text re-sizes and its parent re-flows.
 fn find_replace(rest: &mut Rest<'_>) {
     let Some(page) = rest.page() else { return };
     let doc = rest.doc;
     let names = rest.params.get("layerNames").and_then(Value::as_bool) == Some(true);
-    let find = rest.params.get("find").and_then(Value::as_str).unwrap_or_default().to_lowercase();
+    let find = rest.params.get("text").and_then(Value::as_str).unwrap_or_default().to_lowercase();
     let layers = doc.subtree(page);
     for layer in &layers {
         rest.drop(layer.0);
@@ -871,34 +871,67 @@ fn frame_at(doc: &Document, page: NodeId, x: f64, y: f64) -> Option<NodeId> {
     found
 }
 
-/// Where a pinned comment lands (`cmd/comment.rs:285-301`): pinned to the frame under the point
-/// (`anchor: true`, the default when moving) or to the layer named (on that page only), in its
-/// local space.
-fn pin(rest: &mut Rest<'_>, page: NodeId, by_default: bool) {
+/// Where a thread lands (`cmd/comment.rs` anchor_place): on the layer `anchor.ids` names (an empty
+/// list: the page), else the innermost frame under `anchor.point`, in its local space; without an
+/// anchor (`comment.add`), on the selection's first layer.
+fn pin(rest: &mut Rest<'_>, page: NodeId) {
     let doc = rest.doc;
-    let anchor = rest.params.get("anchor").cloned().unwrap_or(Value::Bool(by_default));
-    let layer = match &anchor {
-        Value::Bool(true) => {
-            let (Some(x), Some(y)) = (rest.params.get("x").and_then(Value::as_f64), rest.params.get("y").and_then(Value::as_f64)) else { return };
+    let anchor = rest.params.get("anchor").filter(|a| a.is_object()).cloned();
+    let Some(anchor) = anchor else {
+        if let Some(layer) = rest.targets().into_iter().find(|l| *l != page && doc.page_of(*l) == Some(page)) {
+            placed(rest, layer, &["frame"]);
+        }
+        return;
+    };
+    match anchor.get("ids").and_then(Value::as_array) {
+        Some(ids) => {
+            if let Some(layer) = ids.first().and_then(node_id).filter(|n| doc.page_of(*n) == Some(page)) {
+                placed(rest, layer, &["frame"]);
+            }
+        }
+        None => {
+            let point = anchor.get("point");
+            let num = |key: &str| point.and_then(|p| p.get(key)).and_then(Value::as_f64);
+            let (Some(x), Some(y)) = (num("x"), num("y")) else { return };
             rest.under.covers = Some(Covers { fields: PICKS.iter().map(|f| (*f).to_owned()).collect() });
             let found = frame_at(doc, page, x, y);
             if let Some(found) = found {
                 rest.under.objects.push(json!(found.0));
                 placed(rest, found, &["frame", "visible", "kind"]);
             }
-            return;
         }
-        other => node_id(other).filter(|n| doc.page_of(*n) == Some(page)),
-    };
-    if let Some(layer) = layer {
-        placed(rest, layer, &["frame"]);
     }
+}
+
+/// The page an `anchor` puts a thread on: its `page`, else its layer's, else `fallback`.
+fn anchor_page(rest: &Rest<'_>, fallback: Option<NodeId>) -> Option<NodeId> {
+    let anchor = rest.params.get("anchor");
+    anchor
+        .and_then(|a| a.get("page"))
+        .and_then(node_id)
+        .or_else(|| {
+            anchor
+                .and_then(|a| a.get("ids"))
+                .and_then(Value::as_array)
+                .and_then(|ids| ids.first())
+                .and_then(node_id)
+                .and_then(|l| rest.doc.page_of(l))
+        })
+        .or(fallback)
 }
 
 fn comment(rest: &mut Rest<'_>) {
     let doc = rest.doc;
-    let thread = rest.params.get("id").and_then(Value::as_u64).and_then(|id| doc.comments.iter().find(|c| c.id == id));
-    let reply = rest.params.get("comment").is_some_and(|r| !r.is_null());
+    let thread = rest.params.get("id").and_then(node_id).and_then(|id| doc.comments.iter().find(|c| c.id == id.0));
+    // A reply that `comment` names (its id from comment.list); the first message is the thread.
+    let reply = thread.is_some_and(|c| {
+        let named = match rest.params.get("comment") {
+            Some(Value::String(t)) => Some(t.trim().to_owned()),
+            Some(Value::Number(n)) => Some(n.to_string()),
+            _ => None,
+        };
+        named.is_some_and(|named| c.messages().enumerate().skip(1).any(|(i, m)| kition_design_engine::cmd::comment::comment_id(m, i) == named))
+    });
     let (id, page) = (thread.map(|c| c.id), thread.map(|c| c.page));
     let thread_reads = |rest: &mut Rest<'_>, fields: &[&str]| {
         if let Some(id) = id {
@@ -906,25 +939,24 @@ fn comment(rest: &mut Rest<'_>) {
         }
     };
     match rest.command {
-        // `cmd/comment.rs:377-404`: a thread on the page, pinned when asked.
+        // `cmd/comment.rs` comment.add: a thread at its anchor, else on the selection.
         "comment.add" => {
-            let Some(page) = rest.node("page").or_else(|| rest.page()) else { return };
+            let current = rest.page();
+            let Some(page) = anchor_page(rest, current) else { return };
             rest.only(page.0, &[], false);
-            if rest.params.get("anchor").is_some_and(|a| !a.is_null() && *a != Value::Bool(false)) {
-                pin(rest, page, false);
-            }
+            pin(rest, page);
         }
-        // Appends a message, reopens the thread, marks who read it (`cmd/comment.rs:406-416`).
+        // Appends a message, reopens the thread, marks who read it.
         "comment.reply" => thread_reads(rest, &["anchor", "resolved"]),
-        // The message's text or reactions (`cmd/comment.rs:417-459`).
+        // The message's text or reactions.
         "comment.edit" | "comment.react" => thread_reads(rest, &["comments"]),
         "comment.resolve" => thread_reads(rest, &["resolved"]),
         "comment.delete" => thread_reads(rest, if reply { &["comments"] } else { &[] }),
-        // To a point on the thread's page, pinned by default (`cmd/comment.rs:467-485`).
+        // To another anchor, on the thread's page unless it names another.
         "comment.move" => {
             thread_reads(rest, &["anchor"]);
-            if let Some(page) = page {
-                pin(rest, page, true);
+            if let Some(page) = anchor_page(rest, page) {
+                pin(rest, page);
             }
         }
         _ => {}
@@ -963,6 +995,8 @@ fn file(rest: &mut Rest<'_>) {
         }
         // Replaces the document's name (`cmd/file.rs`).
         "file.rename" => rest.root(&["settings.name"]),
+        // With `set`, the metadata it names: the document's name (`cmd/file.rs` properties).
+        "file.properties" if rest.params.get("set").and_then(|set| set.get("name")).is_some() => rest.root(&["settings.name"]),
         // The whole design is replaced by the content at the version (`cmd/file/version.rs`).
         "version.restore" => {
             clear(rest, &[]);

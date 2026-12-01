@@ -273,17 +273,9 @@ pub fn scanned_reads(id: &str) -> &'static [EditorState] {
             | "library.list"
             | "library.add"
             | "proto.linkNotice"
-            | "comment.add"
-            | "comment.reply"
-            | "comment.edit"
-            | "comment.react"
-            | "comment.delete"
-            | "comment.markRead"
             | "comment.goto"
             | "comment.next"
             | "comment.previous"
-            | "comment.people"
-            | "comment.list"
             | "annotation.list"
             | "board.sticky"
             | "board.stamp"
@@ -321,6 +313,7 @@ fn base_reads(id: &str) -> &'static [EditorState] {
         | "edit.repeat"
         | "file.export"
         | "file.import"
+        | "file.inspect"
         | "frame.add"
         | "inspect.code"
         | "inspect.componentCode"
@@ -443,13 +436,13 @@ fn base_reads(id: &str) -> &'static [EditorState] {
         | "board.sticky"
         | "board.table"
         | "board.template"
-        | "comment.add"
         | "comment.goto"
         | "comment.list"
         | "comment.next"
         | "comment.previous"
         | "devMode.measurements"
-        | "edit.findReplace"
+        | "edit.find"
+        | "edit.replace"
         | "file.placeImage"
         | "guide.add"
         | "guide.clear"
@@ -661,7 +654,9 @@ fn base_reads(id: &str) -> &'static [EditorState] {
         | "select.set"
         | "variable.setMode"
         | "view.nextFrame"
-        | "view.prevFrame" => SELECTION_AND_PART,
+        | "view.prevFrame"
+        // A thread at its anchor's page, else on the selection's first layer (`cmd/comment.rs` selection_place).
+        | "comment.add" => SELECTION_AND_PART,
         _ => &[],
     }
 }

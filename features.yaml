@@ -212,7 +212,7 @@ features:
     dimension: [conversion, function]
     priority: P1
     status: partial
-    commands: [file.import, file.placeImage, file.saveVersion, file.versionHistory, file.export, file.rename, file.colorProfile, export.add, export.set, export.remove, file.render]
+    commands: [file.import, file.placeImage, file.saveVersion, file.versionHistory, file.export, file.rename, file.colorProfile, file.inspect, file.properties, export.add, export.set, export.remove, file.render]
     paths: [crates/engine/engine/src/cmd/file.rs, bindings/wasm/src/commands.rs, tools/xtask/src/main.rs, crates/engine/engine/src/cmd/edit.rs]
     target: "Figma"
     gap: "The engine has these commands; no case yet shows the area working end to end in the editor and surviving save and reopen."
@@ -222,7 +222,7 @@ features:
     dimension: [function]
     priority: P1
     status: partial
-    commands: [edit.undo, edit.redo, edit.cut, edit.copy, edit.paste, edit.pasteOver, edit.pasteReplace, edit.duplicate, edit.delete, edit.findReplace, edit.copyProperties, edit.pasteProperties, edit.pickColor, edit.setDefaultProperties, edit.pasteDesignLayers, edit.repeat]
+    commands: [edit.undo, edit.redo, edit.cut, edit.copy, edit.paste, edit.pasteOver, edit.pasteReplace, edit.duplicate, edit.delete, edit.find, edit.replace, edit.copyProperties, edit.pasteProperties, edit.pickColor, edit.setDefaultProperties, edit.pasteDesignLayers, edit.repeat]
     paths: [crates/engine/engine/src/cmd/edit.rs, crates/engine/engine/src/cmd/edit/clipboard.rs, bindings/wasm/src/lists/menu.rs, bindings/wasm/src/commands.rs]
     target: "Figma"
     gap: "The engine has these commands; no case yet shows the area working end to end in the editor and surviving save and reopen."

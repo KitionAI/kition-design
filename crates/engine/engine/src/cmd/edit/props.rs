@@ -17,73 +17,172 @@ pub(super) fn batch_rename(s: &mut Session, p: &Value) -> Result<Value> {
     Ok(json!({"names": names.iter().map(|(i, n)| json!({"id": i, "name": n})).collect::<Vec<_>>()}))
 }
 
-/// Char index of the first case-insensitive occurrence of `needle` in `hay` at or after `from`.
-/// Works on char indices (what `replace_range` takes), so lowercasing never shifts offsets.
-fn find_ci(hay: &[char], needle: &[char], from: usize) -> Option<usize> {
-    if needle.is_empty() {
-        return None;
-    }
-    (from..hay.len())
-        .find(|&i| hay.get(i..i + needle.len()).is_some_and(|w| w.iter().zip(needle).all(|(a, b)| a == b || a.to_lowercase().eq(b.to_lowercase()))))
+/// How `edit.find` and `edit.replace` match (KitCommon CM-S7): `text`, `matchCase`, `wholeWord`,
+/// and design's own `layerNames` (layer names too, besides the text of text layers).
+struct Search {
+    needle: Vec<char>,
+    match_case: bool,
+    whole_word: bool,
+    names: bool,
 }
 
-pub(super) fn find_replace(s: &mut Session, p: &Value) -> Result<Value> {
-    let find = req_string("edit.findReplace", p, "find")?;
-    if find.is_empty() {
-        return Err(bad("edit.findReplace", "`find` is empty"));
+impl Search {
+    /// `names`: whether layer names are searched when `layerNames` is not given.
+    fn of(cmd: &str, p: &Value, names: bool) -> Result<Self> {
+        let text = req_string(cmd, p, "text")?;
+        if text.is_empty() {
+            return Err(bad(cmd, "`text` is empty"));
+        }
+        Ok(Self {
+            needle: text.chars().collect(),
+            match_case: boolean(p, "matchCase").unwrap_or(false),
+            whole_word: boolean(p, "wholeWord").unwrap_or(false),
+            names: boolean(p, "layerNames").unwrap_or(names),
+        })
     }
+
+    /// The search as `Session::found` keeps it.
+    fn key(&self) -> String {
+        format!("{}\u{0}{}{}{}", self.needle.iter().collect::<String>(), self.match_case, self.whole_word, self.names)
+    }
+
+    /// Char index of the first occurrence of the needle in `hay` at or after `from`. Works on char
+    /// indices (what `replace_range` takes), so lowercasing never shifts offsets.
+    fn find(&self, hay: &[char], from: usize) -> Option<usize> {
+        let n = self.needle.len();
+        let word = |c: Option<&char>| c.is_some_and(|c| c.is_alphanumeric() || *c == '_');
+        (from..hay.len()).find(|&i| {
+            hay.get(i..i + n)
+                .is_some_and(|w| w.iter().zip(&self.needle).all(|(a, b)| a == b || (!self.match_case && a.to_lowercase().eq(b.to_lowercase()))))
+                && (!self.whole_word || (!word(i.checked_sub(1).and_then(|j| hay.get(j))) && !word(hay.get(i + n))))
+        })
+    }
+
+    /// `hay` with every occurrence replaced by `with`.
+    fn replace_in(&self, hay: &[char], with: &[char]) -> Option<String> {
+        let mut out = String::new();
+        let mut at = 0;
+        let mut found = false;
+        while let Some(pos) = self.find(hay, at) {
+            found = true;
+            out.extend(hay.get(at..pos).unwrap_or_default());
+            out.extend(with);
+            at = pos + self.needle.len();
+        }
+        found.then(|| {
+            out.extend(hay.get(at..).unwrap_or_default());
+            out
+        })
+    }
+}
+
+/// The layers of `page` the search matches (the text of text layers, and with `layerNames` the
+/// names), in document order.
+fn hits(doc: &Document, page: NodeId, search: &Search) -> Vec<NodeId> {
+    doc.subtree(page)
+        .into_iter()
+        .filter(|i| {
+            doc.node(*i).is_some_and(|n| {
+                let text = matches!(&n.kind, NodeKind::Text(t) if search.find(&t.characters.chars().collect::<Vec<_>>(), 0).is_some());
+                !n.is_page() && (text || (search.names && search.find(&n.name.chars().collect::<Vec<_>>(), 0).is_some()))
+            })
+        })
+        .collect()
+}
+
+/// The match `found` holds for this search, if it still is one.
+fn shown(s: &Session, search: &Search, hits: &[NodeId]) -> Option<usize> {
+    let key = search.key();
+    s.found.as_ref().filter(|(k, _)| *k == key).and_then(|(_, n)| hits.iter().position(|h| h == n))
+}
+
+/// Shows match `i` of `hits` (selects it) and answers `{count, current}` (KitCommon 3.1).
+fn show(s: &mut Session, search: &Search, hits: &[NodeId], i: Option<usize>) -> Result<Value> {
+    let Some((i, node)) = i.and_then(|i| hits.get(i).map(|n| (i, *n))) else {
+        s.found = None;
+        return Ok(json!({"count": hits.len(), "current": 0}));
+    };
+    s.found = Some((search.key(), node));
+    s.set_selection(vec![node]);
+    Ok(json!({"count": hits.len(), "current": i + 1, "id": node}))
+}
+
+/// `edit.find`: the next match on the current page after the one shown (`backward`: the one
+/// before), going round; a new search starts at the first.
+pub(super) fn find(s: &mut Session, p: &Value) -> Result<Value> {
+    let search = Search::of("edit.find", p, true)?;
+    let list = hits(s.doc()?, s.page()?, &search);
+    let n = list.len();
+    let next = match (shown(s, &search, &list), boolean(p, "backward").unwrap_or(false)) {
+        _ if n == 0 => None,
+        (Some(i), false) => Some((i + 1) % n),
+        (Some(i), true) => Some((i + n - 1) % n),
+        (None, false) => Some(0),
+        (None, true) => Some(n - 1),
+    };
+    show(s, &search, &list, next)
+}
+
+/// Replaces the search in one layer (its text, and with `layerNames` its name): true when it did.
+fn replace_layer(doc: &mut Document, i: NodeId, search: &Search, with: &str) -> Result<bool> {
+    let w: Vec<char> = with.chars().collect();
+    let n = doc.get_mut(i)?;
+    let mut done = false;
+    if search.names
+        && let Some(name) = search.replace_in(&n.name.chars().collect::<Vec<_>>(), &w)
+    {
+        n.name = name;
+        done = true;
+    }
+    if let NodeKind::Text(t) = &mut n.kind {
+        // Occurrence by occurrence so styles shift correctly. The search resumes after each
+        // inserted replacement, so a replacement that matches the text neither loops forever nor
+        // stops the other occurrences.
+        let mut chars: Vec<char> = t.characters.chars().collect();
+        let mut cursor = 0;
+        for _ in 0..10_000 {
+            let Some(start) = search.find(&chars, cursor) else { break };
+            t.replace_range(start, start + search.needle.len(), with);
+            chars.splice(start..start + search.needle.len(), w.iter().copied());
+            cursor = start + w.len();
+            done = true;
+        }
+    }
+    Ok(done)
+}
+
+/// `edit.replace`: `replacement` for the search in the match shown (else the first), then the next
+/// match is shown; with `all`, in every match of the current page.
+pub(super) fn replace(s: &mut Session, p: &Value) -> Result<Value> {
+    let search = Search::of("edit.replace", p, false)?;
     // Line breaks stored as the editor stores them (CRLF, CR, U+2028 and U+2029 become LF).
-    let replace = string(p, "replace").map(|r| crate::cmd::props::normalize_line_endings(&r));
-    let names = boolean(p, "layerNames").unwrap_or(false);
+    let with = crate::cmd::props::normalize_line_endings(&string(p, "replacement").unwrap_or_default());
     let page = s.page()?;
-    let doc = s.doc_mut()?;
-    let mut hits = Vec::new();
-    let needle: Vec<char> = find.chars().collect();
-    let r_chars: Vec<char> = replace.as_deref().map(|r| r.chars().collect()).unwrap_or_default();
-    for i in doc.subtree(page) {
-        let Some(n) = doc.node(i) else { continue };
-        let text: Option<Vec<char>> = match &n.kind {
-            NodeKind::Text(t) => Some(t.characters.chars().collect()),
-            _ => None,
-        };
-        let text_hit = text.as_deref().is_some_and(|c| find_ci(c, &needle, 0).is_some());
-        let name_hit = names && find_ci(&n.name.chars().collect::<Vec<_>>(), &needle, 0).is_some();
-        if !(text_hit || name_hit) || n.is_page() {
-            continue;
-        }
-        hits.push(i);
-        if let Some(r) = &replace {
-            let n = doc.get_mut(i)?;
-            if names && name_hit {
-                let chars: Vec<char> = n.name.chars().collect();
-                let mut out = String::new();
-                let mut at = 0;
-                while let Some(pos) = find_ci(&chars, &needle, at) {
-                    out.extend(chars.get(at..pos).unwrap_or_default());
-                    out.push_str(r);
-                    at = pos + needle.len();
-                }
-                out.extend(chars.get(at..).unwrap_or_default());
-                n.name = out;
-            }
-            if let (NodeKind::Text(t), Some(mut chars)) = (&mut n.kind, text) {
-                // Replace occurrence by occurrence so styles shift correctly. The search resumes
-                // after each inserted replacement, so a replacement that matches `find` (in any
-                // case) neither loops forever nor stops the other occurrences.
-                let mut cursor = 0;
-                for _ in 0..10_000 {
-                    let Some(start) = find_ci(&chars, &needle, cursor) else { break };
-                    t.replace_range(start, start + needle.len(), r);
-                    chars.splice(start..start + needle.len(), r_chars.iter().copied());
-                    cursor = start + r_chars.len();
-                }
+    let list = hits(s.doc()?, page, &search);
+    if list.is_empty() {
+        return show(s, &search, &list, None);
+    }
+    if boolean(p, "all").unwrap_or(false) {
+        let doc = s.doc_mut()?;
+        let mut replaced = Vec::new();
+        for i in &list {
+            if replace_layer(doc, *i, &search, &with)? {
+                replaced.push(*i);
             }
         }
+        s.found = None;
+        let left = hits(s.doc()?, page, &search);
+        return Ok(json!({"count": left.len(), "current": 0, "ids": replaced}));
     }
-    if boolean(p, "select").unwrap_or(true) {
-        s.set_selection(hits.clone());
-    }
-    Ok(json!({"matches": hits}))
+    let at = shown(s, &search, &list).unwrap_or(0);
+    let Some(&node) = list.get(at) else { return show(s, &search, &list, None) };
+    replace_layer(s.doc_mut()?, node, &search, &with)?;
+    // The next match: the first one after the replaced layer, going round.
+    let left = hits(s.doc()?, page, &search);
+    let next = left.iter().position(|h| list.iter().position(|o| o == h).is_some_and(|o| o > at)).or((!left.is_empty()).then_some(0));
+    let mut r = show(s, &search, &left, next)?;
+    r["ids"] = json!([node]);
+    Ok(r)
 }
 
 /// Keys only some layer types take, the test for those layers, and why the others skip them.

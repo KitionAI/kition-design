@@ -73,7 +73,7 @@ fn additional(id: &str) -> &'static [Reference] {
         | "library.extendCollection" => &[("library", LIBRARY, true)],
         "proto.interaction.add" => &[("dest", NODE, false)],
         "proto.flow.add" | "proto.flow.rename" | "proto.flow.remove" | "proto.present" | "proto.preview" => &[("start", NODE, false)],
-        "comment.add" => &[("page", NODE, false)],
+        "comment.add" | "comment.move" => &[("anchor.page", NODE, false), ("anchor.ids[]", NODE, false)],
         "comment.goto" => &[("ids", &["CommentThread"], false)],
         "comment.list" => &[("page", NODE, false), ("frame", NODE, false)],
         "annotation.list" | "devMode.measurements" => &[("page", NODE, false)],

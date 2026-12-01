@@ -18,6 +18,9 @@ fn read_ui_scale<'de, D: serde::Deserializer<'de>>(d: D) -> std::result::Result<
     Ok(Value::deserialize(d)?.as_f64().and_then(clamp_ui_scale).unwrap_or(1.0))
 }
 
+/// The name a board signs with until you set yours (comments have none of the kit's: KitCommon CM-C5).
+pub const DEFAULT_NAME: &str = "You";
+
 /// App-wide preferences that commands read (nudge amounts, behaviours).
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
@@ -40,7 +43,9 @@ pub struct Prefs {
     /// The interface language: a language code ("en", "es", "pt-BR") or "system" (the OS or browser
     /// language). Languages without a catalog show English.
     pub language: String,
-    /// The name comments are signed with (and whose comments count as yours).
+    /// Your name on a board's stickies, stamps and votes and in a live session ([`DEFAULT_NAME`]
+    /// until you set one). Not comments: their author is the identity the host gives (KitCommon
+    /// CM-C5).
     pub user_name: String,
     /// Reduce motion: the interface's own animations are off (the system's setting turns them off
     /// too). Prototype transitions still play.
@@ -121,7 +126,7 @@ impl Default for Prefs {
             panel_widths: (240.0, 240.0),
             pages_height: None,
             language: "system".into(),
-            user_name: cmd::comment::DEFAULT_AUTHOR.into(),
+            user_name: DEFAULT_NAME.into(),
             reduce_motion: false,
             ui_scale: 1.0,
             auto_save: false,

@@ -17,7 +17,7 @@ mod select;
 pub use clipboard::{CLIP_CLOSE, CLIP_OPEN, copy_to_clipboard, design_clipboard_buffer, paste_into, paste_target};
 use clipboard::{copy, copy_props, copy_props_of, cut, paste, paste_design_layers, paste_over, paste_props, paste_replace};
 use props::{
-    batch_rename, effect_add, effect_copy, effect_paste, find_replace, paint_copy, paint_list, paint_paste, paint_set, pattern_fill, reparent, set,
+    batch_rename, effect_add, effect_copy, effect_paste, find, paint_copy, paint_list, paint_paste, paint_set, pattern_fill, reparent, replace, set,
     stroke_brush, width_profile,
 };
 pub use select::opacity_from_digits;
@@ -65,11 +65,18 @@ pub fn specs() -> Vec<CommandSpec> {
         spec!("edit.copyProperties", "Copy properties", "{id?}", false, copy_props),
         spec!("edit.pasteProperties", "Paste properties", "{ids?}", true, paste_props),
         spec!(
-            "edit.findReplace",
-            "Find and replace",
-            "{find, replace? (text layers), layerNames? (bool), select? (default true)}",
+            "edit.find",
+            "Find",
+            "{text, matchCase? (default false), wholeWord? (default false), backward? (the match before the one shown), layerNames? (layer names too; default true)}  selects the next match on the current page, going round; answers {count, current}",
+            false,
+            find
+        ),
+        spec!(
+            "edit.replace",
+            "Replace",
+            "{text, replacement, matchCase? (default false), wholeWord? (default false), all? (every match on the current page; default: the match shown, then the next is shown), layerNames? (layer names too; default false)}  answers {count, current, ids (the layers changed)}",
             true,
-            find_replace
+            replace
         ),
         spec!("edit.setDefaultProperties", "Set default properties", "{id?}", false, |s, p| {
             let id = targets(s, p).first().copied().ok_or_else(|| bad("edit.setDefaultProperties", "select a layer"))?;

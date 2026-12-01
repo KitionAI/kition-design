@@ -37,8 +37,26 @@ fn rect(s: &mut Session, x: f64, y: f64, parent: Option<NodeId>) -> NodeId {
 }
 
 /// A comment by `author` at a page point, pinned the way the Comment tool pins it.
+/// The `anchor` (KitCommon CM-C3) of a pin dropped at page point `x`, `y`: on what is under it
+/// (`true`), on a given layer (its point in the layer's space), or on the page (`None`).
+fn pin_at(s: &Session, x: f64, y: f64, on: Option<Value>) -> Value {
+    let point = json!({"x": x, "y": y});
+    match on {
+        Some(Value::Bool(true)) => json!({"point": point}),
+        Some(layer) => {
+            let doc = s.doc().unwrap();
+            let local = id_of(&layer)
+                .filter(|l| doc.node(*l).is_some())
+                .map(|l| doc.world_transform(l).inverse() * kition_design_doc::geom::Point::new(x, y));
+            json!({"ids": [layer], "point": local.map_or(point, |p| json!({"x": p.x, "y": p.y}))})
+        }
+        None => json!({"ids": [], "point": point}),
+    }
+}
+
 fn add(s: &mut Session, x: f64, y: f64, text: &str, author: &str) -> u64 {
-    ex(s, "comment.add", json!({"x": x, "y": y, "body": text, "author": author, "anchor": true}))["id"].as_u64().unwrap()
+    let anchor = pin_at(s, x, y, Some(json!(true)));
+    ex(s, "comment.add", json!({"anchor": anchor, "body": text, "author": author}))["id"].as_u64().unwrap()
 }
 
 fn comment(s: &Session, c: u64) -> Comment {
@@ -51,7 +69,7 @@ fn at(s: &Session, c: u64) -> (f64, f64) {
 }
 
 fn ids(s: &mut Session, cmd: &str, p: Value) -> Vec<u64> {
-    ex(s, cmd, p)["comments"].as_array().unwrap().iter().map(|c| c["id"].as_u64().unwrap()).collect()
+    ex(s, cmd, p)["threads"].as_array().unwrap().iter().map(|c| c["id"].as_u64().unwrap()).collect()
 }
 
 fn temp_path(name: &str) -> (std::path::PathBuf, String) {
@@ -101,10 +119,7 @@ fn comments_pin_to_what_is_under_them() {
         ((100.0, 200.0), None, None, "without an anchor the pin stays on the canvas"),
     ];
     for ((x, y), anchor, want, why) in rows {
-        let mut p = json!({"x": x, "y": y, "body": "Here"});
-        if let Some(a) = anchor {
-            p["anchor"] = a;
-        }
+        let p = json!({"anchor": pin_at(&s, x, y, anchor), "body": "Here"});
         let c = ex(&mut s, "comment.add", p)["id"].as_u64().unwrap();
         assert_eq!(comment(&s, c).anchor, want, "{why}");
         assert_eq!(at(&s, c), (x, y), "{why}: the pin sits where it was dropped");
@@ -208,19 +223,20 @@ fn threads_replies_and_resolving() {
 
 #[test]
 fn only_authors_edit_and_delete() {
+    let mut s = Session::new();
+    let c = add(&mut s, 0.0, 0.0, "Fix tpyo", "Ada");
+    // The reply is named by its id, as comment.list gives it.
+    let reply = ex(&mut s, "comment.reply", json!({"id": c, "body": "Sure", "author": "Sam"}))["comment"].clone();
     // (command, params, allowed, derivation)
     let rows: Vec<(&str, Value, bool, &str)> = vec![
         ("comment.edit", json!({"body": "Fixed typo", "author": "Ada"}), true, "you can edit your own comment"),
         ("comment.edit", json!({"body": "Hijack", "author": "Sam"}), false, "you can't edit someone else's comment"),
-        ("comment.edit", json!({"comment": 0, "body": "Sure!", "author": "Sam"}), true, "replies are edited by whoever wrote them"),
-        ("comment.edit", json!({"comment": 0, "body": "No", "author": "Ada"}), false, "the thread's author can't edit others' replies"),
-        ("comment.delete", json!({"comment": 0, "author": "Ada"}), false, "silent without accounts: only a reply's author deletes it (pinned)"),
+        ("comment.edit", json!({"comment": reply, "body": "Sure!", "author": "Sam"}), true, "replies are edited by whoever wrote them"),
+        ("comment.edit", json!({"comment": reply, "body": "No", "author": "Ada"}), false, "the thread's author can't edit others' replies"),
+        ("comment.delete", json!({"comment": reply, "author": "Ada"}), false, "silent without accounts: only a reply's author deletes it (pinned)"),
         ("comment.delete", json!({"author": "Sam"}), false, "silent without accounts: only the thread's author deletes the thread (pinned)"),
-        ("comment.delete", json!({"comment": 0, "author": "Sam"}), true, "you can delete your own reply; the thread stays"),
+        ("comment.delete", json!({"comment": reply, "author": "Sam"}), true, "you can delete your own reply; the thread stays"),
     ];
-    let mut s = Session::new();
-    let c = add(&mut s, 0.0, 0.0, "Fix tpyo", "Ada");
-    ex(&mut s, "comment.reply", json!({"id": c, "body": "Sure", "author": "Sam"}));
     for (cmd, mut p, allowed, why) in rows {
         p["id"] = json!(c);
         assert_eq!(s.execute(cmd, &p).is_ok(), allowed, "{why}");
@@ -415,8 +431,8 @@ fn restoring_a_version() {
     let a = rect(&mut s, 0.0, 0.0, None);
     let v1 = crate::cmd::file::saved_version(&mut s);
     let b = rect(&mut s, 100.0, 0.0, None);
-    let c =
-        ex(&mut s, "comment.add", json!({"x": 120, "y": 20, "body": "Is this box needed?", "author": "Sam", "anchor": b}))["id"].as_u64().unwrap();
+    let anchor = pin_at(&s, 120.0, 20.0, Some(json!(b)));
+    let c = ex(&mut s, "comment.add", json!({"anchor": anchor, "body": "Is this box needed?", "author": "Sam"}))["id"].as_u64().unwrap();
     assert_eq!(comment(&s, c).anchor, Some(b));
     ex(&mut s, "comment.reply", json!({"id": c, "body": "Yes", "author": "Ada"}));
     ex(&mut s, "file.rename", json!({"name": "Shop v2"}));
@@ -463,7 +479,8 @@ fn comments_and_restores_in_a_live_session() {
     use crate::collab_live_tests::{Room, frame_and_rect};
     let mut room = Room::new(crate::collab_tests::base(), 2, 7);
     let (f, _) = frame_and_rect(room.server.document());
-    let c = ex(room.s(0), "comment.add", json!({"x": 50, "y": 50, "body": "Thoughts?", "author": "Ada", "anchor": true}))["id"].as_u64().unwrap();
+    let c =
+        ex(room.s(0), "comment.add", json!({"anchor": {"point": {"x": 50, "y": 50}}, "body": "Thoughts?", "author": "Ada"}))["id"].as_u64().unwrap();
     room.settle();
     // (person, command, params, derivation)
     let rows: Vec<(usize, &str, Value, &str)> = vec![
@@ -482,7 +499,9 @@ fn comments_and_restores_in_a_live_session() {
     // A version saved now (the host's checkpoint of this replica's version).
     let v = crate::cmd::file::saved_version(room.s(0));
     ex(room.s(1), "transform.move", json!({"ids": [f], "dx": 40, "dy": 0}));
-    let d = ex(room.s(1), "comment.add", json!({"x": 900, "y": 900, "body": "Later", "author": "Sam"}))["id"].as_u64().unwrap();
+    let d = ex(room.s(1), "comment.add", json!({"anchor": {"ids": [], "point": {"x": 900, "y": 900}}, "body": "Later", "author": "Sam"}))["id"]
+        .as_u64()
+        .unwrap();
     room.settle();
     // Restoring in a session changes the design for everyone and keeps everyone's comments.
     ex(room.s(0), "version.restore", json!({"snapshot": v}));

@@ -8,7 +8,8 @@ use kition_kit::KitDocument;
 // Embedded history/category records and assets in a lent library still need separate guards.
 const ALLOW: &[(&str, &str, &str)] = &[
     ("edit.pasteOver", "id", "paste_over reads the selection and clipboard, not this extra schema member"),
-    ("edit.findReplace", "id", "find_replace searches the page, not this extra schema member"),
+    ("edit.find", "id", "find searches the page, not this extra schema member"),
+    ("edit.replace", "id", "replace searches the page, not this extra schema member"),
     ("edit.pickColor", "id", "pickColor changes the tool; this extra schema member is unused"),
     ("select.children", "id", "select_children reads the selection, not this extra schema member"),
     ("select.parent", "id", "select_parent reads the selection, not this extra schema member"),
@@ -153,7 +154,7 @@ fn resources_keep_their_command_ids_in_the_model_after_reopen() {
     let variable =
         doc.execute("variable.add", serde_json::json!({"collection":collection, "name":"Spacing", "type":"number", "value":8})).unwrap()["id"]
             .clone();
-    let thread = doc.execute("comment.add", serde_json::json!({"body":"Review", "x":5, "y":5})).unwrap()["id"].clone();
+    let thread = doc.execute("comment.add", serde_json::json!({"body":"Review", "anchor":{"ids":[], "point":{"x":5, "y":5}}})).unwrap()["id"].clone();
     let bytes = doc.save_file(None).unwrap();
     for mut doc in [doc, DesignDocument::open("Ids.kdesign", &bytes).unwrap()] {
         let mut exchange = Exchange::new();

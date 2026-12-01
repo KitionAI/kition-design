@@ -174,7 +174,7 @@ fn build() -> Fixture {
     ex("variable.bind", json!({ "ids": [r], "field": "fill", "variable": primary }));
     ex("proto.interaction.add", json!({ "id": r, "dest": x }));
     ex("proto.flow.add", json!({ "start": x, "name": "Flow 1" }));
-    let thread = id(&ex("comment.add", json!({ "x": 10, "y": 10, "body": "Look", "anchor": r })));
+    let thread = id(&ex("comment.add", json!({ "anchor": { "ids": [r], "point": { "x": 10, "y": 10 } }, "body": "Look" })));
     let lib = ex("library.add", json!({ "path": LIBRARY }));
     let lib_id = lib["id"].clone();
     let lib_blue = lib["styles"][0]["id"].clone();
@@ -512,8 +512,9 @@ fn held(row: &Row, command: &KitCommand) -> Result<(BTreeSet<String>, Holds), St
             var_roles(&doc, &step[1].to_string(), &mut roles);
             let (c, p) = (step[0].as_str().unwrap(), with_roles(&step[1], &roles));
             let answer = doc.execute(c, p.clone()).map_err(|e| format!("before: {c} {p}: {e}"))?;
-            // What a step made is `$S1`, `$S2`, ... (by the step's place in `before`).
-            if let Some(made) = answer.get("id").filter(|id| !id.is_null()) {
+            // What a step made is `$S1`, `$S2`, ... (by the step's place in `before`): its `id`, or a
+            // reply's `comment` (the message, as comment.list names it).
+            if let Some(made) = answer.get("id").or_else(|| answer.get("comment")).filter(|id| !id.is_null()) {
                 roles.push((STEP_ROLES[n], made.clone()));
             }
         }
@@ -964,10 +965,10 @@ const ROWS: &[Row] = &[
     ),
     // edit.delete of a layer with a comment pin: the thread $Th is re-pinned to page coordinates from $R's world transform
     r("edit.delete", r##"{"ids": ["$R"]}"##, &[], "", &[("$R", "frame.transform", true), ("$Th", "anchor", false)]),
-    // UNSURE: edit.findReplace in texts: scans every layer of the current page (kind: is it text, its characters), writes $T's characters (auto-size, then $F re-flows); text layers inside $LI (library's "Primary") have no role here and are not listed
+    // UNSURE: edit.replace in texts: scans every layer of the current page (kind: is it text, its characters), writes $T's characters (auto-size, then $F re-flows); text layers inside $LI (library's "Primary") have no role here and are not listed
     r(
-        "edit.findReplace",
-        r##"{"find": "Hello", "replace": "Hi"}"##,
+        "edit.replace",
+        r##"{"text": "Hello", "replacement": "Hi", "all": true}"##,
         &[],
         "part",
         &[
@@ -979,10 +980,10 @@ const ROWS: &[Row] = &[
             ("$A", "frame,visible,childLayout", true),
         ],
     ),
-    // UNSURE: edit.findReplace in layer names: reads every page layer's name (and text), renames $R "Box" -> "Crate"; $LI's inner layers are unlisted
+    // UNSURE: edit.replace in layer names: reads every page layer's name (and text), renames $R "Box" -> "Crate"; $LI's inner layers are unlisted
     r(
-        "edit.findReplace",
-        r##"{"find": "Box", "replace": "Crate", "layerNames": true, "select": false}"##,
+        "edit.replace",
+        r##"{"text": "Box", "replacement": "Crate", "layerNames": true, "all": true}"##,
         &[],
         "part",
         &[
@@ -4284,6 +4285,8 @@ const ROWS: &[Row] = &[
     ),
     // file.rename: replaces the document name
     r("file.rename", r##"{"name": "Renamed"}"##, &[], "", &[("design", "settings.name", false)]),
+    // file.properties with set: replaces the name (the facts it answers are read, not rested on)
+    r("file.properties", r##"{"set": {"name": "Renamed"}}"##, &[], "", &[("design", "settings.name", false)]),
     // UNSURE: cannot run on the fixture: the converting path rewrites every layer (node_mut), library copy $LK included, so check_read_only (assets/library.rs:1440-1461, run from session/exec.rs:143) refuses it whenever a library copy exists
     // file.colorProfile: convert (default): every colour value of every layer, page, style, variable and the document colours is converted, then the profile set
     n(
@@ -4517,26 +4520,34 @@ const ROWS: &[Row] = &[
         "",
         &[("$R", "prototype.interactions", false)],
     ),
-    // comment.add: a thread on the current page at the point, signed with the preferences' name (no author given)
-    r("comment.add", r##"{"x": 1600, "y": 50, "body": "Hello"}"##, &[], "part,mode", &[("$P1", "-", false)]),
+    // comment.add: anchor ids []: a thread on the current page at the point, by no author the kit names (the host gives it, KitCommon CM-C5)
+    r("comment.add", r##"{"anchor": {"ids": [], "point": {"x": 1600, "y": 50}}, "body": "Hello"}"##, &[], "part", &[("$P1", "-", false)]),
     // comment.add: page given, author given: no editor state
-    r("comment.add", r##"{"x": 10, "y": 10, "body": "Hello", "page": "$P2", "author": "Sam"}"##, &[], "", &[("$P2", "-", false)]),
-    // comment.add: anchor true: pinned to the innermost visible frame under the point ($F, the topmost container there), in its local coordinates
     r(
         "comment.add",
-        r##"{"x": 250, "y": 50, "body": "Here", "author": "Sam", "anchor": true}"##,
+        r##"{"anchor": {"ids": [], "page": "$P2", "point": {"x": 10, "y": 10}}, "body": "Hello", "author": "Sam"}"##,
+        &[],
+        "",
+        &[("$P2", "-", false)],
+    ),
+    // comment.add: no layer named: pinned to the innermost visible frame under the point ($F, the topmost container there), in its local coordinates
+    r(
+        "comment.add",
+        r##"{"anchor": {"point": {"x": 250, "y": 50}}, "body": "Here", "author": "Sam"}"##,
         &[],
         "part",
         &[("$P1", "-", false), ("picks", COMMENT_PICKS, false), ("$F", "frame,visible,kind", true)],
     ),
-    // comment.add: anchor a layer id on the page: pinned to it in its local coordinates (its world transform)
+    // comment.add: a layer id on the page: pinned to it, the point in its space
     r(
         "comment.add",
-        r##"{"x": 20, "y": 20, "body": "Box", "author": "Sam", "anchor": "$R"}"##,
+        r##"{"anchor": {"ids": ["$R"], "point": {"x": 20, "y": 20}}, "body": "Box", "author": "Sam"}"##,
         &[],
         "part",
         &[("$P1", "-", false), ("$R", "frame", true)],
     ),
+    // comment.add: no anchor: on the selection's first layer, at its top right corner (its width)
+    r("comment.add", r##"{"body": "On it", "author": "Sam"}"##, &["$R"], "part,selection", &[("$P1", "-", false), ("$R", "frame", true)]),
     // comment.reply: appends a message, reopens the thread (resolved := false) and sets who has read it (in the anchor)
     r("comment.reply", r##"{"id": "$Th", "body": "Done", "author": "Sam"}"##, &[], "", &[("$Th", "anchor,resolved", false)]),
     // comment.edit: replaces the first message's text (author checked only to refuse; same text is no write)
@@ -4545,23 +4556,23 @@ const ROWS: &[Row] = &[
     r("comment.react", r##"{"id": "$Th", "emoji": "👍", "author": "Sam"}"##, &[], "", &[("$Th", "comments", false)]),
     // comment.resolve: sets resolved
     r("comment.resolve", r##"{"id": "$Th"}"##, &[], "", &[("$Th", "resolved", false)]),
-    // comment.move: to a point on the thread's page, pinned (default) to the innermost frame there ($F) in its local coordinates
+    // comment.move: to a point on the thread's page, pinned (no layer named) to the innermost frame there ($F) in its local coordinates
     r(
         "comment.move",
-        r##"{"id": "$Th", "x": 250, "y": 50}"##,
+        r##"{"id": "$Th", "anchor": {"point": {"x": 250, "y": 50}}}"##,
         &[],
         "",
         &[("$Th", "anchor", false), ("picks", COMMENT_PICKS, false), ("$F", "frame,visible,kind", true)],
     ),
-    // comment.move: anchor false: to the page at the point
-    r("comment.move", r##"{"id": "$Th", "x": 1600, "y": 50, "anchor": false}"##, &[], "", &[("$Th", "anchor", false)]),
+    // comment.move: anchor ids []: to the page at the point
+    r("comment.move", r##"{"id": "$Th", "anchor": {"ids": [], "point": {"x": 1600, "y": 50}}}"##, &[], "", &[("$Th", "anchor", false)]),
     // comment.delete: the whole thread (the first message's author is checked only to refuse)
     r("comment.delete", r##"{"id": "$Th"}"##, &[], "", &[("$Th", "-", false)]),
-    // comment.delete: one reply by index
+    // comment.delete: one reply by its id ($S1, as comment.reply answers it)
     s(
         r##"[["comment.reply", {"id": "$Th", "body": "r", "author": "Sam"}]]"##,
         "comment.delete",
-        r##"{"id": "$Th", "comment": 0, "author": "Sam"}"##,
+        r##"{"id": "$Th", "comment": "$S1", "author": "Sam"}"##,
         &[],
         "",
         &[("$Th", "comments", false)],
@@ -6418,10 +6429,10 @@ const ROWS: &[Row] = &[
         "selection",
         &[("$R", "prototype.interactions", false)],
     ),
-    // comment.reply: without author: signed with the preferences' name (written as the author and as who has read it)
-    r("comment.reply", r##"{"id": "$Th", "body": "Done"}"##, &[], "mode", &[("$Th", "anchor,resolved", false)]),
-    // comment.react: without author: the preferences' name reacts (its reaction read to toggle)
-    r("comment.react", r##"{"id": "$Th", "emoji": "👍"}"##, &[], "mode", &[("$Th", "comments", false)]),
+    // comment.reply: without author: by no author the kit names (the host gives it, KitCommon CM-C5); no editor state
+    r("comment.reply", r##"{"id": "$Th", "body": "Done"}"##, &[], "", &[("$Th", "anchor,resolved", false)]),
+    // comment.react: without author: no editor state (its reaction read to toggle)
+    r("comment.react", r##"{"id": "$Th", "emoji": "👍"}"##, &[], "", &[("$Th", "comments", false)]),
     // codeConnect.remove: without id: the selection's component
     s(
         r##"[["codeConnect.set", {"id": "$K", "name": "Button", "template": "<Button />"}]]"##,

@@ -11,6 +11,22 @@
 - Comment commands: `comment.goto` replaces `comment.open` and `comment.zoom` (`ids`),
   `comment.previous` replaces `comment.next`'s `dir`, `comment.add` without `body` opens a new
   comment in the editor, and the parameters are `body` (was `text`) and `comment` (was `reply`).
+- KitCommon 1.0 (`kit.json` declares `"common": "1.0"`):
+  - Comments: `comment.list` answers `{threads: [{id, anchor, resolved, comments: [{id, author,
+    name?, body, created, edited?}]}]}`; an anchor is `{ids, page, point}` in the commands and in
+    the replica; `comment.add` takes `body` and `anchor` (default: the first selected layer),
+    `comment.move` takes `anchor`, and `comment` names a comment by its id. The author is the
+    host's (`author`, `name`): the kit's default author "You" and `pref.userName` are gone.
+    `view.comments` takes `value`.
+  - `edit.find` and `edit.replace` (`text`, `replacement`, `matchCase`, `wholeWord`, `backward`,
+    `all`; answer `{count, current}`) replace `edit.findReplace`.
+  - `file.inspect` and `file.properties` (facts and the file's name; `set` changes it).
+  - `file.export`: every parameter names its formats (`Formats: …`), and the PDF print options
+    are refused with another format.
+  - The editor uses the frame's export dialog (its own is gone; the Design and Dev panels export
+    through `file.export`), comments panel (Tessera's markers and thread by each pin), find bar,
+    status bar with the zoom control (the right panel's zoom menu is gone), properties dialog and
+    File menu. Focus is gone from the frame: View ▸ Show/Hide UI hides the panels itself.
 
 ## 0.1.0
 

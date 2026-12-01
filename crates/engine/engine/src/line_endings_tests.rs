@@ -37,8 +37,8 @@ fn find_replace_normalizes_line_endings() {
     for input in INPUTS {
         let mut s = Session::new();
         let id = idv(&ex(&mut s, "text.add", json!({"text": "x", "x": 0, "y": 0})));
-        ex(&mut s, "edit.findReplace", json!({"find": "x", "replace": input}));
-        assert_eq!(chars(&s, id), "a\nb", "edit.findReplace {input:?}");
+        ex(&mut s, "edit.replace", json!({"text": "x", "replacement": input, "all": true}));
+        assert_eq!(chars(&s, id), "a\nb", "edit.replace {input:?}");
     }
 }
 

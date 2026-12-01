@@ -24,6 +24,7 @@ impl Session {
             recent_colors: Vec::new(),
             last_command: None,
             message: None,
+            found: None,
             libraries: library::Cache::default(),
             plugins: plugins::Runtime::default(),
             live: live::Lives::default(),

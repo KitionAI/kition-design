@@ -22,7 +22,11 @@ pub struct Message {
     /// `message_id`, since the first message's fields sit on the comment (whose id is `id`).
     #[serde(default, rename = "message_id", skip_serializing_if = "is_zero")]
     pub id: u64,
+    /// Who wrote it: the identity the host gives (KitCommon CM-C5).
     pub author: String,
+    /// The author's display name, when the host gives one.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub name: String,
     pub text: String,
     /// Unix seconds.
     #[serde(default)]
@@ -43,7 +47,7 @@ fn is_zero(v: &u64) -> bool {
 
 impl Message {
     pub fn new(author: impl Into<String>, text: impl Into<String>, created: u64) -> Self {
-        Self { id: 0, author: author.into(), text: text.into(), created, edited: 0, reactions: Vec::new() }
+        Self { id: 0, author: author.into(), name: String::new(), text: text.into(), created, edited: 0, reactions: Vec::new() }
     }
 
     /// `user` left the `emoji` reaction.

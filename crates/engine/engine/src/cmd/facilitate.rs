@@ -157,7 +157,7 @@ pub fn voter(s: &Session, p: &Value) -> String {
     let live = s.ds().ok().filter(|ds| s.live_doc(ds.uid)).and_then(|ds| s.live_of(ds.uid).info.as_ref());
     match live {
         Some(info) => format!("peer {}", info.me),
-        None => crate::cmd::comment::user_name(s),
+        None => s.prefs.user_name.trim().to_string(),
     }
 }
 

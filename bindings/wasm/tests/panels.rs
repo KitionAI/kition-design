@@ -271,9 +271,9 @@ fn node_thumbnails_and_the_eyedropper_sample() {
 #[test]
 fn comment_pins_sit_in_document_pixels_and_crowded_ones_cluster() {
     let (mut doc, _, _) = design();
-    doc.execute("comment.add", json!({ "x": 50, "y": 60, "body": "First" })).unwrap();
-    doc.execute("comment.add", json!({ "x": 55, "y": 62, "body": "Close by" })).unwrap();
-    doc.execute("comment.add", json!({ "x": 300, "y": 200, "body": "Far" })).unwrap();
+    doc.execute("comment.add", json!({ "anchor": { "ids": [], "point": { "x": 50, "y": 60 } }, "body": "First" })).unwrap();
+    doc.execute("comment.add", json!({ "anchor": { "ids": [], "point": { "x": 55, "y": 62 } }, "body": "Close by" })).unwrap();
+    doc.execute("comment.add", json!({ "anchor": { "ids": [], "point": { "x": 300, "y": 200 } }, "body": "Far" })).unwrap();
     let pins = doc.query("commentPins", &json!({ "zoom": 1 })).unwrap();
     assert_eq!(pins["pins"].as_array().unwrap().len(), 1, "{pins}");
     assert_eq!(pins["clusters"].as_array().unwrap().len(), 1);

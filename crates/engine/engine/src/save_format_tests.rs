@@ -128,7 +128,7 @@ fn fig_save_as_keeps_native_path_dirty_state_and_history() {
     s.execute("file.saveAs", &json!({"path": native.to_string_lossy()})).unwrap();
     let saved = std::fs::read(&native).unwrap();
     rect(&mut s, "New rectangle");
-    s.execute("comment.add", &json!({"x": 0, "y": 0, "body": "Copy warning"})).unwrap();
+    s.execute("comment.add", &json!({"anchor": {"ids": [], "point": {"x": 0, "y": 0}}, "body": "Copy warning"})).unwrap();
     rect(&mut s, "Undone rectangle");
     s.undo().unwrap();
     let before = s.ds().unwrap().clone();

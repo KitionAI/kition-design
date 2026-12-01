@@ -73,7 +73,6 @@ pub const EXCLUDED: &[&str] = &[
     "pref.startOnHome",
     "pref.autoSave",
     "pref.reduceMotion",
-    "pref.userName",
     "pref.publishServer",
     "text.rescanFonts",
     "text.loadFont",

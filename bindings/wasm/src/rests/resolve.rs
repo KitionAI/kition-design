@@ -589,7 +589,7 @@ fn traversed_inputs(
 ) -> Result<(), String> {
     let ds = design.ds()?;
     let doc = &ds.doc;
-    if command == "edit.findReplace" {
+    if command == "edit.find" || command == "edit.replace" {
         for node in doc.subtree(ds.page) {
             holds.fields(node, &["~hierarchy"], true);
             if doc.node(node).is_some_and(|n| n.kind.text().is_some()) {
