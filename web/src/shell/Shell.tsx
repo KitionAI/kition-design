@@ -5,6 +5,7 @@
  */
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { useFrameComments, type KitCanvasView } from '@kition/sdk/editor'
+import type { RefObject } from 'react'
 import { DesignCanvas } from '../canvas/DesignCanvas'
 import { useDesignKit } from '../kit/hooks'
 import { regionKeyDown, regionProps } from '../kit/regions'
@@ -117,8 +118,6 @@ export function Shell({ onView }: { onView: (view: KitCanvasView) => void }) {
   }
 
   const hidden = ui.uiHidden
-  // The frame's comments panel takes the right panel's place while it shows (KitCommon CM-C10).
-  const comments = useFrameComments()?.shown === true
   const leftShown = ui.leftOpen && !hidden
   // The comments are the frame's panel, right of this one (KitCommon CM-C10).
   const body = ui.rightTab === 'prototype' ? <PrototypePanel /> : ui.rightTab === 'inspect' ? <DevPanel /> : <DesignPanel />
@@ -128,7 +127,6 @@ export function Shell({ onView }: { onView: (view: KitCanvasView) => void }) {
       className="design-shell"
       data-left={leftShown ? 'open' : 'closed'}
       data-ui={hidden ? 'hidden' : undefined}
-      data-comments={comments ? 'open' : undefined}
       data-tab={ui.rightTab}
       style={{ ['--design-left' as string]: `${widths.left}px`, ['--design-right' as string]: `${widths.right}px` }}
       onKeyDownCapture={keyDownCapture}
@@ -154,9 +152,25 @@ export function Shell({ onView }: { onView: (view: KitCanvasView) => void }) {
         <ScrollBar target={panelScroll} testId="design-right-scrollbar" />
       </aside>
       {leftShown ? <PanelEdge x={56 + widths.left} side="left" width={widths.left} onWidth={resize('left')} label={t('panel.resize')} testId="design-edge-left" /> : null}
-      {hidden || comments ? null : <PanelEdge x={width - widths.right} side="right" width={widths.right} onWidth={resize('right')} label={t('panel.resize')} testId="design-edge-right" />}
+      <CommentsShown root={root} />
+      {hidden ? null : <PanelEdge x={width - widths.right} side="right" width={widths.right} onWidth={resize('right')} label={t('panel.resize')} testId="design-edge-right" />}
       <PrototypeHost />
       <TooltipLayer />
     </div>
   )
+}
+
+/**
+ * Marks the shell while the frame's comments panel shows (`data-comments`): the panel takes the
+ * right panel's place (KitCommon CM-C10). Only this renders again when the frame's comments do.
+ */
+function CommentsShown({ root }: { root: RefObject<HTMLDivElement | null> }) {
+  const shown = useFrameComments()?.shown === true
+  useLayoutEffect(() => {
+    const el = root.current
+    if (!el) return
+    if (shown) el.dataset.comments = 'open'
+    else delete el.dataset.comments
+  }, [root, shown])
+  return null
 }

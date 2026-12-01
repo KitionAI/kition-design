@@ -59,6 +59,35 @@ export function App({ host, strings }: { host: HostConnection; strings: DesignSt
   // Commands only ask for UI (dialogs, panels): their answers' requests go to whoever shows it.
   // Whether a text is being edited on the canvas (the Edit commands then act on its characters).
   const editingText = useRef(false)
+  // The frame's comments panel lists every page's threads, as the person sees them (their read
+  // state); `comment.list` alone answers the current page's. It reads them through the binding's
+  // panel query (`comments`), which runs no command (a run moves the session's revision, and the
+  // frame reads the threads again on every revision). The function stays the same object, and
+  // while a pointer gesture runs the threads are the ones from before it, as the panels' are.
+  const latestBase = useRef(base)
+  latestBase.current = base
+  const threads = useRef<{ key: string; answer: unknown } | null>(null)
+  const query = useMemo(
+    () =>
+      async <R,>(name: string, params?: Record<string, unknown>): Promise<R | null> => {
+        const now = latestBase.current
+        if (name !== 'comment.list') return now.query<R>(name, params)
+        const doc = now.session.doc
+        if (!doc) return null
+        const me = now.host.init.document.comments?.me
+        const key = JSON.stringify({ page: 'all', ...(me ? { author: me } : {}), ...params })
+        const kept = threads.current
+        if ((now.session.state as { gesture?: boolean } | null)?.gesture === true && kept?.key === key) return kept.answer as R
+        try {
+          const answer = JSON.parse(await doc.invoke<string>('query', 'comments', key)) as R
+          threads.current = { key, answer }
+          return answer
+        } catch {
+          return null
+        }
+      },
+    [],
+  )
   const editor = useMemo(() => {
     const plain = async (id: string, params?: Record<string, unknown>) => {
       // Commands the editor shows a dialog for, or runs itself (the menus package).
@@ -74,23 +103,8 @@ export function App({ host, strings }: { host: HostConnection; strings: DesignSt
     // Copy, Cut and Paste go through the system clipboard (menus/clipboard.ts), which runs its
     // commands through `plain`.
     setPlainRun(plain)
-    // The frame's comments panel lists every page's threads, as the person sees them (their read
-    // state); `comment.list` alone answers the current page's. It reads them through the
-    // binding's panel query (`comments`), which runs no command: a run would move the session's
-    // revision, and the frame reads the threads again on every revision.
-    const me = host.init.document.comments?.me
-    const query = async <R,>(name: string, params?: Record<string, unknown>): Promise<R | null> => {
-      if (name !== 'comment.list') return base.query<R>(name, params)
-      const doc = base.session.doc
-      if (!doc) return null
-      try {
-        return JSON.parse(await doc.invoke<string>('query', 'comments', JSON.stringify({ page: 'all', ...(me ? { author: me } : {}), ...params }))) as R
-      } catch {
-        return null
-      }
-    }
     return { ...base, query, run: (id: string, params?: Record<string, unknown>) => clipboardCommand(id, params) ?? plain(id, params) }
-  }, [base, host])
+  }, [base, query])
   const tools = useEngineTools(session.tool, session.doc != null, session.change, {
     initial: 'move',
     hostTools: HOST_TOOLS,

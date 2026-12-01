@@ -144,12 +144,21 @@ export function CommentsLayer() {
   const drag = useRef<{ id: number; x: number; y: number; moved: boolean } | null>(null)
   const [dragAt, setDragAt] = useState<{ id: number; dx: number; dy: number } | null>(null)
 
-  // The Comment tool shows the comments panel (as the kit's own panel did).
+  // The Comment tool shows the comments panel while it is on (as the kit's own panel did); a panel
+  // the person opened stays.
   const commentTool = inspect.tool === 'comment'
   const showPanel = comments?.setShown
+  const panelShown = comments?.shown === true
+  const openedByTool = useRef(false)
   useEffect(() => {
-    if (commentTool) showPanel?.(true)
-  }, [commentTool, showPanel])
+    if (commentTool && !panelShown && !openedByTool.current) {
+      openedByTool.current = true
+      showPanel?.(true)
+    } else if (!commentTool && openedByTool.current) {
+      openedByTool.current = false
+      if (panelShown) showPanel?.(false)
+    }
+  }, [commentTool, panelShown, showPanel])
 
   // A thread chosen in the frame's panel (or by Previous and Next) opens here, its pin centred.
   const chosen = comments?.selected ?? null

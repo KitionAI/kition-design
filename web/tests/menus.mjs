@@ -146,8 +146,8 @@ try {
   await page.keyboard.press(`${mod}+f`)
   await until(async () => (await kit.getByTestId('design-find-bar').count()) === 1)
   step('Cmd+F opens Find', (await kit.getByTestId('design-find-bar').count()) === 1 && (await kit.locator('.kui-dialog').count()) === 0)
+  // Typing finds once it pauses (the find bar's own timing).
   await kit.getByTestId('design-find-bar-input').fill('Light')
-  await page.keyboard.press('Enter')
   await until(async () => (await inspect()).selection.length > 0)
   step('Find selects the matches', (await inspect()).selection.length > 0, `${(await inspect()).selection.length} selected`)
   await page.keyboard.press('Escape')
