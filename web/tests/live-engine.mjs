@@ -1,0 +1,137 @@
+import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
+import test from 'node:test'
+import init, { DesignDocument } from '../public/engine/kition_design_kit.js'
+
+await init({ module_or_path: await readFile(new URL('../public/engine/kition_design_kit_bg.wasm', import.meta.url)) })
+const name = 'Shared.kdesign'
+const empty = new Uint8Array()
+const run = (doc, command, params = {}) => JSON.parse(doc.execute(command, JSON.stringify(params)))
+const query = (doc, request, params = {}) => JSON.parse(doc.query(request, JSON.stringify(params)))
+const node = (doc, id) => query(doc, 'node', { id })
+const sameBytes = (a, b, why) => assert(Buffer.from(a).equals(Buffer.from(b)), why)
+const checkpoint = doc => [doc.save(name), doc.snapshot(), doc.blobs()]
+
+function room(t) {
+  const first = DesignDocument.create(name, 640, 480)
+  const docs = [first]
+  t.after(() => docs.forEach(doc => doc.free()))
+  const rect = x => run(first, 'shape.rectangle', { x, y: 100, width: 40, height: 40 }).id
+  const a = rect(20), b = rect(140), c = rect(250)
+  const text = run(first, 'text.add', { text: 'ab', x: 20, y: 200 }).id
+  let seq = 0n
+  first.startLive(seq)
+  const join = (pair = checkpoint(first)) => {
+    const doc = DesignDocument.openWithReplica(name, ...pair)
+    docs.push(doc)
+    sameBytes(doc.version(), first.version(), 'joining preserves the saved version')
+    sameBytes(doc.snapshot(), first.snapshot(), 'joining preserves the entire snapshot')
+    assert.deepEqual(JSON.parse(new TextDecoder().decode(doc.exportChanges(first.version()))).changes, [])
+    doc.startLive(seq)
+    assert.equal(doc.exportLive().length, 0, 'opening a matching checkpoint has nothing to submit')
+    return doc
+  }
+  const submit = writer => {
+    const batch = writer.exportLive()
+    assert(batch.length, 'a local edit exports an ordered batch')
+    seq++
+    for (const reader of docs.filter(doc => doc !== writer)) {
+      reader.addBlobs(writer.blobs())
+      reader.receiveLive(seq, batch)
+    }
+    writer.acceptLive(seq, batch)
+  }
+  return { first, join, docs, submit, a, b, c, text }
+}
+
+test('two writers keep distinct edits and a multi-layer Undo belongs to the author', t => {
+  const { first, join, submit, docs, a, b, c } = room(t)
+  const second = join()
+  const names = [a, b].map(id => node(first, id).name)
+  run(first, 'object.rename', { ids: [a, b], name: 'Pair' })
+  run(second, 'object.rename', { ids: [c], name: 'Other' })
+  const touched = JSON.parse(second.touchedObjects([first.exportLive()]))
+  assert(new Set(touched[0]).size >= 2, 'history names both changed objects')
+  submit(first)
+  submit(second)
+  for (const doc of docs) {
+    for (const id of [a, b]) assert.match(node(doc, id).name, /Pair/)
+    assert.equal(node(doc, c).name, 'Other')
+  }
+  assert(JSON.parse(first.undo()).done)
+  submit(first)
+  for (const doc of docs) {
+    assert.deepEqual([a, b].map(id => node(doc, id).name), names)
+    assert.equal(node(doc, c).name, 'Other')
+  }
+  sameBytes(first.snapshot(), second.snapshot(), 'all acknowledged edits converge')
+})
+
+test('two insertions in one text frame survive and only the author takes theirs back', t => {
+  const { first, join, submit, docs, text } = room(t)
+  const second = join()
+  for (const [doc, chars] of [[first, '猫'], [second, '🌱']]) {
+    run(doc, 'text.edit.begin', { id: text, caret: 1 })
+    doc.toolText(chars, 1)
+    run(doc, 'text.edit.end')
+  }
+  submit(first)
+  submit(second)
+  for (const doc of docs) assert.equal(node(doc, text).characters, 'a猫🌱b')
+  assert(JSON.parse(second.undo()).done)
+  submit(second)
+  for (const doc of docs) assert.equal(node(doc, text).characters, 'a猫b')
+})
+
+test('remote removal clears selected layers and discards the composition on a removed text frame', t => {
+  const { first, join, submit, a, text } = room(t)
+  const second = join()
+  run(first, 'select.set', { ids: [a] })
+  run(second, 'edit.delete', { ids: [a] })
+  submit(second)
+  assert(!JSON.parse(first.inspect()).selection.includes(a))
+  run(first, 'text.edit.begin', { id: text, caret: 1 })
+  first.toolPreedit('ni', 2, 1)
+  run(second, 'edit.delete', { ids: [text] })
+  submit(second)
+  assert.equal(JSON.parse(first.inspect()).editing, 'none')
+  assert.equal(query(first, 'textCaret'), null)
+  assert.equal(first.exportLive().length, 0)
+})
+
+test('three writers converge through concurrent commands, late join and cold reopen', t => {
+  const { first, join, submit, docs, a, b, c } = room(t)
+  const second = join()
+  run(second, 'object.rename', { ids: [b], name: 'before checkpoint' })
+  submit(second)
+  const late = join()
+  run(late, 'object.rename', { ids: [c], name: 'joined' })
+  submit(late)
+  let random = 0x54f3ce1
+  const next = n => {
+    random = (Math.imul(random, 1664525) + 1013904223) >>> 0
+    return Math.floor(random / 4294967296 * n)
+  }
+  for (let round = 0; round < 40; round++) {
+    for (const [i, doc] of docs.entries()) {
+      const ids = [[a, b, c][i]]
+      switch (next(3)) {
+        case 0: run(doc, 'object.rename', { ids, name: 'edit-' + round + '-' + i }); break
+        case 1: run(doc, 'transform.move', { ids, dx: next(7) + 1, dy: next(7) }); break
+        case 2: run(doc, 'node.set', { ids, props: { opacity: (1 + round * 3 + i) / 128 } }); break
+      }
+    }
+    const start = next(3)
+    for (let i = 0; i < 3; i++) submit(docs[(start + i) % 3])
+  }
+  for (const doc of docs) {
+    sameBytes(doc.snapshot(), first.snapshot(), 'all three online snapshots match')
+    sameBytes(doc.version(), first.version(), 'agreed version')
+    assert.equal(doc.exportLive().length, 0)
+  }
+  const pair = checkpoint(first)
+  const cold = join(pair)
+  sameBytes(cold.exportChanges(empty), first.exportChanges(empty), 'full cold replica export')
+  sameBytes(cold.save(name), pair[0], 'cold saved file')
+  sameBytes(cold.blobs(), pair[2], 'cold blobs')
+})

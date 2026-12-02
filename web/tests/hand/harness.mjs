@@ -6,7 +6,7 @@ import { createServer } from 'vite'
 import { evidence } from '../evidence.mjs'
 
 /** `init`: a script for every frame before the editor's own (a test's counters). */
-export async function openHand(script, which, { init = null } = {}) {
+export async function openHand(script, which, { init = null, search = 'locale=en-US' } = {}) {
   let server = null
   let origin = process.env.DESIGN_ORIGIN
   if (!origin) {
@@ -57,7 +57,7 @@ export async function openHand(script, which, { init = null } = {}) {
     process.exit(failures ? 1 : 0)
   }
 
-  await page.goto(`${origin}/dev.html?locale=en-US`)
+  await page.goto(`${origin}/dev.html?${search}`)
   await page.waitForFunction(() => document.getElementById('status')?.textContent?.includes(' open in '), null, { timeout: 60000 })
   const kit = page.frameLocator('#kit')
   const frame = () => page.frames().find((f) => f !== page.mainFrame())

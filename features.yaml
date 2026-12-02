@@ -199,6 +199,14 @@ features:
     gap: "The page the editor shows is not kept."
     cases: [design.file.content-only/no-history, design.file.content-only/agent-saves-sealed]
     since: "2026-11-22"
+  - id: design.collab.live
+    title: "Ordered editing of shared designs with personal undo and peer colours"
+    dimension: [collab, data-safety]
+    priority: P0
+    status: partial
+    paths: [bindings/wasm/src/collab.rs, web/tests/live-engine.mjs, web/tests/live-editor.mjs]
+    cases: [design.collab.live/ordered-writers, design.collab.live/peer-colours]
+    since: "2026-12-01"
   - id: design.collab.containers
     title: "A design's containers (schema 1: Node.text with marks, Paint and Effect objects with their bindings, one ballot key per voter); who has read a thread is not replicated"
     dimension: [collab, data-safety]

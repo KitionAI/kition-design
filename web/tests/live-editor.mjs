@@ -1,0 +1,166 @@
+import assert from 'node:assert/strict'
+import { mkdir } from 'node:fs/promises'
+import { openHand } from './hand/harness.mjs'
+
+const which = process.argv[2] ?? 'chromium'
+const h = await openHand('live-editor', which, {
+  search: 'locale=en-US&presence=1&leases=1&live=1',
+  init() {
+    const post = MessagePort.prototype.postMessage
+    window.sent = []
+    MessagePort.prototype.postMessage = function (message, ...rest) {
+      if (['replica/changed', 'host/leaseAcquire', 'host/leaseRelease', 'host/notify'].includes(message?.method)) {
+        window.sent.push([message.method, message.params])
+      }
+      return post.call(this, message, ...rest)
+    }
+  },
+})
+const { page, kit, designKit, run, node, viewAt, toPage, until } = h
+const peer = { principal: 'ada', name: 'Ada', color: '#bd4776' }
+const setPeers = (presence, scope) => page.evaluate(({ peer, presence, scope }) => {
+  window.devHost.setPeers(presence ? [{ ...peer, selection: [], ...presence }] : [],
+    scope ? [{ scope, holder: { principalId: peer.principal, name: peer.name, color: peer.color, self: false } }] : [])
+}, { peer, presence, scope })
+const output = id => designKit(async id => {
+  const kit = window.designKit
+  const buffers = await Promise.all([
+    kit.invoke('exportNode', String(id), 'svg', 1), kit.invoke('exportNode', String(id), 'pdf', 1), kit.invoke('thumbnail'),
+  ])
+  return Promise.all(buffers.map(async bytes => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)))))
+}, id)
+
+async function picture(scheme, kind) {
+  const mark = kit.locator('[data-mark="' + kind + '"]').first()
+  await mark.waitFor({ state: 'visible' })
+  const target = kind === 'caret' ? mark.locator('.kui-collaborator-flag') : mark
+  if (kind === 'caret') assert.equal(await target.textContent(), peer.name)
+  const path = 'test-results/live-editor/' + which + '-' + scheme + '-' + kind + '.png'
+  const png = await target.screenshot({ path })
+  const count = await page.evaluate(async base64 => {
+    const img = new Image()
+    img.src = 'data:image/png;base64,' + base64
+    await img.decode()
+    const canvas = document.createElement('canvas')
+    canvas.width = img.width
+    canvas.height = img.height
+    const ctx = canvas.getContext('2d')
+    ctx.drawImage(img, 0, 0)
+    const data = ctx.getImageData(0, 0, img.width, img.height).data
+    let matches = 0
+    for (let i = 0; i < data.length; i += 4) if (data[i] === 189 && data[i + 1] === 71 && data[i + 2] === 118) matches++
+    return matches
+  }, png.toString('base64'))
+  assert(count >= 4, scheme + ' ' + kind + ' painted the assigned colour')
+}
+
+try {
+  assert(await page.evaluate(() => Boolean(window.devHost.connection().live)), 'Design negotiates ordered co-editing')
+  const frame = (await run('frame.add', { x: 6000, y: 4000, width: 260, height: 180 })).id
+  const shape = (await run('shape.rectangle', { parent: frame, x: 6020, y: 4030, width: 80, height: 60 })).id
+  const other = (await run('shape.rectangle', { x: 6300, y: 4100, width: 60, height: 60 })).id
+  const label = (await run('text.add', { text: 'Shared text', x: 6100, y: 3930 })).id
+  await viewAt(1, 6140, 4040)
+  await run('select.set', { ids: [shape] })
+  const durable = async id => designKit(async id => {
+    const snapshot = JSON.parse(new TextDecoder().decode(await window.designKit.invoke('snapshot')))
+    return Object.keys(snapshot.objects).find(key => String(snapshot.objects[key]?.key) === String(id))
+  }, id)
+  const object = await durable(shape)
+  assert(object, 'the layer has a durable ID')
+  assert(await until(() => page.evaluate(obj => window.devHost.presences.at(-1)?.selection.includes(obj), object)), 'selection is shared by durable id')
+  await run('node.set', { ids: [shape], props: { opacity: 0.75 } })
+  const scope = await designKit(obj => window.sent.filter(([method]) => method === 'host/leaseAcquire').map(([, p]) => p.scope).findLast(s => JSON.parse(s).id === obj), object)
+  assert(scope, 'restyling leases this object')
+  await run('text.edit.begin', { id: label, caret: 2 })
+  const textObject = await durable(label)
+  assert(await until(() => page.evaluate(obj => window.devHost.presences.at(-1)?.caret?.object === obj, textObject)), 'typing shares its caret')
+  const caret = await page.evaluate(() => window.devHost.presences.at(-1).caret)
+  await run('text.edit.end')
+  const cleanOutput = await output(shape)
+  await mkdir('test-results/live-editor', { recursive: true })
+  for (const theme of ['light', 'dark']) {
+    await page.evaluate(theme => window.devHost.setScheme(theme), theme)
+    for (const kind of ['selection', 'caret', 'lease']) {
+      await setPeers(kind === 'selection' ? { selection: [object] } : kind === 'caret' ? { caret } : {}, kind === 'lease' ? scope : null)
+      await picture(theme, kind)
+    }
+  }
+  assert.deepEqual(await output(shape), cleanOutput, 'SVG, PDF and thumbnail match with a collaborator')
+  await page.emulateMedia({ media: 'print' })
+  assert(await kit.locator('[data-mark="lease"]').first().isHidden())
+  await page.emulateMedia({ media: 'screen' })
+  const before = await designKit(async () => Array.from(await window.designKit.invoke('version')))
+  const history = await h.undoStack()
+  const point = await toPage(6050, 4060)
+  await run('select.set', { ids: [shape] })
+  await page.mouse.move(point.x, point.y)
+  await page.mouse.down()
+  await page.mouse.move(point.x + 35, point.y + 12, { steps: 4 })
+  await page.mouse.up()
+  for (const [command, params] of [
+    ['node.set', { ids: [shape, other], props: { opacity: 0.31 } }],
+    ['arrange.bringToFront', { ids: [shape] }],
+    ['edit.delete', { ids: [shape] }],
+    ['transform.move', { ids: [frame], dx: 17, dy: 6 }],
+  ]) {
+    await designKit(() => { window.sent.length = 0 })
+    await run(command, params)
+    assert(await until(() => designKit(() => window.sent.some(([m, p]) => m === 'host/notify' && p.title.includes('Ada') && p.color === '#bd4776'))), command + ' names the holder in their colour')
+  }
+  assert.deepEqual(await designKit(async () => Array.from(await window.designKit.invoke('version'))), before, 'refusal changes nothing')
+  assert.deepEqual(await h.undoStack(), history)
+  assert(!(await h.inspect()).gesture)
+  await setPeers(null, null)
+  // Clone the agreed document in a second Wasm engine; deliver its changes through the host connection.
+  await page.evaluate(async () => {
+    const conn = window.devHost.connection()
+    const batch = await conn.live.export()
+    await conn.live.accept(1, batch.changes)
+    const mod = await import('/engine/kition_design_kit.js')
+    await mod.default()
+    const full = await conn.replica.exportChanges(new ArrayBuffer(0))
+    const peer = mod.DesignDocument.openWithReplica('Shared.kdesign', new Uint8Array(), new Uint8Array(full.changes), new Uint8Array(full.blobs))
+    peer.startLive(1n)
+    let seq = 1
+    window.remoteEdit = async (id, value) => {
+      peer.execute('object.rename', JSON.stringify({ ids: [id], name: value }))
+      const changes = peer.exportLive()
+      await conn.live.receive(++seq, changes.buffer, peer.blobs().buffer)
+      peer.acceptLive(BigInt(seq), changes)
+    }
+  })
+  await run('select.set', { ids: [shape] })
+  await page.mouse.move(point.x, point.y)
+  await page.mouse.down()
+  await page.mouse.move(point.x + 18, point.y + 7, { steps: 4 })
+  assert(await until(() => designKit(() => window.designKit.editor.session.state.gesture)), 'drag started')
+  await page.evaluate(id => window.remoteEdit(id, 'during drag'), other)
+  assert(await designKit(() => window.designKit.editor.session.state.gesture), 'remote edit leaves drag active')
+  await page.mouse.move(point.x + 45, point.y + 14)
+  await page.mouse.up()
+  assert.equal((await node(other)).name, 'during drag')
+  await run('text.edit.begin', { id: label, caret: 3 })
+  const sink = kit.locator('textarea.kui-text-sink')
+  await sink.focus()
+  await sink.dispatchEvent('compositionstart', { data: '' })
+  await sink.dispatchEvent('compositionupdate', { data: 'ni' })
+  assert(await until(async () => (await h.query('textSelection')).preedit?.text === 'ni'))
+  const selection = await h.query('textSelection'), view = await h.view()
+  await page.evaluate(id => window.remoteEdit(id, 'during composition'), other)
+  assert.deepEqual(await h.query('textSelection'), selection)
+  assert.deepEqual(await h.view(), view)
+  assert(await sink.evaluate(el => el === document.activeElement))
+  await sink.dispatchEvent('compositionend', { data: '你' })
+  await page.keyboard.press('Escape')
+  assert(await designKit(() => window.sent.some(([method]) => method === 'replica/changed')), 'editing sent a change notification')
+  await page.evaluate(() => window.devHost.connection().save())
+  const saved = await designKit(async () => Array.from(await window.designKit.invoke('snapshot')))
+  await page.evaluate(() => window.devHost.reload())
+  assert(await until(() => designKit(() => !!window.designKit?.doc)))
+  assert.deepEqual(await designKit(async () => Array.from(await window.designKit.invoke('snapshot'))), saved)
+  assert.equal(await designKit(() => window.sent.filter(([m]) => m === 'replica/changed').length), 0)
+  await h.finish()
+} catch (error) {
+  await h.finish(error)
+}

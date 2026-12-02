@@ -11,6 +11,8 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "typecheck": "tsc --noEmit",
+    "test:live-engine": "node --test tests/live-engine.mjs",
+    "test:live-editor": "node tests/live-editor.mjs chromium && node tests/live-editor.mjs webkit",
     "test:flow": "node tests/flow.mjs chromium && node tests/flow.mjs webkit",
     "test:common": "node tests/common.mjs chromium && node tests/common.mjs webkit",
     "test:design": "node tests/design.mjs chromium && node tests/design.mjs webkit",
