@@ -1,9 +1,17 @@
 format: 1
 kit: design
-updated: "2026-11-27"
+updated: "2026-12-02"
 gate_budget_s: 600
 protected: []
 features:
+  - id: design.editor.viewer
+    title: A read-only design opens for inspection and presentation
+    dimension: [function, data-safety, ai]
+    priority: P0
+    status: partial
+    gap: The shared frame owns its read-only chrome and document properties fields.
+    cases: [regressions/issue-viewer-open, regressions/issue-viewer-panels, regressions/issue-viewer-input]
+    since: "2026-12-02"
   - id: design.agent.observe
     title: An agent reads the layers and edits the right one by its numeric id
     dimension: [ai]

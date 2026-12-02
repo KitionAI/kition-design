@@ -1,0 +1,20 @@
+format: 1
+id: regressions/issue-viewer-panels
+feature: design.editor.viewer
+intent: "A viewer browses pages and layers, measures and presents frames, with no property fields, layer switches, page editing controls or editing toolbar."
+layer: gate
+source:
+  kind: probe
+  from: web/tests/hand/viewer.mjs
+  license: owned
+input: []
+steps:
+  - exec:
+      cmd: [pnpm, --dir, web, exec, node, tests/hand/viewer.mjs, chromium, panels]
+expected:
+  - actual: out:exec
+    compare: exit
+    value: 0
+requires: [chromium]
+timeout_s: 60
+since: "2026-12-02"

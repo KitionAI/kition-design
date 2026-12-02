@@ -1,0 +1,20 @@
+format: 1
+id: regressions/issue-viewer-open
+feature: design.editor.viewer
+intent: "Opening a design with a missing font shows no repair dialog. The agent reads its text and layers, and attempts to edit the live design, a draft or its object model leave the document clean."
+layer: gate
+source:
+  kind: probe
+  from: web/tests/hand/viewer.mjs
+  license: owned
+input: []
+steps:
+  - exec:
+      cmd: [pnpm, --dir, web, exec, node, tests/hand/viewer.mjs, chromium, open]
+expected:
+  - actual: out:exec
+    compare: exit
+    value: 0
+requires: [chromium]
+timeout_s: 60
+since: "2026-12-02"
