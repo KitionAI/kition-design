@@ -6,6 +6,7 @@
  * own canvas input (`input/`): the order its layers are offered presses in, the zoom tool while Z
  * is held, ruler guides, the pointer sent again for a modifier and at the edge, the wheel.
  */
+import { useRenameLease } from '../kit/leases'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { DesignCollaboration } from './Collaboration'
 import { KitDocumentCanvas, isMac, type KitCanvasView, type RasterRect, type RasterView } from '@kition/sdk/editor'
@@ -69,6 +70,7 @@ function useChromeTheme(revision: string): ChromeTheme {
 
 export function DesignCanvas({ onView }: { onView: (view: KitCanvasView) => void }) {
   const designKit = useDesignKit()
+  const nameLease = useRenameLease(designKit.editor.host, designKit.doc)
   const { inspect, canvas, invoke, revision, query, doc } = designKit
   const wantsText = useTools((tools) => tools.wantsText)
   const activeTool = useTools((tools) => tools.active)
@@ -186,7 +188,7 @@ export function DesignCanvas({ onView }: { onView: (view: KitCanvasView) => void
   const [renaming, setRenaming] = useState<number | null>(null)
   useUiRequest('canvas.renameLabel', (data) => {
     const id = (data as { id?: unknown } | null)?.id
-    if (typeof id === 'number' && !designKit.readOnly) setRenaming(id)
+    if (typeof id === 'number' && !designKit.readOnly) void nameLease.open(id, () => setRenaming(id))
   })
 
   // The auto layout band under the pointer, or being dragged.
@@ -215,7 +217,7 @@ export function DesignCanvas({ onView }: { onView: (view: KitCanvasView) => void
       {fit ? (
         <KitDocumentCanvas canvas={canvas} viewMemory={viewMemory} initialArea={fit.area} framed={false} decorate={decorate} decorateUnder={decorateUnder} animated={wantsText} onView={onView} testId="design-canvas">
           {chrome?.autoLayout && view && activeTool === 'move' ? <AutoLayoutHandles chrome={chrome} view={view} hot={hot} onHot={setHot} /> : null}
-          {renaming && view && chrome ? <LabelRename id={renaming} chrome={chrome} view={view} onDone={() => setRenaming(null)} /> : null}
+          {renaming && view && chrome ? <LabelRename id={renaming} chrome={chrome} view={view} onDone={commit => { nameLease.finish(commit); setRenaming(null) }} /> : null}
           <CanvasOverlays />
           {designKit.editor.host.init.capabilities.some(c => ['presence', 'lease', 'history-authors'].includes(c)) && <DesignCollaboration />}
           {view && designKit.ui.rightTab === 'prototype' ? <ProtoCanvasLayer view={view} /> : null}
@@ -236,7 +238,7 @@ export function DesignCanvas({ onView }: { onView: (view: KitCanvasView) => void
  * selected, Enter or a press elsewhere renames (`object.rename`, one undo step), Escape keeps the
  * name; the keyboard is the canvas's again after it.
  */
-function LabelRename({ id, chrome, view, onDone }: { id: number; chrome: DesignChrome; view: KitCanvasView; onDone: () => void }) {
+function LabelRename({ id, chrome, view, onDone }: { id: number; chrome: DesignChrome; view: KitCanvasView; onDone: (commit?: Promise<unknown>) => void }) {
   const { run, t } = useDesignKit()
   const label = chrome.labels.find((item) => item.id === id)
   // The label went (the frame was deleted, or another page is shown): nothing to rename.
@@ -257,8 +259,7 @@ function LabelRename({ id, chrome, view, onDone }: { id: number; chrome: DesignC
         style={{ left: left - 3, top: top - 3, width, height: 20 }}
         testId="design-label-rename"
         onDone={(name) => {
-          onDone()
-          if (name != null) void run('object.rename', { ids: [id], name })
+          onDone(name != null ? run('object.rename', { ids: [id], name }) : undefined)
           returnKeyboardLater()
         }}
       />

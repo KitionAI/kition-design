@@ -6,7 +6,7 @@ use kition_design_engine::params::id_of;
 use kition_design_geom::{Point, Rect};
 use kition_kit::KitDocument;
 use kition_kit::kdm::ObjectId;
-use kition_kit::tools::{KitTools, ToolPointer};
+use kition_kit::tools::{KitTools, PointerAction, ToolMods, ToolPointer};
 use serde::Serialize;
 use serde_json::{Value, json};
 
@@ -129,7 +129,11 @@ impl Scopes<'_> {
         // diff includes implicit targets, reparenting and multi-step commands.
         let mut planned = crate::rests::scratch(self.kit)?;
         planned.execute(command, params.clone())?;
-        let after = &planned.ds()?.doc;
+        self.changes(&planned.ds()?.doc);
+        Ok(())
+    }
+
+    fn changes(&mut self, after: &Document) {
         if self.doc.pages != after.pages {
             self.order(None);
         }
@@ -193,7 +197,6 @@ impl Scopes<'_> {
                 }
             }
         }
-        Ok(())
     }
 
     fn pointer(&mut self, value: &Value) -> Result<(), String> {
@@ -201,10 +204,18 @@ impl Scopes<'_> {
         let mut scratch = crate::rests::scratch(self.kit)?;
         scratch.pointer(&event)?;
         let next = scratch.ds()?;
+        if matches!(event.action, PointerAction::Drag | PointerAction::Up) {
+            self.changes(&next.doc);
+            return Ok(());
+        }
         if next.text_edit.is_some() {
             return Ok(());
         }
-        if matches!(self.kit.tool().as_str(), "frame" | "section") {
+        if event.action == PointerAction::DoubleClick {
+            if let Some(edit) = &next.vector_edit {
+                self.tree(edit.id);
+            }
+        } else if matches!(self.kit.tool().as_str(), "frame" | "section") {
             let hit = crate::lists::hit_test(self.kit, value)?;
             self.order(Some(id_of(&hit["frame"]).unwrap_or(next.page)));
         } else if next.interaction.is_some() || next.vector_edit.is_some() || scratch.session.tool.busy() {
@@ -221,6 +232,15 @@ impl DesignDocument {
         let mut out = Scopes { kit: self, doc: &self.ds()?.doc, scopes: BTreeSet::new() };
         if let Some(command) = request["command"].as_str() {
             out.command(command, &request["params"])?;
+        } else if let Some(key) = request["key"].as_str() {
+            let mut scratch = crate::rests::scratch(self)?;
+            let mods: ToolMods = serde_json::from_str(request["mods"].as_str().unwrap_or("{}")).map_err(|e| e.to_string())?;
+            scratch.key(key, mods, self.zoom)?;
+            let next = scratch.ds()?;
+            if let Some(edit) = &next.vector_edit {
+                out.tree(edit.id);
+            }
+            out.changes(&next.doc);
         } else if let Some(pointer) = request.get("pointer") {
             out.pointer(pointer)?;
         } else {

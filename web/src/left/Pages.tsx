@@ -3,6 +3,7 @@
  * the search row, the page list (Tessera's ListBox: go to a page, rename by double-click or F2,
  * reorder by drag, dividers, the page context menu, layer drops), and the splitter that sizes the list.
  */
+import { useRenameLease } from '../kit/leases'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { useDesignKit, useQuery } from '../kit/hooks'
 import { PlusIcon, SearchIcon } from '@kition/tessera/icons/react'
@@ -30,6 +31,7 @@ export function pagesListHeight(asked: number | null, avail: number) {
 
 export function Pages({ room }: { room: number }) {
   const designKit = useDesignKit()
+  const nameLease = useRenameLease(designKit.editor.host, designKit.doc)
   const { t, run, inspect } = designKit
   const left = useLeft()
   const answer = useQuery<{ current: number; pages: PageRow[] }>('pages')
@@ -71,7 +73,7 @@ export function Pages({ room }: { room: number }) {
 
   const rename = (id: number) => {
     if (devRefuses(designKit, 'page.rename')) return
-    setLeft({ renamePage: id })
+    void nameLease.open(id, () => setLeft({ renamePage: id }))
   }
 
   /** The index `page.move` takes for a page dropped at `target` (null: where it is already). */
@@ -107,7 +109,7 @@ export function Pages({ room }: { room: number }) {
             // The new page's name is open for typing (Enter keeps it), so a name typed right
             // away names it instead of pressing the + button again.
             void run<{ id?: number; divider?: boolean }>('page.add', {}).then((added) => {
-              if (typeof added?.id === 'number' && !added.divider) setLeft({ renamePage: added.id })
+              if (typeof added?.id === 'number' && !added.divider) rename(added.id)
             })
           }}
           tooltip="none"
@@ -177,7 +179,7 @@ export function Pages({ room }: { room: number }) {
               onRename={(key, text) => {
                 setLeft({ renamePage: null })
                 const page = pages.find((one) => String(one.id) === key)
-                if (page && text != null && text !== page.name && text.trim() !== '') void run('page.rename', { id: page.id, name: text })
+                nameLease.finish(page && text != null && text !== page.name && text.trim() !== '' ? run('page.rename', { id: page.id, name: text }) : undefined)
               }}
               renameTestId="design-page-rename"
               renameLabel={t('Rename')}

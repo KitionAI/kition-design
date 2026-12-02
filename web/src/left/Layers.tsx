@@ -9,6 +9,7 @@
  * `query('layers.dropInfo')`), the context menu, and the hover shared with the canvas (a hovered row
  * outlines its layer through `setHover`; the canvas's hover, `inspect().hover`, outlines its row).
  */
+import { useRenameLease } from '../kit/leases'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent } from 'react'
 import { useDesignKit, useQuery } from '../kit/hooks'
 import { useUiRequest } from '../kit/requests'
@@ -46,6 +47,7 @@ function useCanvasHover(): number | null {
 
 export function Layers() {
   const designKit = useDesignKit()
+  const nameLease = useRenameLease(designKit.editor.host, designKit.doc)
   const { t, run, inspect } = designKit
   const left = useLeft()
   const filter = left.layerFilter.trim().toLowerCase()
@@ -117,12 +119,14 @@ export function Layers() {
       const listed = filtering ? matchingRows(tree, filter) : listRows(tree, expanded)
       const id = listed.map((row) => row.id).find((row) => ids.includes(row))
       if (id == null) return
-      designKit.ui.setLeftTab('file')
-      designKit.ui.setLeftOpen(true)
-      setLeft({ expanded, rename: { id, start: true }, anchor: id, seenSelection: String(id) })
-      if (selection.length !== 1 || selection[0] !== id) void run('select.set', { ids: [id] })
+      void nameLease.open(id, () => {
+        designKit.ui.setLeftTab('file')
+        designKit.ui.setLeftOpen(true)
+        setLeft({ expanded, rename: { id, start: true }, anchor: id, seenSelection: String(id) })
+        if (selection.length !== 1 || selection[0] !== id) void run('select.set', { ids: [id] })
+      })
     },
-    [designKit, filter, filtering, run, selection, tree],
+    [designKit, filter, filtering, nameLease, run, selection, tree],
   )
   // One layer renames inline here; two or more open the batch Rename layers dialog (MenusHost).
   useUiRequest('layers.rename', (data) => {
@@ -355,7 +359,7 @@ export function Layers() {
 
   const renameId = left.rename?.id
   useEffect(() => {
-    if (renameId != null && tree && !rows.some((row) => row.id === renameId) && rows.length) setLeft({ rename: null })
+    if (renameId != null && tree && !rows.some((row) => row.id === renameId) && rows.length) { nameLease.finish(); setLeft({ rename: null }) }
   }, [renameId, rows, tree])
   // A rename Tab ended (its name kept): the field's own end that may follow is not another rename.
   const tabbed = useRef<number | null>(null)
@@ -366,7 +370,7 @@ export function Layers() {
     }
     setLeft({ rename: null })
     const row = rows.find((r) => r.id === id)
-    if (row && text != null && text !== row.name && text.trim() !== '') void run('object.rename', { ids: [id], name: text })
+    nameLease.finish(row && text != null && text !== row.name && text.trim() !== '' ? run('object.rename', { ids: [id], name: text }) : undefined)
   }
 
   // Tab and Shift+Tab in the rename field keep the name and go on to rename the next or previous
@@ -379,7 +383,7 @@ export function Layers() {
     const next = rows[index + (event.shiftKey ? -1 : 1)]
     const text = event.target.value
     const row = rows[index]
-    if (row && text !== row.name && text.trim() !== '') void run('object.rename', { ids: [row.id], name: text })
+    nameLease.finish(row && text !== row.name && text.trim() !== '' ? run('object.rename', { ids: [row.id], name: text }) : undefined)
     const was = renameId
     tabbed.current = was
     window.setTimeout(() => {
@@ -389,8 +393,11 @@ export function Layers() {
       setLeft({ rename: null })
       return
     }
-    setLeft({ rename: { id: next.id, start: true }, anchor: next.id, seenSelection: String(next.id) })
-    void run('select.set', { ids: [next.id] })
+    setLeft({ rename: null })
+    void nameLease.open(next.id, () => {
+      setLeft({ rename: { id: next.id, start: true }, anchor: next.id, seenSelection: String(next.id) })
+      void run('select.set', { ids: [next.id] })
+    })
   }
 
   // Keys while the tree has the keyboard (the tree's own keys are off: the engine owns the selection).
@@ -570,7 +577,7 @@ export function Layers() {
               void run('select.set', { ids: [id] }).then(() => designKit.viewTo('view.zoomSelection'))
               return
             }
-            if (!devRefuses(designKit, 'object.rename')) setLeft({ rename: { id, start: true } })
+            if (!devRefuses(designKit, 'object.rename')) void nameLease.open(id, () => setLeft({ rename: { id, start: true } }))
           }}
           onContextMenu={(key, event) => {
             const id = Number(key)

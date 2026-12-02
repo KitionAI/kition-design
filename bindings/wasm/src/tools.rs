@@ -518,6 +518,20 @@ impl KitTools for DesignDocument {
         Ok(response)
     }
 
+    fn preedit(&mut self, text: &str, cursor: u32, zoom: f64) -> Option<Result<ToolResponse, String>> {
+        if !self.wants_text() {
+            return None;
+        }
+        self.set_zoom(zoom);
+        let shown = self.shown();
+        let tool = self.session.tool.tool;
+        Some(kition_design_engine::textedit::preedit(&mut self.session, text, Some(cursor as usize)).map_err(engine_error).map(|()| {
+            let response = self.respond(tool, zoom);
+            self.note_damage(shown, zoom);
+            response
+        }))
+    }
+
     fn state(&mut self, x: f64, y: f64, _mods: ToolMods, zoom: f64) -> ToolResponse {
         self.set_zoom(zoom);
         let _ = (x, y);

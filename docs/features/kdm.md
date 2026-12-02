@@ -433,7 +433,7 @@ An author-history query starts on the checkpoint preceding the batches being ins
 | Operation | Scope and duration |
 | --- | --- |
 | Type or compose in a text layer | No lease. Committed characters enter `Node.text` while the in-place editor stays open. Preedit stays local. |
-| Move, resize or restyle an existing layer | `{"type":"object","page":P,"id":N}` for its durable node ID on page P. A command holds the grant through completion. A drag or inspector scrub holds it through commit or cancellation. |
+| Move, resize or restyle an existing layer | `{"type":"object","page":P,"id":N}` for its durable node ID on page P. A command holds the grant through completion. A drag, inline rename, vector editor or inspector scrub holds it through commit or cancellation. |
 | Edit a container | A page scope named `tree:C` covers container C. Each descendant object and order takes an object scope under every ancestor's `tree:C` with its own ID. This includes children created during the grant. Existing descendant object IDs are held too. Sibling objects can be edited independently. |
 | Add an ordinary shape or text object | A fresh object ID needs no grant. |
 | Change layer or frame order, group, reparent or delete | An object scope with ID `order:C` names container C's sibling order. A reparent takes both orders. Deletion takes the removed objects too. |
@@ -444,7 +444,7 @@ A refused command reports the holder's name and colour before changing the scene
 locates object bounds, text carets and wrapped selection fragments for the SDK overlay. The same
 geometry places outline marks in a history view. Peers and held objects are ephemeral. SVG, PDF
 and thumbnail rendering read the engine's design. When an incoming batch removes a selected
-layer, the selection drops it. Removing the active text frame closes its editor and clears preedit.
+layer, the selection drops it. Removing the active text frame closes its editor, clears preedit and tells the person why the edit ended.
 
 ## 5. Validation and repair (E14)
 
@@ -529,8 +529,7 @@ holds describe it. `LibraryCopy` is read-only and declares none.
 
 ## 8. Performance
 
-Replicas take changes in order only, so there are no convergence
-scenarios or two-replica merge regressions. `bindings/wasm/tests/perf.rs` measures
+The ordered editing tests drive two and three replicas, including concurrent commands, late joins and byte-identical cold reopens. `bindings/wasm/tests/perf.rs` measures
 the collaboration budgets through kition-sdk's `kition-convergence` performance mode
 (`KitAdapter`, `bindings/wasm/tests/common/mod.rs`) on the largest example design
 (`examples/ridgeline-studio-dashboard.kdesign`), a keystroke being one edit and the repaint of a

@@ -140,6 +140,7 @@ pub struct DesignDocument {
     /// Whether the editor was last told the drag under way pans the view at the canvas's edge
     /// (`drag.autopan`, [`crate::tools`]).
     told_autopan: bool,
+    removed_edits: u64,
     /// The area the last tool event changed, for its answer's `damage` ([`damage`]).
     damage: Option<kition_kit::tools::ToolDamage>,
     /// The keyboard's platform the editor reported ([`DesignDocument::set_platform`]): text keys
@@ -213,6 +214,7 @@ impl DesignDocument {
             told_hover: None,
             told_gesture: None,
             told_autopan: false,
+            removed_edits: 0,
             damage: None,
             platform: kition_design_engine::keymap::Platform::Mac,
         })
@@ -463,6 +465,7 @@ impl KitDocument for DesignDocument {
             .and_then(|id| doc.world_bounds(id));
         Ok(json!({
             "canUndo": undo > 0,
+            "removedEdits": self.removed_edits,
             "canRedo": redo > 0,
             "name": doc.name,
             "kind": doc.kind.id(),

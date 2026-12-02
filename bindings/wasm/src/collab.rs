@@ -125,6 +125,10 @@ impl DesignDocument {
                 let before = self.session.editor_state();
                 let changed = self.aside(|doc| doc.session.import_live(request).map_err(engine_error))?;
                 if let (Some(before), Some(after)) = (before, self.session.editor_state()) {
+                    let target = before.text_edit.as_ref().map(|e| e.id).or_else(|| before.vector_edit.as_ref().map(|e| e.id));
+                    if target.is_some_and(|id| self.ds().is_ok_and(|ds| !ds.doc.contains(id))) {
+                        self.removed_edits += 1;
+                    }
                     self.kept.after_receive(&before, after);
                 }
                 return Ok(if changed { Damage::Full } else { Damage::None });

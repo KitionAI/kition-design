@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { kitLeases, withObjectLease, type HostConnection, type KitEngine, type KitSession, type LeaseOptions, type LeaseOutcome } from '@kition/sdk/editor'
 import type { DesignInspect } from './types'
 
@@ -92,16 +92,77 @@ class HeldEdit {
   }
 }
 
+// A drag can enter a different frame after its first press. Keep the old grants until
+// the gesture ends, adding only scopes that its latest preview needs.
+class GestureLeases {
+  private keys = new Set<string>()
+  private edits: HeldEdit[] = []
+
+  async extend(host: HostConnection, scope: string | null) {
+    const extra = scope ? parts(scope).filter(key => !this.keys.has(key)) : []
+    if (!extra.length) return true
+    const edit = new HeldEdit()
+    if (!await edit.start(host, JSON.stringify(extra))) return false
+    extra.forEach(key => this.keys.add(key))
+    this.edits.push(edit)
+    return true
+  }
+
+  async end() {
+    this.keys.clear()
+    await Promise.all(this.edits.splice(0).map(edit => edit.end()))
+  }
+}
+
+/** Open a name field after its object grant arrives. Keep the grant while committing the
+ * value and discard a pending grant if a newer field opens or the component unmounts. */
+export function useRenameLease(host: HostConnection, doc: KitEngine | null) {
+  const active = useRef<HeldEdit | null>(null)
+  const close = () => {
+    const previous = active.current
+    active.current = null
+    void previous?.end()
+  }
+  useEffect(() => close, [host, doc])
+  const open = async (id: number, show: () => void) => {
+    close()
+    if (!doc || !host.init.capabilities.includes('lease')) { show(); return }
+    const edit = new HeldEdit()
+    active.current = edit
+    const scope = await scopeFor(doc, { ids: [id] })
+    if (active.current !== edit) return
+    const granted = await edit.start(host, scope)
+    if (granted && active.current === edit) show()
+    else await edit.end()
+  }
+  const finish = (commit?: Promise<unknown>) => {
+    const edit = active.current
+    active.current = null
+    if (commit) void commit.finally(() => edit?.end())
+    else void edit?.end()
+  }
+  return { open, finish }
+}
+
 const comments: LeaseOptions = { permission: 'comment' }
 
 export function useDesignLeases(host: HostConnection, session: Session) {
   const doc = session.doc
   const available = host.init.capabilities.includes('lease')
-  const holds = useMemo(() => ({ pointer: new HeldEdit(), vector: new HeldEdit(), scrub: new HeldEdit(), refused: false }), [doc])
+  const holds = useMemo(() => ({ pointer: new GestureLeases(), vector: new HeldEdit(), scrub: new HeldEdit(), refused: false }), [doc])
   useEffect(() => available ? install(host) : undefined, [host, available])
   useEffect(() => () => { void holds.pointer.end(); void holds.vector.end(); void holds.scrub.end() }, [holds])
   const editing = session.state?.editing
   useEffect(() => { if (editing !== 'vector') void holds.vector.end() }, [editing, holds])
+  const removed = session.state?.removedEdits ?? 0
+  const notified = useRef({ doc, removed: 0 })
+  useEffect(() => {
+    if (notified.current.doc !== doc) notified.current = { doc, removed: 0 }
+    if (removed > notified.current.removed) {
+      host.notify({ level: 'info', title: 'The layer you were editing was removed' })
+      notified.current.removed = removed
+    }
+  }, [doc, host, removed])
   const { run: send, tool: input } = session
   const calls = useMemo(() => {
     if (!available || !doc) return null
@@ -121,23 +182,41 @@ export function useDesignLeases(host: HostConnection, session: Session) {
       if (name === 'pointer') {
         const pointer = JSON.parse(String(args[0]))
         if (pointer.action === 'down') {
-          holds.refused = !await holds.pointer.start(host, await scopeFor(doc, { pointer }))
+          await holds.pointer.end()
+          holds.refused = !await holds.pointer.extend(host, await scopeFor(doc, { pointer }))
           return holds.refused ? null : perform()
         }
-        if (pointer.action === 'up') {
-          try { return holds.refused ? null : await perform() }
-          finally { holds.refused = false; await holds.pointer.end() }
+        if (pointer.action === 'doubleClick') {
+          const scope = await scopeFor(doc, { pointer })
+          if (scope && !await holds.vector.start(host, scope)) return null
         }
-        if (pointer.action === 'drag' && holds.refused) return null
+        if (pointer.action === 'drag' || pointer.action === 'up') {
+          try {
+            if (holds.refused) return null
+            if (!await holds.pointer.extend(host, await scopeFor(doc, { pointer }))) {
+              holds.refused = true
+              return await input<R>('toolKey', ['Escape', '{}', pointer.zoom], true)
+            }
+            return await perform()
+          } finally {
+            if (pointer.action === 'up' || holds.refused) await holds.pointer.end()
+            if (pointer.action === 'up') holds.refused = false
+          }
+        }
       }
       if (name === 'toolKey') {
         const key = String(args[0])
         if (key === 'Escape') {
           try { return await perform() } finally { await holds.pointer.end(); holds.refused = false }
         }
-        if ((key === 'Backspace' || key === 'Delete' || key.startsWith('Arrow')) && (doc.info.inspected as DesignInspect).editing === 'none') {
-          const command = key.startsWith('Arrow') ? 'transform.move' : 'edit.delete'
-          const scope = await scopeFor(doc, { command, params: { dx: 1, dy: 0 } })
+        if ((key === 'Backspace' || key === 'Delete' || key === 'Enter' || key.startsWith('Arrow')) && (doc.info.inspected as DesignInspect).editing === 'none') {
+          const scope = await scopeFor(doc, { key, mods: args[1] })
+          if (key === 'Enter' && scope) {
+            if (!await holds.vector.start(host, scope)) return null
+            try { return await perform() } finally {
+              if ((doc.info.inspected as DesignInspect).editing !== 'vector') await holds.vector.end()
+            }
+          }
           if (scope) {
             let result: R | null = null
             await withObjectLease(host, scope, async () => { result = await perform() })

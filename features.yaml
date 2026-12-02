@@ -203,7 +203,7 @@ features:
     title: "Ordered editing of shared designs with personal undo and peer colours"
     dimension: [collab, data-safety]
     priority: P0
-    status: partial
+    status: has
     paths: [bindings/wasm/src/collab.rs, web/tests/live-engine.mjs, web/tests/live-editor.mjs]
     cases: [design.collab.live/ordered-writers, design.collab.live/peer-colours]
     since: "2026-12-01"

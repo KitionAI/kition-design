@@ -6,6 +6,7 @@ export type Rect = { x: number; y: number; width: number; height: number }
 export type DesignInspect = {
   canUndo: boolean
   canRedo: boolean
+  removedEdits?: number
   name: string
   /** `design` or `board`. */
   kind: string

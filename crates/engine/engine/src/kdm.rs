@@ -619,7 +619,6 @@ impl Session {
             }
         } else if editing.is_some() {
             ds.interaction = None;
-            self.message = Some("The text layer you were editing was removed".into());
         }
         Ok(true)
     }

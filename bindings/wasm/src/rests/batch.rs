@@ -68,6 +68,7 @@ pub(crate) fn scratch(design: &DesignDocument) -> Result<DesignDocument, String>
         told_hover: design.told_hover,
         told_gesture: design.told_gesture,
         told_autopan: design.told_autopan,
+        removed_edits: 0,
         damage: None,
         platform: design.platform,
     })

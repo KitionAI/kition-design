@@ -58,7 +58,7 @@ async function picture(scheme, kind) {
 try {
   assert(await page.evaluate(() => Boolean(window.devHost.connection().live)), 'Design negotiates ordered co-editing')
   const frame = (await run('frame.add', { x: 6000, y: 4000, width: 260, height: 180 })).id
-  const shape = (await run('shape.rectangle', { parent: frame, x: 6020, y: 4030, width: 80, height: 60 })).id
+  const shape = (await run('shape.rectangle', { parent: frame, x: 20, y: 30, width: 80, height: 60 })).id
   const other = (await run('shape.rectangle', { x: 6300, y: 4100, width: 60, height: 60 })).id
   const label = (await run('text.add', { text: 'Shared text', x: 6100, y: 3930 })).id
   await viewAt(1, 6140, 4040)
@@ -121,13 +121,13 @@ try {
     const mod = await import('/engine/kition_design_kit.js')
     await mod.default()
     await conn.save()
-    const path = [...window.devHost.files.keys()].find(p => p.endsWith('.kdesign'))
+    const path = [...window.devHost.files.keys()].find(p => p.endsWith('Sample.kdesign'))
     const full = window.devHost.history.replica(path)
     const peer = mod.DesignDocument.openWithReplica('Shared.kdesign', new Uint8Array(), new Uint8Array(full.snapshot), new Uint8Array(full.blobs))
     peer.startLive(1n)
     let seq = 1
     window.remoteEdit = async (id, value) => {
-      peer.execute('object.rename', JSON.stringify({ ids: [id], name: value }))
+      peer.execute(value == null ? 'edit.delete' : 'object.rename', JSON.stringify(value == null ? { ids: [id] } : { ids: [id], name: value }))
       const changes = peer.exportLive()
       await conn.live.receive(++seq, changes.buffer, peer.blobs().buffer)
       peer.acceptLive(BigInt(seq), changes)
@@ -146,16 +146,23 @@ try {
   await run('text.edit.begin', { id: label, caret: 3 })
   const sink = kit.locator('textarea.kui-text-sink')
   await sink.focus()
-  await sink.dispatchEvent('compositionstart', { data: '' })
-  await sink.dispatchEvent('compositionupdate', { data: 'ni' })
+  await sink.evaluate(field => {
+    for (const [type, data] of [['compositionstart', ''], ['compositionupdate', 'ni']]) {
+      field.dispatchEvent(new CompositionEvent(type, { data, bubbles: true }))
+    }
+  })
   assert(await until(async () => (await h.query('textSelection')).preedit?.text === 'ni'))
   const selection = await h.query('textSelection'), view = await h.view()
   await page.evaluate(id => window.remoteEdit(id, 'during composition'), other)
   assert.deepEqual(await h.query('textSelection'), selection)
   assert.deepEqual(await h.view(), view)
   assert(await sink.evaluate(el => el === document.activeElement))
-  await sink.dispatchEvent('compositionend', { data: '你' })
+  await sink.evaluate(field => field.dispatchEvent(new CompositionEvent('compositionend', { data: '你', bubbles: true })))
   await page.keyboard.press('Escape')
+  await run('text.edit.begin', { id: label, caret: 1 })
+  await page.evaluate(id => window.remoteEdit(id, null), label)
+  assert(await until(() => designKit(() => window.sent.some(([m, p]) => m === 'host/notify' && p.title.includes('removed')))), 'remote deletion tells the editor why typing ended')
+  assert.equal((await h.inspect()).editing, 'none')
   assert(await designKit(() => window.sent.some(([method]) => method === 'replica/changed')), 'editing sent a change notification')
   await page.evaluate(() => window.devHost.connection().save())
   const saved = await designKit(async () => Array.from(await window.designKit.invoke('snapshot')))
