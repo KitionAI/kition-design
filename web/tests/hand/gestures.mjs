@@ -433,7 +433,7 @@ try {
     const spot = await toPage(600, 1000)
     await page.mouse.click(spot.x, spot.y, { button: 'right' })
     await until(async () => (await kit.getByTestId('design-context-menu').count()) === 1, 40)
-    await kit.getByTestId('design-context-edit.paste').click()
+    await kit.getByTestId('design-clipboard-paste').click()
     await settle(400)
     const pasted = (await selection())[0]
     const n = pasted !== undefined ? await node(pasted) : null
