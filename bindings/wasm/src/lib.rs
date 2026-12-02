@@ -105,6 +105,8 @@ pub const EXTENSION: &str = "kdesign";
 
 /// One open Kition Design design.
 pub struct DesignDocument {
+    /// A host-mounted viewer checks Design's own mutation declarations on every command.
+    viewer: bool,
     session: Session,
     /// The zoom of the last tool event, for the overlays a command run since needs.
     zoom: f64,
@@ -205,6 +207,7 @@ impl DesignDocument {
         session.libraries.lend(Some(libraries.clone() as Arc<dyn kition_design_engine::library::LibraryFiles>));
         Ok(Self {
             session,
+            viewer: false,
             zoom: 1.0,
             held: None,
             interaction: false,
@@ -377,6 +380,14 @@ impl KitDocument for DesignDocument {
         let params = if params.is_null() { json!({}) } else { params };
         if !params.is_object() {
             return Err("invalid-params: params must be an object".into());
+        }
+        // Some selection commands change paints. A shared host may classify the whole
+        // select namespace as navigation. Refuse before a command reaches the replica.
+        if self.viewer && !(command == "file.properties" && params.get("set").is_none()) {
+            let writes = kition_design_engine::find_command(command).is_some_and(|spec| commands::mutates(&self.session, spec));
+            if writes || matches!(command, "text.edit.begin" | "text.preview") {
+                return Err(format!("{command}: the design is read-only"));
+            }
         }
         self.refuse_unknown(command, &params)?;
         if agent::owns(command) {
@@ -816,6 +827,12 @@ pub mod web {
         #[wasm_bindgen(js_name = setPlatform)]
         pub fn set_platform(&mut self, mac: bool) {
             self.0.set_platform(mac);
+        }
+
+        /// Install the viewer command guard when this document opens.
+        #[wasm_bindgen(js_name = enterViewer)]
+        pub fn enter_viewer(&mut self) {
+            self.0.viewer = true;
         }
 
         /// Tells the engine the editor's view: document pixel (`x`, `y`) at the viewport's

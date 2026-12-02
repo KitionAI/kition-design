@@ -171,6 +171,11 @@
       "returns": "void",
       "description": "Tells the engine the keyboard's platform (true: macOS, false: Windows or Linux) as the page reports it: the text keys move by word with Alt on a Mac and with Ctrl elsewhere; never an edit (bindings/wasm/src/lib.rs)"
     },
+    "enterViewer": {
+      "params": [],
+      "returns": "void",
+      "description": "Restricts this open document to viewer commands."
+    },
     "viewTarget": {
       "params": ["command: string", "params: string"],
       "returns": "string",

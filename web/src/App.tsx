@@ -54,7 +54,9 @@ const keepsDragSamples = (tool: string) => tool === 'pencil'
 const message = (error: unknown) => (error instanceof Error ? error.message : String(error))
 
 export function App({ host, strings }: { host: HostConnection; strings: DesignStrings }) {
-  const module = useMemo(engineManifest, [])
+  const readOnly = host.readOnly === true
+  const viewer = readOnly && !host.init.document.comments?.canComment
+  const module = useMemo(() => engineManifest(viewer), [viewer])
   const { session, scrub } = useDesignLeases(host, useKitSession(host, module, describe, { agentLeaseScope }))
   // Failures show as the upstream editor's toast: the engine's own message.
   const report = useCallback((_title: string, error: unknown) => toast.error(message(error)), [])
