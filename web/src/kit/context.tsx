@@ -132,6 +132,7 @@ export function useView(): KitCanvasView | null {
 const message = (error: unknown) => (error instanceof Error ? error.message : String(error))
 
 type Props = {
+  scrub: { begin: () => Promise<boolean>; end: () => Promise<unknown> } | null
   editor: KitEditor
   inspect: DesignInspect
   strings: DesignStrings
@@ -142,7 +143,7 @@ type Props = {
   children: ReactNode
 }
 
-export function DesignKitProvider({ editor, inspect, strings, canvas, view, tools, ui, children }: Props) {
+export function DesignKitProvider({ scrub, editor, inspect, strings, canvas, view, tools, ui, children }: Props) {
   // kit-editor's editor and session are new objects after every engine answer: what is kept here
   // reads them when it runs, so the editor's own context stays the same object between changes.
   const latestEditor = useRef(editor)
@@ -236,12 +237,14 @@ export function DesignKitProvider({ editor, inspect, strings, canvas, view, tool
       const token = {}
       // This interaction opened the engine's: its edits are one step; else they run as plain commands.
       let began = false
+      let refused = false
       const enqueue = (step: () => Promise<void>) => {
         const next = chain.current.then(step)
         chain.current = next.catch(() => undefined)
         return next
       }
       enqueue(async () => {
+        if (scrub && !await scrub.begin()) { refused = true; return }
         if (supported.current === false) return
         try {
           // `false`: an interaction is open already (one that never ended): end it first, or this
@@ -268,13 +271,14 @@ export function DesignKitProvider({ editor, inspect, strings, canvas, view, tool
         if (ended) return ended
         ended = enqueue(async () => {
           // A later interaction ended this one when it began: nothing is left open to end.
-          if (!began || open.current !== token) return
+          if (!began || open.current !== token) { if (!refused) await scrub?.end(); return }
           open.current = null
           try {
             await invoke(how === 'commit' ? INTERACTION_EXTRAS.commit : INTERACTION_EXTRAS.cancel)
           } catch (error) {
             toast.error(message(error))
           }
+          await scrub?.end()
           await refresh()
         })
         return ended
@@ -290,7 +294,7 @@ export function DesignKitProvider({ editor, inspect, strings, canvas, view, tool
             const next = latest
             latest = null
             // Ended by a later interaction's begin: its edits must not join that one.
-            if (!next || (began && open.current !== token)) return
+            if (refused || !next || (began && open.current !== token)) return
             await latestEditor.current.session.run(next.command, next.params).then(() => undefined, (error: unknown) => toast.error(message(error)))
           })
         },
@@ -298,7 +302,7 @@ export function DesignKitProvider({ editor, inspect, strings, canvas, view, tool
         cancel: () => finish('cancel'),
       }
     },
-    [invoke, refresh],
+    [invoke, refresh, scrub],
   )
 
   const viewTo = useCallback(

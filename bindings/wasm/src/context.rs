@@ -73,6 +73,18 @@ impl Kept {
         }
     }
 
+    /// Keep the worker's saved local state in step with an ordered receive. Other snapshots
+    /// belong to explicit call contexts and retain their original meaning.
+    pub(crate) fn after_receive(&self, before: &EditorState, after: EditorState) {
+        let mut saved = self.snapshots();
+        if let Some(entry) = saved.back_mut()
+            && entry.copy == self.copy
+            && entry.number == fingerprint(before)
+        {
+            entry.state = after;
+        }
+    }
+
     /// Joins `other`'s snapshots: this copy's own move there, and both copies then keep them.
     fn join(&mut self, other: &Self) {
         if Arc::ptr_eq(&self.shared, &other.shared) {

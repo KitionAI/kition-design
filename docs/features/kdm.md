@@ -423,6 +423,29 @@ padding while B added a child) is shown as merged; the next local command touchi
 in its own transaction. Instance propagation is written by the command that edited the main
 component, so peers receive the propagated instance layers as ordinary changes.
 
+### Ordered editing
+
+The editor and the headless kit use the SDK's ordered replica operations on the active design.
+The host starts each writer from the same checkpoint and sequence. It delivers accepted batches
+in order and acknowledges the bytes of each accepted submission. Design emits no axis moves.
+An author-history query starts on the checkpoint preceding the batches being inspected.
+
+| Operation | Scope and duration |
+| --- | --- |
+| Type or compose in a text layer | No lease. Committed characters enter `Node.text` while the in-place editor stays open. Preedit stays local. |
+| Move, resize or restyle an existing layer | `{"type":"object","page":P,"id":N}` for its durable node ID on page P. A command holds the grant through completion. A drag or inspector scrub holds it through commit or cancellation. |
+| Edit a container | Its grant covers its subtree by acquiring the existing descendant object IDs too. Sibling objects can be edited independently. |
+| Add an ordinary shape or text object | A fresh object ID needs no grant. |
+| Change layer or frame order, group, reparent or delete | An object scope with ID `order:C` names container C's sibling order. A reparent takes both orders. Deletion takes the removed objects too. |
+| Add, duplicate, move or delete a page | The root order uses page `design` and ID `order:design`. Moving or deleting an existing page also takes its page scope. |
+| Edit a thread, style or variable | An object scope names the durable resource. A thread uses its page. Shared styles and variables use `design`. |
+
+A refused command reports the holder's name and colour before changing the scene. The canvas
+locates object bounds, text carets and wrapped selection fragments for the SDK overlay. The same
+geometry places outline marks in a history view. Peers and held objects are ephemeral. SVG, PDF
+and thumbnail rendering read the engine's design. When an incoming batch removes a selected
+layer, the selection drops it. Removing the active text frame closes its editor and clears preedit.
+
 ## 5. Validation and repair (E14)
 
 Replicas take changes in order; the states the table
@@ -536,7 +559,7 @@ Measured on an Apple M-series machine (release build, other builds running):
 | F8 | Undo steps carry their scope; an undo of one scope keeps the other's later work | M12a |
 | F9 | The bridge is off in the engine's own tests and on in the bindings | kition-vector (replica made by the binding's calls) |
 | F10 | Leave the replica on a refused write (`kdmResets`) | kition-vector |
-| F11 | `collaboration.merge` `structured`, `rich-text` (comment bodies), `binary`; no leases | kition-vector, kition-layout |
+| F11 | Ordered editing uses page and object leases. Text insertions use the marked text field. | SDK live editing rules L1–L9 |
 | F12 | kition-sdk is pinned by one commit for all its crates (the plain model, undo scopes, `history_scope`, `kition-convergence`'s performance mode and `run_manifest_model`) | Cargo.toml |
 | F13 | `contractVersion()` stays 1: kition-sdk's export macro answers `CONTRACT_VERSION` 1 and `@kition/sdk/editor` and Kition refuse a higher number; the kit is contract 2 by its manifest and its session members, as platform `kits/engine.md` allows | kition-vector, kition-layout |
 | F14 | When concurrent deletes leave no page, the repair adds one empty page (V8) under an object id derived from the state, instead of leaving a design the engine cannot show | KitModel M22 (conflict objects under ids derived from what they are about, kept once when recorded concurrently) and M8 (ids a host chooses) |

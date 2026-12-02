@@ -117,7 +117,7 @@ pub fn offered(id: &str) -> bool {
 /// refuse): the engine's undo steps, and the few edits it keeps out of the history. Selection,
 /// view, preference, clipboard and export commands do not. Tool switches can finish an active
 /// pen interaction or remove empty vector-edit layers; without that state they only change tools.
-fn mutates(session: &Session, spec: &CommandSpec) -> bool {
+pub(crate) fn mutates(session: &Session, spec: &CommandSpec) -> bool {
     (spec.history && !VIEWING.contains(&spec.id))
         || EDITS_WITHOUT_HISTORY.contains(&spec.id)
         || (switches_tool(spec.id)

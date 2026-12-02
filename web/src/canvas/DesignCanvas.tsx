@@ -7,6 +7,7 @@
  * is held, ruler guides, the pointer sent again for a modifier and at the edge, the wheel.
  */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { DesignCollaboration } from './Collaboration'
 import { KitDocumentCanvas, isMac, type KitCanvasView, type RasterRect, type RasterView } from '@kition/sdk/editor'
 import { useDesignKit, useTools, useView } from '../kit/hooks'
 import { dispatchUiRequests, useUiRequest } from '../kit/requests'
@@ -216,6 +217,7 @@ export function DesignCanvas({ onView }: { onView: (view: KitCanvasView) => void
           {chrome?.autoLayout && view && activeTool === 'move' ? <AutoLayoutHandles chrome={chrome} view={view} hot={hot} onHot={setHot} /> : null}
           {renaming && view && chrome ? <LabelRename id={renaming} chrome={chrome} view={view} onDone={() => setRenaming(null)} /> : null}
           <CanvasOverlays />
+          {designKit.editor.host.init.capabilities.some(c => ['presence', 'lease', 'history-authors'].includes(c)) && <DesignCollaboration />}
           {view && designKit.ui.rightTab === 'prototype' ? <ProtoCanvasLayer view={view} /> : null}
           {view && designKit.ui.rightTab === 'inspect' ? <DevCanvasLayer view={view} /> : null}
           <DropHint hint={dropHint} designKit={designKit} />

@@ -21,6 +21,7 @@ use crate::{Result, kit_err, schema, validate, write_changes, write_document};
 /// One open document as a KDM replica and the engine's view of it.
 pub struct DesignSession {
     replica: Replica,
+    ordered: bool,
     view: Arc<Document>,
     ids: Ids,
     blobs: MemoryBlobs,
@@ -89,7 +90,7 @@ impl DesignSession {
             Replica::create_with(schema()?, DocId::new(), ActorId::random(), origin, |tx| write_document(tx, document, &mut ids, &mut blobs))
                 .map_err(kit_err)?;
         replica.take_changed();
-        Ok(Self { replica, view: document.clone(), ids, blobs, blob_log: Vec::new() })
+        Ok(Self { replica, ordered: false, view: document.clone(), ids, blobs, blob_log: Vec::new() })
     }
 
     /// Opens a snapshot (or a full change export) and the changes logged after it, in order, as
@@ -103,7 +104,7 @@ impl DesignSession {
         repair(&mut replica)?;
         replica.take_changed();
         let (doc, ids) = read_document(&replica, &blobs).map_err(kit_err)?;
-        Ok(Self { replica, view: Arc::new(doc), ids, blobs, blob_log: Vec::new() })
+        Ok(Self { replica, ordered: false, view: Arc::new(doc), ids, blobs, blob_log: Vec::new() })
     }
 
     /// The document a saved version holds (Kit UI protocol 7m: the host's checkpoint carries its
@@ -237,6 +238,22 @@ impl DesignSession {
     pub fn import_changes(&mut self, bytes: &[u8]) -> Result<()> {
         self.replica.import_changes(bytes).map_err(kit_err)?;
         self.settle()
+    }
+
+    /// Apply the SDK's routed ordered operation and refresh only a changed view.
+    pub fn import_live(&mut self, request: kition_kit::kdm::live_port::LiveRequest) -> Result<bool> {
+        request.apply(&mut self.replica, in_merge).map_err(kit_err)?;
+        self.ordered = true;
+        let changed = self.replica.take_changed();
+        if changed.is_empty() {
+            return Ok(false);
+        }
+        self.refresh(&changed)?;
+        Ok(true)
+    }
+
+    pub fn ordered(&self) -> bool {
+        self.ordered
     }
 
     /// Whether the replica's state reads as a document.

@@ -5,7 +5,7 @@ import { openHand } from './hand/harness.mjs'
 const which = process.argv[2] ?? 'chromium'
 const h = await openHand('live-editor', which, {
   search: 'locale=en-US&presence=1&leases=1&live=1',
-  init() {
+  init: () => {
     const post = MessagePort.prototype.postMessage
     window.sent = []
     MessagePort.prototype.postMessage = function (message, ...rest) {

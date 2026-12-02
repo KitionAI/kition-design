@@ -22,6 +22,7 @@ import {
 } from '@kition/sdk/editor'
 import manifest from '../../kit.json'
 import { useCommentOptions, type ListedThread } from './comments/options'
+import { agentLeaseScope, useDesignLeases } from './kit/leases'
 import { engineManifest } from './engine'
 import { DESIGN_OVERLAY_STYLE, drawDesignOverlay } from './canvas/engineOverlays'
 import { DesignKitProvider, useDesignKit, useView, type ShellUi } from './kit/context'
@@ -53,7 +54,7 @@ const message = (error: unknown) => (error instanceof Error ? error.message : St
 
 export function App({ host, strings }: { host: HostConnection; strings: DesignStrings }) {
   const module = useMemo(engineManifest, [])
-  const session = useKitSession(host, module, describe)
+  const { session, scrub } = useDesignLeases(host, useKitSession(host, module, describe, { agentLeaseScope }))
   // Failures show as the upstream editor's toast: the engine's own message.
   const report = useCallback((_title: string, error: unknown) => toast.error(message(error)), [])
   const base = useKitEditorState(session, host, strings.t, 'design', strings.phrase, undefined, { report })
@@ -173,7 +174,7 @@ export function App({ host, strings }: { host: HostConnection; strings: DesignSt
 
   return (
     <KitEditorProvider editor={editor} tools={tools}>
-      <DesignKitProvider editor={editor} inspect={inspect} strings={strings} canvas={canvas} view={view} tools={tools} ui={ui}>
+      <DesignKitProvider scrub={scrub} editor={editor} inspect={inspect} strings={strings} canvas={canvas} view={view} tools={tools} ui={ui}>
         {content}
       </DesignKitProvider>
     </KitEditorProvider>

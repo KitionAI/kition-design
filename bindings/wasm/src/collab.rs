@@ -119,6 +119,19 @@ impl DesignDocument {
     /// An interaction the editor holds open stays open across it, one step of the person's
     /// ([`DesignDocument::aside`]).
     pub fn import_changes(&mut self, bytes: &[u8]) -> Result<Damage, String> {
+        use kition_kit::kdm::live_port::LiveRequest;
+        if let Some(request) = LiveRequest::from_import(bytes) {
+            if matches!(request, LiveRequest::Receive(..)) {
+                let before = self.session.editor_state();
+                let changed = self.aside(|doc| doc.session.import_live(request).map_err(engine_error))?;
+                if let (Some(before), Some(after)) = (before, self.session.editor_state()) {
+                    self.kept.after_receive(&before, after);
+                }
+                return Ok(if changed { Damage::Full } else { Damage::None });
+            }
+            self.session.import_live(request).map_err(engine_error)?;
+            return Ok(Damage::None);
+        }
         self.aside(|doc| doc.session.import_changes(bytes).map_err(engine_error))?;
         Ok(Damage::Full)
     }
@@ -346,6 +359,14 @@ impl kition_kit::session::model::ReplicaPort for DesignDocument {
         self.import_changes(bytes).map(|_| ())
     }
 
+    fn model_add_blobs(&mut self, blobs: &[u8]) -> Result<(), String> {
+        self.add_blobs(blobs)
+    }
+
+    fn model_blobs_since(&mut self, since: &[u8]) -> Result<Vec<u8>, String> {
+        self.blobs_since(since)
+    }
+
     fn model_command(&mut self, command: &str, params: Value, origin: &Origin) -> Result<Value, String> {
         self.execute_as(command, params, origin)
     }
@@ -380,6 +401,24 @@ pub mod web {
 
     #[wasm_bindgen(js_class = "DesignDocument", wasm_bindgen = kition_kit::wasm_bindgen)]
     impl WebDocument {
+        #[wasm_bindgen(js_name = collaborationScopes)]
+        pub fn collaboration_scopes(&self, request: &str) -> Result<String, JsError> {
+            let target = kition_kit::parse_params(request).map_err(error)?;
+            self.0.collaboration_scopes(&target).map(|v| json!(v).to_string()).map_err(error)
+        }
+
+        #[wasm_bindgen(js_name = collaborationPresence)]
+        pub fn collaboration_presence(&self) -> String {
+            self.0.collaboration_presence().to_string()
+        }
+
+        #[wasm_bindgen(js_name = collaborationPlaces)]
+        pub fn collaboration_places(&self, request: &str) -> Result<String, JsError> {
+            let targets: Vec<serde_json::Value> = serde_json::from_str(request).map_err(|e| error(e.to_string()))?;
+            let places: Vec<_> = targets.iter().map(|target| self.0.collaboration_places(target)).collect();
+            Ok(json!(places).to_string())
+        }
+
         pub fn version(&mut self) -> Result<Vec<u8>, JsError> {
             self.0.version().map_err(error)
         }

@@ -48,6 +48,7 @@ mod damage;
 mod files;
 pub mod libraries;
 pub mod lists;
+mod live;
 pub mod overlays;
 pub mod panels;
 mod params;

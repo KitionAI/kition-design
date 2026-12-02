@@ -222,6 +222,10 @@ fn edit_if(s: &mut Session, f: impl FnOnce(&mut TextData, &mut TextEdit) -> bool
     crate::normalize(doc, &before);
     ds.text_edit = Some(te);
     ds.revision += 1;
+    if ds.kdm().is_some_and(kition_design_kdm::DesignSession::ordered) {
+        s.commit_interaction()?;
+        s.begin_interaction("Edit text")?;
+    }
     Ok(true)
 }
 

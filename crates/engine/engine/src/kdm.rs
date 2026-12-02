@@ -571,6 +571,59 @@ impl Session {
         result.map_err(kdm_error)
     }
 
+    /// An ordered acknowledgement changes the history cursor only. On receive, reapply the
+    /// transient pointer preview on the new committed scene before presenting it to the canvas.
+    pub fn import_live(&mut self, request: kition_design_kdm::kition_kit::kdm::live_port::LiveRequest) -> Result<bool> {
+        use kition_design_collab::{Mode, Replica, diff};
+        use kition_design_kdm::kition_kit::kdm::live_port::LiveRequest;
+        let start = matches!(request, LiveRequest::Start(_)) && !self.kdm().is_some_and(DesignSession::ordered);
+        let ds = self.ds()?;
+        let old = ds.doc.clone();
+        let preview = if let Some(it) = &ds.interaction
+            && !Arc::ptr_eq(&it.doc, &old)
+            && matches!(request, LiveRequest::Receive(..))
+        {
+            Some(diff(&Replica::new((*it.doc).clone()), &old).map_err(|e| EngineError::Other(e.to_string()))?.changes)
+        } else {
+            None
+        };
+        let editing = ds.text_edit.as_ref().map(|e| e.id);
+        let changed = self.active_kdm()?.import_live(request).map_err(kdm_error)?;
+        let ds = self.ds_mut()?;
+        if start {
+            ds.history.undo.clear();
+            ds.history.redo.clear();
+            ds.mark();
+        }
+        if !changed {
+            return Ok(false);
+        }
+        ds.follow_kdm();
+        if let Some(changes) = preview
+            && !changes.is_empty()
+        {
+            let mut scene = Replica::new((*ds.doc).clone());
+            scene.apply(&changes, Mode::Lenient).map_err(|e| EngineError::Other(e.to_string()))?;
+            let mut shown = scene.document().clone();
+            shown.published = ds.doc.published.clone();
+            ds.doc = Arc::new(shown);
+        }
+        if let Some(edit) = ds.text_edit.as_mut() {
+            let text = |d: &Document| d.node(edit.id).and_then(|n| n.text()).map(|t| t.characters.clone()).unwrap_or_default();
+            for splice in kition_design_kdm::kition_kit::session::diff_text(&text(&old), &text(&ds.doc)).iter().rev() {
+                let shift = |pos: usize| {
+                    if pos < splice.index { pos } else { pos.saturating_sub(splice.delete).max(splice.index) + splice.insert.chars().count() }
+                };
+                edit.anchor = shift(edit.anchor);
+                edit.caret = shift(edit.caret);
+            }
+        } else if editing.is_some() {
+            ds.interaction = None;
+            self.message = Some("The text layer you were editing was removed".into());
+        }
+        Ok(true)
+    }
+
     /// Takes a draft's changes into the active document's replica (`mergeChanges`,
     /// `Replica::merge_changes`) as one undo step of the **person** (KitModel M12a: the person
     /// accepts the draft, also one an agent made, and the replica records it in the person's
