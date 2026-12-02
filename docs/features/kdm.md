@@ -434,7 +434,7 @@ An author-history query starts on the checkpoint preceding the batches being ins
 | --- | --- |
 | Type or compose in a text layer | No lease. Committed characters enter `Node.text` while the in-place editor stays open. Preedit stays local. |
 | Move, resize or restyle an existing layer | `{"type":"object","page":P,"id":N}` for its durable node ID on page P. A command holds the grant through completion. A drag or inspector scrub holds it through commit or cancellation. |
-| Edit a container | Its grant covers its subtree by acquiring the existing descendant object IDs too. Sibling objects can be edited independently. |
+| Edit a container | A page scope named `tree:C` covers container C. Each descendant object and order takes an object scope under every ancestor's `tree:C` with its own ID. This includes children created during the grant. Existing descendant object IDs are held too. Sibling objects can be edited independently. |
 | Add an ordinary shape or text object | A fresh object ID needs no grant. |
 | Change layer or frame order, group, reparent or delete | An object scope with ID `order:C` names container C's sibling order. A reparent takes both orders. Deletion takes the removed objects too. |
 | Add, duplicate, move or delete a page | The root order uses page `design` and ID `order:design`. Moving or deleting an existing page also takes its page scope. |
@@ -513,8 +513,7 @@ layer made before the merge (a blend mode) still takes it back.
 ## 7. Object model and agent
 
 `kit.json` has `engine.contract: 2`, the capability `kdm`, `model` (the schema and its
-version), `collaboration` (`merge: ["structured", "rich-text", "binary"]`, no leases, no server
-validation) and `objectModel: { "namespace": "Design" }`; `agent.objectModel` is `true` and
+version), `collaboration` (ordered live editing with page and object leases) and `objectModel: { "namespace": "Design" }`; `agent.objectModel` is `true` and
 `kition-design` runs `kition_headless::run_manifest_model` with the features `model.open`,
 `model.import`, `model.export`, `model.save`, `model.describe` and `model.batch`
 (`ReplicaPort`: the object model over the document's change exchange, as kition-vector).

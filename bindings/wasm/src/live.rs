@@ -34,8 +34,24 @@ impl Scopes<'_> {
         self.kit.session.kdm()?.ids().node_object(id).map(ObjectId::as_str)
     }
 
+    // A container is also a page-shaped conflict domain. Distinct children hold distinct
+    // memberships, so siblings never exclude each other. A grant survives new descendants.
+    fn memberships(&mut self, id: NodeId, member: &str) {
+        for ancestor in self.doc.ancestors(id) {
+            if let Some(parent) = self.object(ancestor) {
+                let page = format!("tree:{parent}");
+                self.scopes.insert(scope(Scope::Object { page: &page, id: member }));
+            }
+        }
+    }
+
     fn tree(&mut self, id: NodeId) {
         let Some(page) = self.doc.page_of(id).and_then(|id| self.object(id)).map(str::to_owned) else { return };
+        let Some(object) = self.object(id).map(str::to_owned) else { return };
+        self.memberships(id, &object);
+        if self.doc.node(id).is_some_and(|n| n.kind.is_container()) {
+            self.scopes.insert(scope(Scope::Page { page: &format!("tree:{object}") }));
+        }
         if self.doc.pages.contains(&id) {
             self.scopes.insert(scope(Scope::Page { page: &page }));
         }
@@ -51,6 +67,13 @@ impl Scopes<'_> {
         let page = container.and_then(|id| self.doc.page_of(id)).and_then(|id| self.object(id)).unwrap_or("design");
         let id = format!("order:{}", container.and_then(|id| self.object(id)).unwrap_or("design"));
         self.scopes.insert(scope(Scope::Object { page, id: &id }));
+        if let Some(container) = container {
+            self.memberships(container, &id);
+            if let Some(parent) = self.object(container) {
+                let page = format!("tree:{parent}");
+                self.scopes.insert(scope(Scope::Object { page: &page, id: &id }));
+            }
+        }
     }
 
     fn targets(&self, params: &Value) -> Vec<NodeId> {
@@ -127,7 +150,7 @@ impl Scopes<'_> {
                         // existing children and adding a frame changes the container's order.
                         let old_order: Vec<_> = new.children.iter().copied().filter(|c| self.doc.contains(*c)).collect();
                         if old_order != old.children
-                            || new.children.iter().any(|c| !self.doc.contains(*c) && after.node(*c).is_some_and(|n| n.is_container()))
+                            || new.children.iter().any(|c| !self.doc.contains(*c) && after.node(*c).is_some_and(|n| n.kind.is_container()))
                         {
                             self.order(Some(id));
                         }
@@ -231,6 +254,9 @@ impl DesignDocument {
         let end = target.get("focus").unwrap_or(target);
         let Some(raw) = target.as_str().or_else(|| end["object"].as_str()) else { return vec![] };
         let scope: Option<Value> = raw.starts_with('{').then(|| serde_json::from_str(raw).ok()).flatten();
+        if scope.as_ref().is_some_and(|s| s["page"].as_str().is_some_and(|p| p.starts_with("tree:"))) {
+            return vec![];
+        }
         let key = scope.as_ref().and_then(|v| v["id"].as_str().or_else(|| v["page"].as_str())).unwrap_or(raw);
         let key = key.strip_prefix("order:").unwrap_or(key);
         let object = ObjectId::from_string(key);

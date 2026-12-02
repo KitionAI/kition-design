@@ -609,7 +609,7 @@ impl Session {
             ds.doc = Arc::new(shown);
         }
         if let Some(edit) = ds.text_edit.as_mut() {
-            let text = |d: &Document| d.node(edit.id).and_then(|n| n.text()).map(|t| t.characters.clone()).unwrap_or_default();
+            let text = |d: &Document| d.node(edit.id).and_then(|n| n.kind.text()).map(|t| t.characters.clone()).unwrap_or_default();
             for splice in kition_design_kdm::kition_kit::session::diff_text(&text(&old), &text(&ds.doc)).iter().rev() {
                 let shift = |pos: usize| {
                     if pos < splice.index { pos } else { pos.saturating_sub(splice.delete).max(splice.index) + splice.insert.chars().count() }

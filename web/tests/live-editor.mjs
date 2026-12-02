@@ -4,7 +4,7 @@ import { openHand } from './hand/harness.mjs'
 
 const which = process.argv[2] ?? 'chromium'
 const h = await openHand('live-editor', which, {
-  search: 'locale=en-US&presence=1&leases=1&live=1',
+  search: 'locale=en-US&replica=1&presence=1&leases=1&live=1',
   init: () => {
     const post = MessagePort.prototype.postMessage
     window.sent = []
@@ -26,6 +26,7 @@ const output = id => designKit(async id => {
   const kit = window.designKit
   const buffers = await Promise.all([
     kit.invoke('exportNode', String(id), 'svg', 1), kit.invoke('exportNode', String(id), 'pdf', 1), kit.invoke('thumbnail'),
+    kit.invoke('exportNodeWith', String(id), JSON.stringify({ format: 'pdf', setting: { print: { bleed: 3, cropMarks: true, bleedMarks: true, cmyk: true } } })),
   ])
   return Promise.all(buffers.map(async bytes => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)))))
 }, id)
@@ -70,7 +71,7 @@ try {
   assert(object, 'the layer has a durable ID')
   assert(await until(() => page.evaluate(obj => window.devHost.presences.at(-1)?.selection.includes(obj), object)), 'selection is shared by durable id')
   await run('node.set', { ids: [shape], props: { opacity: 0.75 } })
-  const scope = await designKit(obj => window.sent.filter(([method]) => method === 'host/leaseAcquire').map(([, p]) => p.scope).findLast(s => JSON.parse(s).id === obj), object)
+  const scope = await designKit(obj => window.sent.filter(([method]) => method === 'host/leaseAcquire').map(([, p]) => p.scope).findLast(s => JSON.parse(s).id === obj && !JSON.parse(s).page.startsWith('tree:')), object)
   assert(scope, 'restyling leases this object')
   await run('text.edit.begin', { id: label, caret: 2 })
   const textObject = await durable(label)
@@ -119,8 +120,10 @@ try {
     await conn.live.accept(1, batch.changes)
     const mod = await import('/engine/kition_design_kit.js')
     await mod.default()
-    const full = await conn.replica.exportChanges(new ArrayBuffer(0))
-    const peer = mod.DesignDocument.openWithReplica('Shared.kdesign', new Uint8Array(), new Uint8Array(full.changes), new Uint8Array(full.blobs))
+    await conn.save()
+    const path = [...window.devHost.files.keys()].find(p => p.endsWith('.kdesign'))
+    const full = window.devHost.history.replica(path)
+    const peer = mod.DesignDocument.openWithReplica('Shared.kdesign', new Uint8Array(), new Uint8Array(full.snapshot), new Uint8Array(full.blobs))
     peer.startLive(1n)
     let seq = 1
     window.remoteEdit = async (id, value) => {

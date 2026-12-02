@@ -158,3 +158,26 @@ test('committed typing is shared while both in-place editors stay open', t => {
   assert.equal(first.exportLive().length, 0)
   assert.equal(second.exportLive().length, 0)
 })
+
+test('independent engines plan conflicting leases for the same layer, its order and its ancestors', t => {
+  const { first, join, submit, a, b } = room(t)
+  const second = join()
+  const scopes = (doc, command, params) => JSON.parse(doc.collaborationScopes(JSON.stringify({ command, params }))).map(s => JSON.parse(s))
+  const style = (doc, id) => scopes(doc, 'node.set', { ids: [id], props: { opacity: 0.42 } })
+  const overlaps = (left, right) => left.some(l => right.some(r =>
+    l.type === 'object' && r.type === 'object' ? l.id === r.id : l.page === r.page))
+  const held = style(first, a)
+  assert(overlaps(held, style(second, a)))
+  assert(!overlaps(held, style(second, b)))
+  assert(overlaps(held, scopes(second, 'arrange.bringToFront', { ids: [a] })))
+  assert(overlaps(held, scopes(second, 'edit.delete', { ids: [a] })))
+  const frame = run(first, 'frame.add', { x: 20, y: 20, width: 200, height: 100 }).id
+  submit(first)
+  const container = style(first, frame)
+  const add = { parent: frame, x: 35, y: 35, width: 12, height: 18 }
+  assert.deepEqual(scopes(second, 'shape.rectangle', add), [])
+  const child = run(second, 'shape.rectangle', add).id
+  assert(overlaps(container, style(second, child)), 'an existing container grant covers a newly created child')
+  submit(second)
+  assert(overlaps(style(second, child), style(first, frame)), 'a held child excludes a container edit')
+})
