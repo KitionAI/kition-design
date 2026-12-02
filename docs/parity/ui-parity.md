@@ -31,7 +31,7 @@ the first ten minutes by hand pass (29 of 30).
 
 | Item | Engine | Editor | Notes |
 |---|---|---|---|
-| UI3 layout: icon rail, file header, pages + layers, floating bottom toolbar with flyouts, Design / Prototype / Inspect panels | done | done (every `web/tests` script) | the kit's editor (`web/`) inside the host's iframe; the window, its title bar and the tabs are the host's |
+| UI3 layout: icon rail, pages + layers, floating bottom toolbar with flyouts, Design / Prototype / Inspect panels | done | done (every `web/tests` script) | the kit's editor (`web/`) inside the host's iframe; the window, its title bar and the tabs are the host's, and so is the document's name (the left panel shows no name and has no rename) |
 | Light and dark themes | done | not checked | colours from the host's theme tokens (`web/src/app.css`); a file or a page made while the dark theme shows gets a `#1E1E1E` page (`#F5F5F5` in the light theme), its own from then on: changing the theme repaints no page and opened files keep theirs; the headless kit and exports have no theme and keep `#F5F5F5`; text drawn with the Text tool is white on a dark page and black on a light one (so is text a command makes without naming a fill; headless sessions keep black) (`theme_pages_tests`, `dark_page_text_tests`) |
 | Minimize UI (Cmd+\\) | done | done (`menus.mjs`) | |
 | Resizable panels | done | done (`menus.mjs`) | each panel's edge drags its width (left 200–480, right 240–480, 240 by default; a double-click on the edge or View ▸ Panels ▸ Reset panel widths puts the default back); Minimize UI hides the panels and brings them back as they were; the view keeps its centre and zoom while a panel is resized. Not compared with Figma's widths; no snap points |

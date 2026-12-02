@@ -68,12 +68,12 @@ features:
       regressions/issue-design-tool-switch-cleanup, regressions/issue-design-outside-addresses, regressions/issue-design-audited-dev-resources, regressions/issue-design-board-reattach-by-label, regressions/issue-design-declared-reads, regressions/issue-design-declared-expectations]
     since: "2026-11-17"
   - id: design.platform.display-modes
-    title: "The editor in every display mode: Single line and Classic open on Edit with its most used rows; Show/Hide UI is Focus"
+    title: "The editor in every display mode: Single line and Classic open on Edit with its most used rows; Show/Hide UI is Focus; the editor shows no document name (the host's tab names and renames the document)"
     dimension: [function, platform]
     priority: P1
     status: has
-    paths: [web/src/App.tsx, web/src/kit/context.tsx, web/src/menus/catalog.ts, web/src/menus/model.ts, web/src/menus/invoke.ts, web/tests/modes.mjs]
-    cases: [design.platform.display-modes/mode-smoke, design.platform.display-modes/show-hide-ui, regressions/issue-ctrl-shift-question]
+    paths: [web/src/App.tsx, web/src/kit/context.tsx, web/src/menus/catalog.ts, web/src/menus/model.ts, web/src/menus/invoke.ts, web/tests/modes.mjs, web/src/left/LeftPanel.tsx, web/tests/left.mjs]
+    cases: [design.platform.display-modes/mode-smoke, design.platform.display-modes/show-hide-ui, design.platform.display-modes/no-document-name, regressions/issue-ctrl-shift-question]
     since: "2026-11-17"
   - id: design.editor.keyboard
     title: "The editor's keyboard works wherever the person last clicked or typed: a field's Enter or Escape, a closed popup, menu, palette, window or comment composer, a layer row and a toolbar button give the keys back to the canvas; every binding's second keys, the number keys for opacity, the arrows that pan with nothing selected, N and Shift+N; the frame label renames on a double-click; the toolbar shows the tool a command chose; F6 and Shift+F6 move between the regions from the canvas; Escape closes the version history panel; the top bar's menus write shortcuts as the main menu and the shortcuts dialog do; the shortcuts dialog lists only keys that work in the open file, and on Windows and Linux each of them runs its command (also where those platforms' key differs from the Mac's)"

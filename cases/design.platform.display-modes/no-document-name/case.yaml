@@ -1,0 +1,23 @@
+format: 1
+id: design.platform.display-modes/no-document-name
+feature: design.platform.display-modes
+intent: >-
+  The editor never shows the document's name: the host's tab names the document and renames it.
+  The left panel opens with a compact top row (Collapse panel) and Pages right under it, with no
+  document name, no click-to-rename field and no "Drafts" label, also after file.rename renamed
+  the document.
+layer: gate
+dimension: function
+source:
+  kind: synthetic
+  from: web/tests/left.mjs
+  license: owned
+input: []
+steps:
+  - exec:
+      cmd: [node, web/tests/left.mjs, chromium]
+expected:
+  - { actual: "out:exec", compare: exit, value: 0 }
+since: "2026-12-01"
+timeout_s: 300
+requires: [chromium]

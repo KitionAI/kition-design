@@ -1,4 +1,4 @@
-/* The left panel (2.2): file header, Pages, Layers, Assets. Parts sit 6 px apart (the item spacing). */
+/* The left panel (2.2): the top row, Pages, Layers, Assets. Parts sit 6 px apart (the item spacing). */
 
 .design-left-panel {
   display: flex;
@@ -19,58 +19,30 @@
   cursor: default;
 }
 
-/* File header: 64 tall, a 1 px line at its bottom. */
-.design-file-header {
+/* The top row: 40 tall (Collapse panel; "Assets" on the Assets tab), a 1 px line at its bottom. No
+   document name: the host's tab names the document. */
+.design-left-top {
   position: relative;
   flex: none;
-  height: 64px;
+  height: 40px;
 }
 
-.design-file-header::after {
+.design-left-top::after {
   content: '';
   position: absolute;
   left: 0;
   right: 0;
-  top: 63.5px;
+  top: 39.5px;
   height: 1px;
   background: var(--design-border);
 }
 
-.design-file-title {
-  position: absolute;
-  top: 16px;
-  height: 16px;
-  line-height: 16px;
-}
-
-/* The file name: Tessera's ghost Button, the name at its left, cut with an ellipsis. */
-.kui-button.design-file-name[data-size] {
-  position: absolute;
-  left: 12px;
-  right: 46px;
-  top: 12px;
-  display: block;
-  height: 24px;
-  padding: 0 4px;
-  border: 0;
-  border-radius: var(--kui-radius-sm);
-  background: transparent;
-  text-align: left;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  font: var(--design-semibold) var(--kui-font-size-md)/24px var(--design-font);
-}
-
-.kui-button.design-file-name:hover:not(:disabled) { background: var(--design-hover); }
-
-.design-file-drafts {
+.design-left-top-title {
   position: absolute;
   left: 16px;
-  top: 40px;
-  height: 12px;
-  line-height: 12px;
-  color: var(--design-text-secondary);
+  top: 12px;
+  height: 16px;
+  line-height: 16px;
 }
 
 /* Section headers (Pages, Layers): 40 tall, title at +16, 24 px buttons. */

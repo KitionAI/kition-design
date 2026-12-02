@@ -268,16 +268,23 @@ try {
   await until(async () => (await inspect()).page === 1 || (await pages()).some((p) => p.current && p.id === 1))
   if ((await inspect()).page !== 1) await kit.getByTestId('design-page-1').click()
 
-  // The file name: a rename in place; Enter keeps the name and gives the keyboard back to the editor
-  // (it was left on the page's body).
+  // No document name in the panel: the host's tab names the document and renames it. The engine's
+  // file.rename still renames it, and the panel still shows no name after it.
   const fileName = (await inspect()).name
-  await kit.getByTestId('design-file-name').click()
-  await until(async () => (await kit.getByTestId('design-file-rename').count()) === 1)
-  await kit.getByTestId('design-file-rename').fill('Renamed file')
-  await kit.getByTestId('design-file-rename').press('Enter')
+  await designKit(() => window.designKit.run('file.rename', { name: 'Renamed file' }))
   await until(async () => (await inspect()).name === 'Renamed file')
-  await page.waitForTimeout(100)
-  step('the file name renames, the keyboard back with the editor', (await inspect()).name === 'Renamed file' && (await designKit(() => document.activeElement?.classList.contains('kui-app'))) === true, await designKit(() => document.activeElement?.tagName))
+  {
+    const panelText = await kit.getByTestId('design-left-panel').innerText()
+    const top = await kit.getByTestId('design-left-top').boundingBox()
+    const pagesHeader = await kit.getByTestId('design-pages-header').boundingBox()
+    step('file.rename renames the document', (await inspect()).name === 'Renamed file')
+    step(
+      'the left panel shows no document name, no rename field and no Drafts label',
+      !panelText.includes('Renamed file') && !panelText.includes('Drafts') && (await kit.getByTestId('design-file-name').count()) === 0 && (await kit.getByTestId('design-file-rename').count()) === 0,
+      panelText.split('\n').slice(0, 4).join(' | '),
+    )
+    step('the Pages header sits right under the panel\'s compact top row', top && pagesHeader && top.height <= 40 && Math.abs(pagesHeader.y - (top.y + top.height + 6)) < 1, JSON.stringify({ top, pagesHeader }))
+  }
   await designKit((name) => window.designKit.run('file.rename', { name }), fileName)
 
   // Assets: a click places an instance in the middle of the view.

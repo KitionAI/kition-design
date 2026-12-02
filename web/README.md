@@ -52,7 +52,7 @@ draws the player); Preview runs `proto.preview`.
 | `src/ui/` | the control kit (below) |
 | `src/shell/` | layout, rail, toolbar pill and flyouts, right header, help, shell keys |
 | `src/canvas/` | `DesignCanvas` (kit-editor canvas, page background, chrome, auto layout handles), `chrome.ts`, and `engineOverlays.ts` (the engine's overlays in the upstream style) |
-| `src/left/` | `LeftPanel`: file header, Pages, Layers, Assets and libraries, Local variables, the variable and style pickers |
+| `src/left/` | `LeftPanel`: the top row (Collapse panel; no document name, the host names the document), Pages, Layers, Assets and libraries, Local variables, the variable and style pickers |
 | `src/design/` | `DesignPanel`: the section router and the structure sections |
 | `src/paint/` | `PaintSections`: Typography, Fill, Stroke, Effects; the colour picker (`ColorPicker`, and `TargetColorPicker` on engine paints) and its canvas handles |
 | `src/prototype/` | `PrototypePanel`, the interaction editor and the player |
@@ -151,8 +151,8 @@ Text fields drawn in the panels' filled look take `className="design-text"` (Tex
 Textarea at `size="2xs"`); a search field adds `prefix={<SearchIcon size={12} />}`,
 `clearable` (Tessera's clear button at its end while it holds text) and
 `wrapperClassName="design-search …"` (the glass, and the box's geometry). A rename in a Tessera
-list is the list's own (`renaming`, `onRename`, `renameTestId`); elsewhere (the file name, a style
-or variable folder) it is `RenameInput` (`src/left/fields.tsx`: Tessera's `RenameField` in the
+list is the list's own (`renaming`, `onRename`, `renameTestId`); elsewhere (a style or variable
+folder) it is `RenameInput` (`src/left/fields.tsx`: Tessera's `RenameField` in the
 row's box). The layers tree is Tessera's `TreeView` and the pages list Tessera's `ListBox` (rows 32
 tall at a 38 pitch, `rowPitch`; the layers `virtual`, the tree's own keys off because the engine
 holds the selection), both dragged with `pointerDrag` (a floating `preview` of the label, Tessera's
