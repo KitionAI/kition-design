@@ -7,8 +7,7 @@
  * its pin; a new comment at a point is Tessera's `CommentComposer` there. Pins show with the
  * Comment tool, the comments panel or View ▸ Comments, or while a thread or draft is open. A click
  * opens a thread, dragging a pin moves it, a cluster zooms in; the Comment tool's press asks for a
- * draft (the `comment.add` request). Mentions, reactions and unread marks need the document's
- * people, which the host does not give here (CM-C11): none show.
+ * draft (the `comment.add` request). The frame supplies mentions, reactions and unread marks with the host's people.
  */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { createPortal } from 'react-dom'
@@ -112,22 +111,36 @@ function Head({ title, onClose }: { title: string; onClose: () => void }) {
   )
 }
 
-/**
- * An open thread's popover at `spot` (page pixels; it flips left inside `rect`): Tessera's
- * `CommentThread` with the frame's actions (reply, edit and delete your own, resolve, reopen). The
- * canvas and the presenter show it.
- */
-export function ThreadPopover({ id, spot, rect, focusReply = true }: { id: number; spot: { x: number; y: number }; rect: DOMRect; focusReply?: boolean }) {
-  const { t } = useDesignKit()
+/** A shared marker and its anchored thread, for both the design canvas and the presenter. */
+export function ThreadMarker({ id, open, initial, unread, testId }: { id: number; open: boolean; initial?: string; unread?: boolean; testId?: string }) {
   const comments = useFrameComments()
-  const props = comments?.threadProps(String(id))
-  if (!props) return null
-  const close = () => openThread(null)
+  const { t } = useDesignKit()
+  const marker = comments?.markerProps(String(id))
+  if (!marker || !comments) return null
+  const thread = comments.threadProps(String(id))
   return (
-    <Popover spot={spot} rect={rect} testId="design-comment-thread" onClose={close} focusField={focusReply}>
-      <Head title={props.thread.anchor.label ?? t('Comment')} onClose={close} />
-      <CommentThread {...props} autoFocus={focusReply} onClose={close} testId="design-comment" />
-    </Popover>
+    <CommentMarker
+      {...marker}
+      initial={initial}
+      unread={unread && Boolean(comments.panelProps.people?.length)}
+      selected={open}
+      threadOpen={open}
+      testId={testId ?? marker.testId}
+      onThreadOpenChange={(show) => {
+        if (show) openThread(id)
+        else if (state.open === id) {
+          openThread(null)
+          comments.select(null)
+        }
+      }}
+      renderThread={(close) => thread && (
+        <div data-testid="design-comment-thread" onPointerDown={(event) => event.stopPropagation()}>
+          <KeyboardReturn />
+          <Head title={thread.thread.anchor.label ?? t('Comment')} onClose={close} />
+          <CommentThread {...thread} autoFocus onClose={close} testId="design-comment" />
+        </div>
+      )}
+    />
   )
 }
 
@@ -221,7 +234,8 @@ export function CommentsLayer() {
   const toScreen = (x: number, y: number) => ({ x: rect.left + (x - view.x) * view.zoom, y: rect.top + (y - view.y) * view.zoom })
 
   const clustered = new Set(pins.clusters.flatMap((c) => c.ids))
-  const openPin = pins.pins.find((pin) => pin.id === open)
+  const justPosted = posted && !presenting ? pins.pins.find((pin) => pin.id === open) : undefined
+  const postedThread = justPosted && comments?.threadProps(String(justPosted.id))
   const spotOf = (pin: Pin) => {
     const at = toScreen(pin.x, pin.y)
     return dragAt?.id === pin.id ? { x: at.x + dragAt.dx, y: at.y + dragAt.dy } : at
@@ -265,7 +279,11 @@ export function CommentsLayer() {
         const x = pin.x + (e.clientX - now.x) / view.zoom + area.x
         const y = pin.y + (e.clientY - now.y) / view.zoom + area.y
         void run('comment.move', { id: pin.id, anchor: { page: String(inspect.page), point: { x, y } } }).then(() => refresh())
-      } else openThread(open === pin.id ? null : pin.id)
+      } else {
+        const next = open === pin.id ? null : pin.id
+        openThread(next)
+        comments?.select(next === null ? null : String(next))
+      }
     }
     target.addEventListener('pointermove', move)
     target.addEventListener('pointerup', up)
@@ -324,8 +342,7 @@ export function CommentsLayer() {
                       onPointerDown={pinDown(pin)}
                       data-testid={`design-comment-pin-${pin.id}`}
                     >
-                      {/* The press is the pin's own (a drag moves it); the keyboard's Enter opens it. */}
-                      <CommentMarker variant="pin" name={pin.author || t('Comment')} initial={pin.initials} resolved={pin.resolved} selected={pin.id === open} onPress={(event) => event.detail === 0 && openThread(open === pin.id ? null : pin.id)} />
+                      <ThreadMarker id={pin.id} initial={pin.initials} unread={pin.unread} open={pin.id === open && !presenting && !posted} />
                     </span>
                   )
                 })}
@@ -347,11 +364,17 @@ export function CommentsLayer() {
             document.body,
           )
         : null}
-      {open !== null && openPin && !presenting ? <ThreadPopover id={open} spot={spotOf(openPin)} rect={rect} focusReply={!posted} /> : null}
+      {/* After posting, the canvas owns the next tool key. A marker opened by a press focuses its reply field. */}
+      {justPosted && postedThread ? (
+        <Popover spot={spotOf(justPosted)} rect={rect} testId="design-comment-thread" onClose={() => openThread(null)}>
+          <Head title={postedThread.thread.anchor.label ?? t('Comment')} onClose={() => openThread(null)} />
+          <CommentThread {...postedThread} autoFocus={false} onClose={() => openThread(null)} testId="design-comment" />
+        </Popover>
+      ) : null}
       {draft ? (
         <Popover spot={toScreen(draft.x - area.x, draft.y - area.y)} rect={rect} testId="design-comment-draft" onClose={() => setState({ open: null, draft: null })} focusField>
           <Head title={t('Comment')} onClose={() => setState({ draft: null })} />
-          <CommentComposer key={`${draft.x},${draft.y}`} autoFocus placeholder={t('Add a comment')} onSubmit={post} onCancel={() => setState({ open: null, draft: null })} testId="design-comment-draft-text" />
+          <CommentComposer key={`${draft.x},${draft.y}`} autoFocus placeholder={t('Add a comment')} mentions={comments?.panelProps.people?.length ? comments.panelProps.renderMentions : undefined} onSubmit={post} onCancel={() => setState({ open: null, draft: null })} testId="design-comment-draft-text" />
         </Popover>
       ) : null}
     </>

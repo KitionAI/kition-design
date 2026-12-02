@@ -5,23 +5,23 @@
  * data: the export dialog (`exportOptions`), the comments panel (`commentOptions`; the kit draws
  * the pins), the find bar and Properties. See web/README.md.
  */
-import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useMemo, useRef, useState } from 'react'
 import { toast } from '@kition/tessera/ui'
 import {
   EditorFrame,
   HAND_TOOL,
-  isMac,
+  type KitOwnKey,
   KitEditorProvider,
   useEngineTools,
   useKitEditorState,
   useKitSession,
-  type CommentAnchor,
-  type CommentsOptions,
   type ExportOptions,
   type HostConnection,
   type KitCanvasHandle,
   type KitCanvasView,
 } from '@kition/sdk/editor'
+import manifest from '../../kit.json'
+import { useCommentOptions, type ListedThread } from './comments/options'
 import { engineManifest } from './engine'
 import { DESIGN_OVERLAY_STYLE, drawDesignOverlay } from './canvas/engineOverlays'
 import { DesignKitProvider, useDesignKit, useView, type ShellUi } from './kit/context'
@@ -52,8 +52,8 @@ const keepsDragSamples = (tool: string) => tool === 'pencil'
 const message = (error: unknown) => (error instanceof Error ? error.message : String(error))
 
 export function App({ host, strings }: { host: HostConnection; strings: DesignStrings }) {
-  const manifest = useMemo(engineManifest, [])
-  const session = useKitSession(host, manifest, describe)
+  const module = useMemo(engineManifest, [])
+  const session = useKitSession(host, module, describe)
   // Failures show as the upstream editor's toast: the engine's own message.
   const report = useCallback((_title: string, error: unknown) => toast.error(message(error)), [])
   const base = useKitEditorState(session, host, strings.t, 'design', strings.phrase, undefined, { report })
@@ -63,11 +63,10 @@ export function App({ host, strings }: { host: HostConnection; strings: DesignSt
   // The frame's comments panel lists every page's threads, as the person sees them (their read
   // state); `comment.list` alone answers the current page's. It reads them through the binding's
   // panel query (`comments`), which runs no command (a run moves the session's revision, and the
-  // frame reads the threads again on every revision). The function stays the same object, and
-  // while a pointer gesture runs the threads are the ones from before it, as the panels' are.
+  // frame schedules the next read). The SDK coalesces these reads and defers them during drags.
   const latestBase = useRef(base)
   latestBase.current = base
-  const threads = useRef<{ key: string; answer: unknown } | null>(null)
+  const [listed, setListed] = useState<ListedThread[]>([])
   const query = useMemo(
     () =>
       async <R,>(name: string, params?: Record<string, unknown>): Promise<R | null> => {
@@ -76,14 +75,13 @@ export function App({ host, strings }: { host: HostConnection; strings: DesignSt
         const doc = now.session.doc
         if (!doc) return null
         const me = now.host.init.document.comments?.me
-        const key = JSON.stringify({ page: 'all', ...(me ? { author: me } : {}), ...params })
-        const kept = threads.current
-        if ((now.session.state as { gesture?: boolean } | null)?.gesture === true && kept?.key === key) return kept.answer as R
+        const key = JSON.stringify({ page: 'all', sort: 'page', ...(me ? { author: me } : {}), ...params })
         try {
-          const answer = JSON.parse(await doc.invoke<string>('query', 'comments', key)) as R
-          threads.current = { key, answer }
-          return answer
+          const answer = JSON.parse(await doc.invoke<string>('query', 'comments', key)) as { threads: ListedThread[] }
+          if (latestBase.current.session.doc === doc) setListed(answer.threads)
+          return answer as R
         } catch {
+          if (latestBase.current.session.doc === doc) setListed([])
           return null
         }
       },
@@ -166,11 +164,11 @@ export function App({ host, strings }: { host: HostConnection; strings: DesignSt
   const content = useMemo(
     () => (
       <>
-        <Frame canvas={canvas} onView={onView} />
+        <Frame canvas={canvas} onView={onView} listed={listed} />
         <LibraryFiles />
       </>
     ),
-    [onView],
+    [canvas, onView, listed],
   )
 
   return (
@@ -185,19 +183,19 @@ export function App({ host, strings }: { host: HostConnection; strings: DesignSt
 /** Commands whose keys the frame does not bind (keymap.ts `NOT_OFFERED`: the keyboard marquee). */
 const notOffered = (id: string) => NOT_OFFERED.has(id)
 
-function Frame({ canvas, onView }: { canvas: React.RefObject<KitCanvasHandle | null>; onView: (view: KitCanvasView) => void }) {
+function Frame({ canvas, onView, listed }: { listed: ListedThread[]; canvas: React.RefObject<KitCanvasHandle | null>; onView: (view: KitCanvasView) => void }) {
   const designKit = useDesignKit()
   // The top bar's menus are the main menu's (the menus package), so both agree.
   const tabs = useMenuTabs()
   // The frame's own keys, before its command shortcuts: the shell's, then every binding's second keys.
   const keymap = useKeymap()
   const exportOptions = useExportOptions()
-  const commentOptions = useCommentOptions()
+  const commentOptions = useCommentOptions(listed)
   // The status bar's zoom control shows the canvas's zoom.
   const zoom = useView()?.zoom ?? null
-  useCededOffMac(keymap)
   return (
     <EditorFrame
+      ownKeys={manifest.ui.keys as KitOwnKey[]}
       tabs={tabs}
       defaultTab={DEFAULT_MENU}
       canvas={canvas}
@@ -231,7 +229,7 @@ function useExportOptions(): ExportOptions {
         { id: 'page', label: t('This page'), formats: PICTURES, params: () => ({ ids: [String(latest.current.inspect.page)] }) },
         { id: 'frames', label: t('Frames'), formats: PICTURES, range: true },
       ],
-      defaultScope: 'selection',
+      defaultScope: () => latest.current.inspect.selection.length ? 'selection' : 'page',
       fields: {
         assets: null,
         exportSettings: null,
@@ -255,56 +253,4 @@ function useExportOptions(): ExportOptions {
     }),
     [selected, t],
   )
-}
-
-/**
- * The comments' data for the frame (KitCommon CM-C): a new thread goes on the first selected
- * layer, named by the layer; the panel shows the open threads first, as the kit's did.
- */
-function useCommentOptions(): CommentsOptions {
-  const designKit = useDesignKit()
-  const latest = useRef(designKit)
-  latest.current = designKit
-  return useMemo<CommentsOptions>(
-    () => ({
-      selectionAnchor: async (): Promise<CommentAnchor | null> => {
-        const kit = latest.current
-        const first = kit.inspect.selection[0]
-        if (first === undefined) return null
-        const node = await kit.query<{ name?: string }>('node', { id: first }).catch(() => null)
-        return { ids: [String(first)], page: String(kit.inspect.page), ...(node?.name ? { label: node.name } : {}) }
-      },
-      defaultFilter: 'open',
-    }),
-    [],
-  )
-}
-
-/** The frame's shared keys off the Mac, and the key a binding of the kit's keymap writes for each. */
-const SHARED_OFF_MAC: ReadonlyArray<[string, string]> = [
-  ['Cmd+Alt+M', 'Ctrl+Alt+M'],
-  ['Cmd+Shift+E', 'Ctrl+Shift+E'],
-  ['Cmd+P', 'Ctrl+P'],
-  ['Cmd+Alt+F', 'Ctrl+Alt+F'],
-  ['Cmd+H', 'Ctrl+H'],
-  ['Cmd+Shift+P', 'Ctrl+Shift+P'],
-]
-
-/**
- * Off the Mac, a binding of the kit's keymap may hold a shared key that the command list (the Mac's
- * keys) does not show (Use as mask's Ctrl+Alt+M): the shell gives it to the binding
- * (`sharedKeyOffMac`), and the frame's root names it with the keys the kit keeps
- * (`data-ceded-keys`, KitCommon CM-T4).
- */
-function useCededOffMac(keymap: { bindings: ReadonlyArray<{ keys: readonly string[] }> }) {
-  useLayoutEffect(() => {
-    if (isMac()) return
-    const root = document.querySelector<HTMLElement>('.kui-app')
-    if (!root) return
-    const held = SHARED_OFF_MAC.filter(([, key]) => keymap.bindings.some((binding) => binding.keys.includes(key))).map(([shared]) => shared)
-    const named = new Set((root.dataset.cededKeys ?? '').split(' ').filter(Boolean))
-    if (held.every((key) => named.has(key))) return
-    for (const key of held) named.add(key)
-    root.dataset.cededKeys = [...named].join(' ')
-  })
 }

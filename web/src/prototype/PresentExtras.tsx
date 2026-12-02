@@ -9,13 +9,12 @@
  * shows (scrolled, laid out for the device) and the player's copy of the document, with what the
  * prototype changed (variables, Change to, a device's reflow).
  */
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useDesignKit, useQuery } from '../kit/hooks'
 import { Note, SectionHeader } from '../ui'
 import { InspectSections, type Section } from '../dev/DevPanel'
 import { useDev } from '../dev/store'
-import { CommentMarker } from '@kition/tessera/ui'
-import { openThread, ThreadPopover, useOpenComment, type Pin } from '../comments/CommentsLayer'
+import { ThreadMarker, useOpenComment, type Pin } from '../comments/CommentsLayer'
 import type { PlayerState } from './Player'
 
 type Box = { x: number; y: number; width: number; height: number }
@@ -99,7 +98,7 @@ export function PresentInspectPanel({ inspected }: { inspected: Inspected | null
 type Pins = { pins: Pin[] }
 
 /** A thread as `comment.list` answers it, with where its pin is on the page (design's own `x`, `y`). */
-type Listed = { id: number; resolved: boolean; x: number; y: number; comments: Array<{ author: string; name?: string }> }
+type Listed = { id: number; x: number; y: number }
 
 /** The comments on the presented frame: their pins over the screen, and the open thread. */
 export function PresentComments({ s, scale }: { s: PlayerState; scale: number }) {
@@ -120,27 +119,13 @@ export function PresentComments({ s, scale }: { s: PlayerState; scale: number })
         const x = s.frame!.x + thread.x - fb.x
         const y = s.frame!.y + thread.y - fb.y
         if (x < 0 || y < 0 || x > s.screen!.width || y > s.screen!.height) return null
-        const first = thread.comments[0]
-        return <PresentPin key={thread.id} thread={thread} name={first?.name ?? first?.author ?? ''} initial={byId.get(thread.id)?.initials} left={x * scale} top={y * scale} open={open === thread.id} />
+        const active = open === thread.id
+        return (
+          <span key={thread.id} className="design-comment-pin" data-open={active || undefined} style={{ left: x * scale, top: y * scale - 24 }} onPointerDown={(event) => event.stopPropagation()}>
+            <ThreadMarker id={thread.id} initial={byId.get(thread.id)?.initials} open={active} testId={`design-proto-present-pin-${thread.id}`} />
+          </span>
+        )
       })}
-    </>
-  )
-}
-
-function PresentPin({ thread, name, initial, left, top, open }: { thread: Listed; name: string; initial?: string; left: number; top: number; open: boolean }) {
-  const { t } = useDesignKit()
-  const ref = useRef<HTMLSpanElement>(null)
-  const [spot, setSpot] = useState<{ x: number; y: number } | null>(null)
-  useLayoutEffect(() => {
-    const r = ref.current?.getBoundingClientRect()
-    if (open && r) setSpot({ x: r.left, y: r.bottom })
-  }, [open, left, top])
-  return (
-    <>
-      <span ref={ref} className="design-comment-pin" data-open={open || undefined} data-resolved={thread.resolved || undefined} style={{ left, top: top - 24 }} onPointerDown={(event) => event.stopPropagation()}>
-        <CommentMarker variant="pin" name={name || t('Comment')} {...(initial ? { initial } : {})} resolved={thread.resolved} selected={open} onPress={() => openThread(open ? null : thread.id)} testId={`design-proto-present-pin-${thread.id}`} />
-      </span>
-      {open && spot ? <ThreadPopover id={thread.id} spot={spot} rect={new DOMRect(0, 0, window.innerWidth, window.innerHeight)} /> : null}
     </>
   )
 }

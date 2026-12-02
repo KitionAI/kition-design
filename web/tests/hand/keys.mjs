@@ -172,7 +172,7 @@ try {
     await page.mouse.click(empty.x - 40, empty.y + 60)
     await until(async () => (await kit.getByTestId('design-comment-draft-text-input').count()) === 1)
     await page.keyboard.type('Looks good')
-    await page.keyboard.press('Enter')
+    await page.keyboard.press(`${mod}+Enter`)
     await until(async () => (await kit.getByTestId('design-comment-draft').count()) === 0)
     await page.waitForTimeout(300)
     await page.keyboard.press('v')
@@ -182,7 +182,7 @@ try {
     await page.mouse.click(empty.x - 40, empty.y + 140)
     await until(async () => (await kit.getByTestId('design-comment-draft-text-input').count()) === 1)
     await page.keyboard.type('Second note')
-    await page.keyboard.press('Enter')
+    await page.keyboard.press(`${mod}+Enter`)
     await until(async () => (await kit.getByTestId('design-comment-draft').count()) === 0)
     await page.waitForTimeout(300)
     // The thread the post opened closes first (as with any open thread), then the tool goes.

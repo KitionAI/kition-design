@@ -16,7 +16,6 @@ import { DesignPanel } from '../design/DesignPanel'
 import { PrototypePanel } from '../prototype/PrototypePanel'
 import { DevPanel } from '../dev/DevPanel'
 import { MenusHost } from '../menus/MenusHost'
-import { currentKeymap, keymapKeyDown, sharedKeyOffMac } from '../menus/keymap'
 import { DevHost } from '../dev/DevHost'
 import { VersionHistory, useVersionHistoryOpen } from '../dev/VersionHistory'
 import { PrototypeHost } from '../prototype/PrototypeHost'
@@ -117,19 +116,6 @@ export function Shell({ onView }: { onView: (view: KitCanvasView) => void }) {
       event.stopPropagation()
     }
   }
-
-  // A key of the kit's off the Mac that is one of the frame's shared keys stays the kit's (CM-T4):
-  // the window sees it before the frame, wherever the keyboard is in the editor.
-  useEffect(() => {
-    const down = (event: globalThis.KeyboardEvent) => {
-      const keymap = currentKeymap()
-      if (!keymap || event.defaultPrevented || !sharedKeyOffMac(event) || !keymapKeyDown(designKit, keymap, event)) return
-      event.preventDefault()
-      event.stopPropagation()
-    }
-    window.addEventListener('keydown', down, true)
-    return () => window.removeEventListener('keydown', down, true)
-  }, [designKit])
 
   const hidden = ui.uiHidden
   const leftShown = ui.leftOpen && !hidden

@@ -10,6 +10,7 @@
  * or Ctrl: the deepest layer) unless it is selected, and lists Select layer ▸ (every layer under
  * the point). The Layers panel opens it for the rows it names.
  */
+import { clipboardItems, CommandItem } from '@kition/sdk/editor'
 import { useEffect, useMemo, useState } from 'react'
 import { useDesignKit } from '../kit/hooks'
 import type { DesignKit } from '../kit/context'
@@ -133,11 +134,27 @@ function ContextMenu({ request }: { request: ContextMenuRequest }) {
         { type: 'separator' },
       )
     }
-    out.push(...answer.items.map(entry))
+    const ownItems = answer.ids.length
+      ? answer.items.filter((item) => !('command' in item && ['edit.cut', 'edit.copy', 'edit.paste', 'edit.delete'].includes(item.command)))
+      : answer.items
+    out.push(...ownItems.map(entry))
     return out
   }, [answer, canvas, designKit, run, shortcuts, t])
 
-  if (!items) return null
+  if (!answer || !items) return null
   const at = { left: request.clientX, top: request.clientY, right: request.clientX, bottom: request.clientY }
-  return <Menu anchor={at} offset={0} minWidth={248} portal returnFocus={menuReturn} onClose={closeContextMenu} label={t('Context menu')} testId="design-context-menu">{menuRows(items)}</Menu>
+  const paste = answer.items.find((item) => 'command' in item && item.command === 'edit.paste')
+  return (
+    <Menu anchor={at} offset={0} minWidth={248} portal returnFocus={menuReturn} onClose={closeContextMenu} label={t('Context menu')} testId="design-context-menu">
+      {answer.ids.length > 0 && <>
+        {clipboardItems({
+          cut: { onSelect: () => void run('edit.cut', {}) },
+          copy: { onSelect: () => void run('edit.copy', {}) },
+          paste: { onSelect: () => void run('edit.paste', paste && 'params' in paste ? paste.params : {}) },
+        })}
+        <CommandItem command="comment.add" label={designKit.editor.t('commonNewComment')} />
+      </>}
+      {menuRows(items)}
+    </Menu>
+  )
 }

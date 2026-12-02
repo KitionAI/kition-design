@@ -233,7 +233,7 @@ try {
   await layer(79).click({ button: 'right' })
   const menu = kit.getByTestId('design-context-menu')
   await until(async () => (await menu.count()) === 1)
-  step('right-click opens the layer menu', (await menu.count()) === 1 && (await kit.getByTestId('design-context-edit.copy').count()) === 1)
+  step('right-click opens the layer menu', (await menu.count()) === 1 && (await kit.getByTestId('design-clipboard-copy').count()) === 1)
   await kit.getByTestId('design-context-object.toggleVisible').click()
   await until(async () => (await node(79)).visible === false)
   step('its Show/Hide hides the layer', (await node(79)).visible === false)

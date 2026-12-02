@@ -32,14 +32,14 @@ export function RightHeader() {
 }
 
 function TopBar() {
-  const { t, run } = useDesignKit()
+  const { t, run, editor } = useDesignKit()
   const [people, setPeople] = useState(false)
   const [present, setPresent] = useState(false)
   const peopleButton = useRef<HTMLButtonElement>(null)
   const presentRef = useRef<HTMLDivElement>(null)
-  // The host names no person (the Kit UI protocol has no user): upstream's "You" initial.
-  const name = ''
-  const initial = 'Y'
+  const identity = editor.host.init.document.comments
+  const name = identity?.name || identity?.me || ''
+  const initial = name.trim().charAt(0).toUpperCase() || '?'
   return (
     <div className="design-right-top">
       <span className="design-avatar" aria-hidden="true">
@@ -58,7 +58,7 @@ function TopBar() {
         >
           {menuRows([
             // Upstream's row for you: your name and a 16 px avatar at the right; then a note.
-            { label: t('{name} (you)', { name: name || t('You') }), onSelect: () => undefined, art: <span className="design-avatar-small">{initial}</span> },
+            { label: name ? t('{name} (you)', { name }) : t('You'), onSelect: () => undefined, art: <span className="design-avatar-small">{initial}</span> },
             { type: 'custom', render: () => <div className="design-menu-note design-r11">{t('Not in a live session')}</div> },
           ])}
         </ContextMenu>

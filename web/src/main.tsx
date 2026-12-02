@@ -46,7 +46,7 @@ const alone = window.setTimeout(() => {
 // `replica`: engine contract 2. The `.kdesign` file carries the design's content; the host keeps its
 // history (the replica) and relays changes between people editing one design (Kit UI protocol
 // section 7). `checkpoints`: saved versions are the host's checkpoints of that history (section 7m).
-void connectHost({ id: 'kit.design', version: manifest.version, capabilities: ['ai', 'replica', 'checkpoints'], brand: manifest.ui?.brand, display: manifest.ui?.display, ui: KIT_UI, exports: manifest.exports, exportData: manifest.agent.export.data }).then(async (host) => {
+void connectHost({ id: 'kit.design', version: manifest.version, capabilities: ['ai', 'replica', 'checkpoints', 'presence'], brand: manifest.ui?.brand, display: manifest.ui?.display, ui: KIT_UI, exports: manifest.exports, exportData: manifest.agent.export.data }).then(async (host) => {
   window.clearTimeout(alone)
   const show = async (locale: string) => {
     const strings = await loadStrings(locale)
