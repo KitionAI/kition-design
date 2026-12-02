@@ -151,7 +151,7 @@ Defaults the engine states in its schemas (other defaults are named in the param
   - `page` integer, Formats: png, jpg, webp, svg, pdf, xml. With pages: the page whose frames are numbered, a page id; the current page by default.
   - `pages` string or integer, Formats: png, jpg, webp, svg, pdf, xml. The page's visible top-level frames by number in reading order ("1-3,5", "2-" or "all"), in place of the layers; pdf gives each frame a page.
   - `perObject` boolean, default `false`, Formats: png, jpg, webp, svg, pdf, xml. One file per layer, named after the layer.
-  - `quality` integer, default `90`, Formats: jpg. The quality, 0 to 100.
+  - `quality` integer, default `90`, Formats: jpg. The quality, 1 to 100.
   - `scale` number, default `1`, Formats: png, jpg, webp. The pixel scale; 1 is the document's size.
   - `size` number, Formats: png, jpg, webp. Instead of scale: 2x, 512w or 512h (or {by: scale|width|height, value}).
   - `suffix` string, Formats: png, jpg, webp, svg, pdf, xml. With perObject: added to each file name.

@@ -240,8 +240,8 @@ fn raster_options(cmd: &str, p: &Value) -> Result<kition_design_render::RasterOp
     match get(p, "quality") {
         None | Some(Value::Null) => {}
         Some(v) => {
-            let q = v.as_f64().filter(|q| q.is_finite() && (0.0..=100.0).contains(q)).ok_or_else(|| bad(cmd, "quality: 0 to 100"))?;
-            o.quality = (q.round() as u8).max(1);
+            let q = v.as_u64().filter(|q| (1..=100).contains(q)).ok_or_else(|| bad(cmd, "quality: integer from 1 to 100"))?;
+            o.quality = q as u8;
         }
     }
     Ok(o)

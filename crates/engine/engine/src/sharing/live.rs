@@ -333,8 +333,7 @@ pub fn sanitize(mut p: Presence) -> Presence {
     p
 }
 
-/// The name others see: the name from Preferences, or empty for the default ("You"), which the
-/// host replaces.
+/// The display name for presence. An empty name lets the host supply it.
 pub fn display_name(prefs: &crate::Prefs) -> String {
     let n = prefs.user_name.trim();
     if n == crate::prefs::DEFAULT_NAME { String::new() } else { n.chars().filter(|c| !c.is_control()).take(MAX_NAME).collect() }

@@ -96,6 +96,10 @@ fn only_authors_edit_and_delete_their_messages() {
     assert_eq!(comment(&s, d).first.author, "Ada");
     assert!(s.execute("comment.delete", &json!({"id": c, "author": "Ada"})).is_err());
     s.execute("comment.delete", &json!({"id": d, "author": "Ada"})).unwrap();
+    // Without the host's identity an agent leaves the author and display name empty.
+    let unsigned = s.execute("comment.add", &json!({"body": "Unsigned", "anchor": {"point": {"x": 0, "y": 0}}})).unwrap()["id"].as_u64().unwrap();
+    assert!(comment(&s, unsigned).first.author.is_empty());
+    assert!(comment(&s, unsigned).first.name.is_empty());
 }
 
 #[test]
