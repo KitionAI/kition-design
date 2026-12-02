@@ -24,7 +24,7 @@ import { colorCss } from './swatch'
 import { openVariablePicker } from './VariablePicker'
 import { cssHexOf, display, groupOf, groups, hexOf, resolve, SCOPES, unique, useVariables, valueJson, type Collection, type Variable, type VariableKind, type Variables } from './variables'
 import { fieldDone, useKeyboardReturn, menuReturn } from '../kit/focus'
-import { fileName, pickFile, saveExport } from '../menus/invoke'
+import { fileName, pickFile } from '../menus/invoke'
 
 const SIDEBAR_W = 200
 const NAME_W = 240
@@ -97,8 +97,24 @@ export function VariablesWindow({ initial, onClose }: { initial?: string | null;
     const answer = await run<{ text?: string }>('variable.export', { format })
     if (!answer?.text) return
     // A new file next to the document, through the host.
-    const name = await saveExport(designKit, fileName(`${designKit.inspect.name || 'Untitled'}.variables`, format), new TextEncoder().encode(answer.text))
-    if (name) toast.info(t('Exported {file}', { file: name }))
+    const name = fileName(`${designKit.inspect.name || 'Untitled'}.variables`, format)
+    const bytes = new TextEncoder().encode(answer.text)
+    const { host } = designKit.editor
+    try {
+      let written: string
+      if (host.kitFiles.served) {
+        const mime = format === 'json' ? 'application/json' : format === 'css' ? 'text/css' : 'text/plain'
+        const file = await host.kitFiles.create(name, { mime })
+        await host.kitFiles.write(file.handle, bytes)
+        written = file.name
+      } else {
+        const path = await host.exportFile(name, bytes)
+        written = path.split('/').pop() ?? path
+      }
+      toast.info(t('Exported {file}', { file: written }))
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : String(error))
+    }
   }
 
   // Import…: the variables JSON the host's picker gives (the editor has no file field of its own).

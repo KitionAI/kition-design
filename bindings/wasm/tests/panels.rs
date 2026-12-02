@@ -269,6 +269,28 @@ fn node_thumbnails_and_the_eyedropper_sample() {
 }
 
 #[test]
+fn comment_refresh_follows_document_changes_without_a_host_replica() {
+    let (mut doc, _, rect) = design();
+    let revision = |doc: &DesignDocument| doc.inspect().unwrap()["contentRevision"].as_u64().unwrap();
+    let initial = revision(&doc);
+    doc.execute("select.set", json!({"ids": [rect]})).unwrap();
+    assert_eq!(revision(&doc), initial);
+    let thread = doc.execute("comment.add", json!({"anchor": {"ids": [rect]}, "body": "Check", "author": "Ada"})).unwrap();
+    let posted = revision(&doc);
+    assert!(posted > initial);
+    doc.execute("comment.markRead", json!({"id": thread["id"], "author": "Sam"})).unwrap();
+    let read = revision(&doc);
+    assert!(read > posted);
+    doc.execute("comment.markRead", json!({"id": thread["id"], "author": "Sam"})).unwrap();
+    assert_eq!(revision(&doc), read);
+    doc.execute("node.set", json!({"ids": [rect], "props": {"x": 75}})).unwrap();
+    let moved = revision(&doc);
+    assert!(moved > read);
+    doc.execute("edit.undo", json!({})).unwrap();
+    assert!(revision(&doc) > moved);
+}
+
+#[test]
 fn comment_pins_sit_in_document_pixels_and_crowded_ones_cluster() {
     let (mut doc, _, _) = design();
     doc.execute("comment.add", json!({ "anchor": { "ids": [], "point": { "x": 50, "y": 60 } }, "body": "First" })).unwrap();

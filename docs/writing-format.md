@@ -146,6 +146,7 @@ Defaults the engine states in its schemas (other defaults are named in the param
   - `cropMarks` boolean, default `false`, Formats: pdf. Crop marks.
   - `exportSettings` boolean, Formats: png, jpg, webp, svg, pdf, xml. With perObject: every layer once per its own export settings, each with its size, suffix, format and options.
   - `format` string, one of `png` | `jpg` | `webp` | `svg` | `pdf` | `xml` | `fig`, The format: png, jpg, webp, svg, pdf, xml (an Android Vector Drawable) or fig (the whole file, experimental). Without it the path's extension decides. With exportSettings or assets each setting names its own.
+  - `height` integer, Formats: png, jpg, webp. With width, fit the artwork proportionally inside this box in pixels.
   - `ids` array, Formats: png, jpg, webp, svg, pdf, xml. Only these layers; the selection by default, else the page.
   - `includeBoundingBox` boolean, default `false`, Formats: png, jpg, webp, svg, pdf, xml. The layer's own box, cutting off what paints outside it.
   - `page` integer, Formats: png, jpg, webp, svg, pdf, xml. With pages: the page whose frames are numbered, a page id; the current page by default.
@@ -159,6 +160,7 @@ Defaults the engine states in its schemas (other defaults are named in the param
   - `svgOutlineText` boolean, default `true`, Formats: svg. Text as outlines.
   - `svgSimplifyStroke` boolean, default `true`, Formats: svg. Strokes as stroke attributes where exact.
   - `vdCompat` string, default `"bestEffort"`, one of `bestEffort` | `exact` | `ignore`, Formats: xml. bestEffort approximates with a warning, exact leaves out what can't be exact, ignore gives no warnings.
+  - `width` integer, Formats: png, jpg, webp. With height, fit the artwork proportionally inside this box in pixels.
   - `zip` boolean, Formats: png, jpg, webp, svg, pdf, xml. With perObject and no path: the files come back as one base64 zip.
 - `file.rename` (writes): Renames the document file.
   - `name` string
@@ -204,7 +206,8 @@ Defaults the engine states in its schemas (other defaults are named in the param
   - `id` integer or string, read by the command beside its listed parameters
   - `ids` array
   - `index` number, read by the command beside its listed parameters
-- `edit.find` (reads): Finds text in the text layers of the current page (or in layer names) and selects the next match, going round; answers how many matches there are and which is shown.
+- `edit.find` (reads): Finds text on the current page, including layer names by default. Selects the next match, or all matching layers with all. Empty text clears the current match.
+  - `all` boolean, Select all matching layers on the page.
   - `backward` boolean, The match before the one shown.
   - `id` integer or string, read by the command beside its listed parameters
   - `ids` array, read by the command beside its listed parameters

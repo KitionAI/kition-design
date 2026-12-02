@@ -19,7 +19,9 @@ export function useCommentOptions(listed: ListedThread[]): CommentsOptions {
   const me = host.init.document.comments?.me
   const canReact = Boolean(me && host.init.document.comments?.canComment)
   const { t, run } = kit
+  const revisionKey = kit.inspect.contentRevision
   return useMemo<CommentsOptions>(() => ({
+    revisionKey,
     selectionAnchor: async () => {
       const { inspect, query } = latest.current
       const first = inspect.selection[0]
@@ -58,5 +60,5 @@ export function useCommentOptions(listed: ListedThread[]): CommentsOptions {
       )
     },
     onActivate: (thread) => void run('comment.goto', { id: thread.id, view: 'center', author: me }),
-  }), [canReact, listed, me, people, run, t])
+  }), [canReact, listed, me, people, revisionKey, run, t])
 }

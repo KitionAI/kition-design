@@ -67,7 +67,7 @@ pub fn specs() -> Vec<CommandSpec> {
         spec!(
             "edit.find",
             "Find",
-            "{text, matchCase? (default false), wholeWord? (default false), backward? (the match before the one shown), layerNames? (layer names too; default true)}  selects the next match on the current page, going round; answers {count, current}",
+            "{text (empty clears the current match), all? (select all matching layers), matchCase? (default false), wholeWord? (default false), backward? (the match before the one shown), layerNames? (layer names too; default true)}  selects the next match on the current page, going round; answers {count, current}",
             false,
             find
         ),

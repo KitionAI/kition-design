@@ -90,6 +90,8 @@ const APPLIES: &[(&str, &[&str])] = &[
     ("page", PICTURES),
     ("perObject", PICTURES),
     ("scale", RASTER),
+    ("width", RASTER),
+    ("height", RASTER),
     ("size", RASTER),
     ("background", RASTER),
     ("quality", &["jpg"]),
@@ -108,6 +110,8 @@ const APPLIES: &[(&str, &[&str])] = &[
 /// Parameters a layer's export settings decide (`exportSettings`, `assets`): refused there.
 const SET_BY_SETTINGS: &[&str] = &[
     "scale",
+    "width",
+    "height",
     "size",
     "background",
     "quality",
@@ -247,6 +251,34 @@ fn raster_options(cmd: &str, p: &Value) -> Result<kition_design_render::RasterOp
     Ok(o)
 }
 
+/// The shared size control supplies both sides. The limiting side uses the same
+/// proportional scaling as a layer's fixed-width or fixed-height export setting.
+fn pixel_bounds(cmd: &str, p: &Value) -> Result<Option<(f64, f64)>> {
+    if !given(p, "width") && !given(p, "height") {
+        return Ok(None);
+    }
+    if given(p, "size") || given(p, "scale") {
+        return Err(bad(cmd, "choose pixel dimensions, size or scale"));
+    }
+    let side = |key| {
+        p.get(key)
+            .and_then(Value::as_f64)
+            .filter(|n| n.fract() == 0.0 && (1.0..=ExportSize::MAX_PIXELS).contains(n))
+            .ok_or_else(|| bad(cmd, "width and height must both be whole pixels from 1 to 16384"))
+    };
+    Ok(Some((side("width")?, side("height")?)))
+}
+
+fn fit_setting(doc: &Document, ids: &[NodeId], mut setting: ExportSetting, bounds: Option<(f64, f64)>) -> ExportSetting {
+    if let Some((width, height)) = bounds
+        && let Some(area) = export_area(doc, ids, &setting)
+    {
+        setting.size =
+            if width * area.height() <= height * area.width() { ExportSize::Width { value: width } } else { ExportSize::Height { value: height } };
+    }
+    setting
+}
+
 pub(super) fn export(s: &mut Session, p: &Value) -> Result<Value> {
     let cmd = "file.export";
     let per_object = boolean(p, "perObject").unwrap_or(false);
@@ -269,17 +301,20 @@ pub(super) fn export(s: &mut Session, p: &Value) -> Result<Value> {
     let mut setting = export_setting(cmd, ExportSetting::default(), p)?;
     setting.format = format.and_then(ExportFormat::from_ext).ok_or_else(|| bad(cmd, "format: png|jpg|webp|svg|pdf|xml|fig"))?;
     let raster = raster_options(cmd, p)?;
+    let bounds = pixel_bounds(cmd, p)?;
     if per_object {
         if size_param(cmd, p)?.is_none() && given(p, "scale") {
             let value = num_or(p, "scale", 1.0).clamp(0.01, ExportSize::MAX_SCALE);
             setting.size = ExportSize::Scale { value };
         }
-        let jobs = jobs_for(ids.iter().map(|i| (*i, vec![setting.clone()])), doc);
+        let jobs = jobs_for(ids.iter().map(|&id| (id, vec![fit_setting(doc, &[id], setting.clone(), bounds)])), doc);
         return write_jobs(cmd, doc, p, &jobs, &raster, None, None);
     }
-    let scale = match size_param(cmd, p)? {
-        Some(_) => export_scale(doc, &ids, &setting),
-        None => num_or(p, "scale", 1.0).clamp(0.01, ExportSize::MAX_SCALE),
+    let setting = fit_setting(doc, &ids, setting, bounds);
+    let scale = if bounds.is_some() || given(p, "size") {
+        export_scale(doc, &ids, &setting)
+    } else {
+        num_or(p, "scale", 1.0).clamp(0.01, ExportSize::MAX_SCALE)
     };
     let format = setting.format;
     let (bytes, warnings) = export_file_with(doc, &ids, &setting, scale, &raster)?;

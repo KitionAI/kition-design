@@ -104,6 +104,22 @@ fn export_sizes_follow_the_scale_or_the_fixed_side() {
         assert_eq!(png_size(&export(&mut s, json!({"ids": [r], "size": size}))), want, "{size}: {why}");
     }
     assert_eq!(png_size(&export(&mut s, json!({"ids": [r], "scale": 3}))), (300, 150), "`scale` is the same as `3x`");
+    assert_eq!(png_size(&export(&mut s, json!({"ids": [r], "width": 64, "height": 64}))), (64, 32));
+    assert_eq!(png_size(&export(&mut s, json!({"ids": [r], "width": 128, "height": 32}))), (64, 32));
+    let tall = rect(&mut s, 200.0, 0.0, 50.0, 100.0, "#FF0000", None);
+    let files = ex(&mut s, "file.export", json!({"format": "png", "ids": [r, tall], "perObject": true, "width": 64, "height": 64}));
+    for (index, size) in [(0, (64, 32)), (1, (32, 64))] {
+        let data = files["files"][index]["data"].as_str().unwrap();
+        assert_eq!(png_size(&base64::engine::general_purpose::STANDARD.decode(data).unwrap()), size);
+    }
+    for params in [
+        json!({"format": "png", "width": 100}),
+        json!({"format": "png", "width": 100, "height": 0}),
+        json!({"format": "png", "width": 100, "height": 200, "scale": 2}),
+        json!({"format": "svg", "width": 100, "height": 200}),
+    ] {
+        assert!(s.execute("file.export", &params).is_err(), "{params}");
+    }
     let odd = rect(&mut s, 0.0, 100.0, 100.0, 30.0, "#FF0000", None);
     assert_eq!(png_size(&export(&mut s, json!({"ids": [odd], "size": "512w"}))), (512, 154), "docs silent: the other side rounds up (153.6)");
 }

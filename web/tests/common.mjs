@@ -6,6 +6,7 @@
 // command palette, the find bar (Mod+F) and the zoom control. It runs once the design is open and
 // the engine's commands are in. Prints PASS or FAIL per step. Run it with no HTTP proxy set: the dev
 // server is on loopback.
+import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { chromium, webkit } from 'playwright'
 import { createServer } from 'vite'
@@ -33,6 +34,55 @@ try {
     if (!result.ok) failures += 1
     console.log(`${result.ok ? 'PASS' : 'FAIL'} ${manifest.id} ${result.step} - ${result.detail}`)
   }
+  // Two named layers exercise the frame's multi-file naming and Design's proportional pixel bounds.
+  const ids = await kit.evaluate(async () => {
+    const { run, inspect } = window.designKit
+    const add = (name, width, height) => run('node.add', { type: 'rectangle', parent: inspect.page, name, width, height, x: 0, y: 0 })
+    const wide = await add('Proof wide', 30, 10)
+    const tall = await add('Proof tall', 10, 20)
+    return [wide.id, tall.id]
+  })
+  const mod = await kit.evaluate(() => /Mac|iPhone|iPad/i.test(navigator.platform) ? 'Meta' : 'Control')
+  await kit.locator('.kui-app').press(`${mod}+f`)
+  const query = kit.getByTestId('design-find-bar-input')
+  const names = kit.getByRole('combobox', { name: 'Layer names', exact: true })
+  await names.selectOption('neither')
+  await query.fill('Proof ')
+  await kit.getByRole('button', { name: 'Find All', exact: true }).click()
+  await kit.waitForFunction(() => window.designKit.inspect.selection.length === 0)
+  await names.selectOption('both')
+  await kit.getByRole('button', { name: 'Find All', exact: true }).click()
+  await kit.waitForFunction(ids => JSON.stringify(window.designKit.inspect.selection) === JSON.stringify(ids), ids)
+  await kit.getByTestId('design-find-bar-close').click()
+
+  await kit.locator('.kui-frame-top [data-kit-ui-id="command:file.export"]').first().click()
+  const part = (id) => kit.getByTestId(`design-export-dialog-${id}`)
+  await part('scope-selection').click()
+  await part('field-sizing').selectOption('pixels')
+  await part('field-size-preset').selectOption('A6')
+  assert.equal(await part('field-size-width-input').inputValue(), '297')
+  assert.equal(await part('field-size-height-input').inputValue(), '420')
+  await part('field-perObject').click()
+  await part('file-name').fill('Review')
+  const before = await page.evaluate(() => window.devHost.exportNames.length)
+  await part('export').click()
+  await kit.getByTestId('design-export-dialog').waitFor({ state: 'hidden' })
+  const written = await page.evaluate(start => window.devHost.exportNames.slice(start).sort(), before)
+  assert.deepEqual(written, ['Review-Proof tall.png', 'Review-Proof wide.png'])
+  const dimensions = await page.evaluate(names => names.map(name => {
+    const file = [...window.devHost.files].find(([path]) => path.split('/').pop() === name)[1]
+    const png = new DataView(file.bytes)
+    return [png.getUint32(16), png.getUint32(20)]
+  }), written)
+  assert.deepEqual(dimensions, [[210, 420], [297, 99]])
+  await kit.locator('.kui-frame-top [data-kit-ui-id="command:file.export"]').first().click()
+  await part('format').selectOption('svg')
+  assert.equal(await part('field-size-preset').count(), 0)
+  await part('field-perObject').click()
+  await part('file-name').fill('Vector proof')
+  await part('export').click()
+  await kit.getByTestId('design-export-dialog').waitFor({ state: 'hidden' })
+  assert.deepEqual(await page.evaluate(start => window.devHost.exportNames.slice(start), before + written.length), ['Vector proof.svg'])
   if (errors.length) failures += 1
   console.log(`${errors.length ? 'FAIL' : 'PASS'} no page errors${errors.length ? ` - ${errors.join(' | ')}` : ''}`)
 } finally {

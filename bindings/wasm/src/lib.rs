@@ -60,7 +60,8 @@ mod rests;
 mod tools;
 pub mod view;
 
-use std::sync::Arc;
+use std::cell::RefCell;
+use std::sync::{Arc, Weak};
 
 use kition_design_engine::Session;
 use kition_design_engine::file_access::{Roots, confined};
@@ -96,6 +97,7 @@ pub const EDITOR_STATE: &[&str] = &[
     "/vectorEdit",
     "/interaction",
     "/hover",
+    "/contentRevision",
 ];
 
 /// The native extension.
@@ -141,6 +143,8 @@ pub struct DesignDocument {
     /// (`drag.autopan`, [`crate::tools`]).
     told_autopan: bool,
     removed_edits: u64,
+    /// The last inspected copy-on-write content and its revision, also for hosts without a replica.
+    inspected_content: RefCell<(Weak<kition_design_doc::Document>, u64)>,
     /// The area the last tool event changed, for its answer's `damage` ([`damage`]).
     damage: Option<kition_kit::tools::ToolDamage>,
     /// The keyboard's platform the editor reported ([`DesignDocument::set_platform`]): text keys
@@ -215,6 +219,7 @@ impl DesignDocument {
             told_gesture: None,
             told_autopan: false,
             removed_edits: 0,
+            inspected_content: Default::default(),
             damage: None,
             platform: kition_design_engine::keymap::Platform::Mac,
         })
@@ -458,6 +463,14 @@ impl KitDocument for DesignDocument {
             .enumerate()
             .filter_map(|(index, id)| doc.node(*id).map(|page| json!({ "id": id, "index": index, "name": page.name, "layers": page.children.len() })))
             .collect();
+        // A weak reference distinguishes successive allocations even across undo and preview.
+        // It observes in-place edits through Arc::make_mut without retaining a document snapshot.
+        let mut content = self.inspected_content.borrow_mut();
+        let current = Arc::downgrade(doc);
+        if !content.0.ptr_eq(&current) {
+            content.0 = current;
+            content.1 += 1;
+        }
         let selection_bounds = doc.bounds_of(&ds.selection).map(|b| area.rect_json(b));
         let first_frame = doc
             .node(ds.page)
@@ -466,6 +479,7 @@ impl KitDocument for DesignDocument {
         Ok(json!({
             "canUndo": undo > 0,
             "removedEdits": self.removed_edits,
+            "contentRevision": content.1,
             "canRedo": redo > 0,
             "name": doc.name,
             "kind": doc.kind.id(),

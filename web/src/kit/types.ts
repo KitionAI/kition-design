@@ -7,6 +7,7 @@ export type DesignInspect = {
   canUndo: boolean
   canRedo: boolean
   removedEdits?: number
+  contentRevision: number
   name: string
   /** `design` or `board`. */
   kind: string
@@ -37,6 +38,7 @@ export type DesignInspect = {
 
 export const EMPTY_INSPECT: DesignInspect = {
   canUndo: false,
+  contentRevision: 0,
   canRedo: false,
   name: '',
   kind: 'design',

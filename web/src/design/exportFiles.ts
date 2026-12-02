@@ -54,7 +54,16 @@ export async function exportBeside(editor: KitEditor, params: Record<string, unk
     if (!files.length) throw new Error('the export made no file')
     const folder = editor.host.init.document.path.includes('/') ? editor.host.init.document.path.slice(0, editor.host.init.document.path.lastIndexOf('/') + 1) : ''
     const written: string[] = []
-    for (const file of files) written.push(await editor.host.exportFile(folder + file.name, file.bytes))
+    const { kitFiles } = editor.host
+    for (const file of files) {
+      if (kitFiles.served) {
+        const target = await kitFiles.create(file.name, { mime: file.mime })
+        await kitFiles.write(target.handle, file.bytes)
+        written.push(target.name)
+      } else {
+        written.push(await editor.host.exportFile(folder + file.name, file.bytes))
+      }
+    }
     const name = leaf(written[0] ?? '')
     toast.success(written.length === 1 ? editor.t('exported', { name }) : editor.t('exportedMany', { count: written.length }))
   } catch (error) {

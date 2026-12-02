@@ -1369,7 +1369,7 @@
   "description": "Duplicates the selected or given layers, offset by dx, dy (or repeating the last duplicate's offset); answers the copies."
  },
  "edit.find": {
-  "description": "Finds text in the text layers of the current page (or in layer names) and selects the next match, going round; answers how many matches there are and which is shown.",
+  "description": "Finds text on the current page, including layer names by default. Selects the next match, or all matching layers with all. Empty text clears the current match.",
   "output": {
    "additionalProperties": true,
    "properties": {
@@ -1398,6 +1398,10 @@
     "type": "boolean",
     "default": true,
     "description": "Layer names too, besides the text of text layers."
+   },
+   "all": {
+    "type": "boolean",
+    "description": "Select all matching layers on the page."
    },
    "backward": {
     "type": "boolean",
@@ -1699,6 +1703,18 @@
     ],
     "type": "string",
     "description": "The format: png, jpg, webp, svg, pdf, xml (an Android Vector Drawable) or fig (the whole file, experimental). Without it the path's extension decides. With exportSettings or assets each setting names its own."
+   },
+   "width": {
+    "type": "integer",
+    "minimum": 1,
+    "maximum": 16384,
+    "description": "Formats: png, jpg, webp. With height, fit the artwork proportionally inside this box in pixels."
+   },
+   "height": {
+    "type": "integer",
+    "minimum": 1,
+    "maximum": 16384,
+    "description": "Formats: png, jpg, webp. With width, fit the artwork proportionally inside this box in pixels."
    },
    "ids": {
     "items": {

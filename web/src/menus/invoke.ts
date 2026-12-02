@@ -249,17 +249,6 @@ async function copyAsPng(designKit: DesignKit) {
   }
 }
 
-/** Hands exported bytes to the host (a new file next to the document); answers the name it wrote. */
-export async function saveExport(designKit: DesignKit, name: string, bytes: Uint8Array) {
-  try {
-    const path = await designKit.editor.host.exportFile(name, bytes)
-    return path.split('/').pop() ?? path
-  } catch (error) {
-    toast.error(error instanceof Error ? error.message : String(error))
-    return null
-  }
-}
-
 /** A file name from a layer or file name: no slashes or characters file systems refuse. */
 export function fileName(name: string, extension: string) {
   const base = name.replace(/[\\/:*?"<>|]+/g, '-').trim() || 'Untitled'

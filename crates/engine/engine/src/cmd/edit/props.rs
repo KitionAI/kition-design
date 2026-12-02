@@ -99,19 +99,36 @@ fn shown(s: &Session, search: &Search, hits: &[NodeId]) -> Option<usize> {
 /// Shows match `i` of `hits` (selects it) and answers `{count, current}` (KitCommon 3.1).
 fn show(s: &mut Session, search: &Search, hits: &[NodeId], i: Option<usize>) -> Result<Value> {
     let Some((i, node)) = i.and_then(|i| hits.get(i).map(|n| (i, *n))) else {
-        s.found = None;
-        return Ok(json!({"count": hits.len(), "current": 0}));
+        return clear_find(s);
     };
     s.found = Some((search.key(), node));
     s.set_selection(vec![node]);
     Ok(json!({"count": hits.len(), "current": i + 1, "id": node}))
 }
 
+/// Clear only the selection that still shows the last find result.
+fn clear_find(s: &mut Session) -> Result<Value> {
+    if let Some((_, previous)) = s.found.take()
+        && s.selection() == [previous]
+    {
+        s.set_selection(vec![]);
+    }
+    Ok(json!({"count": 0, "current": 0}))
+}
+
 /// `edit.find`: the next match on the current page after the one shown (`backward`: the one
 /// before), going round; a new search starts at the first.
 pub(super) fn find(s: &mut Session, p: &Value) -> Result<Value> {
+    if p.get("text").and_then(Value::as_str) == Some("") {
+        return clear_find(s);
+    }
     let search = Search::of("edit.find", p, true)?;
     let list = hits(s.doc()?, s.page()?, &search);
+    if boolean(p, "all") == Some(true) {
+        s.found = None;
+        s.set_selection(list.clone());
+        return Ok(json!({"count": list.len(), "current": 0, "ids": list}));
+    }
     let n = list.len();
     let next = match (shown(s, &search, &list), boolean(p, "backward").unwrap_or(false)) {
         _ if n == 0 => None,

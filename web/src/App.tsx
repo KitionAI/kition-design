@@ -5,8 +5,8 @@
  * data: the export dialog (`exportOptions`), the comments panel (`commentOptions`; the kit draws
  * the pins), the find bar and Properties. See web/README.md.
  */
-import { useCallback, useMemo, useRef, useState } from 'react'
-import { toast } from '@kition/tessera/ui'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Select, toast } from '@kition/tessera/ui'
 import {
   EditorFrame,
   HAND_TOOL,
@@ -15,6 +15,7 @@ import {
   useEngineTools,
   useKitEditorState,
   useKitSession,
+  type ExportField,
   type ExportOptions,
   type HostConnection,
   type KitCanvasHandle,
@@ -190,6 +191,8 @@ function Frame({ canvas, onView, listed }: { listed: ListedThread[]; canvas: Rea
   const tabs = useMenuTabs()
   // The frame's own keys, before its command shortcuts: the shell's, then every binding's second keys.
   const keymap = useKeymap()
+  const [layerNames, setLayerNames] = useState('find')
+  const { run, t } = designKit
   const exportOptions = useExportOptions()
   const commentOptions = useCommentOptions(listed)
   // The status bar's zoom control shows the canvas's zoom.
@@ -204,12 +207,30 @@ function Frame({ canvas, onView, listed }: { listed: ListedThread[]; canvas: Rea
       hiddenCommands={notOffered}
       exportOptions={exportOptions}
       commentOptions={commentOptions}
+      findOptions={{
+        options: (
+          <Select size="2xs" aria-label={t('Layer names')} value={layerNames} onChange={(event) => setLayerNames(event.target.value)}>
+            <option value="find">{t('Find layer names')}</option>
+            <option value="both">{t('Find and replace layer names')}</option>
+            <option value="neither">{t('Text only')}</option>
+          </Select>
+        ),
+        params: () => layerNames === 'find' ? {} : { layerNames: layerNames === 'both' },
+        onFindAll: (text, params) => void run('edit.find', { ...params, text, all: true }),
+        onMatch: (match) => { if (match === null) void run('edit.find', { text: '' }) },
+      }}
       zoomControl={{ onActualSize: () => void designKit.viewTo('view.zoom100') }}
       onKeyDown={(event) => shellKeyDown(designKit, event) || keymapKeyDown(designKit, keymap, event)}
     >
       <Shell onView={onView} />
     </EditorFrame>
   )
+}
+
+const EXPORT_LABELS: Record<string, string> = {
+  contentsOnly: 'Contents only', includeBoundingBox: 'Include bounding box',
+  svgOutlineText: 'Outline text', svgSimplifyStroke: 'Simplify stroke', svgIdAttribute: 'Include id attribute',
+  vdCompat: 'Compatibility', cropMarks: 'Crop marks', bleedMarks: 'Bleed marks', cmyk: 'CMYK colour',
 }
 
 /**
@@ -222,6 +243,17 @@ function useExportOptions(): ExportOptions {
   const { t } = designKit
   const latest = useRef(designKit)
   latest.current = designKit
+  const { doc, query } = designKit
+  const [sizePresets, setSizePresets] = useState<ExportOptions['sizePresets']>([])
+  useEffect(() => {
+    if (!doc) return
+    let active = true
+    // The Frame tool and export use the same catalogue, fixed for the lifetime of the engine.
+    void query<Array<{ name: string; width: number; height: number }>>('framePresets').then((rows) => {
+      if (active) setSizePresets(rows.map(({ name, width, height }) => ({ id: name, label: name, width, height })))
+    }).catch(() => { if (active) setSizePresets([]) })
+    return () => { active = false }
+  }, [doc, query])
   const selected = designKit.inspect.selection.length > 0
   return useMemo<ExportOptions>(
     () => ({
@@ -231,27 +263,30 @@ function useExportOptions(): ExportOptions {
         { id: 'frames', label: t('Frames'), formats: PICTURES, range: true },
       ],
       defaultScope: () => latest.current.inspect.selection.length ? 'selection' : 'page',
-      fields: {
-        assets: null,
-        exportSettings: null,
-        zip: null,
-        suffix: null,
-        page: null,
-        size: null,
-        contentsOnly: { label: t('Contents only') },
-        includeBoundingBox: { label: t('Include bounding box') },
-        svgOutlineText: { label: t('Outline text') },
-        svgSimplifyStroke: { label: t('Simplify stroke') },
-        svgIdAttribute: { label: t('Include id attribute') },
-        vdCompat: { label: t('Compatibility') },
-        bleed: { kind: 'number', label: t('Bleed'), min: 0, max: 144, unit: 'pt' },
-        cropMarks: { label: t('Crop marks') },
-        bleedMarks: { label: t('Bleed marks') },
-        cmyk: { label: t('CMYK colour') },
+      sizePresets,
+      fields: (value, _scope, made) => {
+        const pixels = value.sizing === 'pixels'
+        const fields = made.filter((field) =>
+          !['assets', 'exportSettings', 'zip', 'suffix', 'page'].includes(field.name)
+          && (field.name !== 'size' || (pixels && field.kind === 'size'))
+          && (field.name !== 'scale' || !pixels),
+        )
+        // The mode chooses which sizing parameters to submit. The SDK assembles the
+        // command from the visible fields and leaves this UI choice in the dialog.
+        const sizing: ExportField = {
+          kind: 'choice', name: 'sizing', label: t('Size by'), formats: ['png', 'jpg', 'webp'], default: 'scale',
+          options: [{ value: 'scale', label: t('Scale') }, { value: 'pixels', label: t('Fit within frame size') }],
+        }
+        const bleed: ExportField = { kind: 'number', name: 'bleed', label: t('Bleed'), formats: ['pdf'], min: 0, max: 144, unit: 'pt' }
+        return [sizing, ...fields.map((field) => {
+          if (field.kind === 'size') return { ...field, default: sizePresets?.[0] }
+          const label = EXPORT_LABELS[field.name]
+          return label ? { ...field, label: t(label) } : field
+        }), bleed]
       },
       formatLabels: { webp: 'WebP', xml: 'XML (Android Vector Drawable)', fig: '.fig (experimental)' },
       run: (params, { editor }) => runExport(editor, params, documentBase(editor)),
     }),
-    [selected, t],
+    [selected, sizePresets, t],
   )
 }

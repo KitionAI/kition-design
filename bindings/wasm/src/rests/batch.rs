@@ -69,6 +69,7 @@ pub(crate) fn scratch(design: &DesignDocument) -> Result<DesignDocument, String>
         told_gesture: design.told_gesture,
         told_autopan: design.told_autopan,
         removed_edits: 0,
+        inspected_content: Default::default(),
         damage: None,
         platform: design.platform,
     })

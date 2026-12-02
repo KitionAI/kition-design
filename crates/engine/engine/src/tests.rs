@@ -647,6 +647,18 @@ fn find_replace_matches_and_replaces_case_insensitively() {
     let u = id(&s.execute("text.add", &json!({"text": "İ HELLO hello", "x": 0, "y": 40})).unwrap());
     let f = id(&s.execute("frame.add", &json!({"x": 0, "y": 80, "width": 50, "height": 50, "name": "HELLO box"})).unwrap());
     let chars = |s: &Session, i| s.doc().unwrap().node(i).unwrap().kind.text().unwrap().characters.clone();
+    let found = s.execute("edit.find", &json!({"text": "hello", "all": true})).unwrap();
+    assert_eq!(found["ids"], json!([t, u, f]));
+    assert_eq!(s.selection(), vec![t, u, f]);
+    let found = s.execute("edit.find", &json!({"text": "hello", "layerNames": false, "all": true})).unwrap();
+    assert_eq!(found["ids"], json!([t, u]));
+    s.execute("edit.find", &json!({"text": "hello"})).unwrap();
+    s.execute("edit.find", &json!({"text": ""})).unwrap();
+    assert!(s.selection().is_empty());
+    s.execute("edit.find", &json!({"text": "hello"})).unwrap();
+    s.set_selection(vec![f]);
+    s.execute("edit.find", &json!({"text": ""})).unwrap();
+    assert_eq!(s.selection(), vec![f]);
     let r = s.execute("edit.replace", &json!({"text": "hello", "replacement": "bye", "layerNames": true, "all": true})).unwrap();
     assert_eq!(r["ids"], json!([t, u, f]));
     assert_eq!(chars(&s, t), "bye");
