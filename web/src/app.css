@@ -923,3 +923,9 @@
 .design-scrollbar[data-wide] .design-scrollbar-handle { width: 10px; border-radius: 5px; }
 .design-scrollbar[data-wide]::before { background: color-mix(in srgb, var(--design-field) 70%, transparent); }
 .design-scrollbar[data-wide] .design-scrollbar-handle { background: var(--design-text); }
+
+@media print {
+  .design-canvas-root .kui-collaboration-overlay {
+    display: none;
+  }
+}

@@ -715,7 +715,10 @@ pub fn preedit(s: &mut Session, text: &str, cursor: Option<usize>) -> Result<()>
     if text.is_empty() && te.preedit.is_none() {
         return Ok(()); // IMEs send empty compositions when idle
     }
-    if !text.is_empty() && te.preedit.is_none() && te.caret != te.anchor {
+    // In live mode the selected characters remain shared until the composition commits.
+    // Replace the range only in the display copy while the IME can still cancel it.
+    let live = s.ds()?.kdm().is_some_and(kition_design_kdm::DesignSession::ordered);
+    if !live && !text.is_empty() && te.preedit.is_none() && te.caret != te.anchor {
         edit(s, |t, te| {
             let (a, b) = range(te);
             t.replace_range(a, b, "");
@@ -744,8 +747,9 @@ pub fn preedit_doc(s: &Session) -> Option<(Document, (usize, usize), usize)> {
     let pe = te.preedit.as_ref()?;
     let mut doc = (*ds.doc).clone();
     let NodeKind::Text(t) = &mut doc.get_mut(te.id).ok()?.kind else { return None };
-    let at = te.caret.min(t.char_count());
-    t.replace_range(at, at, &pe.text);
+    let (from, to) = range(te);
+    let at = from.min(t.char_count());
+    t.replace_range(at, to.min(t.char_count()), &pe.text);
     crate::normalize(&mut doc, &ds.doc);
     let n = pe.text.chars().count();
     Some((doc, (at, at + n), at + pe.cursor.min(n)))

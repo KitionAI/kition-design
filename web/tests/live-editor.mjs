@@ -88,30 +88,34 @@ try {
     }
   }
   assert.deepEqual(await output(shape), cleanOutput, 'SVG, PDF and thumbnail match with a collaborator')
-  await page.emulateMedia({ media: 'print' })
-  assert(await kit.locator('[data-mark="lease"]').first().isHidden())
+  await h.part('print media hides peer marks', async () => {
+    await page.emulateMedia({ media: 'print' })
+    assert(await kit.locator('[data-mark="lease"]').first().isHidden())
+  })
   await page.emulateMedia({ media: 'screen' })
-  const before = await designKit(async () => Array.from(await window.designKit.invoke('version')))
-  const history = await h.undoStack()
   const point = await toPage(6050, 4060)
-  await run('select.set', { ids: [shape] })
-  await page.mouse.move(point.x, point.y)
-  await page.mouse.down()
-  await page.mouse.move(point.x + 35, point.y + 12, { steps: 4 })
-  await page.mouse.up()
-  for (const [command, params] of [
-    ['node.set', { ids: [shape, other], props: { opacity: 0.31 } }],
-    ['arrange.bringToFront', { ids: [shape] }],
-    ['edit.delete', { ids: [shape] }],
-    ['transform.move', { ids: [frame], dx: 17, dy: 6 }],
-  ]) {
-    await designKit(() => { window.sent.length = 0 })
-    await run(command, params)
-    assert(await until(() => designKit(() => window.sent.some(([m, p]) => m === 'host/notify' && p.title.includes('Ada') && p.color === '#bd4776'))), command + ' names the holder in their colour')
-  }
-  assert.deepEqual(await designKit(async () => Array.from(await window.designKit.invoke('version'))), before, 'refusal changes nothing')
-  assert.deepEqual(await h.undoStack(), history)
-  assert(!(await h.inspect()).gesture)
+  await h.part('refused edits have no side effects', async () => {
+    const before = await designKit(async () => Array.from(await window.designKit.invoke('version')))
+    const history = await h.undoStack()
+    await run('select.set', { ids: [shape] })
+    await page.mouse.move(point.x, point.y)
+    await page.mouse.down()
+    await page.mouse.move(point.x + 35, point.y + 12, { steps: 4 })
+    await page.mouse.up()
+    for (const [command, params] of [
+      ['node.set', { ids: [shape, other], props: { opacity: 0.31 } }],
+      ['arrange.bringToFront', { ids: [shape] }],
+      ['edit.delete', { ids: [shape] }],
+      ['transform.move', { ids: [frame], dx: 17, dy: 6 }],
+    ]) {
+      await designKit(() => { window.sent.length = 0 })
+      await run(command, params)
+      assert(await until(() => designKit(() => window.sent.some(([m, p]) => m === 'host/notify' && p.title.includes('Ada') && p.color === '#bd4776'))), command + ' names the holder in their colour')
+    }
+    assert.deepEqual(await designKit(async () => Array.from(await window.designKit.invoke('version'))), before, 'refusal changes nothing')
+    assert.deepEqual(await h.undoStack(), history)
+    assert(!(await h.inspect()).gesture)
+  })
   await setPeers(null, null)
   // Clone the agreed document in a second Wasm engine; deliver its changes through the host connection.
   await page.evaluate(async () => {
@@ -133,36 +137,42 @@ try {
       peer.acceptLive(BigInt(seq), changes)
     }
   })
-  await run('select.set', { ids: [shape] })
-  await page.mouse.move(point.x, point.y)
-  await page.mouse.down()
-  await page.mouse.move(point.x + 18, point.y + 7, { steps: 4 })
-  assert(await until(() => designKit(() => window.designKit.editor.session.state.gesture)), 'drag started')
-  await page.evaluate(id => window.remoteEdit(id, 'during drag'), other)
-  assert(await designKit(() => window.designKit.editor.session.state.gesture), 'remote edit leaves drag active')
-  await page.mouse.move(point.x + 45, point.y + 14)
-  await page.mouse.up()
-  assert.equal((await node(other)).name, 'during drag')
-  await run('text.edit.begin', { id: label, caret: 3 })
-  const sink = kit.locator('textarea.kui-text-sink')
-  await sink.focus()
-  await sink.evaluate(field => {
-    for (const [type, data] of [['compositionstart', ''], ['compositionupdate', 'ni']]) {
-      field.dispatchEvent(new CompositionEvent(type, { data, bubbles: true }))
-    }
+  await h.part('remote edit during a drag', async () => {
+    await run('select.set', { ids: [shape] })
+    await page.mouse.move(point.x, point.y)
+    await page.mouse.down()
+    await page.mouse.move(point.x + 18, point.y + 7, { steps: 4 })
+    assert(await until(() => designKit(() => window.designKit.editor.session.state.gesture)), 'drag started')
+    await page.evaluate(id => window.remoteEdit(id, 'during drag'), other)
+    assert(await designKit(() => window.designKit.editor.session.state.gesture), 'remote edit leaves drag active')
+    await page.mouse.move(point.x + 45, point.y + 14)
+    await page.mouse.up()
+    assert.equal((await node(other)).name, 'during drag')
   })
-  assert(await until(async () => (await h.query('textSelection')).preedit?.text === 'ni'))
-  const selection = await h.query('textSelection'), view = await h.view()
-  await page.evaluate(id => window.remoteEdit(id, 'during composition'), other)
-  assert.deepEqual(await h.query('textSelection'), selection)
-  assert.deepEqual(await h.view(), view)
-  assert(await sink.evaluate(el => el === document.activeElement))
-  await sink.evaluate(field => field.dispatchEvent(new CompositionEvent('compositionend', { data: '你', bubbles: true })))
-  await page.keyboard.press('Escape')
-  await run('text.edit.begin', { id: label, caret: 1 })
-  await page.evaluate(id => window.remoteEdit(id, null), label)
-  assert(await until(() => designKit(() => window.sent.some(([m, p]) => m === 'host/notify' && p.title.includes('removed')))), 'remote deletion tells the editor why typing ended')
-  assert.equal((await h.inspect()).editing, 'none')
+  await h.part('composition focus and view', async () => {
+    await run('text.edit.begin', { id: label, caret: 3 })
+    const sink = kit.locator('textarea.kui-text-sink')
+    await sink.focus()
+    await sink.evaluate(field => {
+      for (const [type, data] of [['compositionstart', ''], ['compositionupdate', 'ni']]) {
+        field.dispatchEvent(new CompositionEvent(type, { data, bubbles: true }))
+      }
+    })
+    assert(await until(async () => (await h.query('textSelection')).preedit?.text === 'ni'))
+    const selection = await h.query('textSelection'), view = await h.view()
+    await page.evaluate(id => window.remoteEdit(id, 'during composition'), other)
+    assert.deepEqual(await h.query('textSelection'), selection)
+    assert.deepEqual(await h.view(), view)
+    assert(await sink.evaluate(el => el === document.activeElement))
+    await sink.evaluate(field => field.dispatchEvent(new CompositionEvent('compositionend', { data: '你', bubbles: true })))
+    await page.keyboard.press('Escape')
+  })
+  await h.part('removal during text editing', async () => {
+    await run('text.edit.begin', { id: label, caret: 1 })
+    await page.evaluate(id => window.remoteEdit(id, null), label)
+    assert(await until(() => designKit(() => window.sent.some(([m, p]) => m === 'host/notify' && p.title.includes('removed')))), 'remote deletion tells the editor why typing ended')
+    assert.equal((await h.inspect()).editing, 'none')
+  })
   assert(await designKit(() => window.sent.some(([method]) => method === 'replica/changed')), 'editing sent a change notification')
   await page.evaluate(() => window.devHost.connection().save())
   const saved = await designKit(async () => Array.from(await window.designKit.invoke('snapshot')))
