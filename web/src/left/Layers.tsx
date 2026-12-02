@@ -48,7 +48,7 @@ function useCanvasHover(): number | null {
 export function Layers() {
   const designKit = useDesignKit()
   const nameLease = useRenameLease(designKit.editor.host, designKit.doc)
-  const { t, run, inspect } = designKit
+  const { t, run, inspect, readOnly } = designKit
   const left = useLeft()
   const filter = left.layerFilter.trim().toLowerCase()
   const filtering = filter !== ''
@@ -113,7 +113,7 @@ export function Layers() {
   // Engine requests: rename the topmost listed of `ids` (Cmd+R, F2), collapse all (Alt+L).
   const startRename = useCallback(
     (ids: number[]) => {
-      if (!tree || devRefuses(designKit, 'object.rename')) return
+      if (designKit.readOnly || !tree || devRefuses(designKit, 'object.rename')) return
       const expanded = new Set(leftState().expanded)
       for (const id of ids) for (const a of tree.byId.get(id)?.ancestors ?? []) expanded.add(a)
       const listed = filtering ? matchingRows(tree, filter) : listRows(tree, expanded)
@@ -486,7 +486,7 @@ export function Layers() {
           <row.icon size={14} />
         </span>
       ),
-      trailing: (
+      trailing: readOnly ? undefined : (
         // Presses on the switches stay off the row (no selection, no drag), Dev Mode's too.
         <span
           className="design-layer-switches"
@@ -577,7 +577,7 @@ export function Layers() {
               void run('select.set', { ids: [id] }).then(() => designKit.viewTo('view.zoomSelection'))
               return
             }
-            if (!devRefuses(designKit, 'object.rename')) void nameLease.open(id, () => setLeft({ rename: { id, start: true } }))
+            if (!readOnly && !devRefuses(designKit, 'object.rename')) void nameLease.open(id, () => setLeft({ rename: { id, start: true } }))
           }}
           onContextMenu={(key, event) => {
             const id = Number(key)
@@ -593,14 +593,14 @@ export function Layers() {
           renameLabel={t('Layer name')}
           dropPositions="any"
           resolveDrop={resolveDrop}
-          pointerDrag={pointerDrag}
+          pointerDrag={readOnly ? undefined : pointerDrag}
           onHover={(key) => {
             if (!leftState().drag) shareHover(key == null ? null : Number(key))
           }}
           onBackgroundClick={() => {
             if (rows.length) void run('edit.deselectAll', {})
           }}
-          empty={tree ? <span className="design-layers-empty">{filtering ? t('No matching layers') : t('Add a frame (F) or a shape (R) to get started')}</span> : undefined}
+          empty={tree && (filtering || !readOnly) ? <span className="design-layers-empty">{filtering ? t('No matching layers') : t('Add a frame (F) or a shape (R) to get started')}</span> : undefined}
           // Design's own drag marks: refused where the engine takes no drop (the cursor says so).
           data={{ dragging: dragging ? (refused ? 'refused' : 'true') : undefined }}
           testId="design-layers"

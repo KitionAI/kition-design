@@ -102,7 +102,7 @@ export function useRulerGuides(designKit: DesignKit, chrome: DesignChrome | null
   useEffect(() => {
     const move = (event: PointerEvent) => {
       const { chrome: c, designKit: kit } = latest.current
-      if (event.buttons !== 0 || !c?.rulers || !onSurface(event.target)) {
+      if (kit.readOnly || event.buttons !== 0 || !c?.rulers || !onSurface(event.target)) {
         setHover((was) => (was && event.buttons === 0 ? null : was))
         return
       }

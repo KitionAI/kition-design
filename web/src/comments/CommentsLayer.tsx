@@ -151,6 +151,7 @@ export function CommentsLayer() {
   const { open, draft, posted } = useCommentState()
   const { view, rect } = useSurface()
   const me = comments?.me ?? null
+  const canComment = editor.host.init.document.comments?.canComment ?? !designKit.readOnly
   const zoom = view ? Math.round(view.zoom * 1000) / 1000 : 1
   const pins = useQuery<Pins>('commentPins', { zoom, ...(open !== null ? { open } : {}), ...(me ? { me } : {}) })
   const presenting = useProtoState((p) => p.player?.mode === 'present')
@@ -190,6 +191,7 @@ export function CommentsLayer() {
     if (typeof id === 'number') openThread(id)
   })
   useUiRequest('comment.add', (data) => {
+    if (!canComment) return
     const at = data as { x?: number; y?: number; anchor?: number | boolean }
     const anchor = typeof at?.anchor === 'number' || typeof at?.anchor === 'boolean' ? at.anchor : undefined
     if (typeof at?.x === 'number' && typeof at.y === 'number') {
@@ -218,8 +220,8 @@ export function CommentsLayer() {
   // Opening an unread thread reads it (the person's read state).
   const unread = open !== null && pins?.pins.some((pin) => pin.id === open && pin.unread)
   useEffect(() => {
-    if (unread && open !== null) void run('comment.markRead', { id: open, ...(me ? { author: me } : {}) })
-  }, [me, open, run, unread])
+    if (canComment && unread && open !== null) void run('comment.markRead', { id: open, ...(me ? { author: me } : {}) })
+  }, [canComment, me, open, run, unread])
 
   centre.current = (id: number) => {
     const pin = pins?.pins.find((one) => one.id === id)
@@ -250,7 +252,7 @@ export function CommentsLayer() {
     drag.current = { id: pin.id, x: event.clientX, y: event.clientY, moved: false }
     const move = (e: PointerEvent) => {
       const now = drag.current
-      if (!now || !pin.mine) return
+      if (!canComment || !now || !pin.mine) return
       const dx = e.clientX - now.x
       const dy = e.clientY - now.y
       if (!now.moved && Math.hypot(dx, dy) < 3) return

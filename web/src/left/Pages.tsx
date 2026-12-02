@@ -32,7 +32,7 @@ export function pagesListHeight(asked: number | null, avail: number) {
 export function Pages({ room }: { room: number }) {
   const designKit = useDesignKit()
   const nameLease = useRenameLease(designKit.editor.host, designKit.doc)
-  const { t, run, inspect } = designKit
+  const { t, run, inspect, readOnly } = designKit
   const left = useLeft()
   const answer = useQuery<{ current: number; pages: PageRow[] }>('pages')
   const pages: PageRow[] = answer?.pages ?? inspect.pages.map((page) => ({ id: page.id, name: page.name, current: page.id === inspect.page, divider: false }))
@@ -94,8 +94,8 @@ export function Pages({ room }: { room: number }) {
         <Button variant="ghost" className="design-left-header-toggle" aria-expanded={left.pagesOpen} onClick={() => setLeft((now) => ({ pagesOpen: !now.pagesOpen }))} data-testid="design-pages-toggle">
           {t('Pages')}
         </Button>
-        <IconButton size="2xs" icon={SearchIcon} label={t('Search pages')} className="design-left-header-button" style={{ right: 38 }} data-tip={t('Search pages')} pressed={left.pageSearch} data-testid="design-pages-search" onClick={() => setLeft((now) => ({ pageSearch: !now.pageSearch, pageFilter: '', pagesOpen: now.pageSearch ? now.pagesOpen : true }))} tooltip="none" />
-        <IconButton
+        <IconButton size="2xs" icon={SearchIcon} label={t('Search pages')} className="design-left-header-button" style={{ right: readOnly ? 10 : 38 }} data-tip={t('Search pages')} pressed={left.pageSearch} data-testid="design-pages-search" onClick={() => setLeft((now) => ({ pageSearch: !now.pageSearch, pageFilter: '', pagesOpen: now.pageSearch ? now.pagesOpen : true }))} tooltip="none" />
+        {!readOnly && <IconButton
           size="2xs"
           icon={PlusIcon}
           label={t('Add new page')}
@@ -113,7 +113,7 @@ export function Pages({ room }: { room: number }) {
             })
           }}
           tooltip="none"
-        />
+        />}
       </div>
       {left.pagesOpen && left.pageSearch ? <SearchRow value={left.pageFilter} placeholder={t('Search pages')} onChange={(value) => setLeft({ pageFilter: value })} onClose={() => setLeft({ pageSearch: false, pageFilter: '' })} testId="design-pages-search-field" /> : null}
       {left.pagesOpen ? (
@@ -162,11 +162,11 @@ export function Pages({ room }: { room: number }) {
                 }
                 if (page) select(page)
               }}
-              onActivate={(key, event) => {
+              onActivate={readOnly ? undefined : (key, event) => {
                 if (event.type === 'dblclick') rename(Number(key))
               }}
-              onRenameRequest={(key) => rename(Number(key))}
-              onContextMenu={(key, event) => {
+              onRenameRequest={readOnly ? undefined : (key) => rename(Number(key))}
+              onContextMenu={readOnly ? undefined : (key, event) => {
                 const page = shown.find((one) => String(one.id) === key)
                 const point = 'clientX' in event ? { x: event.clientX, y: event.clientY } : (() => {
                   const rect = (event.target as Element).getBoundingClientRect()
@@ -183,9 +183,9 @@ export function Pages({ room }: { room: number }) {
               }}
               renameTestId="design-page-rename"
               renameLabel={t('Rename')}
-              draggable={!filtering}
+              draggable={!readOnly && !filtering}
               dropPositions="between"
-              pointerDrag={{
+              pointerDrag={readOnly ? undefined : {
                 canDrop: (target, drag) => moveIndex(drag.from, target) != null,
                 onDrop: (target, drag) => {
                   const to = moveIndex(drag.from, target)
@@ -196,7 +196,7 @@ export function Pages({ room }: { room: number }) {
                   return <span className="design-drag-label design-r11">{page?.divider ? t('Divider') : page?.name}</span>
                 },
               }}
-              onKeyDown={(event) => {
+              onKeyDown={readOnly ? undefined : (event) => {
                 if ((event.key === 'Delete' || event.key === 'Backspace') && inspect.selection.length === 0 && left.pagesFocus && !left.renamePage && !(event.target instanceof HTMLInputElement)) {
                   event.preventDefault()
                   event.stopPropagation()

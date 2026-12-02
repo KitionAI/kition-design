@@ -337,6 +337,7 @@ function beforeClipboard(event: Event) {
  */
 export function clipboardCommand(id: string, params: Record<string, unknown> | undefined): Promise<string | null> | null {
   const designKit = latest
+  if (designKit?.readOnly && (id === 'edit.cut' || id === 'edit.paste')) return Promise.resolve(null)
   if (!designKit || namesLayers(params)) return null
   if (id === 'edit.copy' || id === 'edit.cut') {
     if (params && Object.keys(params).length) return null
@@ -377,6 +378,10 @@ export function clipboardKeyDown(event: KeyboardEvent): boolean {
   const kind: Kind | null = key === 'c' || event.code === 'KeyC' ? 'copy' : key === 'x' || event.code === 'KeyX' ? 'cut' : key === 'v' || event.code === 'KeyV' ? 'paste' : null
   if (!kind || !editorsEvent(event.target)) return false
   event.stopPropagation()
+  if (latest.readOnly && kind !== 'copy') {
+    event.preventDefault()
+    return true
+  }
   window.clearTimeout(waiting[kind])
   // The browser sends the event right after the key, before this runs: if it did not, the command.
   waiting[kind] = window.setTimeout(() => {

@@ -64,6 +64,10 @@ export function useFileDrop(root: RefObject<HTMLElement | null>, designKit: Desi
     const over = (event: DragEvent) => {
       if (!carriesFiles(event)) return
       event.preventDefault()
+      if (latestKit?.readOnly) {
+        if (event.dataTransfer) event.dataTransfer.dropEffect = 'none'
+        return
+      }
       if (event.dataTransfer) event.dataTransfer.dropEffect = 'copy'
       setHint(hintFor(event))
     }

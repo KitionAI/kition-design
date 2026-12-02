@@ -38,7 +38,7 @@ export function LeftPanel() {
     setLeft({ libraries: true })
   })
 
-  const assets = ui.leftTab === 'assets'
+  const assets = !designKit.readOnly && ui.leftTab === 'assets'
   // The room under the Pages header (and its search row) for the list, the splitter and the layers.
   const room = height - TOP - 6 - 40 - 6 - (left.pagesOpen && left.pageSearch ? 32 + 6 : 0)
   return (

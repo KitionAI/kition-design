@@ -56,7 +56,7 @@ export function MenusHost() {
   const checked = useRef<unknown>(null)
   useEffect(() => {
     const doc = designKit.doc
-    if (!doc || checked.current === doc) return
+    if (designKit.readOnly || !doc || checked.current === doc) return
     checked.current = doc
     void designKit
       .query<{ families?: unknown[] }>('missingFonts')

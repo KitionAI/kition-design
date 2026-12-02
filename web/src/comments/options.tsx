@@ -47,7 +47,9 @@ export function useCommentOptions(listed: ListedThread[]): CommentsOptions {
       const react = (emoji: string) => void run('comment.react', { id: thread.id, comment: comment.id, emoji, author: me })
       return (
         <span onClick={(event) => event.stopPropagation()}>
-          {message?.reactions.map(({ emoji, users }) => (
+          {message?.reactions.map(({ emoji, users }) => kit.readOnly && !canReact ? (
+            <span key={emoji} title={users.join(', ')}>{emoji} {users.length}</span>
+          ) : (
             <Button key={emoji} variant="ghost" size="2xs" disabled={!canReact} aria-pressed={Boolean(me && users.includes(me))} title={users.join(', ')} onClick={() => react(emoji)}>
               {emoji} {users.length}
             </Button>
@@ -60,5 +62,5 @@ export function useCommentOptions(listed: ListedThread[]): CommentsOptions {
       )
     },
     onActivate: (thread) => void run('comment.goto', { id: thread.id, view: 'center', author: me }),
-  }), [canReact, listed, me, people, revisionKey, run, t])
+  }), [kit.readOnly, canReact, listed, me, people, revisionKey, run, t])
 }

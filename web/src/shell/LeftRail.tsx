@@ -24,7 +24,7 @@ function RailFace({ icon: Icon, label }: { icon: IconComponent; label: string })
 }
 
 export function LeftRail() {
-  const { t, ui } = useDesignKit()
+  const { t, ui, readOnly } = useDesignKit()
   const logo = useRef<HTMLButtonElement>(null)
   const tabs: Array<{ key: LeftTab; label: string; icon: IconComponent }> = [
     { key: 'file', label: 'File', icon: FileIcon },
@@ -42,7 +42,7 @@ export function LeftRail() {
         className="design-rail-tabs"
         label={t('Sidebar')}
         panelId="design-left-panel"
-        items={tabs.map((item) => ({
+        items={tabs.filter(item => !readOnly || item.key === 'file').map((item) => ({
           key: item.key,
           label: <RailFace icon={item.icon} label={t(item.label)} />,
           text: t(item.label),
@@ -55,7 +55,7 @@ export function LeftRail() {
           ui.setLeftOpen(true)
         }}
         onReselect={() => ui.setLeftOpen(false)}
-        extra={
+        extra={!readOnly &&
           <Button size="2xs" variant="ghost" className="design-rail-item" data-tip={t('Variables')} onClick={() => dispatchUiRequests([{ kind: 'variables', data: {} }])} data-testid="design-rail-variables">
             <RailFace icon={StylesIcon} label={t('Variables')} />
           </Button>
