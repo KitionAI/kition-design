@@ -433,6 +433,7 @@ An author-history query starts on the checkpoint preceding the batches being ins
 | Operation | Scope and duration |
 | --- | --- |
 | Type or compose in a text layer | No lease. Committed characters enter `Node.text` while the in-place editor stays open. Preedit stays local. |
+| Replace a text layer's characters by command (`text.set`, `node.set` with only `characters`, `edit.replace` without `layerNames`) | No lease, as typing. The bridge writes the least edit from the old characters to the new, so two people's replacements of one text both keep their characters. `node.set` with another property, and `edit.replace` with `layerNames`, lease the layer. |
 | Move, resize or restyle an existing layer | `{"type":"object","page":P,"id":N}` for its durable node ID on page P. A command holds the grant through completion. A drag, inline rename, vector editor or inspector scrub holds it through commit or cancellation. |
 | Edit a container | A page scope named `tree:C` covers container C. Each descendant object and order takes an object scope under every ancestor's `tree:C` with its own ID. This includes children created during the grant. Existing descendant object IDs are held too. Sibling objects can be edited independently. |
 | Add an ordinary shape or text object | A fresh object ID needs no grant. |

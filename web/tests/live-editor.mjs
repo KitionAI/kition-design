@@ -184,6 +184,8 @@ try {
     const at = await toPage(6102, 3938)
     await page.mouse.dblclick(at.x, at.y)
     assert(await until(async () => (await h.inspect()).editing === 'text'), 'a double click starts typing in the held text layer')
+    // The presses of the double click may be refused as the start of a drag; typing may not.
+    await designKit(() => { window.sent.length = 0 })
     await run('text.edit.caret', { index: 0 })
     await page.keyboard.type('Hi ', { delay: 20 })
     assert(await until(async () => (await node(label)).characters === 'Hi ' + start), 'typing changes the characters')

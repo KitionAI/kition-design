@@ -23,6 +23,23 @@ fn scope(value: Scope<'_>) -> String {
     serde_json::to_string(&value).unwrap_or_else(|_| "*".to_owned())
 }
 
+/// Whether a command changes only the characters of text layers. Like typing (`text.edit.*`), it
+/// takes no lease: the characters merge in the layer's `text` field, where the bridge writes the
+/// least edit from the old characters to the new. A command that also changes another property
+/// (or renames layers through find and replace) leases the layer as any edit does.
+fn characters_only(command: &str, params: &Value) -> bool {
+    match command {
+        "text.set" => true,
+        "node.set" => {
+            let props = params.get("props").filter(|p| p.is_object()).unwrap_or(params);
+            let keys: Vec<&str> = props.as_object().map(|m| m.keys().map(String::as_str).collect()).unwrap_or_default();
+            keys.iter().any(|k| matches!(*k, "characters" | "text")) && keys.iter().all(|k| matches!(*k, "characters" | "text" | "id" | "ids"))
+        }
+        "edit.replace" => params["layerNames"].as_bool() != Some(true),
+        _ => false,
+    }
+}
+
 struct Scopes<'a> {
     kit: &'a DesignDocument,
     doc: &'a Document,
@@ -87,7 +104,7 @@ impl Scopes<'_> {
     }
 
     fn command(&mut self, command: &str, params: &Value) -> Result<(), String> {
-        if command.starts_with("text.edit.") || matches!(command, "edit.undo" | "edit.redo") {
+        if command.starts_with("text.edit.") || matches!(command, "edit.undo" | "edit.redo") || characters_only(command, params) {
             return Ok(());
         }
         let structural = matches!(
