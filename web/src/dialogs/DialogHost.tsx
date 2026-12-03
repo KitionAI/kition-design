@@ -3,7 +3,6 @@ import { useKeyboardReturn } from '../kit/focus'
 import { BatchRenameDialog, LinkDialog, MoveToPageDialog, OffsetDialog } from './EditDialogs'
 import { AboutDialog, ColorProfileDialog, ImportReportDialog, MissingFontsDialog } from './FileDialogs'
 import { PreferencesDialog } from './Preferences'
-import { ShortcutsDialog } from './Shortcuts'
 import { closeDialog, useDialogs, type OpenDialog } from './store'
 
 function One({ dialog }: { dialog: OpenDialog }) {
@@ -15,8 +14,6 @@ function One({ dialog }: { dialog: OpenDialog }) {
       return <AboutDialog onClose={close} />
     case 'preferences':
       return <PreferencesDialog onClose={close} />
-    case 'shortcuts':
-      return <ShortcutsDialog onClose={close} />
     case 'batchRename':
       return <BatchRenameDialog ids={Array.isArray(dialog.data.ids) ? (dialog.data.ids as number[]) : []} onClose={close} />
     case 'link':

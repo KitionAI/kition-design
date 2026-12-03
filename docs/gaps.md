@@ -100,7 +100,7 @@ Waiting for the owner:
 
 ## Differences on features that work
 
-- `design.editor.keyboard` (P0, has): measured in `web/dev.html` only; whether Kition Desktop gives the editor's frame the keyboard when a design opens is not checked here. The keyboard marquee (`select.area`, Alt+Space / F8) is not offered in the editor: its keys are not bound and the shortcuts dialog does not list it. In a design file the dialog lists no whiteboard tool (their keys work on boards only).
+- `design.editor.keyboard` (P0, has): measured in `web/dev.html` only; whether Kition Desktop gives the editor's frame the keyboard when a design opens is not checked here. The keyboard marquee (`select.area`, Alt+Space / F8) is not offered in the editor: its keys are not bound and the frame's list of shortcuts does not list it. In a design file the list holds no whiteboard tool (their keys work on boards only).
 - `design.editor.text-and-view` (P0, has): Measured in `web/dev.html` with synthetic wheel events: a real mouse wheel and a real trackpad are not checked. At zooms whose device scale is not a whole number (150 % on a 1x screen) the canvas can still copy its frame half a pixel off: kit-editor places the frame, the editor only moves the view.
 
 ## Catalogue

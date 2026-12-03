@@ -392,7 +392,7 @@ export function CommentsLayer() {
       {draft ? (
         <Popover spot={toScreen(draft.x - area.x, draft.y - area.y)} rect={rect} testId="design-comment-draft" onClose={() => setState({ open: null, draft: null })} focusField>
           <Head title={t('Comment')} onClose={() => setState({ draft: null })} />
-          <CommentComposer key={`${draft.x},${draft.y}`} autoFocus placeholder={t('Add a comment')} mentions={comments?.panelProps.people?.length ? comments.panelProps.renderMentions : undefined} onSubmit={post} onCancel={() => setState({ open: null, draft: null })} testId="design-comment-draft-text" />
+          <CommentComposer key={`${draft.x},${draft.y}`} autoFocus placeholder={t('Add a comment')} people={comments?.panelProps.people} onSubmit={post} onCancel={() => setState({ open: null, draft: null })} testId="design-comment-draft-text" />
         </Popover>
       ) : null}
     </>

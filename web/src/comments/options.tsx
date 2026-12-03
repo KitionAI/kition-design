@@ -35,13 +35,8 @@ export function useCommentOptions(listed: ListedThread[]): CommentsOptions {
     unreadIds: people.length ? listed.filter((thread) => thread.unread).map((thread) => String(thread.id)) : [],
     searchable: true,
     sort: 'newest',
+    // The shared fields list these people after `@`; Mine also holds the threads mentioning me.
     people,
-    renderMentions: (insert) => (
-      <Select size="2xs" aria-label={t('Mention')} value="" onChange={(event) => insert(`@${event.target.value} `)}>
-        <option value="" disabled>@</option>
-        {people.map((person) => <option key={person.id} value={person.name}>{person.name}</option>)}
-      </Select>
-    ),
     renderReactions: (thread, comment) => {
       const message = listed.find((item) => String(item.id) === thread.id)?.comments.find((item) => item.id === comment.id)
       const react = (emoji: string) => void run('comment.react', { id: thread.id, comment: comment.id, emoji, author: me })

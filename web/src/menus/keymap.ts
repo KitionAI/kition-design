@@ -1,8 +1,8 @@
 /**
  * The keymap (2.7 §3): the engine's bindings (`query('keymap')`) plus the editor's own (the upstream
  * bindings of commands the engine's catalog leaves to the editor: Actions, Keyboard shortcuts,
- * the panels, zoom, the context menu), for the menus' shortcut column, the shortcuts dialog and
- * the key dispatcher.
+ * the panels, zoom, the context menu), for the menus' shortcut column, the frame's list of
+ * shortcuts (`shortcutRows`) and the key dispatcher.
  *
  * Who runs a key: kit-editor's frame binds each catalog command's first shortcut when it has a
  * modifier (or is Delete, Page Up/Down, an F key), the engine's tools take Escape, Enter, Tab,
@@ -15,7 +15,7 @@
  * was not given (it binds the Mac's), so none of them needs a row here.
  */
 import { useMemo } from 'react'
-import { isMac, shortcutMatches } from '@kition/sdk/editor'
+import { isMac, shortcutMatches, type KitShortcutRow } from '@kition/sdk/editor'
 import type { KeyboardEvent as ReactKeyboardEvent } from 'react'
 import type { DesignKit } from '../kit/context'
 import { composingKey } from '../canvas/inputMethod'
@@ -64,9 +64,6 @@ export const NOT_OFFERED: ReadonlySet<string> = new Set(['select.area'])
 /** The whiteboard's tools: their keys work on a board only, so a design file neither lists nor offers them. */
 export const BOARD_ONLY: ReadonlySet<string> = new Set(['tool.sticky', 'tool.shape', 'tool.connector', 'tool.marker', 'tool.highlighter', 'tool.eraser', 'tool.stamp', 'board.nextSticky'])
 
-/** The groups, in the shortcuts dialog's order. */
-export const GROUPS = ['Essential', 'Tools', 'View', 'Zoom', 'Text', 'Shape', 'Selection', 'Edit', 'Transform', 'Arrange', 'Components', 'Prototype']
-
 /** The engine's bindings with the editor's own merged in at their upstream places (for a document of `kind`). */
 export function mergeKeymap(engine: Keymap | null, mac = isMac(), kind = 'design'): Keymap {
   const bindings = (engine?.bindings ?? []).filter((binding) => !NOT_OFFERED.has(binding.id) && (kind === 'board' || !BOARD_ONLY.has(binding.id)))
@@ -83,6 +80,22 @@ export function mergeKeymap(engine: Keymap | null, mac = isMac(), kind = 'design
     }
   }
   return { bindings, gestures: engine?.gestures ?? [] }
+}
+
+/**
+ * The rows the frame's list of shortcuts (CM-S8) takes from the keymap: what the engine's commands
+ * do not list there already (`listed(id)`, the key the frame lists for a command): the editor's own
+ * bindings, the tools' letters, a command's further keys and the gestures, under the keymap's groups.
+ */
+export function shortcutRows(keymap: Keymap, listed: (id: string) => string | null | undefined, label: (id: string, english: string) => string, t: (english: string) => string): KitShortcutRow[] {
+  const rows: KitShortcutRow[] = []
+  for (const binding of keymap.bindings) {
+    const shown = listed(binding.id)
+    const keys = [...new Set(binding.keys)].filter((key) => key !== shown)
+    if (keys.length) rows.push({ group: t(binding.group), label: label(binding.id, binding.title), keys })
+  }
+  for (const gesture of keymap.gestures) rows.push({ group: t(gesture.group), label: t(gesture.label), keys: [gesture.keys] })
+  return rows
 }
 
 let knownKeymap: Keymap | null = null

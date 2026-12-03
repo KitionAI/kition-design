@@ -17,6 +17,7 @@ import {
   useKitSession,
   type ExportField,
   type ExportOptions,
+  type FindNamedObject,
   type HostConnection,
   type KitCanvasHandle,
   type KitCanvasView,
@@ -35,7 +36,7 @@ import { LibraryFiles } from './left/libraryFiles'
 import { interceptCommand } from './menus/invoke'
 import { clipboardCommand, setPlainRun } from './menus/clipboard'
 import { DEFAULT_MENU, VIEWER_COMMANDS } from './menus/catalog'
-import { NOT_OFFERED, keymapKeyDown, useKeymap } from './menus/keymap'
+import { NOT_OFFERED, keymapKeyDown, shortcutRows, useKeymap } from './menus/keymap'
 import { useMenuTabs } from './menus/model'
 import type { DesignStrings } from './strings'
 import { runInText } from './kit/textEditing'
@@ -206,6 +207,10 @@ function Frame({ canvas, onView, listed }: { listed: ListedThread[]; canvas: Rea
   const keymap = useKeymap()
   const [layerNames, setLayerNames] = useState('find')
   const { run, t } = designKit
+  const { byId } = designKit.editor
+  const { menuLabel } = designKit.strings
+  // The frame's list of shortcuts (CM-S8) lists the engine commands' first keys; the keymap adds the rest.
+  const shortcuts = useMemo(() => shortcutRows(keymap, (id) => byId.get(id)?.shortcut, menuLabel, t), [byId, keymap, menuLabel, t])
   const exportOptions = useExportOptions()
   const commentOptions = useCommentOptions(listed)
   // The status bar's zoom control shows the canvas's zoom.
@@ -220,6 +225,7 @@ function Frame({ canvas, onView, listed }: { listed: ListedThread[]; canvas: Rea
       hiddenCommands={notOffered}
       exportOptions={exportOptions}
       commentOptions={commentOptions}
+      shortcuts={shortcuts}
       findOptions={{
         options: (
           <Select size="2xs" aria-label={t('Layer names')} value={layerNames} onChange={(event) => setLayerNames(event.target.value)}>
@@ -231,6 +237,13 @@ function Frame({ canvas, onView, listed }: { listed: ListedThread[]; canvas: Rea
         params: () => layerNames === 'find' ? {} : { layerNames: layerNames === 'both' },
         onFindAll: (text, params) => void run('edit.find', { ...params, text, all: true }),
         onMatch: (match) => { if (match === null) void run('edit.find', { text: '' }) },
+        // The page's frames by name, in reading order (Home and End's): Names in the find bar.
+        names: {
+          list: async () => (await designKit.query<{ frames: FindNamedObject[] }>('prototype')).frames.map(({ id, name }) => ({ id: String(id), name })),
+          reveal: (frame) => void run('select.set', { ids: [Number(frame.id)] }).then(() => designKit.viewTo('view.zoomSelection')),
+          rename: (frame, name) => run('object.rename', { ids: [Number(frame.id)], name }),
+          label: t('Frame names'),
+        },
       }}
       zoomControl={{ onActualSize: () => void designKit.viewTo('view.zoom100') }}
       onKeyDown={(event) => shellKeyDown(designKit, event) || keymapKeyDown(designKit, keymap, event)}

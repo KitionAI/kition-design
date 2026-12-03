@@ -140,7 +140,8 @@ the button that opens one only toggles it (Escape on the button closes the popov
 layer stack counts its anchor as inside for presses only). Tab strips are Tessera's
 `Tabs` at `size="2xs"` with `className="design-tabs …"` (the editor's flat look in `src/app.css`). Dialogs are Tessera's `Dialog` with `modal={false} escapeFrom="anywhere" closeButton
 portal className="design-dialog"` (`foldable` and `design-dialog-plain` for Find and replace;
-`placement="bottom"` for Keyboard shortcuts; `width` is the content's); `src/dialogs/DialogHost.tsx`
+`width` is the content's; Keyboard shortcuts is the frame's searchable list, opened with
+`useFrameShortcuts()`, with the keymap's other keys, tool letters and gestures as `shortcuts` rows); `src/dialogs/DialogHost.tsx`
 gives the keyboard back when one closes. The kit's own floating windows (the colour picker, the
 style and variable pickers, Local variables and its Edit variable panel, the interaction editor)
 are on Tessera's layer stack with `useLayer(open, ref, { onEscape, onPressOutside })` and its

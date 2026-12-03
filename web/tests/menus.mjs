@@ -130,16 +130,18 @@ try {
   await page.keyboard.press('Escape')
   await until(async () => (await kit.getByTestId('design-actions-palette').count()) === 0)
 
-  // 4. Keyboard shortcuts: Ctrl+Shift+?, search, Escape.
+  // 4. Keyboard shortcuts: Ctrl+Shift+? opens the frame's list (CM-S8), search, Escape.
   await focusCanvas()
   await page.keyboard.press('Control+Shift+Slash')
-  await until(async () => (await kit.getByTestId('design-dialog-shortcuts').count()) === 1)
-  step('Ctrl+Shift+? opens Keyboard shortcuts', (await kit.getByTestId('design-dialog-shortcuts').count()) === 1)
+  await until(async () => (await kit.getByTestId('design-shortcuts').count()) === 1)
+  step('Ctrl+Shift+? opens Keyboard shortcuts', (await kit.getByTestId('design-shortcuts').count()) === 1)
   await kit.getByTestId('design-shortcuts-search').fill('flatten')
-  await until(async () => (await kit.getByTestId('design-shortcut-row').count()) > 0 && (await kit.getByTestId('design-shortcut-row').count()) < 10)
-  const found = await kit.getByTestId('design-shortcut-row').evaluateAll((rows) => rows.map((row) => row.textContent))
-  step('the search finds Flatten with both keys', found.some((row) => row.includes('Flatten') && row.includes('or')), found.join(' | '))
-  await kit.getByTestId('design-dialog-shortcuts-close').click()
+  await until(async () => (await kit.getByTestId('design-shortcut').count()) > 0 && (await kit.getByTestId('design-shortcut').count()) < 10)
+  const found = await kit.getByTestId('design-shortcut').evaluateAll((rows) => rows.filter((row) => row.textContent.includes('Flatten')).flatMap((row) => [...row.querySelectorAll('kbd')].map((key) => key.textContent)))
+  const flatten = (await designKit(() => window.designKit.query('keymap', { platform: /Mac|iPhone|iPad/i.test(navigator.platform) ? 'mac' : 'other' }))).bindings.find((binding) => binding.id === 'vector.flatten').keys
+  step('the search finds Flatten with both keys', flatten.length === 2 && flatten.every((key) => found.includes(key)), `${found.join(' | ')} (keymap ${flatten.join(', ')})`)
+  await page.keyboard.press('Escape')
+  await until(async () => (await kit.getByTestId('design-shortcuts').count()) === 0)
 
   // 5. Find through the frame's Cmd+F: the editor frame's find bar (KitCommon CM-S7), no dialog or parameters form.
   await focusCanvas()
@@ -165,6 +167,25 @@ try {
   await until(async () => (await kit.getByTestId('design-find-bar').count()) === 0)
   step('Escape closes the find bar', (await kit.getByTestId('design-find-bar').count()) === 0)
   step('closing the bar clears the found layer', await until(async () => (await inspect()).selection.length === 0))
+  // Frame names (findOptions.names): Names finds the page's frames by name, selects the match and renames it.
+  const [named] = (await designKit(() => window.designKit.query('prototype'))).frames
+  await focusCanvas()
+  await page.keyboard.press(`${mod}+f`)
+  await until(async () => (await kit.getByTestId('design-find-bar').count()) === 1)
+  await kit.getByTestId('design-find-within').selectOption('names')
+  step('the find bar offers Frame names', (await kit.getByTestId('design-find-within').locator('option[value="names"]').textContent()) === 'Frame names')
+  await findField.fill(named.name)
+  step('Names selects the frame of that name', await until(async () => JSON.stringify((await inspect()).selection) === JSON.stringify([named.id])), JSON.stringify((await inspect()).selection))
+  await kit.getByTestId('design-find-bar-toggle').click()
+  await replaceField.fill('Renamed by find')
+  await kit.getByTestId('design-find-bar-replace').click()
+  const frameName = async () => (await designKit(() => window.designKit.query('prototype'))).frames.find((f) => f.id === named.id)?.name
+  step('Replace in names renames the frame', await until(async () => (await frameName()) === 'Renamed by find'), await frameName())
+  await designKit(() => window.designKit.run('edit.undo'))
+  await until(async () => (await frameName()) === named.name)
+  await kit.getByTestId('design-find-within').selectOption('text')
+  await page.keyboard.press('Escape')
+  await until(async () => (await kit.getByTestId('design-find-bar').count()) === 0)
 
   // 6. Rename layers: two layers, F2 (the keymap's second key), a pattern, one undo step.
   const doc = await designKit(() => window.designKit.query('document', { depth: 1 }))
@@ -329,8 +350,13 @@ try {
   step('a click opens its thread', (await kit.getByTestId('design-comment-thread').count()) === 1)
   await page.evaluate(() => window.devHost.setPeers([{ principal: 'user:sam', name: 'Sam', color: '#118844', selection: [] }]))
   const popover = kit.getByTestId('design-comment-thread')
-  await popover.getByRole('combobox', { name: 'Mention' }).selectOption('Sam')
+  // The shared field lists the people after `@` (CM-C11) and writes the one chosen.
+  await kit.getByTestId('design-comment-reply-input').click()
+  await page.keyboard.type('@Sa')
+  await until(async () => (await kit.getByTestId('design-comment-reply-people').count()) === 1)
+  await kit.getByTestId('design-comment-reply-people').getByText('Sam', { exact: true }).click()
   step('a host person can be mentioned in a reply', (await kit.getByTestId('design-comment-reply-input').inputValue()) === '@Sam ')
+  await kit.getByTestId('design-comment-reply-input').fill('')
   await popover.getByRole('combobox', { name: 'Add reaction' }).selectOption('👍')
   const reaction = popover.getByRole('button', { name: '👍 1' })
   step('reacting counts the host person once', await until(async () => (await reaction.getAttribute('aria-pressed')) === 'true'))

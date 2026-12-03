@@ -414,15 +414,16 @@ try {
     step('Escape keeps the name', (await node(target.id)).name === 'Login' && (await field.count()) === 0, (await node(target.id)).name)
   })
 
-  // F8 (keyboard marquee) is not offered: the shortcuts dialog does not list it.
+  // F8 (keyboard marquee) is not offered: the frame's list of shortcuts does not list it.
   await part('F8', async () => {
     await page.mouse.click(empty.x, empty.y)
     await page.keyboard.press('Control+Shift+Slash')
-    await until(async () => (await kit.getByTestId('design-dialog-shortcuts').count()) === 1)
+    await until(async () => (await kit.getByTestId('design-shortcuts').count()) === 1)
     await kit.getByTestId('design-shortcuts-search').fill('Select with a box')
     await page.waitForTimeout(400)
-    step('the shortcuts dialog lists no keyboard marquee', (await kit.getByTestId('design-shortcut-row').count()) === 0, String(await kit.getByTestId('design-shortcut-row').count()))
-    await kit.getByTestId('design-dialog-shortcuts-close').click()
+    step('the shortcuts dialog lists no keyboard marquee', (await kit.getByTestId('design-shortcut').count()) === 0, String(await kit.getByTestId('design-shortcut').count()))
+    await page.keyboard.press('Escape')
+    await until(async () => (await kit.getByTestId('design-shortcuts').count()) === 0)
   })
 
   // regressions/issue-hand-shortcuts-board-tools: in a design file the shortcuts dialog
@@ -430,18 +431,19 @@ try {
   await part('board tools', async () => {
     await page.mouse.click(empty.x, empty.y)
     await page.keyboard.press('Control+Shift+Slash')
-    await until(async () => (await kit.getByTestId('design-dialog-shortcuts').count()) === 1)
+    await until(async () => (await kit.getByTestId('design-shortcuts').count()) === 1)
     const rows = async (q) => {
       await kit.getByTestId('design-shortcuts-search').fill(q)
       await page.waitForTimeout(300)
-      return kit.getByTestId('design-shortcut-row').count()
+      return kit.getByTestId('design-shortcut').count()
     }
     const sticky = await rows('Sticky')
     const marker = await rows('Marker')
     const pen = await rows('Pen')
     step('the shortcuts dialog of a design file lists no whiteboard tool', sticky === 0 && marker === 0, `sticky ${sticky}, marker ${marker}`)
     step('and still lists the design tools', pen > 0, `pen ${pen}`)
-    await kit.getByTestId('design-dialog-shortcuts-close').click()
+    await page.keyboard.press('Escape')
+    await until(async () => (await kit.getByTestId('design-shortcuts').count()) === 0)
     const before = (await inspect()).tool
     await page.mouse.click(empty.x, empty.y)
     await page.keyboard.press('q')

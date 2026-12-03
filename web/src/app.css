@@ -513,7 +513,7 @@
 }
 
 /*
- * Tab strips (Design/Prototype here, the Actions palette, Keyboard shortcuts, Type settings) are
+ * Tab strips (Design/Prototype here, the Actions palette, Type settings) are
  * Tessera's Tabs at size 2xs in the editor's flat look: no box, the open tab on the hover fill.
  */
 .kui-tabs.design-tabs[data-size] .kui-tabs-bar { gap: 0; }

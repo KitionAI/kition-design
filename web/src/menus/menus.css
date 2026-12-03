@@ -177,42 +177,4 @@
 .design-palette-hint { flex: none; margin-left: 12px; color: var(--design-text-secondary); font: var(--design-regular) var(--kui-font-size-xs)/1 var(--design-font); }
 .design-palette-empty { padding: 18px 10px; color: var(--design-text-secondary); font: var(--design-regular) var(--kui-font-size-sm)/1 var(--design-font); }
 
-/* ------------------------------------------------------------------------------------------ */
-/* Keyboard shortcuts dialog (2.7 §3.3) */
-
-.design-shortcuts-head { display: flex; align-items: center; gap: 2px; }
-.kui-input-affix.design-shortcuts-search { flex: none; }
-.kui-tabs.design-tabstrip { flex: 1; min-width: 0; overflow: hidden; }
-.kui-tabs.design-tabs.design-tabstrip[data-size] .kui-tabs-tab { flex: none; }
-.kui-tabs.design-tabs.design-tabstrip[data-size] .kui-tabs-tab:hover:not(:disabled) { background: var(--design-hover); }
-.design-shortcuts-body { display: grid; grid-template-columns: repeat(3, 1fr); column-gap: 24px; margin-top: 10px; overflow-y: auto; align-content: start; }
-.design-shortcuts-col { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-
-.design-shortcut-row {
-  display: flex;
-  align-items: center;
-  height: 26px;
-  padding: 0 6px;
-  border-radius: var(--kui-radius-sm);
-}
-
-.design-shortcut-row:hover { background: var(--design-hover); }
-.design-shortcut-label { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font: var(--design-regular) var(--kui-font-size-sm)/1 var(--design-font); }
-
-.design-keycap {
-  flex: none;
-  height: 20px;
-  box-sizing: border-box;
-  padding: 0 5px;
-  display: inline-flex;
-  align-items: center;
-  border: 1px solid var(--design-border);
-  border-radius: var(--kui-radius-sm);
-  background: var(--design-field);
-  color: var(--design-text);
-  font: var(--design-regular) var(--kui-font-size-xs)/1 ui-sans-serif, system-ui, -apple-system, sans-serif;
-}
-
-.design-keycap-or { flex: none; margin: 0 4px; color: var(--design-text-tertiary); font: var(--design-regular) var(--kui-font-size-2xs)/1 var(--design-font); }
-.design-shortcuts-empty { color: var(--design-text-secondary); font: var(--design-regular) var(--kui-font-size-sm)/1 var(--design-font); }
 

@@ -5,10 +5,11 @@
  * `comment.*`).
  */
 import { useEffect, useRef } from 'react'
+import { useFrameShortcuts } from '@kition/sdk/editor'
 import { useDesignKit } from '../kit/hooks'
 import { useUiRequest } from '../kit/requests'
 import { DialogHost } from '../dialogs/DialogHost'
-import { openDialog, toggleDialog } from '../dialogs/store'
+import { openDialog } from '../dialogs/store'
 import { CommentsLayer } from '../comments/CommentsLayer'
 import { ContextMenuHost } from './ContextMenu'
 import { openContextMenu } from './contextMenuStore'
@@ -24,6 +25,8 @@ export function MenusHost() {
   latest.current = designKit
   // The system clipboard: copy, cut and paste events.
   useClipboard(designKit)
+  // Help ▸ Keyboard shortcuts and Ctrl+Shift+? open the frame's searchable list (CM-S8).
+  const frameShortcuts = useFrameShortcuts()
 
   // The keys the frame, the tools and the shell leave (keymap.ts), before any of them; first, a
   // key the page's body has goes to the editor's frame (kit/focus.ts).
@@ -67,7 +70,7 @@ export function MenusHost() {
   }, [designKit])
 
   useUiRequest('dialog.preferences', () => openDialog('preferences'))
-  useUiRequest('panel.shortcuts', () => toggleDialog('shortcuts'))
+  useUiRequest('panel.shortcuts', () => frameShortcuts?.show())
   useUiRequest('dialog.about', () => openDialog('about'))
   useUiRequest('dialog.colorProfile', () => openDialog('colorProfile'))
   useUiRequest('dialog.missingFonts', () => openDialog('missingFonts'))

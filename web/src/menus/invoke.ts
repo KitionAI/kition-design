@@ -10,7 +10,7 @@
 import { toast } from '@kition/tessera/ui'
 import type { DesignKit } from '../kit/context'
 import { dispatchUiRequests } from '../kit/requests'
-import { openDialog, toggleDialog } from '../dialogs/store'
+import { openDialog } from '../dialogs/store'
 import { openVersionHistory } from '../dev/store'
 import { TOGGLES, VIEWER_COMMANDS, kitId } from './catalog'
 import { openContextMenu } from './contextMenuStore'
@@ -149,7 +149,8 @@ const KIT_ACTIONS: Record<string, (designKit: DesignKit) => void> = {
   'libraries.open': () => ask('panel.libraries'),
   // Upstream opens the libraries view with its publish form: the kit's view always shows it.
   'libraries.publish': () => ask('panel.libraries', { publish: true }),
-  'help.shortcuts': () => toggleDialog('shortcuts'),
+  // The frame's list of shortcuts (MenusHost).
+  'help.shortcuts': () => ask('panel.shortcuts'),
   'proto.present': () => ask('present'),
 }
 

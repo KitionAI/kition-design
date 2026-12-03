@@ -8,7 +8,6 @@ import { useSyncExternalStore } from 'react'
 export type DialogKind =
   | 'about'
   | 'preferences'
-  | 'shortcuts'
   | 'batchRename'
   | 'link'
   | 'offset'
@@ -35,12 +34,6 @@ export function closeDialog(kind: DialogKind) {
   if (!open.some((dialog) => dialog.kind === kind)) return
   open = open.filter((dialog) => dialog.kind !== kind)
   emit()
-}
-
-/** Opens `kind`, or closes it when open (the Keyboard shortcuts toggle). */
-export function toggleDialog(kind: DialogKind, data?: Record<string, unknown>) {
-  if (open.some((dialog) => dialog.kind === kind)) closeDialog(kind)
-  else openDialog(kind, data)
 }
 
 export function isDialogOpen(kind: DialogKind) {
