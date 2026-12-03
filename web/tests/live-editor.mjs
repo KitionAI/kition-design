@@ -136,6 +136,13 @@ try {
       await conn.live.receive(++seq, changes.buffer, peer.blobs().buffer)
       peer.acceptLive(BigInt(seq), changes)
     }
+    window.remoteType = async (id, suffix) => {
+      const characters = JSON.parse(peer.query('node', JSON.stringify({ id }))).characters + suffix
+      peer.execute('text.set', JSON.stringify({ id, characters }))
+      const changes = peer.exportLive()
+      await conn.live.receive(++seq, changes.buffer, peer.blobs().buffer)
+      peer.acceptLive(BigInt(seq), changes)
+    }
   })
   await h.part('remote edit during a drag', async () => {
     await run('select.set', { ids: [shape] })
@@ -166,6 +173,33 @@ try {
     assert(await sink.evaluate(el => el === document.activeElement))
     await sink.evaluate(field => field.dispatchEvent(new CompositionEvent('compositionend', { data: '你', bubbles: true })))
     await page.keyboard.press('Escape')
+  })
+  await h.part('typing in a text layer whose properties another holds', async () => {
+    const held = JSON.stringify({ ...JSON.parse(scope), id: textObject })
+    await setPeers({ selection: [textObject] }, held)
+    await designKit(() => { window.sent.length = 0 })
+    const refusals = () => designKit(() => window.sent.filter(([m, p]) => m === 'host/notify' && p.title.includes('Ada')).length)
+    const textLeases = () => designKit(obj => window.sent.filter(([m, p]) => m === 'host/leaseAcquire' && JSON.parse(p.scope).id === obj).length, textObject)
+    const start = (await node(label)).characters
+    const at = await toPage(6102, 3938)
+    await page.mouse.dblclick(at.x, at.y)
+    assert(await until(async () => (await h.inspect()).editing === 'text'), 'a double click starts typing in the held text layer')
+    await run('text.edit.caret', { index: 0 })
+    await page.keyboard.type('Hi ', { delay: 20 })
+    assert(await until(async () => (await node(label)).characters === 'Hi ' + start), 'typing changes the characters')
+    await page.evaluate(id => window.remoteType(id, ' Ada'), label)
+    assert(await until(async () => (await node(label)).characters === 'Hi ' + start + ' Ada'), 'both people\'s characters are kept')
+    await page.keyboard.press('Escape')
+    await page.keyboard.press('Escape')
+    await run('text.set', { id: label, characters: 'Hi ' + start + ' Ada!' })
+    assert.equal((await node(label)).characters, 'Hi ' + start + ' Ada!', 'an agent text.set is not refused')
+    assert.equal(await refusals(), 0, 'typing and text.set name no holder')
+    assert.equal(await textLeases(), 0, 'typing and text.set ask for no lease on the text layer')
+    const opacity = (await node(label)).opacity
+    await run('node.set', { ids: [label], props: { opacity: 0.4 } })
+    assert(await until(async () => (await refusals()) > 0), 'restyling the held text layer names the holder')
+    assert.equal((await node(label)).opacity, opacity, 'the refused restyle changes nothing')
+    await setPeers(null, null)
   })
   await h.part('removal during text editing', async () => {
     await run('text.edit.begin', { id: label, caret: 1 })

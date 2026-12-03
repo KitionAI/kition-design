@@ -182,6 +182,61 @@ test('independent engines plan conflicting leases for the same layer, its order 
   assert(overlaps(style(second, child), style(first, frame)), 'a held child excludes a container edit')
 })
 
+test('replacing a text layer\'s characters takes no lease and keeps both people\'s characters', t => {
+  const { first, join, submit, docs, text } = room(t)
+  const second = join()
+  const scopes = (doc, command, params) => JSON.parse(doc.collaborationScopes(JSON.stringify({ command, params }))).map(s => JSON.parse(s))
+  const overlaps = (left, right) => left.some(l => right.some(r =>
+    l.type === 'object' && r.type === 'object' ? l.id === r.id : l.page === r.page))
+  const converged = why => {
+    for (const doc of docs) {
+      sameBytes(doc.snapshot(), first.snapshot(), why + ': snapshots match')
+      sameBytes(doc.version(), first.version(), why + ': versions match')
+      assert.equal(doc.exportLive().length, 0)
+    }
+  }
+  for (const doc of docs) {
+    assert.deepEqual(scopes(doc, 'text.set', { id: text, characters: 'Xab' }), [], 'text.set asks for no lease')
+    assert.deepEqual(scopes(doc, 'text.set', { ids: [text], characters: 'abY' }), [])
+    assert.deepEqual(scopes(doc, 'node.set', { ids: [text], props: { characters: 'abZ' } }), [], 'setting only the characters asks for no lease')
+    assert.deepEqual(scopes(doc, 'edit.replace', { text: 'b', replacement: 'c', all: true }), [], 'replacing text in text layers asks for no lease')
+  }
+  // Different positions.
+  run(first, 'text.set', { id: text, characters: 'Xab' })
+  run(second, 'text.set', { id: text, characters: 'abY' })
+  submit(first)
+  submit(second)
+  for (const doc of docs) assert.equal(node(doc, text).characters, 'XabY')
+  converged('different positions')
+  // The same position.
+  run(first, 'text.set', { id: text, characters: 'Xa猫bY' })
+  run(second, 'text.set', { id: text, characters: 'Xa🌱bY' })
+  submit(second)
+  submit(first)
+  const merged = node(first, text).characters
+  assert.match(merged, /^Xa(猫🌱|🌱猫)bY$/, 'both insertions at one position are kept: ' + merged)
+  for (const doc of docs) assert.equal(node(doc, text).characters, merged)
+  converged('same position')
+  // A property of the layer stays leased: a held restyle excludes the other's restyle and
+  // rename, never the other's typing.
+  const held = scopes(first, 'node.set', { ids: [text], props: { opacity: 0.5 } })
+  assert(held.length, 'restyling the text layer asks for its lease')
+  assert(overlaps(held, scopes(second, 'node.set', { ids: [text], props: { opacity: 0.25 } })))
+  assert(overlaps(held, scopes(second, 'object.rename', { ids: [text], name: 'Title' })))
+  assert(overlaps(held, scopes(second, 'edit.delete', { ids: [text] })))
+  assert(overlaps(held, scopes(second, 'node.set', { ids: [text], props: { characters: 'Q', opacity: 0.25 } })), 'characters with a property still lease')
+  assert.deepEqual(scopes(second, 'text.set', { id: text, characters: merged + '!' }), [])
+  run(first, 'node.set', { ids: [text], props: { opacity: 0.5 } })
+  run(second, 'text.set', { id: text, characters: merged + '!' })
+  submit(first)
+  submit(second)
+  for (const doc of docs) {
+    assert.equal(node(doc, text).characters, merged + '!')
+    assert.equal(node(doc, text).opacity, 0.5)
+  }
+  converged('restyle against typing')
+})
+
 test('composing over selected text stays private until commit', t => {
   const { first, join, submit, text } = room(t)
   const second = join()
