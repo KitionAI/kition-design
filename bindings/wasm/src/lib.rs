@@ -419,6 +419,7 @@ impl KitDocument for DesignDocument {
     /// replaces, so the host can restore the previous editor state here and every active target
     /// is checked against the file as it is now.
     fn carry_replica_objects(&mut self, previous: &Self) -> Result<(), String> {
+        self.viewer |= previous.viewer;
         self.share_kept(previous);
         Ok(())
     }

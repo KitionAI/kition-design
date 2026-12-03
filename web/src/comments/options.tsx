@@ -61,6 +61,7 @@ export function useCommentOptions(listed: ListedThread[]): CommentsOptions {
         </span>
       )
     },
-    onActivate: (thread) => void run('comment.goto', { id: thread.id, view: 'center', author: me }),
+    // comment.goto also records a read receipt. Viewer rows open via the local selection.
+    ...(!kit.readOnly || canReact ? { onActivate: (thread) => void run('comment.goto', { id: thread.id, view: 'center', author: me }) } : {}),
   }), [kit.readOnly, canReact, listed, me, people, revisionKey, run, t])
 }

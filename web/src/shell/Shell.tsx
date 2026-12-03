@@ -24,8 +24,8 @@ import { ScrollBar } from '../ui/ScrollBar'
 import { HelpButton } from './HelpButton'
 import { LeftRail } from './LeftRail'
 import { PanelEdge } from './PanelEdge'
-import { RightHeader } from './RightHeader'
-import { Toolbar } from './Toolbar'
+import { RightHeader, TopBar } from './RightHeader'
+import { Toolbar, ViewerTools } from './Toolbar'
 import { PANEL_DEFAULT, fitPanels } from './layout'
 
 const WIDTHS_KEY = 'kit.design.panelWidths'
@@ -43,7 +43,7 @@ function storedWidths() {
 export function Shell({ onView }: { onView: (view: KitCanvasView) => void }) {
   const designKit = useDesignKit()
   const panelScroll = useRef<HTMLDivElement>(null)
-  const { ui, t } = designKit
+  const { ui, t, readOnly } = designKit
   const root = useRef<HTMLDivElement>(null)
   const [width, setWidth] = useState(1440)
   const [asked, setAsked] = useState(storedWidths)
@@ -125,10 +125,11 @@ export function Shell({ onView }: { onView: (view: KitCanvasView) => void }) {
     <div
       ref={root}
       className="design-shell"
+      data-viewer={readOnly || undefined}
       data-left={leftShown ? 'open' : 'closed'}
       data-ui={hidden ? 'hidden' : undefined}
       data-tab={ui.rightTab}
-      style={{ ['--design-left' as string]: `${widths.left}px`, ['--design-right' as string]: `${widths.right}px` }}
+      style={{ ['--design-left' as string]: `${widths.left}px`, ['--design-right' as string]: readOnly ? '0px' : `${widths.right}px` }}
       onKeyDownCapture={keyDownCapture}
       data-testid="design-shell"
     >
@@ -136,24 +137,30 @@ export function Shell({ onView }: { onView: (view: KitCanvasView) => void }) {
         <LeftRail />
       </nav>
       <aside id="design-left-panel" className="design-left" {...regionProps('layers', t('Layers'))} aria-label={t(ui.leftTab === 'assets' ? 'Assets' : 'Layers')}>
-        {leftShown ? versions ? <VersionHistory /> : <LeftPanel /> : null}
+        {leftShown ? versions && !readOnly ? <VersionHistory /> : <LeftPanel /> : null}
       </aside>
       <main className="design-canvas-cell" {...regionProps('canvas', t('region.canvas'))}>
+        {readOnly && !hidden && (
+          <div className="design-viewer-bar" {...regionProps('toolbar', t('region.toolbar'))}>
+            <ViewerTools />
+            <TopBar />
+          </div>
+        )}
         <DesignCanvas onView={onView} />
-        {hidden ? null : <Toolbar />}
+        {!hidden && !readOnly && <Toolbar />}
         {hidden ? null : <HelpButton />}
-        <DevHost />
+        {!readOnly && <DevHost />}
         <MenusHost />
-        <LeftHost />
+        {!readOnly && <LeftHost />}
       </main>
-      <aside className="design-right" {...regionProps('properties', t(ui.rightTab === 'prototype' ? 'Prototype' : ui.rightTab === 'inspect' ? 'Dev Mode' : 'Design'))} data-testid="design-right">
+      {!readOnly && <aside className="design-right" {...regionProps('properties', t(ui.rightTab === 'prototype' ? 'Prototype' : ui.rightTab === 'inspect' ? 'Dev Mode' : 'Design'))} data-testid="design-right">
         <RightHeader />
         <div ref={panelScroll} className="design-panel-scroll design-scroll-hidden">{body}</div>
         <ScrollBar target={panelScroll} testId="design-right-scrollbar" />
-      </aside>
+      </aside>}
       {leftShown ? <PanelEdge x={56 + widths.left} side="left" width={widths.left} onWidth={resize('left')} label={t('panel.resize')} testId="design-edge-left" /> : null}
       <CommentsShown root={root} />
-      {hidden ? null : <PanelEdge x={width - widths.right} side="right" width={widths.right} onWidth={resize('right')} label={t('panel.resize')} testId="design-edge-right" />}
+      {hidden || readOnly ? null : <PanelEdge x={width - widths.right} side="right" width={widths.right} onWidth={resize('right')} label={t('panel.resize')} testId="design-edge-right" />}
       <PrototypeHost />
       <TooltipLayer />
     </div>

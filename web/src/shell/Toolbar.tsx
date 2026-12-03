@@ -5,7 +5,7 @@
  */
 import { useMemo, useRef, useState } from 'react'
 import { isMac } from '@kition/sdk/editor'
-import { BlocksIcon, ChevronDownIcon, CodeXmlIcon, EyeIcon, FrameIcon, PencilIcon, ShapeBuilderIcon, ShapeBuilderMinusIcon, WorkflowIcon, ZapIcon, type IconComponent } from '@kition/tessera/icons/react'
+import { BlocksIcon, ChevronDownIcon, CodeXmlIcon, FrameIcon, PencilIcon, ShapeBuilderIcon, ShapeBuilderMinusIcon, WorkflowIcon, ZapIcon, type IconComponent } from '@kition/tessera/icons/react'
 import { Button, IconButton, ContextMenu, Segmented } from '@kition/tessera/ui'
 import { tipped } from '../ui/controls'
 import { useDesignKit, useQuery, useTools } from '../kit/hooks'
@@ -21,15 +21,14 @@ import { ALL_TOOLS, TOOL_GROUPS, VECTOR_TOOLS, type ToolDef, type ToolGroup } fr
 const PILL_WIDTH = 554
 
 export function Toolbar() {
-  const { inspect, readOnly, t } = useDesignKit()
+  const { inspect, t } = useDesignKit()
   const activeTool = useTools((tools) => tools.active)
   const pill = useRef<HTMLDivElement>(null)
   let content
-  if (readOnly) content = <ViewOnlyPill />
-  else if (inspect.vectorEdit) content = <VectorEditPill tool={inspect.vectorEdit.tool} />
+  if (inspect.vectorEdit) content = <VectorEditPill tool={inspect.vectorEdit.tool} />
   else if (activeTool === 'shapeBuilder') content = <ShapeBuilderPill />
   else content = <MainPill pill={pill} />
-  const main = !readOnly && !inspect.vectorEdit && activeTool !== 'shapeBuilder'
+  const main = !inspect.vectorEdit && activeTool !== 'shapeBuilder'
   return (
     <div ref={pill} className="design-pill" style={main ? { width: PILL_WIDTH } : { paddingRight: 4 }} {...regionProps('toolbar', t('region.toolbar'))} data-testid="design-toolbar" onPointerDown={(event) => event.stopPropagation()}>
       {content}
@@ -187,21 +186,20 @@ function MainPill({ pill }: { pill: React.RefObject<HTMLDivElement | null> }) {
   )
 }
 
-function ViewOnlyPill() {
-  const { tools, t } = useDesignKit()
+export function ViewerTools() {
+  const { tools, t, ui } = useDesignKit()
   const active = useTools((current) => current.active)
   const info = useToolInfo()
-  const shown = ['move', 'hand'].map((id) => info(ALL_TOOLS.find((tool) => tool.id === id)!))
+  const shown = ['move', 'hand'].map((id) => {
+    const tool = info(ALL_TOOLS.find((item) => item.id === id)!)
+    return id === 'move' ? { ...tool, label: 'Select layer' } : tool
+  })
   return (
     <>
       {shown.map((tool) => (
         <IconButton size="sm" icon={tool.icon} label={t(tool.label)} iconSize={18} key={tool.id} className="design-tool" pressed={active === tool.id} data-tip={tip(t(tool.label), tool.shortcut)} onClick={() => tools.select(tool.id)} data-testid={`design-tool-${tool.id}`} tooltip="none" />
       ))}
-      <span className="design-pill-divider" />
-      <span className="design-pill-badge" data-tip={t('view.onlyTip')} data-testid="design-view-only">
-        <EyeIcon size={14} />
-        {t('View only')}
-      </span>
+      <Button size="2xs" variant="ghost" pressed={ui.rightTab === 'inspect'} onClick={() => ui.setRightTab(ui.rightTab === 'inspect' ? 'design' : 'inspect')} data-testid="design-viewer-measure">{t('Measurements')}</Button>
     </>
   )
 }

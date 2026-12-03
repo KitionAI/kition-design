@@ -9,7 +9,7 @@
 import { useRenameLease } from '../kit/leases'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { DesignCollaboration } from './Collaboration'
-import { KitDocumentCanvas, isMac, type KitCanvasView, type RasterRect, type RasterView } from '@kition/sdk/editor'
+import { KitDocumentCanvas, isMac, type KitTool, type KitCanvasView, type RasterRect, type RasterView } from '@kition/sdk/editor'
 import { useDesignKit, useTools, useView } from '../kit/hooks'
 import { dispatchUiRequests, useUiRequest } from '../kit/requests'
 import { returnKeyboardLater, useTextFieldReleased } from '../kit/focus'
@@ -71,10 +71,19 @@ function useChromeTheme(revision: string): ChromeTheme {
 export function DesignCanvas({ onView }: { onView: (view: KitCanvasView) => void }) {
   const designKit = useDesignKit()
   const nameLease = useRenameLease(designKit.editor.host, designKit.doc)
-  const { inspect, canvas, invoke, revision, query, doc } = designKit
+  const { inspect, canvas, invoke, revision, query, doc, readOnly, run } = designKit
   const wantsText = useTools((tools) => tools.wantsText)
   const activeTool = useTools((tools) => tools.active)
   const view = useView()
+  const selectTool = useMemo<KitTool>(() => ({
+    id: 'select', cursor: 'default',
+    begin: ({ x, y, meta, shift }, { viewport }) => {
+      void query<{ target: number | null; selected: boolean }>('hitTest', { x, y, deep: meta, zoom: viewport.view.zoom }).then(hit => {
+        const ids = hit.target == null ? [] : [hit.target]
+        return run(shift ? (hit.selected ? 'select.remove' : 'select.add') : 'select.set', { ids })
+      })
+    },
+  }), [query, run])
   usePageBackdrop(inspect.background)
   // The engine's overlays take the page's green and keep guide labels clear of the size pill.
   setCanvasPage(inspect.background)
@@ -152,7 +161,8 @@ export function DesignCanvas({ onView }: { onView: (view: KitCanvasView) => void
 
   // The chrome, asked again after every change and zoom; during a gesture, and when the hovered
   // layer changes (the labels' colour), it comes with the engine's answer (`canvas.chrome`).
-  const [chrome, setChrome] = useState<DesignChrome | null>(null)
+  const [rawChrome, setChrome] = useState<DesignChrome | null>(null)
+  const chrome = useMemo(() => readOnly && rawChrome ? { ...rawChrome, autoLayout: null } : rawChrome, [rawChrome, readOnly])
   const zoom = view ? Math.round(view.zoom * 1000) / 1000 : null
   const asking = useRef<{ busy: boolean; again: boolean }>({ busy: false, again: false })
   const latestZoom = useRef(zoom)
@@ -215,12 +225,18 @@ export function DesignCanvas({ onView }: { onView: (view: KitCanvasView) => void
       }}
     >
       {fit ? (
-        <KitDocumentCanvas canvas={canvas} viewMemory={viewMemory} initialArea={fit.area} framed={false} decorate={decorate} decorateUnder={decorateUnder} animated={wantsText} onView={onView} testId="design-canvas">
+        <KitDocumentCanvas tool={readOnly && activeTool === 'move' ? selectTool : undefined} canvas={canvas} viewMemory={viewMemory} initialArea={fit.area} framed={false} decorate={decorate} decorateUnder={decorateUnder} animated={wantsText} onView={onView} testId="design-canvas">
           {chrome?.autoLayout && view && activeTool === 'move' ? <AutoLayoutHandles chrome={chrome} view={view} hot={hot} onHot={setHot} /> : null}
           {renaming && view && chrome ? <LabelRename id={renaming} chrome={chrome} view={view} onDone={commit => { nameLease.finish(commit); setRenaming(null) }} /> : null}
-          <CanvasOverlays />
+          {readOnly && view && inspect.selectionBounds && (
+            <div className="design-viewer-selection" data-testid="design-viewer-selection" style={{
+              left: (inspect.selectionBounds.x - view.x) * view.zoom, top: (inspect.selectionBounds.y - view.y) * view.zoom,
+              width: inspect.selectionBounds.width * view.zoom, height: inspect.selectionBounds.height * view.zoom,
+            }} />
+          )}
+          {!readOnly && <CanvasOverlays />}
           {designKit.editor.host.init.capabilities.some(c => ['presence', 'lease', 'history-authors'].includes(c)) && <DesignCollaboration />}
-          {view && designKit.ui.rightTab === 'prototype' ? <ProtoCanvasLayer view={view} /> : null}
+          {!readOnly && view && designKit.ui.rightTab === 'prototype' ? <ProtoCanvasLayer view={view} /> : null}
           {view && designKit.ui.rightTab === 'inspect' ? <DevCanvasLayer view={view} /> : null}
           <DropHint hint={dropHint} designKit={designKit} />
           {chrome ? <GuidePreview place={guides.place} view={view} area={inspect.area} color={chrome.colors.guide} /> : null}

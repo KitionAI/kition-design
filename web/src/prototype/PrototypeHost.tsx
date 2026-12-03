@@ -188,7 +188,7 @@ const SCALE_LABELS: Record<Scale, [string, string]> = {
 
 /** The full-window presenter: top bar, the player, the bottom navigation bar. */
 function Presenter({ start, options: shown }: { start: number | null; options: Options }) {
-  const { t, run } = useDesignKit()
+  const { t, run, readOnly } = useDesignKit()
   const proto = usePrototype()
   const [playing, onState] = usePlaying()
   const [menu, setMenu] = useState<'options' | 'device' | 'scale' | null>(null)
@@ -263,17 +263,19 @@ function Presenter({ start, options: shown }: { start: number | null; options: O
         ...scaleItems(true),
         { label: t('Next size option'), checked: false, shortcut: 'Z', onSelect: nextScale },
         { type: 'separator' },
-        { label: t('Responsive'), checked: responsive, onSelect: () => void run('proto.settings', { responsive: true }) },
-        { label: t('Fixed size'), checked: !responsive, onSelect: () => void run('proto.settings', { responsive: false }) },
-        { type: 'separator' },
+        ...(!readOnly ? [
+          { label: t('Responsive'), checked: responsive, onSelect: () => void run('proto.settings', { responsive: true }) },
+          { label: t('Fixed size'), checked: !responsive, onSelect: () => void run('proto.settings', { responsive: false }) },
+          { type: 'separator' as const },
+        ] : []),
         { label: t('Show device frame'), checked: shown.deviceFrame, onSelect: () => setOptions({ deviceFrame: !shown.deviceFrame }), testId: 'design-proto-present-device-frame' },
         { label: t('Show hotspot hints'), checked: shown.hotspotHints, onSelect: () => setOptions({ hotspotHints: !shown.hotspotHints }), testId: 'design-proto-present-hints' },
         { label: t('Restart'), checked: false, shortcut: 'R', onSelect: restart },
       ]
     : [
         // Without a device, Responsive is one of the sizes (the frame fills the window at 100%).
-        { label: t('Responsive'), checked: responsive, onSelect: () => void run('proto.settings', { responsive: true }) },
-        ...scales.map((id) => ({
+        ...(!readOnly ? [{ label: t('Responsive'), checked: responsive, onSelect: () => void run('proto.settings', { responsive: true }) }] : []),
+        ...(readOnly && responsive ? [] : scales).map((id) => ({
           label: scaleLabel(id),
           checked: shown.scale === id && !responsive,
           onSelect: () => {
@@ -357,10 +359,10 @@ function Presenter({ start, options: shown }: { start: number | null; options: O
         <span className="design-proto-nav-count" data-testid="design-proto-present-count">{index >= 0 ? `${index + 1} / ${frames.length}` : `– / ${frames.length}`}</span>
         <IconButton size="2xs" icon={ChevronRightIcon} iconSize={21} className="design-proto-nav-step" disabled={index < 0 || index >= frames.length - 1} label={t('Next frame')} tooltip="none" data-tip={t('Next frame')} onClick={() => step(1)} data-testid="design-proto-present-next" />
         <span className="design-proto-nav-separator" />
-        <Button ref={deviceButton} size="2xs" variant="ghost" className="design-proto-nav-menu" aria-haspopup="menu" aria-expanded={menu === 'device'} onClick={() => setMenu(menu === 'device' ? null : 'device')} data-testid="design-proto-present-device">
+        {!readOnly && <Button ref={deviceButton} size="2xs" variant="ghost" className="design-proto-nav-menu" aria-haspopup="menu" aria-expanded={menu === 'device'} onClick={() => setMenu(menu === 'device' ? null : 'device')} data-testid="design-proto-present-device">
           <span>{`${device ? device.name : t('No device')}    `}</span>
           <ChevronDownIcon size={17} />
-        </Button>
+        </Button>}
         {responsive && !device ? null : (
           <Button ref={scaleButton} size="2xs" variant="ghost" className="design-proto-nav-menu" aria-haspopup="menu" aria-expanded={menu === 'scale'} onClick={() => setMenu(menu === 'scale' ? null : 'scale')} data-testid="design-proto-present-scale">
             <span>{`${scaleLabel(shown.scale)}    `}</span>

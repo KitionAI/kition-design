@@ -34,7 +34,7 @@ import { shellKeyDown } from './shell/keys'
 import { LibraryFiles } from './left/libraryFiles'
 import { interceptCommand } from './menus/invoke'
 import { clipboardCommand, setPlainRun } from './menus/clipboard'
-import { DEFAULT_MENU } from './menus/catalog'
+import { DEFAULT_MENU, VIEWER_COMMANDS } from './menus/catalog'
 import { NOT_OFFERED, keymapKeyDown, useKeymap } from './menus/keymap'
 import { useMenuTabs } from './menus/model'
 import type { DesignStrings } from './strings'
@@ -94,6 +94,7 @@ export function App({ host, strings }: { host: HostConnection; strings: DesignSt
   const editor = useMemo(() => {
     const plain = async (id: string, params?: Record<string, unknown>) => {
       // Commands the editor shows a dialog for, or runs itself (the menus package).
+      if (readOnly && !VIEWER_COMMANDS.has(id) && !base.comments?.has(id)) return null
       if (interceptCommand(id, params)) return null
       if (editingText.current) {
         const inText = await runInText(id, params, base.run)
@@ -106,9 +107,11 @@ export function App({ host, strings }: { host: HostConnection; strings: DesignSt
     // Copy, Cut and Paste go through the system clipboard (menus/clipboard.ts), which runs its
     // commands through `plain`.
     setPlainRun(plain)
-    return { ...base, query, run: (id: string, params?: Record<string, unknown>) => clipboardCommand(id, params) ?? plain(id, params) }
-  }, [base, query])
-  const tools = useEngineTools(session.tool, session.doc != null, session.change, {
+    const commands = readOnly ? base.commands.filter(cmd => VIEWER_COMMANDS.has(cmd.id) || base.comments?.has(cmd.id)) : base.commands
+    const byId = readOnly ? new Map(commands.map(cmd => [cmd.id, cmd])) : base.byId
+    return { ...base, commands, byId, query, run: (id: string, params?: Record<string, unknown>) => clipboardCommand(id, params) ?? plain(id, params) }
+  }, [base, query, readOnly])
+  const engineTools = useEngineTools(session.tool, session.doc != null && !readOnly, session.change, {
     initial: 'move',
     hostTools: HOST_TOOLS,
     onDialog: (name, params) => dispatchUiRequests([{ kind: name, data: params }]),
@@ -117,6 +120,14 @@ export function App({ host, strings }: { host: HostConnection; strings: DesignSt
     drawOverlay: drawDesignOverlay,
     keepsDragSamples,
   })
+  // The shared read-only canvas runs the hand. Select-to-inspect uses only a hit test and
+  // selection commands. Neither viewer tool selects an engine editing tool.
+  const [viewerTool, setViewerTool] = useState('move')
+  const tools = readOnly ? {
+    ...engineTools, active: viewerTool, canvasTool: HAND_TOOL, decorate: null, wantsText: false,
+    select: (id: string) => { if (id === 'move' || id === 'hand') setViewerTool(id) },
+    keyDown: () => false,
+  } : engineTools
   editingText.current = session.state?.editing === 'text' || tools.wantsText
   // The canvas handle, its view the one on the screen (see placedHandleRef).
   const canvas = useMemo(placedHandleRef, [])
@@ -213,7 +224,7 @@ function Frame({ canvas, onView, listed }: { listed: ListedThread[]; canvas: Rea
         options: (
           <Select size="2xs" aria-label={t('Layer names')} value={layerNames} onChange={(event) => setLayerNames(event.target.value)}>
             <option value="find">{t('Find layer names')}</option>
-            <option value="both">{t('Find and replace layer names')}</option>
+            {!designKit.readOnly && <option value="both">{t('Find and replace layer names')}</option>}
             <option value="neither">{t('Text only')}</option>
           </Select>
         ),

@@ -18,6 +18,7 @@ import type { DesignChrome } from '../kit/types'
 import { menuRows, type MenuEntry, type MenuChoice } from '../ui/menuRows'
 import { prettyShortcut } from '../ui/shortcuts'
 import { closeContextMenu, useContextMenu, type ContextMenuRequest } from './contextMenuStore'
+import { VIEWER_COMMANDS } from './catalog'
 import { isKitCommand, runKit } from './invoke'
 import { useShortcuts } from './keymap'
 import { ContextMenu as Menu } from '@kition/tessera/ui'
@@ -51,7 +52,7 @@ async function guideAt(designKit: DesignKit, at: { x: number; y: number; zoom: n
 
 /** What a right-click on the canvas does before the menu shows: picks a guide, or selects its target. */
 async function pick(designKit: DesignKit, at: { x: number; y: number; zoom: number }, deep: boolean) {
-  const guide = await guideAt(designKit, at).catch(() => null)
+  const guide = designKit.readOnly ? null : await guideAt(designKit, at).catch(() => null)
   if (guide) {
     await designKit.run('guide.select', guide.owner == null ? { index: guide.index } : { index: guide.index, frame: guide.owner })
     return
@@ -81,7 +82,10 @@ function ContextMenu({ request }: { request: ContextMenuRequest }) {
       if (point) await pick(designKit, point, request.deep === true)
       const params: Record<string, unknown> = {}
       if (point) params.at = { x: point.x, y: point.y }
-      if (request.ids) params.ids = request.ids
+      if (request.ids) {
+        params.ids = request.ids
+        if (designKit.readOnly && request.ids.some(id => !designKit.inspect.selection.includes(id))) await run('select.set', { ids: request.ids })
+      }
       const menu = await designKit.query<ContextAnswer>('menu.context', params)
       if (live) setAnswer(menu)
     })().catch(() => live && closeContextMenu())
@@ -134,6 +138,13 @@ function ContextMenu({ request }: { request: ContextMenuRequest }) {
         { type: 'separator' },
       )
     }
+    if (designKit.readOnly) {
+      for (const item of answer.items) {
+        if ('command' in item && ((item.command !== 'edit.copy' && VIEWER_COMMANDS.has(item.command)) || item.command === 'copyAs')) out.push(entry(item))
+      }
+      if (answer.ids.length) out.push({ label: t('Select all'), shortcut: shortcuts.get('edit.selectAll'), onSelect: () => void run('edit.selectAll', {}), testId: 'design-context-edit.selectAll' })
+      return out
+    }
     const ownItems = answer.ids.length
       ? answer.items.filter((item) => !('command' in item && ['edit.cut', 'edit.copy', 'edit.paste', 'edit.delete'].includes(item.command)))
       : answer.items
@@ -148,11 +159,12 @@ function ContextMenu({ request }: { request: ContextMenuRequest }) {
     <Menu anchor={at} offset={0} minWidth={248} portal returnFocus={menuReturn} onClose={closeContextMenu} label={t('Context menu')} testId="design-context-menu">
       {answer.ids.length > 0 && <>
         {clipboardItems({
-          cut: { onSelect: () => void run('edit.cut', {}) },
+          cut: designKit.readOnly ? false : { onSelect: () => void run('edit.cut', {}) },
           copy: { onSelect: () => void run('edit.copy', {}) },
-          paste: { onSelect: () => void run('edit.paste', paste && 'params' in paste ? paste.params : {}) },
+          paste: designKit.readOnly ? false : { onSelect: () => void run('edit.paste', paste && 'params' in paste ? paste.params : {}) },
+          ...(designKit.readOnly ? { delete: false } : {}),
         })}
-        <CommandItem command="comment.add" label={designKit.editor.t('commonNewComment')} />
+        {(!designKit.readOnly || designKit.editor.host.init.document.comments?.canComment) && <CommandItem command="comment.add" label={designKit.editor.t('commonNewComment')} />}
       </>}
       {menuRows(items)}
     </Menu>

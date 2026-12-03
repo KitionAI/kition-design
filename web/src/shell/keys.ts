@@ -92,7 +92,8 @@ export function shellKeyDown(designKit: DesignKit, event: KeyboardEvent): boolea
   // F6 and Shift+F6 with the keyboard on the editor's root (after a click on the canvas or Enter in
   // a field): the shell's own region handler sees only keys from inside the shell.
   if (event.key === 'F6' && regionKeyDown(document.querySelector<HTMLElement>('.design-shell'), event)) return true
-  if (vectorEditKey(designKit, event) || opacityKey(designKit, event) || panKey(designKit, event)) return true
+  if (!designKit.readOnly && (vectorEditKey(designKit, event) || opacityKey(designKit, event))) return true
+  if (panKey(designKit, event)) return true
   // View ▸ Show/Hide UI hid the panels: Escape with nothing selected shows them again.
   if (ui.uiHidden && event.key === 'Escape' && !event.shiftKey && !event.altKey && !event.metaKey && !event.ctrlKey && !designKit.inspect.selection.length && !designKit.tools.wantsText && designKit.inspect.editing === 'none') {
     ui.toggleUi()
@@ -107,10 +108,14 @@ export function shellKeyDown(designKit: DesignKit, event: KeyboardEvent): boolea
     return true
   }
   if (mod && !event.altKey && !event.shiftKey && code === 'KeyK') {
-    ui.setActions(!ui.actions)
+    if (!designKit.readOnly) ui.setActions(!ui.actions)
     return true
   }
   if (mod) return false
+  if (designKit.readOnly && !event.shiftKey && !event.altKey && (code === 'KeyH' || code === 'KeyV')) {
+    designKit.tools.select(code === 'KeyH' ? 'hand' : 'move')
+    return true
+  }
   if (!event.shiftKey && !event.altKey && code === 'KeyN' && !designKit.tools.wantsText && !designKit.inspect.vectorEdit) {
     void designKit.viewTo('view.nextFrame')
     return true
@@ -131,10 +136,12 @@ export function shellKeyDown(designKit: DesignKit, event: KeyboardEvent): boolea
         void designKit.viewTo('view.prevFrame')
         return true
       case 'KeyE':
+        if (designKit.readOnly) return true
         if (designKit.tools.wantsText || designKit.inspect.vectorEdit) return false
         ui.setRightTab(ui.rightTab === 'design' ? 'prototype' : 'design')
         return true
       case 'KeyI':
+        if (designKit.readOnly) return true
         if (designKit.tools.wantsText) return false
         ui.setLeftTab('assets')
         ui.setLeftOpen(true)
@@ -148,6 +155,7 @@ export function shellKeyDown(designKit: DesignKit, event: KeyboardEvent): boolea
         ui.setLeftOpen(true)
         return true
       case 'Digit2':
+        if (designKit.readOnly) return true
         ui.setLeftTab('assets')
         ui.setLeftOpen(true)
         return true
@@ -155,6 +163,7 @@ export function shellKeyDown(designKit: DesignKit, event: KeyboardEvent): boolea
         ui.setRightTab('design')
         return true
       case 'Digit9':
+        if (designKit.readOnly) return true
         ui.setRightTab('prototype')
         return true
     }

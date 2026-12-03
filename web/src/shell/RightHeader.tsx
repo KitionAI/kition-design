@@ -31,8 +31,8 @@ export function RightHeader() {
   )
 }
 
-function TopBar() {
-  const { t, run, editor } = useDesignKit()
+export function TopBar() {
+  const { t, run, editor, readOnly } = useDesignKit()
   const [people, setPeople] = useState(false)
   const [present, setPresent] = useState(false)
   const peopleButton = useRef<HTMLButtonElement>(null)
@@ -83,9 +83,9 @@ function TopBar() {
           ])}
         </ContextMenu>
       ) : null}
-      <Button variant="primary" size="sm" className="design-share" disabled aria-disabled="true" data-tip={t('share.disabled')} data-testid="design-share">
+      {!readOnly && <Button variant="primary" size="sm" className="design-share" disabled aria-disabled="true" data-tip={t('share.disabled')} data-testid="design-share">
         {t('Share')}
-      </Button>
+      </Button>}
     </div>
   )
 }

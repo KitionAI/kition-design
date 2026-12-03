@@ -19,7 +19,7 @@ const ROW_PITCH = 28
 const MAX_ROWS = 9
 
 export function ShortcutsDialog({ onClose }: { onClose: () => void }) {
-  const { t, strings } = useDesignKit()
+  const { t, strings, readOnly } = useDesignKit()
   const keymap = useKeymap()
   const [group, setGroup] = useState(GROUPS[0])
   const [query, setQuery] = useState('')
@@ -43,11 +43,13 @@ export function ShortcutsDialog({ onClose }: { onClose: () => void }) {
     return out
   }, [keymap, strings, t])
 
+  const groups = readOnly ? GROUPS.filter(name => byGroup.get(name)?.length) : GROUPS
+  const active = groups.includes(group) ? group : groups[0]
   const rows = useMemo(() => {
     const q = query.trim().toLowerCase()
-    if (!q) return byGroup.get(group) ?? []
+    if (!q) return byGroup.get(active) ?? []
     return [...byGroup.values()].flat().filter((row) => row.label.toLowerCase().includes(q) || row.english.toLowerCase().includes(q))
-  }, [byGroup, group, query])
+  }, [byGroup, active, query])
 
   // The body keeps one height whatever the tab: the tallest group's rows per column, at most 9.
   const tallest = Math.max(1, ...[...byGroup.values()].map((list) => Math.ceil(list.length / 3)))
@@ -63,8 +65,8 @@ export function ShortcutsDialog({ onClose }: { onClose: () => void }) {
           size="2xs"
           className="design-tabs design-tabstrip"
           label={t('Keyboard shortcuts')}
-          items={GROUPS.map((name) => ({ key: name, label: t(name), testId: `design-shortcuts-tab-${name.toLowerCase()}` }))}
-          activeKey={query ? '' : group}
+          items={groups.map((name) => ({ key: name, label: t(name), testId: `design-shortcuts-tab-${name.toLowerCase()}` }))}
+          activeKey={query ? '' : active}
           onChange={(name) => {
             setGroup(name as (typeof GROUPS)[number])
             setQuery('')

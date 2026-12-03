@@ -21,6 +21,25 @@ export const TOP_MENUS = ['File', 'Edit', 'View', 'Object', 'Text', 'Arrange', '
 /** Menus a read-only document keeps in the top bar. */
 export const VIEW_MENUS = ['View', 'Help']
 
+/** Commands offered to a person viewing the design. Several editing dialogs and tool switches
+ * are non-mutating commands themselves, so the catalog's mutates flag cannot decide their UI. */
+export const VIEWER_COMMANDS = new Set([
+  'edit.copy', 'edit.copyAsText', 'edit.copyAsCss', 'edit.copyAsSvg', 'edit.copyAsPng', 'edit.copyLink',
+  'edit.selectAll', 'edit.deselectAll', 'edit.find', 'file.export', 'file.print', 'inspect.code',
+  'select.set', 'select.add', 'select.remove', 'select.parent', 'select.children', 'select.next', 'select.previous',
+  'select.inverse', 'select.matching', 'select.sameFill', 'select.sameStroke', 'select.sameEffect', 'select.sameText',
+  'select.sameFont', 'select.sameInstance', 'select.sameProperties', 'component.goToMain', 'layer.collapseAll',
+  'view.toggleUi', 'view.panelWidths', 'view.layers', 'view.leftSidebar', 'view.contextMenu', 'view.devMode',
+  'view.zoomIn', 'view.zoomOut', 'view.zoom100', 'view.zoom50', 'view.zoom200', 'view.zoomFit', 'view.zoomSelection',
+  'view.prevFrame', 'view.nextFrame', 'page.select', 'view.prevPage', 'view.nextPage', 'view.pan',
+  'view.nextRegion', 'view.previousRegion', 'view.rulers', 'view.layoutGrids', 'view.pixelGrid', 'view.slices',
+  'view.comments', 'view.multiplayerCursors', 'view.outlines', 'view.outlinesSelection', 'view.outlinesHiddenLayers',
+  'view.outlinesObjectBounds', 'view.maskOutlines',
+  'view.pixelPreview', 'view.frameOutlines', 'view.proofSrgb',
+  'proto.present', 'proto.preview', 'proto.closePreview', 'proto.presentOptions',
+  'comment.list', 'proto.linkNotice', 'help.shortcuts', 'help.about', 'help.page',
+])
+
 /** The tab the frame opens on in Classic. */
 export const DEFAULT_MENU = 'Edit'
 

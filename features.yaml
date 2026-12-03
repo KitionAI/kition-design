@@ -9,7 +9,8 @@ features:
     dimension: [function, data-safety, ai]
     priority: P0
     status: partial
-    gap: The shared frame owns its read-only chrome and document properties fields.
+    paths: [web/src/App.tsx, web/src/canvas/**, web/src/comments/**, web/src/left/**, web/src/menus/**, web/src/prototype/PrototypeHost.tsx, web/src/shell/**, bindings/wasm/src/commands.rs, bindings/wasm/src/lib.rs, web/tests/hand/viewer.mjs]
+    gap: The viewer omits File Properties because the shared dialog renders the document name in a form field. Browser verification is pending.
     cases: [regressions/issue-viewer-open, regressions/issue-viewer-panels, regressions/issue-viewer-input]
     since: "2026-12-02"
   - id: design.agent.observe

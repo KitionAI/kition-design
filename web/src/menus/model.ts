@@ -5,7 +5,7 @@
 import { useMemo, useRef } from 'react'
 import { catalogTabs, fileMenu, SHARED_LABELS, type FrameTab, type MenuRow } from '@kition/sdk/editor'
 import { useDesignKit, useQuery } from '../kit/hooks'
-import { checkedIds, kitId, menuRows, TOGGLES, VIEW_MENUS, type EngineRow } from './catalog'
+import { checkedIds, kitId, menuRows, TOGGLES, VIEWER_COMMANDS, VIEW_MENUS, type EngineRow } from './catalog'
 import { prettyShortcut } from '../ui/shortcuts'
 import { runMenuCommand } from './invoke'
 import { useKitShortcuts, useShortcuts } from './keymap'
@@ -29,7 +29,7 @@ const COMMON_FILE_ROWS: ReadonlySet<string> = new Set(['file.newFromTemplate', '
 let knownRows: EngineRow[] | null = null
 
 export function useMenuModel(): MenuModel {
-  const { strings, editor } = useDesignKit()
+  const { strings, editor, readOnly } = useDesignKit()
   const answered = useQuery<EngineRow[]>('menus')
   if (answered) knownRows = answered
   const engine = answered ?? knownRows
@@ -48,9 +48,10 @@ export function useMenuModel(): MenuModel {
     // The File menu (CM-S1): the shared rows in their order and the kit's own rows in their group.
     const own = all.filter((row) => row.path[0] === 'File' && row.path.length === 1 && row.command !== '---' && !COMMON_FILE_ROWS.has(row.command)).map((row) => ({ label: row.label, command: row.command, shortcut: row.shortcut ?? null }))
     const file = fileMenu(editor, { own }).map((row) => (row.command === '---' ? row : { ...row, shortcut: keys.get(row.command) ?? row.shortcut ?? null }))
-    return [...file, ...all.filter((row) => row.path[0] !== 'File')]
+    const rows = [...file, ...all.filter((row) => row.path[0] !== 'File')]
+    return readOnly ? rows.filter(row => VIEWER_COMMANDS.has(rowId(row))) : rows
     // `editor` is a new object after every engine answer: the menu follows its commands and host.
-  }, [editor.byId, editor.host, editor.t, engine, keys, strings])
+  }, [editor.byId, editor.host, editor.t, engine, keys, strings, readOnly])
   const checked = useMemo(() => checkedIds(checkedAnswer?.ids, prefs), [checkedAnswer, prefs])
   return { rows, shown, checked }
 }

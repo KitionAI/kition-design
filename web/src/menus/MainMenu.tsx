@@ -50,7 +50,7 @@ export function MainMenu({ anchor, onClose }: { anchor: Element | null; onClose:
         testId: `design-menu-${id}`,
       })
     }
-    const top: MenuEntry[] = [{ label: t('Actions…'), icon: SearchIcon, shortcut: shown.get('app.actions') ?? prettyShortcut('Cmd+K'), onSelect: () => ui.setActions(true), testId: 'design-main-menu-actions' }]
+    const top: MenuEntry[] = designKit.readOnly ? [] : [{ label: t('Actions…'), icon: SearchIcon, shortcut: shown.get('app.actions') ?? prettyShortcut('Cmd+K'), onSelect: () => ui.setActions(true), testId: 'design-main-menu-actions' }]
     for (const name of TOP_MENUS) {
       const entries = tree.get(name)
       if (entries?.length) top.push({ type: 'submenu', label: t(name), items: entries, testId: `design-main-menu-${name.toLowerCase()}` })

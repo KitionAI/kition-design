@@ -19,7 +19,8 @@ import { isMac, shortcutMatches } from '@kition/sdk/editor'
 import type { KeyboardEvent as ReactKeyboardEvent } from 'react'
 import type { DesignKit } from '../kit/context'
 import { composingKey } from '../canvas/inputMethod'
-import { useInspect, useQuery } from '../kit/hooks'
+import { VIEWER_COMMANDS } from './catalog'
+import { useDesignKit, useQuery } from '../kit/hooks'
 import { prettyShortcut } from '../ui/shortcuts'
 import { invoke, isKitCommand, runKit } from './invoke'
 
@@ -89,12 +90,15 @@ let knownKeymap: Keymap | null = null
 /** The keymap for this platform (engine and editor bindings). */
 export function useKeymap(): Keymap {
   const mac = isMac()
-  const kind = useInspect().kind
+  const { inspect: { kind }, readOnly } = useDesignKit()
   const answered = useQuery<Keymap>('keymap', { platform: mac ? 'mac' : 'other' })
   // The keymap is static: kept once answered, so menus opened later show their keys at once.
   if (answered) knownKeymap = answered
   const engine = answered ?? knownKeymap
-  const keymap = useMemo(() => mergeKeymap(engine, mac, kind), [engine, mac, kind])
+  const keymap = useMemo(() => {
+    const all = mergeKeymap(engine, mac, kind)
+    return readOnly ? { bindings: all.bindings.filter(b => VIEWER_COMMANDS.has(b.id)), gestures: [] } : all
+  }, [engine, mac, kind, readOnly])
   return keymap
 }
 

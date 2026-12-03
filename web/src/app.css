@@ -339,6 +339,21 @@
   background: var(--design-canvas);
 }
 
+.design-shell[data-viewer] .design-canvas-cell { flex-direction: column; }
+.design-viewer-selection { position: absolute; pointer-events: none; box-sizing: border-box; border: 1px solid var(--design-accent); }
+.design-viewer-bar {
+  display: flex;
+  gap: 4px;
+  padding: 2px 8px;
+  align-items: center;
+  background: var(--design-panel);
+  border-bottom: 1px solid var(--design-border);
+}
+.design-viewer-bar .design-right-top { margin-left: auto; width: 118px; height: 36px; }
+.design-viewer-bar .design-avatar { top: 6px; left: 0; }
+.design-viewer-bar .design-people-chevron { top: 6px; left: 26px; }
+.design-viewer-bar .design-present { top: 4px; right: 0; }
+
 .design-canvas-cell .kui-canvas-region { background: transparent; }
 
 .design-canvas-message {

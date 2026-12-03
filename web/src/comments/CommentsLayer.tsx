@@ -151,7 +151,7 @@ export function CommentsLayer() {
   const { open, draft, posted } = useCommentState()
   const { view, rect } = useSurface()
   const me = comments?.me ?? null
-  const canComment = editor.host.init.document.comments?.canComment ?? !designKit.readOnly
+  const canComment = !designKit.readOnly || editor.host.init.document.comments?.canComment === true
   const zoom = view ? Math.round(view.zoom * 1000) / 1000 : 1
   const pins = useQuery<Pins>('commentPins', { zoom, ...(open !== null ? { open } : {}), ...(me ? { me } : {}) })
   const presenting = useProtoState((p) => p.player?.mode === 'present')
@@ -177,12 +177,28 @@ export function CommentsLayer() {
   // A thread chosen in the frame's panel (or by Previous and Next) opens here, its pin centred.
   const chosen = comments?.selected ?? null
   const centre = useRef<(id: number) => void>(() => undefined)
+  const pendingCentre = useRef<number | null>(null)
+  const chosenPage = comments?.threads.find(thread => thread.id === chosen)?.anchor.page
   useEffect(() => {
     const id = chosen === null ? null : Number(chosen)
+    pendingCentre.current = null
     if (id === null || !Number.isFinite(id) || state.open === id) return
+    if (canComment) {
+      centre.current(id)
+    } else {
+      pendingCentre.current = id
+      if (chosenPage != null && Number(chosenPage) !== inspect.page) void run('page.select', { id: Number(chosenPage) })
+    }
     openThread(id)
-    centre.current(id)
   }, [chosen])
+
+  // A different page's pins arrive after its selection and viewport have changed.
+  useEffect(() => {
+    const id = pendingCentre.current
+    if (id === null || !pins?.pins.some(pin => pin.id === id)) return
+    pendingCentre.current = null
+    centre.current(id)
+  }, [pins])
 
   // The engine asks: open a thread (a link, `comment.goto`), or start a draft (the Comment tool's
   // press at a point).

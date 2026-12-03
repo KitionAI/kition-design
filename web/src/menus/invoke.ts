@@ -12,7 +12,7 @@ import type { DesignKit } from '../kit/context'
 import { dispatchUiRequests } from '../kit/requests'
 import { openDialog, toggleDialog } from '../dialogs/store'
 import { openVersionHistory } from '../dev/store'
-import { TOGGLES, kitId } from './catalog'
+import { TOGGLES, VIEWER_COMMANDS, kitId } from './catalog'
 import { openContextMenu } from './contextMenuStore'
 import { own } from './strings'
 
@@ -155,7 +155,7 @@ const KIT_ACTIONS: Record<string, (designKit: DesignKit) => void> = {
 
 /** Runs one of the editor's own commands (`view.zoomIn`, `help.shortcuts`, …). */
 export function runKit(designKit: DesignKit, id: string) {
-  KIT_ACTIONS[id]?.(designKit)
+  if (!designKit.readOnly || VIEWER_COMMANDS.has(id)) KIT_ACTIONS[id]?.(designKit)
 }
 
 /** Runs `id` as the palette and keys do: the editor's own command, or the engine's through `run` (dialogs included). */

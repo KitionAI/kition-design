@@ -55,6 +55,7 @@ pub(crate) fn scratch(design: &DesignDocument) -> Result<DesignDocument, String>
     session.set_origin(Some(design.session.origin()));
     Ok(DesignDocument {
         session,
+        viewer: design.viewer,
         zoom: design.zoom,
         held: design.held,
         interaction: design.interaction,
