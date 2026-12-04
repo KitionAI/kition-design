@@ -535,22 +535,30 @@ impl Session {
         self.active_kdm()?.export_changes(since).map_err(kdm_error)
     }
 
-    /// Every blob the active document's replica holds.
-    pub fn blobs(&mut self) -> Result<MemoryBlobs> {
-        Ok(self.active_kdm()?.blobs().clone())
+    /// The images the active design names, `(hash, mime)`: the host's assets
+    /// ([`DesignSession::assets`]).
+    pub fn assets(&mut self) -> Result<Vec<(String, String)>> {
+        Ok(self.active_kdm()?.assets())
     }
 
-    /// The blobs a peer at `since` needs.
-    pub fn blobs_since(&mut self, since: &Version) -> Result<MemoryBlobs> {
-        Ok(self.active_kdm()?.blobs_since(since))
+    /// The bytes of the image `hash`, when the session holds them.
+    pub fn asset_bytes(&mut self, hash: &str) -> Result<Option<Arc<[u8]>>> {
+        Ok(self.active_kdm()?.asset_bytes(hash))
     }
 
-    /// Adds a peer's blobs (before importing its changes).
-    pub fn add_blobs(&mut self, blobs: &MemoryBlobs) -> Result<()> {
+    /// The images the active design names whose bytes the session does not hold.
+    pub fn missing_assets(&mut self) -> Result<Vec<String>> {
+        Ok(self.active_kdm()?.missing_assets())
+    }
+
+    /// Adds image bytes by hash (the host's assets, as the editor reads them; not an edit).
+    /// Answers whether the design now shows them.
+    pub fn add_blobs(&mut self, blobs: &MemoryBlobs) -> Result<bool> {
         if self.active_kdm()?.add_blobs(blobs).map_err(kdm_error)? {
             self.ds_mut()?.follow_kdm();
+            return Ok(true);
         }
-        Ok(())
+        Ok(false)
     }
 
     /// Imports a collaborator's (or stored) changes into the active document's replica. Local

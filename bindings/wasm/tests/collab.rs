@@ -3,10 +3,8 @@
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
 use kition_design_kit::DesignDocument;
-use kition_design_kit::collab::{decode_blobs, encode_blobs};
 use kition_kit::KitDocument;
 use kition_kit::kdm::{Origin, UndoScope};
-use kition_kit::session::MemoryBlobs;
 use kition_kit::session::model::{Exchange, ModelErrorCode};
 use serde_json::{Value, json};
 
@@ -120,34 +118,49 @@ fn undo_and_redo_are_the_persons() {
     assert!(doc.can_undo(), "the person's rectangle is still theirs to undo");
 }
 
+/// Changes carry no blobs: the bundles are empty, and a bundle with bytes is refused.
 #[test]
-fn blobs_round_trip_and_bad_bundles_are_errors() {
-    let mut blobs = MemoryBlobs::default();
-    blobs.0.insert("a".repeat(64), std::sync::Arc::from(b"hello".as_slice()));
-    let back = decode_blobs(&encode_blobs(&blobs)).unwrap();
-    assert_eq!(back.0.get(&"a".repeat(64)).map(|b| b.as_ref()), Some(b"hello".as_ref()));
-    assert!(decode_blobs(&[1, 2, 3]).is_err());
-    let mut lying = "a".repeat(64).into_bytes();
-    lying.extend_from_slice(&u64::MAX.to_le_bytes());
-    assert!(decode_blobs(&lying).is_err());
+fn the_blob_bundles_are_empty_and_bytes_are_refused() {
+    let mut a = DesignDocument::open("Design.kdesign", &fixture()).unwrap();
+    rect(&mut a, 200.0);
+    assert!(a.blobs().unwrap().is_empty());
+    assert!(a.blobs_since(&[]).unwrap().is_empty());
+    assert!(a.add_blobs(&[]).is_ok());
+    assert!(a.add_blobs(&[1, 2, 3]).is_err());
+    assert!(DesignDocument::open_with_replica("Design.kdesign", &[], &a.export_changes(&[]).unwrap(), &[1]).is_err());
 }
 
+/// An image is a reference to the host's asset: its change carries the reference, never the
+/// bytes; the other replica asks for the bytes (`wantedAssets`) and is handed them (`addAsset`),
+/// and the saved file holds no image bytes either.
 #[test]
-fn images_travel_as_blobs() {
+fn images_travel_as_asset_references() {
     let mut a = DesignDocument::open("Design.kdesign", &fixture()).unwrap();
-    let mut b = DesignDocument::open_with_replica("Design.kdesign", &[], &a.snapshot().unwrap(), &a.blobs().unwrap()).unwrap();
+    let mut b = DesignDocument::open_with_replica("Design.kdesign", &[], &a.snapshot().unwrap(), &[]).unwrap();
     let mut png = Vec::new();
     image::RgbaImage::from_pixel(4, 4, image::Rgba([255, 0, 0, 255])).write_to(&mut std::io::Cursor::new(&mut png), image::ImageFormat::Png).unwrap();
     let data = base64::Engine::encode(&base64::engine::general_purpose::STANDARD, &png);
+    let hash = kition_design_format::image_hash(&png);
+    let reference = format!("kition-asset:{hash}");
     let since = b.version().unwrap();
     a.execute("file.placeImage", json!({ "data": data, "x": 10, "y": 10 })).unwrap();
+    assert_eq!(a.assets().unwrap(), json!([{ "ref": reference, "mime": "image/png" }]));
+    assert_eq!(a.asset_bytes(&reference), png, "the engine that placed it holds its bytes for the host");
     let changes = a.export_changes(&since).unwrap();
-    // The changes first, the blob later: the image shows once it arrives.
+    assert!(String::from_utf8_lossy(&changes).contains(&reference), "the change names the asset");
+    assert!(!changes.windows(png.len()).any(|w| w == png.as_slice()) && !String::from_utf8_lossy(&changes).contains(&data), "and carries no bytes");
     b.import_changes(&changes).unwrap();
-    b.add_blobs(&a.blobs_since(&since).unwrap()).unwrap();
     assert_eq!(a.state_json().unwrap(), b.state_json().unwrap());
+    assert_eq!(b.wanted_assets(), [reference.clone()], "the other replica asks the host for the bytes");
+    assert!(b.add_asset(&reference, b"not the image").is_err(), "bytes that do not hash to the reference are refused");
+    assert!(b.add_asset(&reference, &png).unwrap(), "the design shows the image once its bytes arrive");
+    assert!(b.wanted_assets().is_empty());
+    let size = |d: &DesignDocument| (d.width(), d.height());
+    assert_eq!(a.render(0.0, 0.0, 1.0, size(&a).0, size(&a).1).unwrap(), b.render(0.0, 0.0, 1.0, size(&b).0, size(&b).1).unwrap());
     let saved = b.save_file(None).unwrap();
-    assert!(DesignDocument::open("Design.kdesign", &saved).is_ok());
+    assert!(!saved.windows(16).any(|w| w == &png[png.len() - 16..]), "the file holds no image bytes");
+    let mut reopened = DesignDocument::open("Design.kdesign", &saved).unwrap();
+    assert_eq!(reopened.wanted_assets(), [reference], "a reopened design asks the host for its images");
 }
 
 #[test]

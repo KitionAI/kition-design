@@ -15,6 +15,7 @@ import { openVersionHistory } from '../dev/store'
 import { TOGGLES, VIEWER_COMMANDS, kitId } from './catalog'
 import { openContextMenu } from './contextMenuStore'
 import { own } from './strings'
+import { keepPlacedImage } from '../kit/hostAssets'
 
 let current: DesignKit | null = null
 
@@ -286,6 +287,7 @@ async function importFile(designKit: DesignKit, image: boolean) {
   const picked = await pickFile(designKit, image ? 'image' : 'import', image ? IMAGE_TYPES : IMPORT_TYPES)
   if (!picked) return
   const { name } = picked
+  if (image && !(await keepPlacedImage(designKit, picked.bytes, name))) return
   try {
     const data = toBase64(picked.bytes)
     const view = designKit.canvas.current?.view()

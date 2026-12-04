@@ -24,6 +24,8 @@ import {
 } from '@kition/sdk/editor'
 import manifest from '../../kit.json'
 import { useCommentOptions, type ListedThread } from './comments/options'
+import { DesignAssets } from './kit/assets'
+import { hostAssetStore } from './kit/hostAssets'
 import { agentLeaseScope, useDesignLeases } from './kit/leases'
 import { engineManifest } from './engine'
 import { DESIGN_OVERLAY_STYLE, drawDesignOverlay } from './canvas/engineOverlays'
@@ -62,6 +64,24 @@ export function App({ host, strings }: { host: HostConnection; strings: DesignSt
   // Failures show as the upstream editor's toast: the engine's own message.
   const report = useCallback((_title: string, error: unknown) => toast.error(message(error)), [])
   const base = useKitEditorState(session, host, strings.t, 'design', strings.phrase, undefined, { report })
+  // The design's images in the host's asset store (kit/assets.ts): kept there once, and the engine
+  // handed the bytes of those it names and lacks, at open and after every change.
+  const designAssets = useMemo(() => {
+    const doc = session.doc
+    return doc
+      ? new DesignAssets(hostAssetStore(host), {
+          assets: async () => JSON.parse(await doc.invoke<string>('assets')) as Array<{ ref: string; mime: string }>,
+          bytes: (ref) => doc.invoke<Uint8Array>('assetBytes', ref),
+          wanted: async () => JSON.parse(await doc.invoke<string>('wantedAssets')) as string[],
+          give: (ref, bytes) => doc.invoke<boolean>('addAsset', ref, bytes),
+        })
+      : null
+  }, [host, session.doc])
+  const settleTool = session.tool
+  useEffect(() => {
+    // Bytes handed over change what the canvas shows: the editor takes the engine's new state.
+    if (designAssets) void designAssets.sync().then((took) => took && settleTool('tool', [], true))
+  }, [session.change.revision, designAssets, settleTool])
   // Commands only ask for UI (dialogs, panels): their answers' requests go to whoever shows it.
   // Whether a text is being edited on the canvas (the Edit commands then act on its characters).
   const editingText = useRef(false)

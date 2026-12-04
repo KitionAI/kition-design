@@ -1,0 +1,21 @@
+format: 1
+id: design.file.assets/no-image-bytes
+feature: design.file.assets
+intent: >-
+  A saved design holds its images as kition-asset references with their MIME type and size and no
+  image bytes; it reopens with each image by hash and size; an image no layer uses is not in the
+  file; a published library's snapshot is KDM content whose images are references, saved to the
+  same bytes again.
+layer: gate
+dimension: conversion
+source:
+  kind: synthetic
+  from: crates/formats/format/src/asset_tests.rs
+  license: Apache-2.0
+input: []
+steps:
+  - cargo-test: { package: kition-design-format, filter: asset_tests }
+  - cargo-test: { package: kition-design-format, filter: library_roundtrip_with_its_own_images }
+expected:
+  - { actual: "out:cargo-test", compare: exit, value: 0 }
+since: "2026-12-03"

@@ -1,7 +1,8 @@
 //! `Document` to replica: a full write (a new replica) and a diff (the engine's command bridge)
 //! that writes only what changed. A full write is a diff from nothing.
 //!
-//! 1. images: one object per content hash, its bytes a blob;
+//! 1. images: one object per content hash the design uses, a reference to the host's asset
+//!    ([`crate::asset`]); an image no longer used loses its object;
 //! 2. layers: every new layer gets its object, written in full; under each parent whose children
 //!    changed the longest start of the new order that keeps the old order stays and the rest are
 //!    moved (or created) after it in order, since a tree only ever appends; every layer whose `Arc` changed
@@ -20,7 +21,7 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap, VecDeque};
 use std::sync::Arc;
 
-use kition_design_doc::{Collection, Comment, Document, LibraryLink, Message, Node, NodeId, Style, TextData, Variable};
+use kition_design_doc::{Collection, Comment, Document, LibraryLink, Message, Node, NodeId, Style, TextData, Variable, used_images};
 use kition_kit::kdm::{NodeRef, ObjectId, Tx};
 use kition_kit::session::{BlobSink, write_rich_text, write_text};
 use serde_json::{Map, Value, json};
@@ -110,22 +111,6 @@ fn store_children(doc: &Document) -> &[NodeId] {
     doc.library_store().and_then(|s| doc.node(s)).map_or(&[][..], |n| &n.children[..])
 }
 
-fn mime_of(bytes: &[u8]) -> &'static str {
-    if bytes.starts_with(b"\x89PNG") {
-        "image/png"
-    } else if bytes.starts_with(&[0xFF, 0xD8]) {
-        "image/jpeg"
-    } else if bytes.starts_with(b"GIF8") {
-        "image/gif"
-    } else if bytes.len() > 12 && bytes.starts_with(b"RIFF") && bytes.get(8..12) == Some(b"WEBP") {
-        "image/webp"
-    } else if bytes.starts_with(b"<svg") || bytes.starts_with(b"<?xml") {
-        "image/svg+xml"
-    } else {
-        "application/octet-stream"
-    }
-}
-
 fn snapshot_value(doc: &Document, id: NodeId) -> KdmResult<Option<Value>> {
     doc.dev_snapshots.get(&id).map(|s| serde_json::to_value(s).map_err(kdm_err)).transpose()
 }
@@ -144,7 +129,7 @@ struct Writer<'w, 'tx> {
 impl Writer<'_, '_> {
     fn write(mut self, before: Option<&Document>, after: &Document) -> KdmResult<bool> {
         let root = root_id();
-        self.images(before, after)?;
+        self.images(after)?;
         self.nodes(before, after)?;
         if before.is_none_or(|b| b.styles != after.styles) {
             self.styles(before, after)?;
@@ -188,21 +173,32 @@ impl Writer<'_, '_> {
         Ok(())
     }
 
-    fn images(&mut self, before: Option<&Document>, after: &Document) -> KdmResult<()> {
-        if before.is_some_and(|b| b.images.len() == after.images.len() && b.images.keys().eq(after.images.keys())) {
+    /// The images the replica lists: one `Image` object per image the design uses (its layers, the
+    /// library store's and its paint styles), each a reference to the host's asset
+    /// (`kition-asset:<sha256>`) with its MIME type and pixel size. The bytes go to the session's
+    /// store, never into the replica; an image no longer used loses its object (the bytes stay the
+    /// host's, and an undo that uses it again lists it again).
+    fn images(&mut self, after: &Document) -> KdmResult<()> {
+        let used: BTreeSet<String> = used_images(after).into_iter().filter(|h| after.images.contains_key(h)).collect();
+        if used.len() == self.ids.images.len() && used.iter().all(|h| self.ids.images.contains_key(h)) {
             return Ok(());
         }
         let root = root_id();
-        let mut order = Vec::with_capacity(after.images.len());
-        for (hash, img) in &after.images {
+        let mut order = Vec::with_capacity(used.len());
+        for (hash, img) in after.images.iter().filter(|(h, _)| used.contains(*h)) {
             let object = match self.ids.images.get(hash) {
                 Some(o) => o.clone(),
                 None => {
-                    let blob = self.blobs.put(&img.bytes, mime_of(&img.bytes));
-                    let blob = serde_json::to_value(&blob).map_err(kdm_err)?;
                     let mut fields = Map::new();
                     fields.insert("key".into(), json!(hash));
-                    fields.insert("blob".into(), blob);
+                    if crate::asset::is_asset_hash(hash) {
+                        fields.insert("asset".into(), json!(crate::asset::asset_ref(hash)));
+                    }
+                    if !img.bytes.is_empty() {
+                        let mime = crate::asset::image_mime(&img.bytes);
+                        self.blobs.put(&img.bytes, mime);
+                        fields.insert("mime".into(), json!(mime));
+                    }
                     fields.insert("size".into(), json!({ "width": img.width, "height": img.height }));
                     let o = self.tx.create("Image", fields)?;
                     self.ids.images.insert(hash.clone(), o.clone());
@@ -212,7 +208,7 @@ impl Writer<'_, '_> {
             };
             order.push(object);
         }
-        let gone: Vec<String> = self.ids.images.keys().filter(|h| !after.images.contains_key(*h)).cloned().collect();
+        let gone: Vec<String> = self.ids.images.keys().filter(|h| !used.contains(*h)).cloned().collect();
         self.wrote |= sync_list(self.tx, &root, "images", &order)?;
         for hash in gone {
             if let Some(o) = self.ids.images.remove(&hash)

@@ -141,6 +141,8 @@ fn command_resize_crops_image_pixels_and_round_trips() {
     ex(&mut s, "file.saveAs", json!({"path": path}));
     let mut reopened = session();
     ex(&mut reopened, "file.open", json!({"path": path}));
+    // The file names its images; their bytes are the host's assets, which the editor hands over.
+    reopened.add_blobs(&kition_design_kdm::blobs_of(&cropped)).unwrap();
     assert_eq!(reopened.doc().unwrap().node(layer), cropped.node(layer));
     assert_eq!(reopened.doc().unwrap().images, cropped.images);
     assert_eq!(kition_design_render::render_node(reopened.doc().unwrap(), layer, 1.0).unwrap().data(), after.data());

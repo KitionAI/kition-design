@@ -148,8 +148,8 @@ async fn a_design_tells_its_identity_and_forks_into_a_new_document_without_histo
     assert_ne!(draft["documentId"], state["documentId"], "{draft}");
     kit.request("file.close", json!({ "documentId": state["documentId"] }), LIMIT).await.unwrap();
 
-    // The fork's file: the new id in meta.json, its content, only the pictures it uses, and no
-    // thumbnail (no file carries one).
+    // The fork's file: the new id in meta.json, its content naming the pictures it uses (their
+    // bytes are the host's assets, in neither file), and no thumbnail (no file carries one).
     let fork_bytes = std::fs::read(dir.join("Fork.kdesign")).unwrap();
     let fork_meta = meta(&fork_bytes);
     assert_eq!(fork_meta["docId"], json!(fork_id), "meta.json's copy of the docId is the fork's");
@@ -159,8 +159,7 @@ async fn a_design_tells_its_identity_and_forks_into_a_new_document_without_histo
     let forked = kition_design_format::load_with_replica(&fork_bytes).unwrap();
     let used: BTreeSet<String> = forked.doc.images.keys().cloned().collect();
     assert!(!used.is_empty(), "the placed picture");
-    assert_eq!(images(&fork_bytes), used, "the pictures the design uses, and no others");
-    assert_eq!(images(&source_bytes), used, "the source holds the same pictures");
+    assert!(images(&fork_bytes).is_empty() && images(&source_bytes).is_empty(), "no picture bytes in either file");
     assert_eq!((entry(&fork_bytes, "thumbnail.png"), entry(&source_bytes, "thumbnail.png")), (None, None), "no file carries a thumbnail");
 
     // The fork edits, saves and opens again as any design, under its own id.

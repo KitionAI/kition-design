@@ -37,7 +37,7 @@ impl kition_headless::EmbeddedReplica for DesignFiles {
     }
 
     fn replace(&self, file: &[u8], snapshot: &[u8]) -> Result<Vec<u8>, RpcError> {
-        let (entries, images) = kition_design_kdm::file::fork_entries(snapshot).map_err(unsupported)?;
-        kition_design_format::replace_replica(file, &entries, &images).map_err(unsupported)
+        let entries = kition_design_kdm::file::fork_entries(snapshot).map_err(unsupported)?;
+        kition_design_format::replace_replica(file, &entries).map_err(unsupported)
     }
 }

@@ -8,7 +8,6 @@ use std::sync::Arc;
 use kition_convergence::{Blobs, KitAdapter, Result, Rng, Script};
 use kition_design_doc::{Document, NodeId, NodeKind};
 use kition_design_kit::DesignDocument;
-use kition_design_kit::collab::{decode_blobs, encode_blobs};
 use kition_kit::KitDocument;
 use kition_kit::session::MemoryBlobs;
 use serde_json::{Value, json};
@@ -165,7 +164,9 @@ impl KitAdapter for DesignKit {
     }
 
     fn join(&self, snapshot: &[u8], blobs: &Blobs) -> Result<DesignDocument> {
-        let mut d = DesignDocument::open_with_replica(NAME, &[], snapshot, &encode_blobs(&to_memory(blobs)))?;
+        // Changes and replicas carry no image bytes: the joining editor is handed the host's assets.
+        let mut d = DesignDocument::open_with_replica(NAME, &[], snapshot, &[])?;
+        self.add_blobs(&mut d, blobs)?;
         lend_libraries(&mut d)?;
         Ok(d)
     }
@@ -354,13 +355,26 @@ impl KitAdapter for DesignKit {
         if kition_design_kdm::same_content(&read, &ds.doc) { Ok(()) } else { Err("the view differs from its replica".into()) }
     }
 
+    /// The image bytes this design's editor holds: what the host's asset store keeps for it
+    /// (changes carry no bytes).
     fn blobs(&self, d: &mut DesignDocument) -> Result<Blobs> {
-        let bytes = d.blobs()?;
-        Ok(decode_blobs(&bytes)?.0.into_iter().map(|(hash, data)| (hash, data.to_vec())).collect())
+        let mut out = Blobs::new();
+        for asset in d.assets()?.as_array().cloned().unwrap_or_default() {
+            let Some(reference) = asset["ref"].as_str() else { continue };
+            let bytes = d.asset_bytes(reference);
+            if let (Some(hash), false) = (reference.strip_prefix("kition-asset:"), bytes.is_empty()) {
+                out.insert(hash.to_owned(), bytes);
+            }
+        }
+        Ok(out)
     }
 
+    /// Hands the design's editor the host's assets.
     fn add_blobs(&self, d: &mut DesignDocument, blobs: &Blobs) -> Result<()> {
-        d.add_blobs(&encode_blobs(&to_memory(blobs)))
+        for (hash, bytes) in blobs {
+            d.add_asset(&format!("kition-asset:{hash}"), bytes)?;
+        }
+        Ok(())
     }
 
     fn export_file(&self, d: &mut DesignDocument) -> Result<Option<Vec<u8>>> {

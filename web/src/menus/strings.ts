@@ -17,6 +17,7 @@ const enUS: Record<string, string> = {
   'drop.open': 'Drop to open',
   'drop.document': 'Open {name} from Kition: a document dropped here is not opened in this one',
   'drop.unsupported': '{name} is not an image or SVG this editor can import',
+  'asset.unavailable': 'Images can’t be added here: this app keeps no attachments for the design',
 }
 
 const zhCN: Record<string, string> = {
@@ -32,6 +33,7 @@ const zhCN: Record<string, string> = {
   'drop.open': '松开以打开',
   'drop.document': '请从 Kition 打开 {name}：拖到这里的文档不会在当前文档中打开',
   'drop.unsupported': '{name} 不是此编辑器能导入的图片或 SVG',
+  'asset.unavailable': '无法在这里添加图片：此应用不为设计保存附件',
 }
 
 const CATALOGS: Record<string, Record<string, string>> = { 'en-US': enUS, 'zh-CN': zhCN }

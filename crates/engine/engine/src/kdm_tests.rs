@@ -26,7 +26,8 @@ fn view_matches(s: &mut Session) {
 
 fn peer(s: &mut Session) -> Session {
     let snapshot = s.snapshot().unwrap();
-    let blobs = s.blobs().unwrap();
+    // The image bytes are the host's assets: the peer is handed the session's.
+    let blobs = kition_design_kdm::blobs_of(&s.ds().unwrap().doc);
     let mut b = Session::empty();
     b.enable_kdm();
     b.open_snapshot(&snapshot, blobs).unwrap();

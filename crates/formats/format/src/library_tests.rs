@@ -35,7 +35,7 @@ fn published() -> (Document, kition_design_doc::NodeId, String) {
         ],
         ..Default::default()
     };
-    d.published = Some(Arc::new(PublishedLibrary { manifest, doc: Arc::new(snap) }));
+    d.published = Some(Arc::new(PublishedLibrary::new(manifest, Arc::new(snap))));
     (d, tile, hash)
 }
 
@@ -43,13 +43,23 @@ fn published() -> (Document, kition_design_doc::NodeId, String) {
 fn library_roundtrip_with_its_own_images() {
     let (d, tile, hash) = published();
     let bytes = save_bytes(&d).unwrap();
-    // The author's file: its library comes back, with the image only the library uses.
+    // The snapshot is KDM content whose images are references: no image bytes in the file.
+    let names: Vec<String> = zip::ZipArchive::new(std::io::Cursor::new(&bytes)).unwrap().file_names().map(str::to_owned).collect();
+    assert!(names.iter().any(|n| n == SNAPSHOT) && names.iter().all(|n| !n.contains("images/")), "{names:?}");
+    // The author's file: its library comes back, with the image only the library uses, by its
+    // hash and size (its bytes are the host's asset).
     let (back, issues) = load_bytes(&bytes).unwrap();
     assert!(issues.is_empty(), "{issues:?}");
     assert!(back.images.is_empty(), "the file itself doesn't use the image");
     let lib = back.published.unwrap();
     assert_eq!(lib.manifest.version, 3);
     assert!(lib.doc.images.get(&hash).is_some_and(|i| (i.width, i.height) == (2, 2)));
+    // The same library saves to the same bytes.
+    let snapshot = |file: &[u8]| {
+        let mut z = zip::ZipArchive::new(std::io::Cursor::new(file)).unwrap();
+        read_member(&mut z, SNAPSHOT, u64::MAX).unwrap()
+    };
+    assert_eq!(snapshot(&save_bytes(&back_with(&bytes)).unwrap()), snapshot(&bytes));
     assert!(lib.manifest.component(kition_design_doc::NodeId(999)).is_none(), "assets the snapshot lacks are dropped");
     assert!(lib.manifest.component(tile).is_some());
     // Files using it read only the library entries.
@@ -85,15 +95,15 @@ fn replace_member(zip_bytes: &[u8], name: &str, bytes: Option<&[u8]>) -> Vec<u8>
 
 #[test]
 fn damaged_libraries_are_errors_never_crashes() {
-    let (d, _, hash) = published();
+    let (d, _, _) = published();
     let good = save_bytes(&d).unwrap();
     let cases: [(&str, Option<&[u8]>); 6] = [
         ("library/manifest.json", Some(b"{nope")),
         ("library/manifest.json", Some(br#"{"id": "../../evil", "version": 1}"#)),
         ("library/manifest.json", Some(br#"{"id": "ok", "components": [{"id": "x"}]}"#)),
-        ("library/document.json", Some(b"[1, 2]")),
-        ("library/document.json", Some(br#"{"version": 999}"#)),
-        ("library/document.json", None),
+        ("library/content.json", Some(b"[1, 2]")),
+        ("library/content.json", Some(br#"{"kdm": 99}"#)),
+        ("library/content.json", None),
     ];
     for (member, bytes) in cases {
         let damaged = replace_member(&good, member, bytes);
@@ -102,10 +112,6 @@ fn damaged_libraries_are_errors_never_crashes() {
         let (doc, issues) = load_bytes(&damaged).unwrap();
         assert!(doc.published.is_none() && issues.iter().any(|i| i.contains("library")), "{issues:?}");
     }
-    // A missing image shows as a placeholder; the library still reads.
-    let no_image = replace_member(&good, &format!("library/images/{hash}"), None);
-    let lib = read_library(std::io::Cursor::new(&no_image)).unwrap().unwrap();
-    assert!(lib.doc.images.is_empty());
     // Not an archive at all.
     assert!(read_library(std::io::Cursor::new(b"PK\x03\x04 nope")).is_err());
     assert!(read_library(std::io::Cursor::new(b"")).is_err());

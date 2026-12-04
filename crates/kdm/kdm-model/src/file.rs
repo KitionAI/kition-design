@@ -6,12 +6,11 @@
 //! | `kdm/meta.json` | [`Meta`]: what identifies the content |
 //! | `kdm/content.json` | the replica's content (`Replica::content_snapshot`, kition-sdk data model 7.4): its state, no version, no history |
 //!
-//! The blobs are the file's own `images/<sha256>` entries, only those the state references. A file
-//! opens as the same document (same docId, same object ids) and is repaired once; a save writes
+//! No image bytes: an image is a reference to the host's asset (`Image.asset`,
+//! [`crate::asset`]), whose bytes the editor reads from the host. A file opens as the same document (same docId, same object ids) and is repaired once; a save writes
 //! the content again, the same bytes while the state is unchanged. The history lives in the
 //! host's history store (the live replica's `snapshot()`), never in the file.
 
-use std::collections::BTreeSet;
 use std::sync::Arc;
 
 use kition_design_doc::Document;
@@ -129,24 +128,6 @@ pub fn open(entries: &[(String, Vec<u8>)], blobs: MemoryBlobs) -> Result<(Design
     Ok((session, base))
 }
 
-/// The images (their SHA-256) the content of a file's replica entries names, read before its
-/// blobs are (a reader reads those first).
-pub fn image_keys(entries: &[(String, Vec<u8>)]) -> Result<BTreeSet<String>> {
-    let (meta, content) = read_entries(entries)?;
-    let replica = load(&meta, &content, ActorId::random())?;
-    images_of(&replica)
-}
-
-fn images_of(replica: &Replica) -> Result<BTreeSet<String>> {
-    let mut images = BTreeSet::new();
-    for object in replica.list(&crate::root_id(), "images").map_err(damaged)? {
-        if let Some(key) = replica.get(&object, "key").map_err(damaged)?.as_str() {
-            images.insert(key.to_owned());
-        }
-    }
-    Ok(images)
-}
-
 /// The document a file's replica entries hold, as the engine reads it (`.kdesign` opening).
 pub fn read_content(entries: &[(String, Vec<u8>)], blobs: MemoryBlobs) -> Result<Document> {
     let (session, _) = open(entries, blobs)?;
@@ -161,6 +142,20 @@ pub fn save(session: &DesignSession) -> Result<Saved> {
     let doc_id = meta.doc_id.clone();
     let entries = entries_of(&meta, replica.content_snapshot().map_err(kit_err)?)?;
     Ok(Saved { entries, base: FileBase { version: replica.version(), doc_id } })
+}
+
+/// `doc` as KDM content of a replica of its own (a published library's snapshot,
+/// `library/content.json`): its state, no history; its images are asset references.
+pub fn snapshot_content(doc: &Arc<Document>) -> Result<Vec<u8>> {
+    let session = DesignSession::create(doc, &Origin::system("create"))?;
+    session.replica().content_snapshot().map_err(kit_err)
+}
+
+/// The document KDM content holds ([`snapshot_content`]), read and repaired once. Image bytes are
+/// the host's: the images read with their size and no bytes.
+pub fn read_snapshot_content(content: &[u8]) -> Result<Document> {
+    let session = DesignSession::open(content, &[], MemoryBlobs::default()).map_err(damaged)?;
+    Ok((**session.document()).clone())
 }
 
 /// The replica entries of a document no session holds (a file written without the bridge): a new
@@ -194,11 +189,10 @@ pub fn embedded_replica(entries: &[(String, Vec<u8>)]) -> Result<Option<Vec<u8>>
 
 /// The replica entries of a file that holds the document `snapshot` (`file.fork`, KitModel
 /// M7a): `meta.json` with the snapshot's docId and its content, so no earlier identity or history
-/// is left; and the images (their SHA-256) its state references.
-pub fn fork_entries(snapshot: &[u8]) -> Result<(Entries, BTreeSet<String>)> {
+/// is left.
+pub fn fork_entries(snapshot: &[u8]) -> Result<Entries> {
     let replica = Replica::load(crate::schema()?, snapshot, ActorId::random()).map_err(damaged)?;
-    let images = images_of(&replica)?;
     let meta = meta_of(&replica);
     let content = replica.content_snapshot().map_err(kit_err)?;
-    Ok((entries_of(&meta, content)?, images))
+    entries_of(&meta, content)
 }

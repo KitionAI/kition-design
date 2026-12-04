@@ -16,6 +16,7 @@ import { useSelectionData } from './data'
 import { type Paint, editColor, paintJson, readPaints, solid } from './paint'
 import { PaintHandles } from './PaintHandles'
 import { pickFile, toBase64 } from '../menus/invoke'
+import { keepPlacedImage } from '../kit/hostAssets'
 import { closePicker, type PickerTarget, rememberRecent, setEyedropper, setStop, usePaintState } from './store'
 
 /** The images Choose image takes (the host's picker offers these). */
@@ -240,7 +241,7 @@ export function TargetColorPicker() {
     const id = target.ids[0]
     const index = target.index
     void pickFile(designKit, 'image', IMAGE_FILES).then((picked) => {
-      if (picked) void run('image.place', { target: id, data: toBase64(picked.bytes), index })
+      if (picked) void keepPlacedImage(designKit, picked.bytes, picked.name).then((kept) => kept && run('image.place', { target: id, data: toBase64(picked.bytes), index }))
     })
   }
 

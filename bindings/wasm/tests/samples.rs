@@ -36,10 +36,10 @@ fn samples() -> Vec<String> {
 
 /// The file the kit saves for `bytes` (a `.kdesign` whose `kdm/content.json` is `content`): the
 /// content written by the KDM (`Replica::content_snapshot`, through `fork_entries`, which keeps
-/// the docId and repairs nothing), with the images and the published library the file holds.
+/// the docId and repairs nothing), with the published library the file holds.
 fn kit_save(bytes: &[u8], content: &[u8]) -> Vec<u8> {
     let loaded = kition_design_format::load_with_replica(bytes).unwrap();
-    let (entries, _) = fork_entries(content).unwrap();
+    let entries = fork_entries(content).unwrap();
     kition_design_format::save_bytes_with_replica(&loaded.doc, &entries).unwrap()
 }
 

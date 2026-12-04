@@ -154,7 +154,8 @@ fn resources_keep_their_command_ids_in_the_model_after_reopen() {
     let variable =
         doc.execute("variable.add", serde_json::json!({"collection":collection, "name":"Spacing", "type":"number", "value":8})).unwrap()["id"]
             .clone();
-    let thread = doc.execute("comment.add", serde_json::json!({"body":"Review", "anchor":{"ids":[], "point":{"x":5, "y":5}}})).unwrap()["id"].clone();
+    let _thread =
+        doc.execute("comment.add", serde_json::json!({"body":"Review", "anchor":{"ids":[], "point":{"x":5, "y":5}}})).unwrap()["id"].clone();
     let bytes = doc.save_file(None).unwrap();
     for mut doc in [doc, DesignDocument::open("Ids.kdesign", &bytes).unwrap()] {
         let mut exchange = Exchange::new();

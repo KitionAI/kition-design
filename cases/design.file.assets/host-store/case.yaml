@@ -1,0 +1,20 @@
+format: 1
+id: design.file.assets/host-store
+feature: design.file.assets
+intent: >-
+  The editor keeps an image in the host's asset store before it is placed and refuses it with a
+  notice where the host keeps no assets; it keeps every image the design names in the store and
+  hands the engine the bytes of those it lacks.
+layer: gate
+dimension: data-safety
+source:
+  kind: synthetic
+  from: web/src/kit/assets.test.mjs
+  license: Apache-2.0
+input: []
+steps:
+  - exec:
+      cmd: [pnpm, --dir, web, exec, node, --test, src/kit/assets.test.mjs]
+expected:
+  - { actual: "out:exec", compare: exit, value: 0 }
+since: "2026-12-03"

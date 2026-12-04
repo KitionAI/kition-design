@@ -172,7 +172,8 @@
       "toolId": { "field": "key" },
       "fields": {
         "key": { "kind": "string", "readOnly": true },
-        "blob": { "kind": "blob", "optional": true },
+        "asset": { "kind": "string", "optional": true },
+        "mime": { "kind": "string", "optional": true },
         "size": { "kind": "json", "optional": true }
       }
     },

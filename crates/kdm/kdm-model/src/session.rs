@@ -33,10 +33,9 @@ pub struct DesignSession {
     ordered: bool,
     view: Arc<Document>,
     ids: Ids,
+    /// The image bytes this session holds, by hash: the host's assets, handed over by the editor
+    /// or brought by an import. Never in the replica, a change or a file.
     blobs: MemoryBlobs,
-    /// The blob hashes each change started referencing, with the version right after it, for
-    /// [`DesignSession::blobs_since`].
-    blob_log: Vec<(Version, Vec<String>)>,
 }
 
 impl std::fmt::Debug for DesignSession {
@@ -84,9 +83,11 @@ fn in_merge(tx: &mut Tx<'_>, _changed: &BTreeSet<ObjectId>) -> std::result::Resu
     crate::validate::repair(tx).map(drop)
 }
 
-/// The images of `doc` as blobs.
+/// The image bytes `doc` holds, by hash (images whose bytes have not arrived are left out).
 pub fn blobs_of(doc: &Document) -> MemoryBlobs {
-    MemoryBlobs(doc.images.iter().map(|(hash, img)| (hash.clone(), Arc::from(img.bytes.as_slice()))).collect())
+    MemoryBlobs(
+        doc.images.iter().filter(|(_, img)| !img.bytes.is_empty()).map(|(hash, img)| (hash.clone(), Arc::from(img.bytes.as_slice()))).collect(),
+    )
 }
 
 impl DesignSession {
@@ -99,7 +100,7 @@ impl DesignSession {
             Replica::create_with(schema()?, DocId::new(), ActorId::random(), origin, |tx| write_document(tx, document, &mut ids, &mut blobs))
                 .map_err(kit_err)?;
         replica.take_changed();
-        Ok(Self { replica, ordered: false, view: document.clone(), ids, blobs, blob_log: Vec::new() })
+        Ok(Self { replica, ordered: false, view: document.clone(), ids, blobs })
     }
 
     /// Opens a snapshot (or a full change export) and the changes logged after it, in order, as
@@ -113,7 +114,7 @@ impl DesignSession {
         repair(&mut replica)?;
         replica.take_changed();
         let (doc, ids) = read_document(&replica, &blobs).map_err(kit_err)?;
-        Ok(Self { replica, ordered: false, view: Arc::new(doc), ids, blobs, blob_log: Vec::new() })
+        Ok(Self { replica, ordered: false, view: Arc::new(doc), ids, blobs })
     }
 
     /// The document a saved version holds (Kit UI protocol 7m: the host's checkpoint carries its
@@ -146,15 +147,12 @@ impl DesignSession {
     pub fn record(&mut self, origin: &Origin, after: &Arc<Document>) -> Result<u32> {
         let mut ids = self.ids.clone();
         let before = self.replica.version();
-        let had: BTreeSet<String> = self.blobs.0.keys().cloned().collect();
         let (view, blobs) = (&self.view, &mut self.blobs);
         let result = transact(&mut self.replica, origin, |tx| write_changes(tx, view, after, &mut ids, blobs).map_err(KitError::Kdm));
         self.replica.take_changed();
         result?;
         self.view = after.clone();
         self.ids = ids;
-        let added: Vec<String> = self.blobs.0.keys().filter(|hash| !had.contains(*hash)).cloned().collect();
-        self.log_added(added);
         let wrote = self.replica.version() != before;
         Ok(u32::from(wrote && undoable(origin)))
     }
@@ -295,35 +293,40 @@ impl DesignSession {
         read_document(&self.replica, &self.blobs).is_ok()
     }
 
-    /// The blobs a peer at `since` needs to reach this session's state; an empty `since` answers
-    /// every blob the current state references.
-    pub fn blobs_since(&self, since: &Version) -> MemoryBlobs {
-        if *since == Version::empty() {
-            return self.referenced_blobs();
-        }
-        let mut out = MemoryBlobs::default();
-        for (version, hashes) in &self.blob_log {
-            if since.includes(version) {
-                continue;
-            }
-            for hash in hashes {
-                if let Some(bytes) = self.blobs.0.get(hash) {
-                    out.0.insert(hash.clone(), bytes.clone());
-                }
-            }
-        }
+    /// The images the design names, `(hash, mime)` sorted by hash: each `Image` object's key and
+    /// MIME type. The editor keeps each in the host's asset store.
+    pub fn assets(&self) -> Vec<(String, String)> {
+        let mut out: Vec<(String, String)> = self
+            .ids
+            .images
+            .iter()
+            .map(|(hash, object)| {
+                let mime = self.replica.get(object, "mime").ok().and_then(|v| v.as_str().map(str::to_owned));
+                (hash.clone(), mime.unwrap_or_else(|| "application/octet-stream".to_owned()))
+            })
+            .collect();
+        out.sort();
         out
     }
 
-    /// The blobs the current state references.
-    pub fn referenced_blobs(&self) -> MemoryBlobs {
-        MemoryBlobs(self.view.images.keys().filter_map(|hash| self.blobs.0.get(hash).map(|b| (hash.clone(), b.clone()))).collect())
+    /// The bytes of the image `hash`, when the session holds them.
+    pub fn asset_bytes(&self, hash: &str) -> Option<Arc<[u8]>> {
+        self.blobs.0.get(hash).cloned().or_else(|| self.view.images.get(hash).filter(|i| !i.bytes.is_empty()).map(|i| Arc::from(i.bytes.as_slice())))
     }
 
-    fn log_added(&mut self, added: Vec<String>) {
-        if !added.is_empty() {
-            self.blob_log.push((self.replica.version(), added));
-        }
+    /// The images the design names whose bytes the session does not hold (a collaborator's, or
+    /// a design opened from its file): the editor reads them from the host's asset store and hands
+    /// them over ([`DesignSession::add_blobs`]).
+    pub fn missing_assets(&self) -> Vec<String> {
+        let mut out: Vec<String> = self
+            .ids
+            .images
+            .keys()
+            .filter(|hash| self.view.images.get(*hash).is_none_or(|i| i.bytes.is_empty()) && !self.blobs.0.contains_key(*hash))
+            .cloned()
+            .collect();
+        out.sort();
+        out
     }
 
     pub fn export_changes(&self, since: &Version) -> Result<Vec<u8>> {
@@ -356,8 +359,9 @@ impl DesignSession {
         &self.blobs
     }
 
-    /// Adds blobs (a peer's, before importing its changes). Answers whether the view changed:
-    /// blobs the state already references that were missing reload the images.
+    /// Adds image bytes by hash (the host's assets, as the editor reads them). Answers whether the
+    /// view changed: images the design names whose bytes were missing are read again. Not an edit:
+    /// nothing is written to the replica.
     pub fn add_blobs(&mut self, blobs: &MemoryBlobs) -> Result<bool> {
         let mut added = Vec::new();
         for (hash, bytes) in &blobs.0 {
@@ -367,7 +371,6 @@ impl DesignSession {
             }
         }
         let late = self.missing_images(&added);
-        self.log_added(added);
         if !late {
             return Ok(false);
         }
@@ -383,7 +386,7 @@ impl DesignSession {
                 .get(o, "key")
                 .ok()
                 .and_then(|k| k.as_str().map(str::to_owned))
-                .is_some_and(|k| !self.view.images.contains_key(&k) && added.contains(&k))
+                .is_some_and(|k| self.view.images.get(&k).is_none_or(|i| i.bytes.is_empty()) && added.contains(&k))
         })
     }
 

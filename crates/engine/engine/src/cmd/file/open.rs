@@ -82,9 +82,7 @@ pub(super) fn open(s: &mut Session, p: &Value) -> Result<Value> {
         });
     }
     let summary = import_summary(&loaded.doc);
-    let images_left_out = if native { loaded.images_past_budget } else { 0 };
-    let mut ds =
-        DocState::new(loaded.doc, native.then(|| path.clone())).with_replica(loaded.replica).with_images_left_in_file(&path, images_left_out);
+    let mut ds = DocState::new(loaded.doc, native.then(|| path.clone())).with_replica(loaded.replica);
     ds.on_disk = on_disk.filter(|_| native);
     s.docs.push(ds);
     s.active = s.docs.len() - 1;

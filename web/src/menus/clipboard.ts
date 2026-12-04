@@ -23,6 +23,7 @@
  */
 import { useEffect, useRef } from 'react'
 import { isMac } from '@kition/sdk/editor'
+import { keepPlacedImage } from '../kit/hostAssets'
 import { toast } from '@kition/tessera/ui'
 import type { DesignKit } from '../kit/context'
 import { composingKey } from '../canvas/inputMethod'
@@ -255,7 +256,9 @@ export async function placeImage(designKit: DesignKit, image: Blob, name: string
     toast.info(own(designKit, 'paste.tooLarge'))
     return null
   }
-  const data = toBase64(new Uint8Array(await image.arrayBuffer()))
+  const bytes = new Uint8Array(await image.arrayBuffer())
+  if (!(await keepPlacedImage(designKit, bytes, name))) return null
+  const data = toBase64(bytes)
   let point = at
   if (!point) {
     const middle = viewCentre(designKit)

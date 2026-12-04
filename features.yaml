@@ -216,6 +216,15 @@ features:
     paths: [bindings/wasm/src/collab.rs, bindings/wasm/src/live.rs, crates/kdm/kdm-model/src/session.rs, web/src/kit/leases.ts, web/src/kit/leaseDispatch.ts, web/src/kit/leaseDispatch.test.mjs, bindings/wasm/tests/live_scopes.rs, web/tests/live-engine.mjs, web/tests/live-editor.mjs]
     cases: [design.collab.live/ordered-writers, design.collab.live/peer-colours, design.collab.live/lease-commit, design.collab.live/planned-scopes]
     since: "2026-12-01"
+  - id: design.file.assets
+    title: "Images are references to the host's assets: no image bytes in the replica, its changes, the .kdesign or a published library"
+    dimension: [conversion, collab, data-safety]
+    priority: P0
+    status: has
+    paths: [crates/kdm/kdm-model/src/asset.rs, crates/kdm/kdm-model/src/write.rs, crates/kdm/kdm-model/src/read.rs, crates/kdm/kdm-model/src/session.rs, crates/formats/format/src/lib.rs, crates/formats/format/src/library.rs, crates/formats/format/src/asset_tests.rs, bindings/wasm/src/collab.rs, bindings/wasm/tests/collab.rs, web/src/kit/assets.ts, web/src/kit/hostAssets.ts, web/src/kit/assets.test.mjs]
+    gap: "The headless executable reads no host asset store yet: a design it opens draws its images as empty until an editor hands their bytes over."
+    cases: [design.file.assets/no-image-bytes, design.file.assets/references-travel, design.file.assets/host-store]
+    since: "2026-12-03"
   - id: design.collab.containers
     title: "A design's containers (schema 1: Node.text with marks, Paint and Effect objects with their bindings, one ballot key per voter); who has read a thread is not replicated"
     dimension: [collab, data-safety]

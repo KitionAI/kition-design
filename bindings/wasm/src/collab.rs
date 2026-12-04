@@ -9,14 +9,17 @@
 //!
 //! A `.kdesign` file carries its replica's content (`kdm/` entries: `content.json`, the state alone,
 //! no history); the history is the replica the host stores (`snapshot`), never the file. The members below still answer `replica/*` so a host can relay changes
-//! between people editing the same design. Images are blobs, encoded for transfer as
-//! `(64-char ASCII-hex sha256, u64 LE length, bytes) * N`, as every kit does.
+//! between people editing the same design. A change carries no image bytes: an image is a reference
+//! to the host's asset (`kition-asset:<sha256>`, the kit asset standard), so the blob bundles of the
+//! SDK's contract (`blobs`, `blobsSince`, `addBlobs`) are always empty. The editor keeps the
+//! design's images in the host's asset store ([`DesignDocument::assets`],
+//! [`DesignDocument::asset_bytes`]) and hands the engine the bytes it lacks
+//! ([`DesignDocument::wanted_assets`], [`DesignDocument::add_asset`]).
 //!
 //! `contractVersion()` stays 1, as kition-sdk's export macro answers it: Kition and
 //! `@kition/sdk/editor` refuse a newer number, and recognise contract 2 by the manifest and these
 //! members (platform `kits/engine.md`).
 
-use std::collections::HashMap;
 use std::sync::Arc;
 
 use kition_design_engine::Session;
@@ -46,7 +49,8 @@ impl DesignDocument {
     pub fn open_with_replica(name: &str, bytes: &[u8], snapshot: &[u8], blobs: &[u8]) -> Result<Self, String> {
         if bytes.is_empty() {
             let mut session = Session::empty();
-            session.open_snapshot(snapshot, decode_blobs(blobs)?).map_err(engine_error)?;
+            check_no_blobs(blobs)?;
+            session.open_snapshot(snapshot, MemoryBlobs::default()).map_err(engine_error)?;
             return Self::from_session(session);
         }
         if snapshot.is_empty() {
@@ -57,7 +61,7 @@ impl DesignDocument {
             // A file that does not open (its content is damaged) gives way to the stored replica.
             Err(error) => {
                 let mut session = Session::empty();
-                return match decode_blobs(blobs).and_then(|blobs| session.open_snapshot(snapshot, blobs).map_err(engine_error)) {
+                return match check_no_blobs(blobs).and_then(|()| session.open_snapshot(snapshot, MemoryBlobs::default()).map_err(engine_error)) {
                     Ok(_) => Self::from_session(session),
                     Err(_) => Err(error),
                 };
@@ -78,14 +82,16 @@ impl DesignDocument {
                 kition_design_kdm::kition_kit::session::take_file(&mut stored, file).map_err(|error| format!("damaged: {error}"))?;
                 let merged = stored.snapshot().map_err(engine_error)?;
                 let mut session = crate::open_session(name, bytes)?;
-                session.attach_replica(&merged, decode_blobs(blobs)?).map_err(engine_error)?;
+                check_no_blobs(blobs)?;
+                session.attach_replica(&merged, MemoryBlobs::default()).map_err(engine_error)?;
                 return Self::from_session(session);
             }
             // The file's replica entries do not open: the stored replica is the design's.
             session = crate::open_session(name, bytes)?;
         }
         let attached = (|| -> Result<Self, String> {
-            session.attach_replica(snapshot, decode_blobs(blobs)?).map_err(engine_error)?;
+            check_no_blobs(blobs)?;
+            session.attach_replica(snapshot, MemoryBlobs::default()).map_err(engine_error)?;
             Self::from_session(session)
         })();
         attached.or_else(|_| Self::open(name, bytes))
@@ -274,21 +280,64 @@ impl DesignDocument {
         kition_kit::session::model::Exchange::new().batch(self, &request, false).map_err(|failure| failure.to_json().to_string())
     }
 
-    /// Every blob the replica holds, as one buffer a peer feeds into [`DesignDocument::add_blobs`].
+    /// The blobs a change needs: none, an empty bundle. An image is a reference to an asset the
+    /// host keeps, and every replica reads the bytes by hash from the host
+    /// ([`DesignDocument::add_asset`]).
     pub fn blobs(&mut self) -> Result<Vec<u8>, String> {
-        Ok(encode_blobs(&self.session.blobs().map_err(engine_error)?))
+        Ok(Vec::new())
     }
 
-    /// Adds a peer's blobs (from their `blobs()` or `blobsSince()`), before importing its changes.
+    /// Takes a peer's blobs: changes carry none, so only an empty bundle is accepted.
     pub fn add_blobs(&mut self, bytes: &[u8]) -> Result<(), String> {
-        let blobs = decode_blobs(bytes)?;
-        self.session.add_blobs(&blobs).map_err(engine_error)
+        check_no_blobs(bytes)
     }
 
-    /// The blobs newly needed since `since` (empty bytes: every blob the state references).
+    /// The blobs newly needed since `since`: none, an empty bundle (see [`DesignDocument::blobs`]).
     pub fn blobs_since(&mut self, since: &[u8]) -> Result<Vec<u8>, String> {
-        let since = decode_version(since)?;
-        Ok(encode_blobs(&self.session.blobs_since(&since).map_err(engine_error)?))
+        decode_version(since)?;
+        Ok(Vec::new())
+    }
+
+    /// Every image the design names, `[{"ref", "mime"}]` sorted by reference
+    /// (`kition-asset:<sha256>`). The editor keeps each in the host's asset store (`asset.put`, with
+    /// [`DesignDocument::asset_bytes`]), so other replicas and later sessions read it from there.
+    pub fn assets(&mut self) -> Result<Value, String> {
+        let assets = self.session.assets().map_err(engine_error)?;
+        Ok(Value::Array(
+            assets
+                .into_iter()
+                .filter(|(hash, _)| kition_design_kdm::asset::is_asset_hash(hash))
+                .map(|(hash, mime)| json!({ "ref": kition_design_kdm::asset::asset_ref(&hash), "mime": mime }))
+                .collect(),
+        ))
+    }
+
+    /// The bytes of the image `reference` names, when the engine holds them (empty otherwise).
+    pub fn asset_bytes(&mut self, reference: &str) -> Vec<u8> {
+        let Some(hash) = kition_design_kdm::asset::asset_hash_of(reference) else { return Vec::new() };
+        self.session.asset_bytes(hash).ok().flatten().map(|bytes| bytes.to_vec()).unwrap_or_default()
+    }
+
+    /// The references of the images the design names whose bytes the engine was not given (a
+    /// collaborator's image, a design opened from its file): the editor reads them from the host's
+    /// asset store and hands them over ([`DesignDocument::add_asset`]).
+    pub fn wanted_assets(&mut self) -> Vec<String> {
+        self.session.missing_assets().unwrap_or_default().iter().map(|hash| kition_design_kdm::asset::asset_ref(hash)).collect()
+    }
+
+    /// Gives the engine the bytes of the image `reference` names, read from the host's asset
+    /// store; not an edit. Answers whether the design now shows them. Bytes that do not hash to
+    /// the reference are refused.
+    pub fn add_asset(&mut self, reference: &str, bytes: &[u8]) -> Result<bool, String> {
+        let hash = kition_design_kdm::asset::asset_hash_of(reference)
+            .ok_or_else(|| format!("invalid-params: {reference:?} is not a kition-asset:<sha256> reference"))?
+            .to_owned();
+        if kition_design_format::image_hash(bytes) != hash {
+            return Err(format!("invalid-params: the bytes do not hash to {hash}"));
+        }
+        let mut blobs = MemoryBlobs::default();
+        blobs.0.insert(hash, Arc::from(bytes));
+        self.session.add_blobs(&blobs).map_err(engine_error)
     }
 
     /// How many times the design left its replica because it refused a write or an undo; the
@@ -313,38 +362,13 @@ impl DesignDocument {
     }
 }
 
-/// Encodes blobs for one call's worth of transfer: `(64-byte ASCII-hex hash, u64 LE length,
-/// bytes) * N`, in hash order.
-pub fn encode_blobs(blobs: &MemoryBlobs) -> Vec<u8> {
-    let mut sorted: Vec<(&String, &Arc<[u8]>)> = blobs.0.iter().collect();
-    sorted.sort_by(|a, b| a.0.cmp(b.0));
-    let mut out = Vec::new();
-    for (hash, data) in sorted {
-        out.extend_from_slice(hash.as_bytes());
-        out.extend_from_slice(&(data.len() as u64).to_le_bytes());
-        out.extend_from_slice(data);
+/// A design's changes carry no blobs: an empty bundle is fine, anything else is refused.
+fn check_no_blobs(blobs: &[u8]) -> Result<(), String> {
+    if blobs.is_empty() {
+        Ok(())
+    } else {
+        Err("invalid-params: a design's changes carry no blobs (images are the host's assets); the bundle must be empty".into())
     }
-    out
-}
-
-/// Reverses [`encode_blobs`]; truncated or malformed input is an error, never a panic.
-pub fn decode_blobs(bytes: &[u8]) -> Result<MemoryBlobs, String> {
-    let mut map = HashMap::new();
-    let mut i = 0usize;
-    while i < bytes.len() {
-        let hash_end = i.checked_add(64).ok_or("blob bundle: overflow")?;
-        let hash = bytes.get(i..hash_end).ok_or("truncated blob bundle: hash")?;
-        let hash = std::str::from_utf8(hash).map_err(|_| "blob bundle: hash is not ASCII".to_owned())?.to_owned();
-        let len_end = hash_end.checked_add(8).ok_or("blob bundle: overflow")?;
-        let len_bytes: [u8; 8] =
-            bytes.get(hash_end..len_end).ok_or("truncated blob bundle: length")?.try_into().map_err(|_| "blob bundle: length".to_owned())?;
-        let len = usize::try_from(u64::from_le_bytes(len_bytes)).map_err(|_| "blob bundle: length too large".to_owned())?;
-        let data_end = len_end.checked_add(len).ok_or("blob bundle: overflow")?;
-        let data = bytes.get(len_end..data_end).ok_or("truncated blob bundle: data")?;
-        map.insert(hash, Arc::from(data));
-        i = data_end;
-    }
-    Ok(MemoryBlobs(map))
 }
 
 /// The object model (`KitObjectModel 1.0`, namespace `Design`) over the document's change exchange:
@@ -526,6 +550,32 @@ pub mod web {
         #[wasm_bindgen(js_name = blobsSince)]
         pub fn blobs_since(&mut self, since: &[u8]) -> Result<Vec<u8>, JsError> {
             self.0.blobs_since(since).map_err(error)
+        }
+
+        /// Every image the design names, as JSON `[{"ref", "mime"}]`: the editor keeps each in the
+        /// host's asset store.
+        pub fn assets(&mut self) -> Result<String, JsError> {
+            self.0.assets().map(|v| v.to_string()).map_err(error)
+        }
+
+        /// The bytes of the image `reference` names, when the engine holds them (else empty).
+        #[wasm_bindgen(js_name = assetBytes)]
+        pub fn asset_bytes(&mut self, reference: &str) -> Vec<u8> {
+            self.0.asset_bytes(reference)
+        }
+
+        /// The references of the images the design names whose bytes the engine was not given, as
+        /// JSON: the editor reads them from the host's asset store.
+        #[wasm_bindgen(js_name = wantedAssets)]
+        pub fn wanted_assets(&mut self) -> String {
+            json!(self.0.wanted_assets()).to_string()
+        }
+
+        /// Gives the engine an image's bytes read from the host's asset store; not an edit. Answers
+        /// whether what the design shows changed.
+        #[wasm_bindgen(js_name = addAsset)]
+        pub fn add_asset(&mut self, reference: &str, bytes: &[u8]) -> Result<bool, JsError> {
+            self.0.add_asset(reference, bytes).map_err(error)
         }
 
         #[wasm_bindgen(js_name = kdmResets)]

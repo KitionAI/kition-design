@@ -193,9 +193,7 @@ pub fn specs() -> Vec<CommandSpec> {
             let (loaded, _) = load_path(&path, None)?;
             let i = s.active;
             if let Some(slot) = s.docs.get_mut(i) {
-                *slot = DocState::new(loaded.doc, Some(path.clone()))
-                    .with_replica(loaded.replica)
-                    .with_images_left_in_file(&path, loaded.images_past_budget);
+                *slot = DocState::new(loaded.doc, Some(path.clone())).with_replica(loaded.replica);
                 slot.on_disk = on_disk;
             }
             ok()

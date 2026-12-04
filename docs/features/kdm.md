@@ -42,7 +42,7 @@ open (no migration).
 | `Variable` | `key`, `name`, `collection`, `type` (string), `values` (map), `props` (json, optional) | `Variable` |
 | `Library` | `key` (string: the library's id), `name`, `path` (string), `version` (integer; all but `key` optional) | `LibraryLink` (`Libraries.enabled`) |
 | `LibraryCopy` | `kind` (string: `component`, `style`, `collection` or `variable`), `local` (string: the copy's root layer id or local id), `record` (json: the engine's record) | `ImportedComponent`, `ImportedRecord` (`Libraries.components`, `styles`, `collections`, `variables`) |
-| `Image` | `key` (string: the SHA-256), `blob` (blob), `size` (json) | `ImageData` |
+| `Image` | `key` (string: the SHA-256), `asset` (string: `kition-asset:<sha256>`), `mime` (string), `size` (json) | `ImageData` |
 | `CommentThread`, `Comment` | exactly `kition_kdm::comment`'s types (M23); `Comment` adds the optional registers `edited` (integer) and `reactions` (json) | `Comment`, `Message` |
 
 All container fields are declared on their types (M5: a container field cannot be added to an
@@ -256,8 +256,16 @@ making `Node.kind` optional would misstate the model. All 100 generated tasks ea
 - **Variables**: `Collection` objects hold their modes as a list of `Mode` objects (two people
   adding a mode each keep theirs); a `Variable`'s values are a map keyed by mode id, so values of
   different modes merge per key. Aliases name variable keys.
-- **Images** are content-addressed blobs (`Image.blob`, SHA-256, the same hash the engine and
-  `.kdesign` already use for `images/<sha256>`), one object per image hash.
+- **Images** are references to the host's assets (the kit asset standard): one `Image` object per
+  image hash the design uses (its layers, the library store's and its paint styles), its `asset`
+  `kition-asset:<sha256>` with its `mime` and pixel `size`. No replica, change or file holds image
+  bytes: the editor keeps every image in the host's store (`asset.put`) and hands the engine the
+  bytes of those it names and lacks (`assets`, `assetBytes`, `wantedAssets`, `addAsset`;
+  `web/src/kit/assets.ts`), which keeps them by hash for the session. An image no layer uses any
+  more loses its object (the bytes stay the host's; an undo that uses it again lists it again).
+  The blob bundles of the SDK's contract (`blobs`, `blobsSince`, `addBlobs`) are always empty. An
+  image placed, pasted, dropped or chosen as a fill is kept in the host's store first, and refused
+  with a notice where the host keeps no assets.
 - **Settings** (`Design.settings`, one key each, last writer wins per key): `name`, `kind`,
   `color_profile`, `document_colors`, `libraries` (the id of the library store's root; not the
   links or the copies' records, below), `libraryStore` (the store root's registers, as a node's),
@@ -287,7 +295,7 @@ making `Node.kind` optional would misstate the model. All 100 generated tasks ea
   by a draft and meanwhile is one copy once the repair keeps one object of the key (V11).
 - **Comments** follow M23: each design thread is a free-standing `CommentThread` object (no list of
   the root holds the threads, so a commenter's change touches only comment objects; they read in the
-  order of their engine ids) whose `anchor` is KitCommon's
+  order they were started in, by object id) whose `anchor` is KitCommon's
   anchor (`ids`, the anchor layer's or else the page's object; `page`, the page's id as a string;
   `point`, the pin's `x` and `y` in the anchor layer's space, else the page's) with design's keys
   (`id`, the thread's, and `node`, the anchor layer's); its first message and replies are
@@ -343,14 +351,13 @@ replica the host stores (`.kition/docs/<docId>/`, the Kit UI protocol's `host/re
 | --- | --- |
 | `kdm/meta.json` | `{ "format": "kition.design-content", "formatVersion": 1, "kit": "kit.design", "kdm": 1, "schemaVersion": 1, "docId" }`: what identifies the content, nothing else |
 | `kdm/content.json` | the replica's content (`Replica::content_snapshot`, kition-sdk data model 7.4): its state as canonical JSON, one object per line, no version and no change; DEFLATE at level 6 |
-| `images/<sha256>` | the blobs the content's `Image` objects name (and those the published library uses) |
-| `library/` | the published library (manifest, snapshot, images), when the file was published |
+| `library/manifest.json`, `library/content.json` | the published library, when the file was published: its manifest, and its snapshot as KDM content of its own (the same encoding; its images are asset references) |
 
-There is no `document.json`, no change log, no compaction, no `versions/`, no `branches/` and no
+There are no image bytes, no `document.json`, no change log, no compaction, no `versions/`, no `branches/` and no
 `thumbnail.png` (the kit has no branches: a person saves a copy of the file instead;
 a host draws its own pictures). Saved versions are the host's checkpoints (Kit UI protocol 7m):
 the editor saves one with `saveCheckpoint`, lists, renames and deletes them with the host, and
-shows or restores one by giving the engine the checkpoint's blobs and the snapshot it carries
+shows or restores one by giving the engine the snapshot it carries
 (`version.preview`, `version.restore`, `dev.compare` take `snapshot`, base64), from which the
 engine reads the design it holds (`DesignSession::document_at`; another design's snapshot is
 refused). A restore is one undoable change of the replica that keeps the file name, what the file
@@ -375,9 +382,8 @@ published and the comments; a host's `replica/restore` (`restoreState`) runs the
 - **Identity and forks** (Kit Process Protocol 5.6, KitModel M7a; `kition_design_kdm::file::embedded_replica`
   and `fork_entries`, `kition_design_format::replica_entries` and `replace_replica`, served as
   `file.identity` and `file.fork`): a byte copy of a file is the same document; its
-  identity is the content's docId. A fork writes the copy's content under a new docId, only the
-  images the copy's state and the published library use; the published library and unknown
-  entries are copied as they are.
+  identity is the content's docId. A fork writes the copy's content under a new docId; the
+  published library and unknown entries are copied as they are.
 - **Another program's edit**: `kition_design_format::save_edited` writes a `.kdesign` read and
   edited as a document as the same document, its replica taking the edit as one `import`
   transaction (`kition_design_kdm::file::rewrite`).
@@ -575,7 +581,7 @@ Measured on an Apple M-series machine (release build, other builds running):
 | F3 | A text layer's characters are `Node.text`, a KDM `text` with one mark per style field (absolute values) and the list mark on each paragraph's break, the final break included (section 2.4); `kind` keeps the box settings. Superseded: the characters, runs and paragraphs in the `kind` register (two people typing kept one text) | kition-layout (`Story.text` with marks, the final break) |
 | F4 | Engine ids are data, minted in a per-session id space; no translation of references | deviation from kition-vector (which translates ids); the engine's own collaboration ids (`set_client_id`) make it safe, and a missed reference site cannot point at the wrong layer on another replica |
 | F5 | Comments on M23's reserved types | M23, kition-layout (comments declared up front) |
-| F6 | The `.kdesign` file holds the replica's content (`kdm/content.json`) under `kdm/` (no `document.json`, no history), sharing `images/` as blobs; the history is the host's stored replica | kition-board `.kboard` (content file), kition-sdk data model 7.3 (M16b) |
+| F6 | The `.kdesign` file holds the replica's content (`kdm/content.json`) under `kdm/` (no `document.json`, no history, no image bytes: images are the host's assets); the history is the host's stored replica | kition-board `.kboard` (content file), kition-sdk data model 7.3 (M16b) |
 | F7 | Derived edits (auto layout, text fit, group fit, instance propagation, bindings) only in local commands | design note 4.4 (autoflow never after a merge) |
 | F8 | Undo steps carry their scope; an undo of one scope keeps the other's later work | M12a |
 | F9 | The bridge is off in the engine's own tests and on in the bindings | kition-vector (replica made by the binding's calls) |
@@ -601,8 +607,8 @@ Measured on an Apple M-series machine (release build, other builds running):
   saved. The fix belongs in kition-sdk (the version taken with the saved bytes).
 - `current_page` (the page the editor shows) is not in the file either: a reopened design opens on
   its first page (the host has no place for a kit's view state yet).
-- The blob store keeps every image added in the session (no collection of blobs only old undo
-  steps need, unlike kition-vector's `blob_gc`).
+- The session keeps every image's bytes it was given (no collection of bytes only old undo steps
+  need); the host's store keeps them for good, and its clean-up is the host's.
 - The engine's own live session (`sharing/live`, its server protocol) is separate from the KDM and
   stays off in Kition.
 - An edit of an object a repair made under a derived id (V8's page, V12's copy) made before the

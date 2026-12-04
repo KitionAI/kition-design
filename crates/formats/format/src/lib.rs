@@ -2,8 +2,8 @@
 //!
 //! A zip archive holding the document's **content** (kition-sdk data model 7.3, rule M16b): its
 //! `kit.design` replica's content (`kdm/content.json`, kition-sdk data model 7.4, with `kdm/meta.json`
-//! naming the document; [`kition_design_kdm::file`]) and `images/<sha256>` for every image the
-//! content (or the published library) uses. No history: no change log, no saved versions (the
+//! naming the document; [`kition_design_kdm::file`]). No image bytes: an image is a reference to
+//! the host's asset (`kition-asset:<sha256>`, the kit asset standard). No history: no change log, no saved versions (the
 //! host's history store keeps checkpoints), no branches (a copy of the file is a new document),
 //! and no thumbnail (a host draws its own). A published file also holds its library (see
 //! [`library`]). Reading is lenient: a damaged library is skipped and reported; a file without its
@@ -36,8 +36,6 @@ pub const FORMAT: &str = "kdesign";
 pub const VERSION: u32 = 1;
 /// Largest archive member we read (guards against zip bombs).
 const MAX_MEMBER: u64 = 512 * 1024 * 1024;
-/// Most images, and image bytes together, read from one file (members past it are left out).
-const IMAGE_BUDGET: ImageBudget = ImageBudget { images: 20_000, bytes: 4 * 1024 * 1024 * 1024 };
 /// Deflate level of JSON members (see [`json_options`]).
 const JSON_LEVEL: i64 = 3;
 
@@ -70,7 +68,6 @@ pub fn clip(s: &str, max: usize) -> String {
 pub struct Loaded {
     pub doc: Document,
     pub issues: Vec<String>,
-    pub images_past_budget: usize,
     /// The file's Kition KDM replica entries (`kdm/meta.json`, `kdm/content.json`): the content
     /// the document was read from, which the engine's bridge opens as the document's replica.
     pub replica: Vec<(String, Vec<u8>)>,
@@ -78,7 +75,7 @@ pub struct Loaded {
 
 impl From<Document> for Loaded {
     fn from(doc: Document) -> Self {
-        Self { doc, issues: Vec::new(), images_past_budget: 0, replica: Vec::new() }
+        Self { doc, issues: Vec::new(), replica: Vec::new() }
     }
 }
 
@@ -103,13 +100,6 @@ pub fn add_image(doc: &mut Document, bytes: Vec<u8>) -> Result<(String, u32, u32
     let hash = image_hash(&bytes);
     doc.images.insert(hash.clone(), ImageData { bytes: Arc::new(bytes), width: w, height: h });
     Ok((hash, w, h))
-}
-
-/// Image bytes with their pixel size (0×0 when they can't be decoded).
-pub(crate) fn image_data(data: Vec<u8>) -> ImageData {
-    let (w, h) =
-        image::ImageReader::new(std::io::Cursor::new(&data)).with_guessed_format().ok().and_then(|r| r.into_dimensions().ok()).unwrap_or((0, 0));
-    ImageData { bytes: Arc::new(data), width: w, height: h }
 }
 
 /// `document.json`: the format header, the image index and the document's own fields, written
@@ -425,15 +415,6 @@ pub fn zip_files<'a>(files: impl IntoIterator<Item = (&'a str, &'a [u8])>) -> Re
     Ok(buf.into_inner())
 }
 
-/// Add `doc` as a `document.json`-style member, serialized straight into the compressor.
-fn put_json<W: Write + Seek>(z: &mut zip::ZipWriter<W>, name: &str, doc: &Document) -> Result<(), FormatError> {
-    z.start_file(name, json_options()).map_err(io_err)?;
-    // The serializer writes many small pieces: batch them before they reach the compressor.
-    let mut w = std::io::BufWriter::with_capacity(1 << 16, z);
-    write_json(doc, &mut w)?;
-    w.flush().map_err(io_err)
-}
-
 /// How JSON members are compressed. Document JSON is very repetitive: a fast level compresses it
 /// nearly as well as the default one (about 15% larger) in half the time.
 pub(crate) fn json_options() -> zip::write::SimpleFileOptions {
@@ -464,8 +445,8 @@ fn content_of(doc: &Document) -> Result<Vec<(String, Vec<u8>)>, FormatError> {
 }
 
 /// A `.kdesign` holding `replica` (the entries of the document's replica,
-/// `kition_design_kdm::file::save`) as its content; with none, `doc`'s content in a new replica.
-/// Of the images, those of `doc` (the content's) and of the published library.
+/// `kition_design_kdm::file::save`) as its content; with none, `doc`'s content in a new replica;
+/// and `doc`'s published library. No image bytes.
 pub fn save_bytes_with_replica(doc: &Document, replica: &[(String, Vec<u8>)]) -> Result<Vec<u8>, FormatError> {
     let made;
     let replica = if replica.is_empty() {
@@ -477,21 +458,14 @@ pub fn save_bytes_with_replica(doc: &Document, replica: &[(String, Vec<u8>)]) ->
     let mut buf = std::io::Cursor::new(Vec::new());
     {
         let mut z = zip::ZipWriter::new(&mut buf);
-        let stored = zip::write::SimpleFileOptions::default().compression_method(zip::CompressionMethod::Stored);
         for (name, bytes) in replica {
             if !is_replica_entry(name) {
                 return Err(FormatError::Io(format!("`{name}` is not a replica entry")));
             }
             put(&mut z, name, content_options(), bytes)?;
         }
-        let mut written = BTreeSet::new();
-        for (hash, img) in &doc.images {
-            if written.insert(hash) {
-                put(&mut z, &format!("images/{hash}"), stored, &img.bytes)?;
-            }
-        }
         if let Some(lib) = &doc.published {
-            library::write(&mut z, lib, &written)?;
+            library::write(&mut z, lib)?;
         }
         z.finish().map_err(io_err)?;
     }
@@ -529,39 +503,23 @@ pub(crate) fn read_member<R: Read + Seek>(z: &mut zip::ZipArchive<R>, name: &str
     Ok(data)
 }
 
-/// How many images, and how many bytes of them together, one file may give.
-#[derive(Clone, Copy, Debug)]
-pub(crate) struct ImageBudget {
-    pub images: usize,
-    pub bytes: u64,
-}
-
-/// Read a `.kdesign` archive with its replica entries.
+/// Read a `.kdesign` archive with its replica entries. Its images read with their size and no
+/// bytes: the bytes are the host's assets, which the editor hands over.
 pub fn load_with_replica(bytes: &[u8]) -> Result<Loaded, FormatError> {
-    load_within(bytes, IMAGE_BUDGET)
-}
-
-/// [`load_with_replica`] reading at most `budget` of images.
-pub(crate) fn load_within(bytes: &[u8], budget: ImageBudget) -> Result<Loaded, FormatError> {
     let mut z = zip::ZipArchive::new(std::io::Cursor::new(bytes)).map_err(|e| FormatError::Corrupt(e.to_string()))?;
     let mut issues = Vec::new();
     let replica = read_replica(&mut z, &mut issues);
     if !replica.iter().any(|(name, _)| name == kition_design_kdm::file::CONTENT) {
         return Err(FormatError::Corrupt("damaged: the file holds no content (kdm/content.json)".into()));
     }
-    let listed = kition_design_kdm::file::image_keys(&replica).map_err(|e| content_error(&e))?;
-    let ImagesRead { images, unread, past_budget } = read_images(&mut z, Some(&listed), budget);
-    let blobs = MemoryBlobs(images.iter().map(|(hash, img)| (hash.clone(), Arc::from(img.bytes.as_slice()))).collect());
-    let mut doc = kition_design_kdm::file::read_content(&replica, blobs).map_err(|e| content_error(&e))?;
+    let mut doc = kition_design_kdm::file::read_content(&replica, MemoryBlobs::default()).map_err(|e| content_error(&e))?;
     // New ids continue after the highest one the document holds.
     doc.set_client_id(0);
-    report_lost_images(&mut issues, &unread, &past_budget, Some(&listed), &doc.images);
-    let images_past_budget = past_budget.len();
-    match library::read(&mut z, &images, u64::MAX) {
+    match library::read(&mut z, u64::MAX) {
         Ok(lib) => doc.published = lib.map(Arc::new),
         Err(e) => issues.push(format!("the published library was skipped: {e}")),
     }
-    Ok(Loaded { doc, issues, images_past_budget, replica })
+    Ok(Loaded { doc, issues, replica })
 }
 
 /// A content that does not open, as a format error.
@@ -594,14 +552,11 @@ pub fn replica_entries(bytes: &[u8]) -> Result<Vec<(String, Vec<u8>)>, FormatErr
 }
 
 /// `bytes` (a `.kdesign` archive) as the file of a new document (`file.fork`): `replica` as
-/// its `kdm/` entries (the new document's content) in place of the archive's, and of `images/`
-/// only those in `images` (the content's) and those the published library uses. Every other entry
+/// its `kdm/` entries (the new document's content) in place of the archive's. Every other entry
 /// (the published library, entries this build does not know) is copied as it is, compressed as it
 /// was.
-pub fn replace_replica(bytes: &[u8], replica: &[(String, Vec<u8>)], images: &BTreeSet<String>) -> Result<Vec<u8>, FormatError> {
+pub fn replace_replica(bytes: &[u8], replica: &[(String, Vec<u8>)]) -> Result<Vec<u8>, FormatError> {
     let mut z = zip::ZipArchive::new(std::io::Cursor::new(bytes)).map_err(|e| FormatError::Corrupt(e.to_string()))?;
-    let mut keep = library::used(&mut z)?;
-    keep.extend(images.iter().cloned());
     let mut buf = std::io::Cursor::new(Vec::new());
     {
         let mut out = zip::ZipWriter::new(&mut buf);
@@ -613,9 +568,7 @@ pub fn replace_replica(bytes: &[u8], replica: &[(String, Vec<u8>)], images: &BTr
         }
         for index in 0..z.len() {
             let file = z.by_index_raw(index).map_err(|e| FormatError::Corrupt(e.to_string()))?;
-            let name = file.name();
-            let unused = name.strip_prefix("images/").is_some_and(|hash| !keep.contains(hash));
-            if unused || is_replica_entry(name) {
+            if is_replica_entry(file.name()) {
                 continue;
             }
             out.raw_copy_file(file).map_err(io_err)?;
@@ -640,92 +593,6 @@ fn read_replica<R: Read + Seek>(z: &mut zip::ZipArchive<R>, issues: &mut Vec<Str
         }
     }
     out
-}
-
-/// The archive's `images/` members by hash, within `budget`, and the ones that couldn't be read
-/// with why. The document's own images (`own`) are read first, so a file past the budget loses
-/// the images only its history uses before its own.
-fn read_images<R: Read + Seek>(z: &mut zip::ZipArchive<R>, own: Option<&BTreeSet<String>>, budget: ImageBudget) -> ImagesRead {
-    let mut hashes: Vec<String> = z.file_names().filter_map(|n| n.strip_prefix("images/")).filter(|h| !h.is_empty()).map(str::to_string).collect();
-    hashes.sort_by_key(|h| !own.is_some_and(|o| o.contains(h)));
-    let mut images = BTreeMap::new();
-    let mut unread = Vec::new();
-    // Member names that aren't plain hashes (`../x`, `a/b`) are never read, so never written back.
-    hashes.retain(|h| {
-        let ok = library::is_valid_hash(h);
-        if !ok {
-            unread.push((h.clone(), FormatError::Corrupt("its name isn't a valid image hash".to_string())));
-        }
-        ok
-    });
-    let mut left = budget.bytes;
-    let mut past_budget = BTreeSet::new();
-    for (i, hash) in hashes.into_iter().enumerate() {
-        let name = format!("images/{hash}");
-        if i >= budget.images {
-            past_budget.insert(hash.clone());
-            unread.push((hash, FormatError::Corrupt(format!("the file has more than {} images", budget.images))));
-            continue;
-        }
-        if z.by_name(&name).is_ok_and(|f| f.size() > left) {
-            let mb = budget.bytes / (1024 * 1024);
-            past_budget.insert(hash.clone());
-            unread.push((hash, FormatError::Corrupt(format!("the file's images together pass {mb} MB"))));
-            continue;
-        }
-        match read_member(z, &name, left.min(MAX_MEMBER)) {
-            Ok(data) => {
-                left = left.saturating_sub(data.len() as u64);
-                images.insert(hash, image_data(data));
-            }
-            Err(e) => unread.push((hash, e)),
-        }
-    }
-    ImagesRead { images, unread, past_budget }
-}
-
-struct ImagesRead {
-    images: BTreeMap<String, ImageData>,
-    unread: Vec<(String, FormatError)>,
-    past_budget: BTreeSet<String>,
-}
-
-/// Most lost images reported one by one (the rest as a count).
-const MAX_IMAGE_ISSUES: usize = 20;
-
-fn report_lost_images(
-    issues: &mut Vec<String>,
-    unread: &[(String, FormatError)],
-    past_budget: &BTreeSet<String>,
-    listed: Option<&BTreeSet<String>>,
-    images: &BTreeMap<String, ImageData>,
-) {
-    let mut lost: Vec<String> = unread
-        .iter()
-        .map(|(hash, e)| {
-            let why = match e {
-                FormatError::Corrupt(m) | FormatError::Io(m) => m.clone(),
-                FormatError::Newer(v) => format!("format version {v}"),
-            };
-            if past_budget.contains(hash) {
-                format!("image {hash} couldn't be read ({why}): it is left out and stays in the file, which can't be saved over without losing it")
-            } else {
-                format!("image {hash} couldn't be read ({why}): it is left out, and saving this file again drops it")
-            }
-        })
-        .collect();
-    let unread_hashes: BTreeSet<&str> = unread.iter().map(|(h, _)| h.as_str()).collect();
-    for hash in listed.into_iter().flatten() {
-        if !images.contains_key(hash) && !unread_hashes.contains(hash.as_str()) {
-            lost.push(format!("image {hash} is used by the file but its data is missing: it is left out, and saving this file again drops it"));
-        }
-    }
-    let more = lost.len().saturating_sub(MAX_IMAGE_ISSUES);
-    lost.truncate(MAX_IMAGE_ISSUES);
-    issues.extend(lost);
-    if more > 0 {
-        issues.push(format!("{more} more images couldn't be loaded"));
-    }
 }
 
 /// Save atomically: write a staging file next to `path`, then rename over it.
@@ -784,9 +651,7 @@ pub fn load_file(path: &std::path::Path) -> Result<(Document, Vec<String>), Form
 }
 
 #[cfg(test)]
-mod image_budget_tests;
-#[cfg(test)]
-mod image_tests;
+mod asset_tests;
 #[cfg(test)]
 mod large_tests;
 #[cfg(test)]
@@ -811,21 +676,22 @@ mod tests {
     fn roundtrip_with_images() {
         let mut d = Document::new("My file");
         let p = d.first_page().unwrap();
-        d.create(p, NodeKind::Rectangle, "R", 1.0, 2.0, 3.0, 4.0).unwrap();
+        let r = d.create(p, NodeKind::Rectangle, "R", 1.0, 2.0, 3.0, 4.0).unwrap();
         let (hash, w, h) = add_image(&mut d, png()).unwrap();
         assert_eq!((w, h), (3, 2));
+        // The file lists the images the design uses (an unused one is not kept).
+        d.get_mut(r).unwrap().fills = vec![kition_design_doc::color::Paint::image(hash.clone(), kition_design_doc::color::ImageScaleMode::Fill)];
         let bytes = save_bytes(&d).unwrap();
         let (back, issues) = load_bytes(&bytes).unwrap();
         assert!(issues.is_empty());
         assert_eq!(back.name, "My file");
         assert_eq!(back.node_count(), d.node_count());
         assert!(back.images.contains_key(&hash));
-        // The file is the content and its images: no `document.json`, no history.
+        // The file is the content: no image bytes, no `document.json`, no history.
         let z = zip::ZipArchive::new(std::io::Cursor::new(&bytes)).unwrap();
         let mut names: Vec<&str> = z.file_names().collect();
         names.sort_unstable();
-        let image = format!("images/{hash}");
-        assert_eq!(names, [image.as_str(), kition_design_kdm::file::CONTENT, kition_design_kdm::file::META]);
+        assert_eq!(names, [kition_design_kdm::file::CONTENT, kition_design_kdm::file::META]);
         // A bare document JSON is not a `.kdesign`.
         let json = serde_json::to_vec(&to_json(&d).unwrap()).unwrap();
         assert!(load_bytes(&json).is_err());

@@ -1,0 +1,20 @@
+format: 1
+id: design.file.assets/references-travel
+feature: design.file.assets
+intent: >-
+  A placed image's change names its asset and carries no bytes; the other replica asks for the
+  bytes, refuses bytes that do not hash to the reference and draws the image once it is handed
+  them; the blob bundles are empty and a bundle with bytes is refused.
+layer: gate
+dimension: collab
+source:
+  kind: synthetic
+  from: bindings/wasm/tests/collab.rs
+  license: Apache-2.0
+input: []
+steps:
+  - cargo-test: { package: kition-design-kit, test: collab, filter: images_travel_as_asset_references }
+  - cargo-test: { package: kition-design-kit, test: collab, filter: the_blob_bundles_are_empty_and_bytes_are_refused }
+expected:
+  - { actual: "out:cargo-test", compare: exit, value: 0 }
+since: "2026-12-03"

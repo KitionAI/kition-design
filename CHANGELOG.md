@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- Images are references to the host's assets: an `Image` object is `{ key, asset:
+  "kition-asset:<sha256>", mime, size }` and no replica, change, `.kdesign` or published library
+  holds image bytes (no `images/` or `library/images/` entries). The editor keeps every image in
+  the host's asset store and hands the engine the bytes it lacks (engine `assets`, `assetBytes`,
+  `wantedAssets`, `addAsset`); an image placed, pasted, dropped or chosen as a fill is kept first,
+  and refused with a notice where the host keeps no assets. The blob bundles (`blobs`,
+  `blobsSince`, `addBlobs`) are empty. An image no layer uses is no longer listed. A published
+  library's snapshot is `library/content.json`, KDM content of its own.
 - A person who may only comment on a read-only design can comment: `kit.json` declares
   `collaboration.comments.commands` (add, reply, edit, react, resolve, move, delete), and comment
   threads are free-standing `CommentThread` objects (no `Design.comments` list), so a commenter's

@@ -439,7 +439,7 @@ pub fn publish(doc: &Document, prev: Option<&PublishedLibrary>, sel: &Selection,
     {
         return Err(disabled(cmd, format!("no changes to publish since version {}", p.manifest.version)));
     }
-    Ok(PublishedLibrary { manifest, doc: Arc::new(snap) })
+    Ok(PublishedLibrary::new(manifest, Arc::new(snap)))
 }
 
 /// When a file was last read: its length and modification time (also a document's own file).
@@ -679,9 +679,10 @@ pub(crate) fn stat(_path: &str) -> std::result::Result<Stamp, String> {
 
 /// A library read from a file or a server, with the modes chosen inside its instances marked when
 /// it was published before they were overrides ([`crate::components::mark_layer_modes`]).
-pub(crate) fn settled(mut lib: PublishedLibrary) -> PublishedLibrary {
-    crate::components::mark_layer_modes(Arc::make_mut(&mut lib.doc));
-    lib
+pub(crate) fn settled(lib: PublishedLibrary) -> PublishedLibrary {
+    let PublishedLibrary { manifest, mut doc, .. } = lib;
+    crate::components::mark_layer_modes(Arc::make_mut(&mut doc));
+    PublishedLibrary::new(manifest, doc)
 }
 
 /// What reading the library of file `path` gave.

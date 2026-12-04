@@ -56,7 +56,6 @@ impl FileSnapshot {
             return Ok(false);
         };
         let path = self.path.as_deref().ok_or(EngineError::NoDocument)?;
-        refuse_dropping_images(ds, path)?;
         refuse_overwriting_changes(ds, path)?;
         write(path, bytes)?;
         ds.note_on_disk();
@@ -64,16 +63,6 @@ impl FileSnapshot {
         ds.saved_replica();
         ds.revision += 1;
         Ok(true)
-    }
-}
-
-fn refuse_dropping_images(ds: &DocState, path: &str) -> Result<()> {
-    match ds.images_lost_saving_to(path) {
-        Some(count) => Err(EngineError::Other(format!(
-            "{} wasn't saved: {count} of its images weren't loaded (together they pass what Kition Design reads from one file), and saving over it would delete them. Save it under another name; this file keeps them.",
-            file_stem(path)
-        ))),
-        None => Ok(()),
     }
 }
 
@@ -121,10 +110,6 @@ fn save_to(s: &mut Session, path: Option<String>) -> Result<Value> {
     }
     let (origin, bridged) = (s.origin(), s.kdm_enabled());
     let ds = s.ds_mut()?;
-    // A download (no path) writes over no file.
-    if let Some(path) = path.as_deref() {
-        refuse_dropping_images(ds, path)?;
-    }
     // What is committed is in the replica before its content is written (without the bridge there
     // is no replica: the file gets a new one).
     if bridged {

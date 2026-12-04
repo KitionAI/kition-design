@@ -305,8 +305,6 @@ mod id_params_behaviour_tests;
 #[cfg(test)]
 mod image_index_tests;
 #[cfg(test)]
-mod images_left_in_file_tests;
-#[cfg(test)]
 mod import_export_tests;
 #[cfg(test)]
 mod import_journal_tests;

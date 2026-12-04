@@ -4,7 +4,8 @@
 //! the tree is the same keeps its `Arc` (and the caches the renderer hangs on it); one whose
 //! object did not change but moved is the same node with a new parent or children; only changed
 //! objects' registers are read (a layer changed when its object or one of its paint and effect
-//! objects did). Images the previous view holds keep their bytes. Who has read each comment
+//! objects did). Images the previous view holds keep their bytes (an image's bytes are the host's
+//! asset, [`crate::asset`]). Who has read each comment
 //! thread is not replicated: the previous view's read state is kept.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
@@ -49,8 +50,13 @@ pub(crate) fn comparable(doc: &Document) -> Document {
     for c in &mut d.comments {
         c.read_by = None;
     }
-    // The replica holds no order of the threads: they read in the order of their ids.
-    d.comments.sort_by_key(|c| c.id);
+    // The replica lists only the images the design uses, by hash: their bytes are the host's
+    // (a hash names one content), so whether the engine holds them yet is no difference.
+    let used = kition_design_doc::used_images(&d);
+    d.images.retain(|hash, _| used.contains(hash));
+    for img in d.images.values_mut() {
+        img.bytes = Arc::new(Vec::new());
+    }
     let texts: Vec<Arc<Node>> = d
         .nodes()
         .filter_map(|n| match &n.kind {
@@ -370,20 +376,23 @@ fn read_variables(replica: &Replica, ids: &mut Ids) -> KdmResult<Variables> {
     Ok(vars)
 }
 
+/// The images the replica lists, each by its key (the SHA-256 its `asset` reference names). Their
+/// bytes are the host's assets: those the session's store holds (`blobs`, handed over by the
+/// editor) are read; one it does not hold yet reads with empty bytes and its pixel size, so the
+/// design keeps it (and draws nothing there) until the bytes arrive.
 fn read_images(replica: &Replica, blobs: &dyn BlobSource, ids: &mut Ids, view: Option<&Document>) -> KdmResult<BTreeMap<String, ImageData>> {
     let mut out = BTreeMap::new();
     for object in replica.list(&root_id(), "images")? {
         let Some(key) = replica.get(&object, "key")?.as_str().map(str::to_owned) else { continue };
         ids.images.insert(key.clone(), object.clone());
-        if let Some(img) = view.and_then(|v| v.images.get(&key)) {
+        if let Some(img) = view.and_then(|v| v.images.get(&key)).filter(|img| !img.bytes.is_empty()) {
             out.insert(key, img.clone());
             continue;
         }
-        let blob = replica.get(&object, "blob")?;
-        let Some(bytes) = blob.get("hash").and_then(Value::as_str).and_then(|hash| blobs.get(hash)) else { continue };
         let size = replica.get(&object, "size")?;
         let dim = |k: &str| size.get(k).and_then(Value::as_u64).and_then(|v| u32::try_from(v).ok()).unwrap_or(0);
-        out.insert(key, ImageData { bytes: Arc::new(bytes.to_vec()), width: dim("width"), height: dim("height") });
+        let bytes = blobs.get(&key).map(|b| b.to_vec()).unwrap_or_default();
+        out.insert(key, ImageData { bytes: Arc::new(bytes), width: dim("width"), height: dim("height") });
     }
     Ok(out)
 }
@@ -461,8 +470,8 @@ pub(crate) fn keep_read_state(comments: &mut [Comment], view: &[Comment]) {
 }
 
 /// The comment threads: free-standing `CommentThread` objects (KitModel M23: a commenter's change
-/// touches only comment objects, so no list of the root holds them), in the order of their engine
-/// ids, every replica the same.
+/// touches only comment objects, so no list of the root holds them), in the order of their object
+/// ids (made in time order: the order they were started in), every replica the same.
 fn read_comments(replica: &Replica, ids: &mut Ids) -> KdmResult<Vec<Comment>> {
     let mut out = Vec::new();
     for object in replica.objects_of_type("CommentThread") {
@@ -483,6 +492,5 @@ fn read_comments(replica: &Replica, ids: &mut Ids) -> KdmResult<Vec<Comment>> {
         ids.threads.insert(comment.id, Thread { object, messages: objects });
         out.push(comment);
     }
-    out.sort_by_key(|c| c.id);
     Ok(out)
 }
