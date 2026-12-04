@@ -15,9 +15,10 @@
 //! nodes of `Design.libraryStore`; a node's registers group its fields by coupling ([`fields`]),
 //! its paints and effects are objects of its lists ([`items`]) and a text layer's characters its
 //! rich `text` field ([`text`]).
-//! Styles, variable collections (with their modes), variables, images (blobs), comment threads
-//! (KitModel M23), library links and the records of library copies are objects in lists of the
-//! root; every other document-level value is one key of the `Design.settings` map.
+//! Styles, variable collections (with their modes), variables, images (blobs), library links and
+//! the records of library copies are objects in lists of the root; comment threads (KitModel M23)
+//! are free-standing objects, so a commenter's change touches only comment objects; every other
+//! document-level value is one key of the `Design.settings` map.
 //!
 //! **Ids are data.** The engine's ids (node ids, style, variable, collection and mode ids, comment
 //! ids) are stored in the objects (`key`), so every replica reads the same ids and every reference

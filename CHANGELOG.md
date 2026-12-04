@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- A person who may only comment on a read-only design can comment: `kit.json` declares
+  `collaboration.comments.commands` (add, reply, edit, react, resolve, move, delete), and comment
+  threads are free-standing `CommentThread` objects (no `Design.comments` list), so a commenter's
+  change touches only comment objects. Who has read a thread is each person's own state, kept with
+  their view of the document, never in the file or the replica.
 - Live editing plans its leases from what an edit's trial run would write: variable collections
   and modes, images, library links and copies, the library store's layers and every document
   setting (`settings/<key>`) are leased like layers; an edit that writes what no lease names is

@@ -1,0 +1,20 @@
+format: 1
+id: design.comment.threads/commenter
+feature: design.comment.threads
+intent: >-
+  A person who may only comment on a read-only design (kit.json collaboration.comments.commands)
+  starts a thread on a layer, replies, reacts and resolves it, written as them, while every other
+  edit is refused and the layers stay as they were.
+layer: gate
+dimension: collab
+source:
+  kind: synthetic
+  from: web/tests/hand/commenter.mjs
+  license: Apache-2.0
+input: []
+steps:
+  - exec:
+      cmd: [pnpm, --dir, web, exec, node, tests/hand/commenter.mjs, chromium]
+expected:
+  - { actual: "out:exec", compare: exit, value: 0 }
+since: "2026-12-03"

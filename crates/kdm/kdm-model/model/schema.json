@@ -27,7 +27,6 @@
         "collections": { "kind": "list", "of": "Collection" },
         "variables": { "kind": "list", "of": "Variable" },
         "images": { "kind": "list", "of": "Image" },
-        "comments": { "kind": "list", "of": "CommentThread" },
         "libraries": { "kind": "list", "of": "Library" },
         "libraryStore": { "kind": "tree", "of": "Node" },
         "libraryCopies": { "kind": "list", "of": "LibraryCopy" }

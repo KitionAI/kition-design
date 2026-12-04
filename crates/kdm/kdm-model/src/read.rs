@@ -49,6 +49,8 @@ pub(crate) fn comparable(doc: &Document) -> Document {
     for c in &mut d.comments {
         c.read_by = None;
     }
+    // The replica holds no order of the threads: they read in the order of their ids.
+    d.comments.sort_by_key(|c| c.id);
     let texts: Vec<Arc<Node>> = d
         .nodes()
         .filter_map(|n| match &n.kind {
@@ -458,9 +460,12 @@ pub(crate) fn keep_read_state(comments: &mut [Comment], view: &[Comment]) {
     }
 }
 
+/// The comment threads: free-standing `CommentThread` objects (KitModel M23: a commenter's change
+/// touches only comment objects, so no list of the root holds them), in the order of their engine
+/// ids, every replica the same.
 fn read_comments(replica: &Replica, ids: &mut Ids) -> KdmResult<Vec<Comment>> {
     let mut out = Vec::new();
-    for object in replica.list(&root_id(), "comments")? {
+    for object in replica.objects_of_type("CommentThread") {
         let anchor = replica.get(&object, "anchor")?;
         let resolved = replica.get(&object, "resolved")?.as_bool().unwrap_or(false);
         let mut messages = Vec::new();
@@ -478,5 +483,6 @@ fn read_comments(replica: &Replica, ids: &mut Ids) -> KdmResult<Vec<Comment>> {
         ids.threads.insert(comment.id, Thread { object, messages: objects });
         out.push(comment);
     }
+    out.sort_by_key(|c| c.id);
     Ok(out)
 }

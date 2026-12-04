@@ -416,7 +416,7 @@ fn a_repaired_style_key_or_comment_id_never_takes_a_live_one() {
     let root = crate::root_id();
     let changes = peer_write(&s, |tx| {
         // Thread B shares A's id; C has the id V3 used to give B.
-        for (i, (id, key, text)) in [("t-a", 1, "A"), ("t-b", 1, "B"), ("t-c", repair_key("t-b"), "C")].into_iter().enumerate() {
+        for (id, key, text) in [("t-a", 1, "A"), ("t-b", 1, "B"), ("t-c", repair_key("t-b"), "C")] {
             let id = kition_kit::kdm::ObjectId::from_string(id);
             let mut fields = serde_json::Map::new();
             // `key` is the thread's tool id: required and creation-only, so a writer gives it
@@ -434,7 +434,6 @@ fn a_repaired_style_key_or_comment_id_never_takes_a_live_one() {
             let first = tx.create("Comment", m)?;
             tx.text_insert(&first, "body", 0, text)?;
             tx.list_insert(&id, "comments", 0, &first)?;
-            tx.list_insert(&root, "comments", i, &id)?;
         }
         // Styles "x" twice, and one with the key V3 used to give the second.
         let style = |key: &str, name: &str| {

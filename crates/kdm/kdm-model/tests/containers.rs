@@ -262,7 +262,7 @@ fn who_has_read_a_thread_is_not_replicated() {
         read_by: Some(vec!["Ann".into()]),
     });
     let (mut a, mut b) = pair(doc);
-    let thread = a.replica().list(&root_id(), "comments").unwrap()[0].clone();
+    let thread = a.replica().objects_of_type("CommentThread")[0].clone();
     assert!(a.replica().get(&thread, "anchor").unwrap().get("readBy").is_none());
     // Bo reads it: nothing is written.
     let before = a.version();

@@ -159,13 +159,9 @@ fn resources_keep_their_command_ids_in_the_model_after_reopen() {
     for mut doc in [doc, DesignDocument::open("Ids.kdesign", &bytes).unwrap()] {
         let mut exchange = Exchange::new();
         let loaded = exchange
-            .batch(
-                &mut doc,
-                &serde_json::json!({"ops":[], "load":[{"target":"root", "fields":["styles","collections","variables","comments"]}]}),
-                false,
-            )
+            .batch(&mut doc, &serde_json::json!({"ops":[], "load":[{"target":"root", "fields":["styles","collections","variables"]}]}), false)
             .unwrap();
-        for (field, id) in [("styles", &style), ("collections", &collection), ("variables", &variable), ("comments", &thread)] {
+        for (field, id) in [("styles", &style), ("collections", &collection), ("variables", &variable)] {
             // The raw KDM exchange encodes references as strings; MCP normalizes integer ids.
             let canonical = id.as_str().map(str::to_owned).unwrap_or_else(|| id.to_string());
             assert_eq!(loaded["loaded"][0]["fields"][field][0], canonical, "{field}: {loaded}");

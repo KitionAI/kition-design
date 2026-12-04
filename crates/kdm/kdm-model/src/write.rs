@@ -815,9 +815,7 @@ impl Writer<'_, '_> {
     }
 
     fn comments(&mut self, before: Option<&Document>, after: &Document) -> KdmResult<()> {
-        let root = root_id();
         let old: HashMap<u64, &Comment> = before.map(|b| b.comments.iter().map(|c| (c.id, c)).collect()).unwrap_or_default();
-        let mut order = Vec::new();
         let mut keep = BTreeSet::new();
         for c in &after.comments {
             if !keep.insert(c.id) {
@@ -828,7 +826,6 @@ impl Writer<'_, '_> {
             let mut thread = match self.ids.threads.get(&c.id).cloned() {
                 Some(t) => {
                     if prev.is_none_or(|p| p == c) {
-                        order.push(t.object);
                         continue;
                     }
                     if prev.map(|p| fields::thread_anchor(p, &self.anchor_object(p))) != Some(anchor.clone()) {
@@ -888,10 +885,8 @@ impl Writer<'_, '_> {
             }
             self.wrote |= sync_list(self.tx, &thread.object, "comments", &objects)?;
             thread.messages = objects;
-            order.push(thread.object.clone());
             self.ids.threads.insert(c.id, thread);
         }
-        self.wrote |= sync_list(self.tx, &root, "comments", &order)?;
         let gone: Vec<u64> = self.ids.threads.keys().filter(|k| !keep.contains(*k)).copied().collect();
         for key in gone {
             if let Some(t) = self.ids.threads.remove(&key) {

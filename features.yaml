@@ -524,8 +524,8 @@ features:
     priority: P1
     status: partial
     commands: [comment.add, comment.reply, comment.edit, comment.react, comment.resolve, comment.move, comment.delete, comment.markRead, comment.goto, comment.next, comment.previous, comment.link, comment.people, comment.list]
-    paths: [crates/engine/engine/src/cmd/comment.rs, bindings/wasm/src/query.rs, bindings/wasm/src/files.rs]
-    cases: [regressions/issue-comment-post-reopens]
+    paths: [crates/engine/engine/src/cmd/comment.rs, bindings/wasm/src/query.rs, bindings/wasm/src/files.rs, kit.json, web/src/engine.ts, web/tests/hand/commenter.mjs]
+    cases: [regressions/issue-comment-post-reopens, design.comment.threads/commenter]
     target: "Figma"
     gap: "The engine has these commands; no case yet shows the area working end to end in the editor and surviving save and reopen."
     since: "2026-11-17"

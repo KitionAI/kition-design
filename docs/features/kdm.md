@@ -33,7 +33,7 @@ open (no migration).
 
 | Type | Fields (kind) | From the engine |
 | --- | --- | --- |
-| `Design` (root, id `design`) | `settings` (map), `nodes` (tree of `Node`), `styles` (list of `Style`), `collections` (list of `Collection`), `variables` (list of `Variable`), `images` (list of `Image`), `comments` (list of `CommentThread`), `libraries` (list of `Library`), `libraryStore` (tree of `Node`), `libraryCopies` (list of `LibraryCopy`) | `Document` |
+| `Design` (root, id `design`) | `settings` (map), `nodes` (tree of `Node`), `styles` (list of `Style`), `collections` (list of `Collection`), `variables` (list of `Variable`), `images` (list of `Image`), `libraries` (list of `Library`), `libraryStore` (tree of `Node`), `libraryCopies` (list of `LibraryCopy`) | `Document` |
 | `Node` | `key` (integer, read-only and optional: the layer's tool id, below), `name` (string), `visible`, `locked` (boolean), `opacity` (number), `kind` (json), `frame` (json), `text` (text with marks, section 2.4), `fills`, `strokes` (lists of `Paint`), `effects` (list of `Effect`), `stroke`, `corners`, `layout`, `childLayout`, `constraints`, `prototype`, `bindings`, `instance`, `dev`, `props` (json), `mirrors` (integer; all registers but `kind` optional) | `Node` |
 | `Paint`, `Effect` | `paint` / `effect` (json: the engine's paint or effect), `bound` (map: the variable bound to a field inside it, by that field: `color`, `stops/1/color`, `radius`) | `Paint`, `Effect` and the `fills/<i>/…`, `strokes/<i>/…`, `effects/<i>/…` keys of `Node.bound` |
 | `Style` | `key`, `name` (string), `value` (json), `props` (json, optional) | `Style` |
@@ -285,7 +285,9 @@ making `Node.kind` optional would misstate the model. All 100 generated tasks ea
   (`library::pending`), and updates every copy (`library::import`). Style, collection and variable
   copies have ids derived from the asset (`<library>:<key>`, the engine's), so the same asset copied
   by a draft and meanwhile is one copy once the repair keeps one object of the key (V11).
-- **Comments** follow M23: each design thread is a `CommentThread` whose `anchor` is KitCommon's
+- **Comments** follow M23: each design thread is a free-standing `CommentThread` object (no list of
+  the root holds the threads, so a commenter's change touches only comment objects; they read in the
+  order of their engine ids) whose `anchor` is KitCommon's
   anchor (`ids`, the anchor layer's or else the page's object; `page`, the page's id as a string;
   `point`, the pin's `x` and `y` in the anchor layer's space, else the page's) with design's keys
   (`id`, the thread's, and `node`, the anchor layer's); its first message and replies are
@@ -299,7 +301,14 @@ making `Node.kind` optional would misstate the model. All 100 generated tasks ea
   saved versions (the host's checkpoints), the published library (kept by the file, section 3),
   text layout caches, and who has read each comment thread (each person's own: the view keeps its
   read state through merges, and a thread that gets a message is unread for everyone but its
-  author, as the engine marks it).
+  author, as the engine marks it). Read state is personal state like the page and the camera: it
+  belongs with the person's view state of the document, which the host keeps per person, never in
+  the `.kdesign` file and never in the replica.
+- **Comment commands of a commenter**: `kit.json` `collaboration.comments.commands` lists the
+  commands that write only `CommentThread` and `Comment` objects (`comment.add`, `reply`, `edit`,
+  `react`, `resolve`, `move`, `delete`); the editor passes them on as the engine manifest's
+  `commentCommands`, so a person who may only comment on a read-only design runs them, and every
+  other edit stays refused (`web/tests/hand/commenter.mjs`).
 
 ### 2.4 Text
 

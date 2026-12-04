@@ -136,7 +136,7 @@ pub(crate) fn repair(tx: &mut Tx<'_>) -> KdmResult<bool> {
 
     // V1, V2: list entries naming nothing, or an object twice.
     let mut lists: Vec<(ObjectId, &str)> =
-        ["styles", "collections", "variables", "images", "comments", "libraries", COPIES].iter().map(|f| (root.clone(), *f)).collect();
+        ["styles", "collections", "variables", "images", "libraries", COPIES].iter().map(|f| (root.clone(), *f)).collect();
     lists.extend(tx.objects_of_type("Collection").into_iter().map(|c| (c, "modes")));
     lists.extend(tx.objects_of_type("CommentThread").into_iter().map(|t| (t, "comments")));
     for (owner, field) in &lists {
