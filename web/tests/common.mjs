@@ -1,7 +1,7 @@
 // KitCommon 1.0's shared editor test on the sample design, through the development host:
 // node tests/common.mjs [chromium|webkit]. kition-sdk's `checkCommonEditor`
 // (`@kition/sdk/dev-host/common-smoke`) checks what the editor frame draws for every kit: the status
-// bar, the export button and Mod+Shift+E opening the export dialog with the manifest's formats and
+// bar, File ▸ Export and Mod+Shift+E opening the export dialog with the manifest's formats and
 // Cancel before Export, the File menu's rows in their order, the comments button and Mod+Alt+M, the
 // command palette, the find bar (Mod+F) and the zoom control. It runs once the design is open and
 // the engine's commands are in. Prints PASS or FAIL per step. Run it with no HTTP proxy set: the dev
@@ -26,9 +26,11 @@ try {
   await page.goto(`${origin}/dev.html?modes=menus&locale=en-US`)
   await page.waitForFunction(() => document.getElementById('status')?.textContent?.includes(' open in '), null, { timeout: 90000 })
   const kit = await (await page.waitForSelector('#kit')).contentFrame()
-  // The design is open and its commands are in: the canvas is drawn and the top bar's Export is there.
+  // The design is open and its commands are in: the canvas is drawn and File ▸ Export ▸ is there.
   await kit.getByTestId('kit-canvas-surface').waitFor({ state: 'visible', timeout: 30000 })
-  await kit.locator('.kui-frame-top [data-kit-ui-id="command:file.export"]').first().waitFor({ state: 'visible', timeout: 30000 })
+  await kit.locator('.kui-frame-top [data-kit-ui-id="menu:File"]').first().click()
+  await kit.locator('.kui-popover [data-kit-ui-id="menu:File/Export"]').first().waitFor({ state: 'visible', timeout: 30000 })
+  await kit.locator('.kui-app').first().press('Escape')
   const results = await checkCommonEditor(kit, { exports: manifest.exports.length, comments: true, find: true, zoom: true })
   for (const result of results) {
     if (!result.ok) failures += 1
@@ -55,7 +57,13 @@ try {
   await kit.waitForFunction(ids => JSON.stringify(window.designKit.inspect.selection) === JSON.stringify(ids), ids)
   await kit.getByTestId('design-find-bar-close').click()
 
-  await kit.locator('.kui-frame-top [data-kit-ui-id="command:file.export"]').first().click()
+  // The export dialog, from File ▸ Export ▸ More Export Options… (the top bar has no export button).
+  const openExport = async () => {
+    await kit.locator('.kui-frame-top [data-kit-ui-id="menu:File"]').first().click()
+    await kit.getByTestId('design-file-export-menu').hover()
+    await kit.getByTestId('design-file-export-more').click()
+  }
+  await openExport()
   const part = (id) => kit.getByTestId(`design-export-dialog-${id}`)
   await part('scope-selection').click()
   await part('field-sizing').selectOption('pixels')
@@ -75,7 +83,7 @@ try {
     return [png.getUint32(16), png.getUint32(20)]
   }), written)
   assert.deepEqual(dimensions, [[210, 420], [297, 99]])
-  await kit.locator('.kui-frame-top [data-kit-ui-id="command:file.export"]').first().click()
+  await openExport()
   await part('format').selectOption('svg')
   assert.equal(await part('field-size-preset').count(), 0)
   await part('field-perObject').click()
