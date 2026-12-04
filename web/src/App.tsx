@@ -57,6 +57,9 @@ const PICTURES = ['png', 'jpg', 'webp', 'svg', 'pdf', 'xml'] as const
 /** The pencil's stroke keeps every sample: none gives way to the next while the engine answers. */
 const keepsDragSamples = (tool: string) => tool === 'pencil'
 
+/** How long the changes rest before the design's images are synced with the host's store, ms. */
+const ASSET_SYNC_PAUSE_MS = 150
+
 const message = (error: unknown) => (error instanceof Error ? error.message : String(error))
 
 export function App({ host, strings }: { host: HostConnection; strings: DesignStrings }) {
@@ -85,8 +88,11 @@ export function App({ host, strings }: { host: HostConnection; strings: DesignSt
   }, [host, session.doc])
   const settleTool = session.tool
   useEffect(() => {
-    // Bytes handed over change what the canvas shows: the editor takes the engine's new state.
-    if (designAssets) void designAssets.sync().then((took) => took && settleTool('tool', [], true))
+    if (!designAssets) return
+    // Once the changes rest (not on every sample of a drag, which places no image): bytes handed
+    // over change what the canvas shows, so the editor takes the engine's new state.
+    const timer = window.setTimeout(() => void designAssets.sync().then((took) => took && settleTool('tool', [], true)), ASSET_SYNC_PAUSE_MS)
+    return () => window.clearTimeout(timer)
   }, [session.change.revision, designAssets, settleTool])
   // Commands only ask for UI (dialogs, panels): their answers' requests go to whoever shows it.
   // Whether a text is being edited on the canvas (the Edit commands then act on its characters).
