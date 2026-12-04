@@ -79,8 +79,9 @@ Every sample is built with Design's own commands. [See all of them](https://gith
 
 Design edits and saves `.kdesign` files. A `.fig` or `.sketch` file opens read-only, as a
 best-effort import: Design reads its pages, layers, auto layout, components, styles and
-variables, and never writes over the file. The `.fig` import has been tested only on files built
-for the tests.
+variables, and never writes over the file. File ▸ Save as Kition design writes the design as a
+`.kdesign` beside it and opens that file, where editing goes on. Exporting to `.fig` (experimental)
+is only an export. The `.fig` import has been tested only on files built for the tests.
 
 ## Quick start
 

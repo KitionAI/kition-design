@@ -5,7 +5,9 @@
 import { useMemo, useRef } from 'react'
 import { catalogTabs, fileMenu, SHARED_LABELS, type FrameTab, type MenuRow } from '@kition/sdk/editor'
 import { useDesignKit, useQuery } from '../kit/hooks'
-import { checkedIds, kitId, menuRows, TOGGLES, VIEWER_COMMANDS, VIEW_MENUS, type EngineRow } from './catalog'
+import { checkedIds, KIT_COMMAND_PREFIX, kitId, menuRows, TOGGLES, VIEWER_COMMANDS, VIEW_MENUS, type EngineRow } from './catalog'
+import { isImported, SAVE_AS_DESIGN } from './saveAsDesign'
+import { own as ownText } from './strings'
 import { prettyShortcut } from '../ui/shortcuts'
 import { runMenuCommand } from './invoke'
 import { useKitShortcuts, useShortcuts } from './keymap'
@@ -53,6 +55,8 @@ export function useMenuModel(): MenuModel {
     })
     // The File menu (CM-S1): the shared rows in their order and the kit's own rows in their group.
     const own = all.filter((row) => row.path[0] === 'File' && row.path.length === 1 && row.command !== '---' && !COMMON_FILE_ROWS.has(row.command) && !LEFT_OUT_FILE_ROWS.has(row.command)).map((row) => ({ label: row.label, command: row.command, shortcut: row.shortcut ?? null }))
+    // An imported file (`.fig`, `.sketch`) is not edited in place: Save as Kition design (G5).
+    if (isImported(editor.host.init.document.path)) own.unshift({ label: ownText({ strings }, SAVE_AS_DESIGN), command: `${KIT_COMMAND_PREFIX}${SAVE_AS_DESIGN}`, shortcut: null })
     const file = fileMenu(editor, { own }).map((row) => (row.command === '---' ? row : { ...row, shortcut: keys.get(row.command) ?? row.shortcut ?? null }))
     const rows = [...file, ...all.filter((row) => row.path[0] !== 'File')]
     return readOnly ? rows.filter(row => VIEWER_COMMANDS.has(rowId(row))) : rows

@@ -234,6 +234,11 @@
       "returns": "Uint8Array",
       "description": "A component playground's instance with the chosen property values ({ id?, properties?, scale?, maxSide? }) as a PNG; never changes the document (bindings/wasm/src/lists/dev.rs)"
     },
+    "nativeFile": {
+      "params": [],
+      "returns": "Uint8Array",
+      "description": "The design as a .kdesign file, for Save as Kition design of an imported .fig or .sketch: its native bytes; never an edit, the saved state stays (bindings/wasm/src/lib.rs)"
+    },
     "lendLibrary": {
       "params": ["path: string", "bytes: Uint8Array | null"],
       "returns": "boolean",

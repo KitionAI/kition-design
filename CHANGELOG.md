@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- A `.fig` or `.sketch` file opens as an import and is never edited in place: its File menu offers
+  Save as Kition design, which writes the design as a `.kdesign` beside it (engine extra
+  `nativeFile`) and asks the host to open that file in this tab. Exporting to `.fig` stays an
+  export.
 - The `.kdesign` file is the shared native container: a stored `mimetype`
   (`application/vnd.kition.design+zip`) first, then `meta.json` (`format: "kition.design"`) and
   `content.json`; entries this build does not know are written back by every save. Files of the old

@@ -788,6 +788,13 @@ pub mod web {
         /// Lends the library file `path` (as the document names it, `query('library.files')`)
         /// that the editor read with the host: its `bytes`, or `null` when it can't be read.
         /// Never an edit; `true` when what the path reads changed (see `libraries.rs`).
+        #[wasm_bindgen(js_name = nativeFile)]
+        /// The design as a `.kdesign` file, for Save as Kition design of an imported file (`.fig`,
+        /// `.sketch`): the native bytes; the document and its saved state stay as they are.
+        pub fn native_file(&mut self) -> Result<Vec<u8>, JsError> {
+            self.0.save_file(None).map_err(error)
+        }
+
         #[wasm_bindgen(js_name = lendLibrary)]
         pub fn lend_library(&mut self, path: &str, bytes: Option<Vec<u8>>) -> Result<bool, JsError> {
             self.0.lend_library(path, bytes.as_deref()).map_err(error)

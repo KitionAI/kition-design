@@ -24,6 +24,7 @@ export const VIEW_MENUS = ['View', 'Help']
 /** Commands offered to a person viewing the design. Several editing dialogs and tool switches
  * are non-mutating commands themselves, so the catalog's mutates flag cannot decide their UI. */
 export const VIEWER_COMMANDS = new Set([
+  'file.saveAsDesign',
   'edit.copy', 'edit.copyAsText', 'edit.copyAsCss', 'edit.copyAsSvg', 'edit.copyAsPng', 'edit.copyLink',
   'edit.selectAll', 'edit.deselectAll', 'edit.find', 'file.export', 'file.print', 'inspect.code',
   'select.set', 'select.add', 'select.remove', 'select.parent', 'select.children', 'select.next', 'select.previous',

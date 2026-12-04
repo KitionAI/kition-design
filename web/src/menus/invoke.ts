@@ -16,6 +16,7 @@ import { TOGGLES, VIEWER_COMMANDS, kitId } from './catalog'
 import { openContextMenu } from './contextMenuStore'
 import { own } from './strings'
 import { keepPlacedImage } from '../kit/hostAssets'
+import { SAVE_AS_DESIGN, saveAsDesign } from './saveAsDesign'
 
 let current: DesignKit | null = null
 
@@ -118,7 +119,31 @@ export function isKitCommand(id: string) {
 
 const ask = (kind: string, data: Record<string, unknown> = {}) => dispatchUiRequests([{ kind, data }])
 
+/**
+ * Save as Kition design (G5): the imported `.fig` or `.sketch` design as a `.kdesign` beside it
+ * (the engine's `nativeFile`), which the host then opens in this tab.
+ */
+async function saveImportedAsDesign(designKit: DesignKit) {
+  const { host } = designKit.editor
+  try {
+    const bytes = await designKit.invoke<Uint8Array>('nativeFile')
+    if (!bytes?.byteLength) throw new Error('the design was not written')
+    const written = await saveAsDesign(
+      {
+        path: host.init.document.path,
+        write: (path, bytes) => host.exportFile(path, bytes),
+        open: (path) => host.peer.request('host/open', { link: { path }, placement: 'tab' }),
+      },
+      bytes,
+    )
+    toast.success(own(designKit, 'file.savedAsDesign', { name: written.slice(written.lastIndexOf('/') + 1) }))
+  } catch (error) {
+    toast.error(error instanceof Error ? error.message : String(error))
+  }
+}
+
 const KIT_ACTIONS: Record<string, (designKit: DesignKit) => void> = {
+  [SAVE_AS_DESIGN]: (designKit) => void saveImportedAsDesign(designKit),
   'edit.copyAsText': (designKit) => void copyAsText(designKit),
   'edit.copyAsCss': (designKit) => void copyAsCss(designKit),
   'edit.copyAsSvg': (designKit) => void copyAsSvg(designKit),

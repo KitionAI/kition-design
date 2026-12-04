@@ -1,0 +1,19 @@
+format: 1
+id: design.file.import-export/save-as-design
+feature: design.file.import-export
+intent: >-
+  An imported .fig opens as an import, not edited in place: its File menu offers Save as Kition
+  design, which writes a native .kdesign beside it and asks the host to open that file in this tab;
+  a .kdesign's File menu has no such row.
+layer: gate
+source:
+  kind: synthetic
+  from: web/tests/hand/save-as-design.mjs
+  license: Apache-2.0
+input: []
+steps:
+  - exec:
+      cmd: [pnpm, --dir, web, exec, node, tests/hand/save-as-design.mjs, chromium]
+expected:
+  - { actual: "out:exec", compare: exit, value: 0 }
+since: "2026-12-03"

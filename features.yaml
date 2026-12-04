@@ -239,9 +239,10 @@ features:
     priority: P1
     status: partial
     commands: [file.import, file.placeImage, file.saveVersion, file.versionHistory, file.export, file.rename, file.colorProfile, file.inspect, file.properties, export.add, export.set, export.remove, file.render]
-    paths: [crates/engine/engine/src/cmd/file.rs, bindings/wasm/src/commands.rs, tools/xtask/src/main.rs, crates/engine/engine/src/cmd/edit.rs]
+    paths: [web/src/menus/saveAsDesign.ts, web/src/menus/saveAsDesign.test.mjs, web/tests/hand/save-as-design.mjs, crates/engine/engine/src/cmd/file.rs, bindings/wasm/src/commands.rs, tools/xtask/src/main.rs, crates/engine/engine/src/cmd/edit.rs]
     target: "Figma"
     gap: "The engine has these commands; no case yet shows the area working end to end in the editor and surviving save and reopen."
+    cases: [design.file.import-export/save-as-design]
     since: "2026-11-17"
   - id: design.edit.history
     title: "Undo, redo, cut, copy, paste and other Edit menu commands"
