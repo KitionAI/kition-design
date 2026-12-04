@@ -17,7 +17,7 @@ lower layers, and no crate below L6 may depend on a UI toolkit or a networking c
 | L1 | `kition-design-doc` | Document model: pages, node tree in a persistent map (its own `pmap`: a copy-on-write B+ tree, stable ids), properties, components, styles, variables, prototype data, comments, versions. Serde everywhere |
 | L2 | `kition-design-layout` | Auto layout (horizontal, vertical, wrap, grid; hug/fill/fixed; min/max), constraints, layout grid geometry |
 | L2 | `kition-design-text` | Font database (optional embedded kition-fonts + system scan), shaping (harfrust), bidi, line layout, glyph outlines (skrifa), variable fonts |
-| L2 | `kition-design-collab` | Real-time collaboration core (no networking): synced object/property model, change sets, fractional positions, server ordering and validation, client reconciliation, wire messages |
+| L2 | `kition-design-collab` | The upstream application's own sync model and wire messages (synced objects, change sets, server ordering), used by the engine's `sharing/` modules, the library server and the plugin directory. It is off in Kition and not how people edit together: Kition's live editing is the KDM replica's ordered changes ([`kdm.md`](features/kdm.md), "Ordered editing") |
 | L2 | `kition-design-kdm` | Kition's own: the `kit.design` KDM schema and the bridge between the document and a KDM replica (diff writes, reads, repairs, the `.kdesign` replica entries); the engine's `kdm` module drives it (engine contract 2, [`kdm.md`](features/kdm.md)) |
 | L2 | `kition-design-plugin` | Plugin manifest and the WebAssembly sandbox (wasmi, metered, memory cap, no file system, network or clock) |
 | L2 | `kition-design-pathops` | Booleans (linesweeper), outline stroke with alignment, arrowheads |

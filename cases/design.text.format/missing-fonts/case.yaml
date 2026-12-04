@@ -1,0 +1,18 @@
+format: 1
+id: design.text.format/missing-fonts
+feature: design.text.format
+intent: >-
+  Fonts are not in the file: a design whose text names a font the editor lacks opens with Missing
+  fonts naming the family, and the saved file holds no font data, only the family's name.
+layer: gate
+source:
+  kind: synthetic
+  from: web/tests/hand/missing-fonts.mjs
+  license: Apache-2.0
+input: []
+steps:
+  - exec:
+      cmd: [pnpm, --dir, web, exec, node, tests/hand/missing-fonts.mjs, chromium]
+expected:
+  - { actual: "out:exec", compare: exit, value: 0 }
+since: "2026-12-03"

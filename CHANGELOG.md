@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- The person's view of a design is kept by the host (capability `view-state`), never in the file:
+  the page shown, the camera and the comment threads they read; opened again, the design shows that
+  page with that camera, and a thread with a message since reads unread. Missing fonts (fonts are
+  not in the file) opens itself when a design names a font the editor lacks. The schema's unused
+  `Design` derived values (`history`, `versionIds`, `snapshots`, `branches`) are gone.
 - A `.fig` or `.sketch` file opens as an import and is never edited in place: its File menu offers
   Save as Kition design, which writes the design as a `.kdesign` beside it (engine extra
   `nativeFile`) and asks the host to open that file in this tab. Exporting to `.fig` stays an

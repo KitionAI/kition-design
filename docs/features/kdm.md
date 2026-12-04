@@ -310,7 +310,8 @@ making `Node.kind` optional would misstate the model. All 100 generated tasks ea
   text layout caches, and who has read each comment thread (each person's own: the view keeps its
   read state through merges, and a thread that gets a message is unread for everyone but its
   author, as the engine marks it). Read state is personal state like the page and the camera: it
-  belongs with the person's view state of the document, which the host keeps per person, never in
+  is kept in the person's view state of the document (`web/src/kit/viewState.ts`: the threads read
+  with their message count; a thread with a message since reads unread), which the host keeps per person, never in
   the `.kdesign` file and never in the replica.
 - **Comment commands of a commenter**: `kit.json` `collaboration.comments.commands` lists the
   commands that write only `CommentThread` and `Comment` objects (`comment.add`, `reply`, `edit`,
@@ -614,11 +615,17 @@ Measured on an Apple M-series machine (release build, other builds running):
 - A saved version's replica version is the one the host asks for after the file write
   (`replica/version`): an edit the person makes while that write is on its way is in the version
   saved. The fix belongs in kition-sdk (the version taken with the saved bytes).
-- `current_page` (the page the editor shows) is not in the file either: a reopened design opens on
-  its first page (the host has no place for a kit's view state yet).
+- `current_page` (the page the editor shows) is not in the file either: the editor keeps the page,
+  the camera and the threads the person read in the host's view state of the document (Kit UI
+  protocol 7n, `web/src/kit/viewState.ts`); a host without it opens on the first page.
 - The session keeps every image's bytes it was given (no collection of bytes only old undo steps
   need); the host's store keeps them for good, and its clean-up is the host's.
 - The engine's own live session (`sharing/live`, its server protocol) is separate from the KDM and
-  stays off in Kition.
+  stays off in Kition. Removing it (and `kition-design-collab`, `sharing/online`, `invite_links`,
+  the "Join live session…" and "Publish to server…" rows) is planned (G10): the library server and
+  the plugin directory still use its messages.
+- `kit.json` `headless.features` lists what the headless executable advertises; it serves the live
+  methods (`model.liveStart`, `model.liveReceive`, `model.liveAccept`) through kition-sdk, which
+  does not list them yet.
 - An edit of an object a repair made under a derived id (V8's page, V12's copy) made before the
   replica receives another replica's identical repair can be lost (section 5).

@@ -21,17 +21,19 @@ import {
   type HostConnection,
   type KitCanvasHandle,
   type KitCanvasView,
+  type KitViewState,
 } from '@kition/sdk/editor'
 import manifest from '../../kit.json'
 import { useCommentOptions, type ListedThread } from './comments/options'
 import { DesignAssets } from './kit/assets'
 import { hostAssetStore } from './kit/hostAssets'
+import { useDesignViewState } from './kit/viewState'
 import { agentLeaseScope, useDesignLeases } from './kit/leases'
 import { engineManifest } from './engine'
 import { DESIGN_OVERLAY_STYLE, drawDesignOverlay } from './canvas/engineOverlays'
 import { DesignKitProvider, useDesignKit, useView, type ShellUi } from './kit/context'
 import { dispatchFromAnswer, dispatchUiRequests } from './kit/requests'
-import { EMPTY_INSPECT, describe, type LeftTab, type RightTab } from './kit/types'
+import { EMPTY_INSPECT, describe, type DesignInspect, type LeftTab, type RightTab } from './kit/types'
 import { Shell } from './shell/Shell'
 import { shellKeyDown } from './shell/keys'
 import { LibraryFiles } from './left/libraryFiles'
@@ -60,7 +62,10 @@ export function App({ host, strings }: { host: HostConnection; strings: DesignSt
   const readOnly = host.readOnly === true
   const viewer = readOnly && !host.init.document.comments?.canComment
   const module = useMemo(() => engineManifest(viewer), [viewer])
-  const { session, scrub } = useDesignLeases(host, useKitSession(host, module, describe, { agentLeaseScope }), strings.t)
+  // The person's view kept with the host after each save (kit/viewState.ts; the keeper is made below).
+  const keptViewState = useRef<() => KitViewState | undefined>(() => undefined)
+  const sessionOptions = useMemo(() => ({ agentLeaseScope, viewState: () => keptViewState.current() }), [])
+  const { session, scrub } = useDesignLeases(host, useKitSession(host, module, describe, sessionOptions), strings.t)
   // Failures show as the upstream editor's toast: the engine's own message.
   const report = useCallback((_title: string, error: unknown) => toast.error(message(error)), [])
   const base = useKitEditorState(session, host, strings.t, 'design', strings.phrase, undefined, { report })
@@ -92,6 +97,8 @@ export function App({ host, strings }: { host: HostConnection; strings: DesignSt
   const latestBase = useRef(base)
   latestBase.current = base
   const [listed, setListed] = useState<ListedThread[]>([])
+  // The engine whose threads `listed` holds (none listed yet: the kept read state waits).
+  const listedFor = useRef<unknown>(null)
   const query = useMemo(
     () =>
       async <R,>(name: string, params?: Record<string, unknown>): Promise<R | null> => {
@@ -103,7 +110,10 @@ export function App({ host, strings }: { host: HostConnection; strings: DesignSt
         const key = JSON.stringify({ page: 'all', sort: 'page', ...(me ? { author: me } : {}), ...params })
         try {
           const answer = JSON.parse(await doc.invoke<string>('query', 'comments', key)) as { threads: ListedThread[] }
-          if (latestBase.current.session.doc === doc) setListed(answer.threads)
+          if (latestBase.current.session.doc === doc) {
+            listedFor.current = doc
+            setListed(answer.threads)
+          }
           return answer as R
         } catch {
           if (latestBase.current.session.doc === doc) setListed([])
@@ -166,6 +176,33 @@ export function App({ host, strings }: { host: HostConnection; strings: DesignSt
     [actions, leftOpen, leftTab, mainMenu, rightTab, toggleUi, uiHidden],
   )
   const inspect = session.state ?? EMPTY_INSPECT
+  // The person's view (G7) and the threads they read (G6): kept by the host, never in the file.
+  const latestView = useRef<{ view: KitCanvasView | null; area: DesignInspect['area'] }>({ view: null, area: inspect.area })
+  latestView.current.area = inspect.area
+  const latestListed = useRef(listed)
+  latestListed.current = listed
+  const pageIds = useMemo(() => (session.state ? session.state.pages.map((p) => String(p.id)) : null), [session.state?.pages])
+  const sessionRun = session.run
+  const viewKeeper = useDesignViewState({
+    host,
+    doc: session.doc,
+    pages: pageIds,
+    page: session.state ? String(session.state.page) : null,
+    activate: (page) => sessionRun('page.select', { id: Number(page) }),
+    camera: () => {
+      const { view: shown, area } = latestView.current
+      return shown ? { x: shown.x + area.x, y: shown.y + area.y, zoom: shown.zoom } : null
+    },
+    threads: () => (listedFor.current === session.doc ? latestListed.current : null),
+    markUnread: async (ids) => {
+      const me = host.init.document.comments?.me
+      for (const id of ids) await sessionRun('comment.markRead', { id, read: false, ...(me ? { author: me } : {}) })
+    },
+  })
+  keptViewState.current = viewKeeper.current
+  const keptView = useMemo(() => ({ ready: viewKeeper.ready, camera: viewKeeper.camera }), [viewKeeper.ready, viewKeeper.camera])
+  const { moved: viewMoved } = viewKeeper
+  useEffect(() => viewMoved(), [listed, viewMoved])
   const engine = session.doc
   const shownView = useRef<{ engine: unknown; view: KitCanvasView } | null>(null)
   const snapping = useRef(false)
@@ -189,10 +226,12 @@ export function App({ host, strings }: { host: HostConnection; strings: DesignSt
       if (was && was.engine === engine && was.view.x === next.x && was.view.y === next.y && was.view.zoom === next.zoom && was.view.width === next.width && was.view.height === next.height) return
       shownView.current = { engine, view: next }
       setView(next)
+      latestView.current.view = next
+      viewMoved()
       // The engine's view (for View commands, chrome and hit tests); never an edit.
       void engine?.invoke('setViewport', next.x, next.y, next.width, next.height, next.zoom).catch(() => undefined)
     },
-    [canvas, engine],
+    [canvas, engine, viewMoved],
   )
   // The same elements after every engine answer (this component renders again for each, with
   // kit-editor's new session): the editor's own components render again only for what they read
@@ -209,7 +248,7 @@ export function App({ host, strings }: { host: HostConnection; strings: DesignSt
 
   return (
     <KitEditorProvider editor={editor} tools={tools}>
-      <DesignKitProvider scrub={scrub} editor={editor} inspect={inspect} strings={strings} canvas={canvas} view={view} tools={tools} ui={ui}>
+      <DesignKitProvider scrub={scrub} editor={editor} inspect={inspect} strings={strings} canvas={canvas} view={view} tools={tools} ui={ui} keptView={keptView}>
         {content}
       </DesignKitProvider>
     </KitEditorProvider>

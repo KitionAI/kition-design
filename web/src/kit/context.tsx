@@ -3,6 +3,7 @@
  * inspected document, the selection, interactions (one undo step per drag), the canvas and its
  * view, and the shell's UI state (tabs, panels). Panels read it with the hooks in `hooks.ts`.
  */
+import type { Camera } from './viewState'
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject } from 'react'
 import type { KitCanvasHandle, KitCanvasView, KitEditor, KitEngine, KitTools } from '@kition/sdk/editor'
 import { toast } from '@kition/tessera/ui'
@@ -75,6 +76,8 @@ export type DesignKit = {
    * `view.zoomSelection`, `view.nextFrame`, … — the engine's `viewTarget` extra).
    */
   viewTo: (command: string, params?: Record<string, unknown>) => Promise<void>
+  /** The person's kept view (`kit/viewState.ts`): once `ready`, the camera to open with (null: Zoom to fit). */
+  keptView: { ready: boolean; camera: Camera | null }
   /** Re-reads the engine's state after an `invoke` that edited, and re-runs the queries. */
   refresh: () => Promise<void>
   canvas: RefObject<KitCanvasHandle | null>
@@ -140,10 +143,11 @@ type Props = {
   view: KitCanvasView | null
   tools: KitTools
   ui: ShellUi
+  keptView: { ready: boolean; camera: Camera | null }
   children: ReactNode
 }
 
-export function DesignKitProvider({ scrub, editor, inspect, strings, canvas, view, tools, ui, children }: Props) {
+export function DesignKitProvider({ scrub, editor, inspect, strings, canvas, view, tools, ui, keptView, children }: Props) {
   // kit-editor's editor and session are new objects after every engine answer: what is kept here
   // reads them when it runs, so the editor's own context stays the same object between changes.
   const latestEditor = useRef(editor)
@@ -347,8 +351,9 @@ export function DesignKitProvider({ scrub, editor, inspect, strings, canvas, vie
       canvas,
       tools: stableTools,
       ui,
+      keptView,
     }),
-    [canvas, doc, shownInspect, interaction, interactions, invoke, query, readOnly, refresh, revision, run, strings, stableTools, ui, viewTo],
+    [canvas, doc, shownInspect, interaction, interactions, invoke, keptView, query, readOnly, refresh, revision, run, strings, stableTools, ui, viewTo],
   )
   // Development and the flow tests reach the editor's state from the page (`window.designKit`):
   // there `inspect` is always the engine's latest, also during a gesture.

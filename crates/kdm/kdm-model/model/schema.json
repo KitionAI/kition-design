@@ -7,13 +7,9 @@
     "Design": {
       "batchOps": { "*": { "direct": true } },
       "derived": {
-        "history": { "description": "Ordered saved-version identities, names, descriptions and timestamps." },
-        "versionIds": { "description": "Ordered saved-version identities, independent of labels and snapshot contents." },
         "imagePresetCount": { "description": "Number of saved image presets, checked against capacity when appending a new named preset." },
         "codeOwners": { "description": "Component and set owners grouped by hashed name for code-link import resolution." },
-        "snapshots": { "description": "Saved-version identities and SHA-256 fingerprints of snapshot documents and image bytes." },
         "defaultCondition": { "description": "The engine's implicit prototype condition, including the chosen variable and resolved starting value." },
-        "branches": { "description": "Saved branch metadata and fingerprints of bases, heads and history, including image bytes." },
         "assets": { "description": "Identities of publishable local assets." },
         "textNodes": { "description": "Identities of all text layers used by global text-resource commands." },
         "variableNames": { "description": "Collection eligibility and variable names/types used when an import matches destinations by name." },

@@ -133,11 +133,19 @@ export function DesignCanvas({ onView }: { onView: (view: KitCanvasView) => void
   // Then upstream's own fit (its margins and zoom), once the engine knows the view.
   const fitted = useRef<unknown>(null)
   useEffect(() => {
-    // Only the first document: a newer version of the file keeps the person's view.
-    if (!doc || !view || fitted.current !== null || viewMemory.current === null) return
+    // Only the first document: a newer version of the file keeps the person's view. The view the
+    // person left (kept by the host, `kit/viewState.ts`) is read first; without one, Zoom to fit.
+    if (!doc || !view || fitted.current !== null || viewMemory.current === null || !designKit.keptView.ready) return
     fitted.current = doc
+    const kept = designKit.keptView.camera
+    const handle = canvas.current
+    if (kept && handle) {
+      handle.zoomTo(kept.zoom)
+      handle.panTo(kept.x - inspect.area.x, kept.y - inspect.area.y)
+      return
+    }
     void designKit.viewTo('view.zoomFit')
-  }, [doc, designKit, view])
+  }, [canvas, doc, designKit, inspect.area, view])
 
   // Each page keeps its view: the view of the page shown is remembered as it changes, and a page
   // shown again goes back to where it was left (one shown for the first time keeps what the page

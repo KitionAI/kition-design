@@ -1,0 +1,20 @@
+format: 1
+id: design.file.content-only/view-state
+feature: design.file.content-only
+intent: >-
+  The page shown, the camera and the threads the person read are kept by the host's view state,
+  never in the file; opened again, the design shows that page with that camera, a thread read before
+  is still read, and one that got a message since is unread.
+layer: gate
+dimension: platform
+source:
+  kind: synthetic
+  from: web/tests/hand/view-state.mjs
+  license: Apache-2.0
+input: []
+steps:
+  - exec:
+      cmd: [pnpm, --dir, web, exec, node, tests/hand/view-state.mjs, chromium]
+expected:
+  - { actual: "out:exec", compare: exit, value: 0 }
+since: "2026-12-03"
