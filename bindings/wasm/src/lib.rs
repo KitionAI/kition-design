@@ -59,6 +59,8 @@ mod render;
 mod rests;
 mod tools;
 pub mod view;
+#[cfg(test)]
+mod viewer_tests;
 
 use std::cell::RefCell;
 use std::sync::{Arc, Weak};
@@ -392,6 +394,11 @@ impl KitDocument for DesignDocument {
                 || (command == "comment.markRead" && params.get("read").and_then(Value::as_bool) != Some(false));
             if writes || reads_threads || matches!(command, "text.edit.begin" | "text.edit.preedit" | "text.preview") {
                 return Err(format!("{command}: the design is read-only"));
+            }
+            // A viewer doesn't work inside groups and frames: Select all selects the page's top
+            // level, not the siblings of what is selected.
+            if command == "edit.selectAll" {
+                self.session.set_selection(Vec::new());
             }
         }
         self.refuse_unknown(command, &params)?;
