@@ -18,6 +18,15 @@ use crate::ids::Ids;
 use crate::read::{Reuse, read_document, read_with};
 use crate::{Result, kit_err, schema, validate, write_changes, write_document};
 
+/// What a recording would write ([`DesignSession::planned_writes`]).
+#[derive(Clone, Debug, Default)]
+pub struct Planned {
+    /// The existing objects written (changed or deleted) and their types.
+    pub objects: Vec<(ObjectId, String)>,
+    /// The `Design.settings` keys set or deleted.
+    pub settings: Vec<String>,
+}
+
 /// One open document as a KDM replica and the engine's view of it.
 pub struct DesignSession {
     replica: Replica,
@@ -148,6 +157,31 @@ impl DesignSession {
         self.log_added(added);
         let wrote = self.replica.version() != before;
         Ok(u32::from(wrote && undoable(origin)))
+    }
+
+    /// What recording `after` would write, without writing it: the existing objects the
+    /// transaction would change or delete, with their types, and the `Design.settings` keys it
+    /// would set or delete. The live session's leases are planned from it (`bindings/wasm`
+    /// `live.rs`): every object and every setting a command writes is a scope. The diff is the one
+    /// [`DesignSession::record`] writes, made on a draft of the replica that is then dropped;
+    /// objects the transaction creates are left out (no one else can hold them).
+    pub fn planned_writes(&self, after: &Document) -> Result<Planned> {
+        let mut draft = self.replica.fork(ActorId::random()).map_err(kit_err)?;
+        let mut ids = self.ids.clone();
+        let mut sink = MemoryBlobs::default();
+        let view = &self.view;
+        transact(&mut draft, &Origin::system("plan"), |tx| write_changes(tx, view, after, &mut ids, &mut sink).map_err(KitError::Kdm))?;
+        let mut objects = Vec::new();
+        for id in draft.take_changed() {
+            if let Ok(ty) = self.replica.object_type(&id) {
+                objects.push((id, ty));
+            }
+        }
+        let old = crate::write::settings(view).map_err(kit_err)?;
+        let new = crate::write::settings(after).map_err(kit_err)?;
+        let mut settings: Vec<String> = new.iter().filter(|(k, v)| old.get(*k) != Some(*v)).map(|(k, _)| k.clone()).collect();
+        settings.extend(old.keys().filter(|k| !new.contains_key(*k)).cloned());
+        Ok(Planned { objects, settings })
     }
 
     /// Makes `document` the view when it holds exactly the view's content (the engine's own undo

@@ -132,7 +132,7 @@ export function useView(): KitCanvasView | null {
 const message = (error: unknown) => (error instanceof Error ? error.message : String(error))
 
 type Props = {
-  scrub: { begin: () => Promise<boolean>; end: () => Promise<unknown> } | null
+  scrub: { begin: () => Promise<boolean>; confirm: () => Promise<boolean>; end: () => Promise<unknown> } | null
   editor: KitEditor
   inspect: DesignInspect
   strings: DesignStrings
@@ -273,6 +273,8 @@ export function DesignKitProvider({ scrub, editor, inspect, strings, canvas, vie
           // A later interaction ended this one when it began: nothing is left open to end.
           if (!began || open.current !== token) { if (!refused) await scrub?.end(); return }
           open.current = null
+          // A scrub's leases are reconfirmed before it commits: one lost meanwhile cancels it (L2).
+          if (how === 'commit' && scrub && !await scrub.confirm()) how = 'cancel'
           try {
             await invoke(how === 'commit' ? INTERACTION_EXTRAS.commit : INTERACTION_EXTRAS.cancel)
           } catch (error) {

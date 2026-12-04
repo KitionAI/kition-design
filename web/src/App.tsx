@@ -58,7 +58,7 @@ export function App({ host, strings }: { host: HostConnection; strings: DesignSt
   const readOnly = host.readOnly === true
   const viewer = readOnly && !host.init.document.comments?.canComment
   const module = useMemo(() => engineManifest(viewer), [viewer])
-  const { session, scrub } = useDesignLeases(host, useKitSession(host, module, describe, { agentLeaseScope }))
+  const { session, scrub } = useDesignLeases(host, useKitSession(host, module, describe, { agentLeaseScope }), strings.t)
   // Failures show as the upstream editor's toast: the engine's own message.
   const report = useCallback((_title: string, error: unknown) => toast.error(message(error)), [])
   const base = useKitEditorState(session, host, strings.t, 'design', strings.phrase, undefined, { report })

@@ -47,7 +47,7 @@ use kition_kit::session::KitError;
 
 pub use ids::Ids;
 pub use read::{read_document, read_with};
-pub use session::{DesignSession, blobs_of, undoable};
+pub use session::{DesignSession, Planned, blobs_of, undoable};
 pub use validate::{repair_comment_ids, validate};
 pub use write::{write_changes, write_document};
 

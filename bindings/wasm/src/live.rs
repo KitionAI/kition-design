@@ -44,6 +44,16 @@ struct Scopes<'a> {
     kit: &'a DesignDocument,
     doc: &'a Document,
     scopes: BTreeSet<String>,
+    /// The trial run writes what no scope names: the edit cannot be leased and is refused.
+    unplanned: bool,
+}
+
+/// Whether the library store's own children were removed or reordered (adding one is independent).
+fn store_order_changed(before: &Document, after: &Document) -> bool {
+    let children = |doc: &Document| doc.library_store().and_then(|s| doc.node(s)).map(|n| n.children.clone()).unwrap_or_default();
+    let (old, new) = (children(before), children(after));
+    let kept: Vec<_> = new.iter().copied().filter(|c| old.contains(c)).collect();
+    kept != old
 }
 
 impl Scopes<'_> {
@@ -189,6 +199,7 @@ impl Scopes<'_> {
                 _ => {}
             }
         }
+        self.planned(after);
         if let Some(kdm) = self.kit.session.kdm() {
             let ids = kdm.ids();
             for thread in &self.doc.comments {
@@ -213,6 +224,57 @@ impl Scopes<'_> {
                     self.scopes.insert(scope(Scope::Object { page: "design", id: id.as_str() }));
                 }
             }
+        }
+    }
+
+    /// The scopes of everything else the command's transaction would write (G9): what the replica
+    /// would record from `after` ([`kition_design_kdm::DesignSession::planned_writes`]). Layers,
+    /// their paints and effects, and comment threads take the scopes above (their page, their
+    /// containers); every other existing object takes `object("design", id)` (styles, variables,
+    /// variable collections and their modes, images, library links and library copies, and the
+    /// library store's layers), and every document setting the command sets or deletes takes
+    /// `object("design", "settings/<key>")`. A command whose transaction writes an existing object
+    /// none of these name has no plan: [`Scopes::unplanned`] is set and the edit is refused.
+    fn planned(&mut self, after: &Document) {
+        let Some(kdm) = self.kit.session.kdm() else { return };
+        let planned = match kdm.planned_writes(after) {
+            Ok(planned) => planned,
+            Err(_) => {
+                self.unplanned = true;
+                return;
+            }
+        };
+        let ids = kdm.ids();
+        for key in &planned.settings {
+            self.scopes.insert(scope(Scope::Object { page: "design", id: &format!("settings/{key}") }));
+        }
+        let before = self.scopes.len();
+        let mut unnamed = false;
+        for (object, ty) in &planned.objects {
+            match ty.as_str() {
+                "Design" | "CommentThread" | "Comment" => {}
+                "Node" | "Paint" | "Effect" => {
+                    let layer = if ty == "Node" { ids.node_of(object) } else { ids.item_owner.get(object).copied() };
+                    match layer {
+                        Some(layer) if ids.store.contains(&layer) => {
+                            if let Some(id) = ids.node_object(layer) {
+                                self.scopes.insert(scope(Scope::Object { page: "design", id: id.as_str() }));
+                            }
+                        }
+                        Some(_) => {}
+                        None => unnamed = true,
+                    }
+                }
+                _ => {
+                    self.scopes.insert(scope(Scope::Object { page: "design", id: object.as_str() }));
+                }
+            }
+        }
+        if store_order_changed(self.doc, after) {
+            self.scopes.insert(scope(Scope::Object { page: "design", id: "order:libraryStore" }));
+        }
+        if unnamed && self.scopes.len() == before {
+            self.unplanned = true;
         }
     }
 
@@ -246,7 +308,7 @@ impl Scopes<'_> {
 
 impl DesignDocument {
     pub fn collaboration_scopes(&self, request: &Value) -> Result<Vec<String>, String> {
-        let mut out = Scopes { kit: self, doc: &self.ds()?.doc, scopes: BTreeSet::new() };
+        let mut out = Scopes { kit: self, doc: &self.ds()?.doc, scopes: BTreeSet::new(), unplanned: false };
         if let Some(command) = request["command"].as_str() {
             out.command(command, &request["params"])?;
         } else if let Some(key) = request["key"].as_str() {
@@ -264,6 +326,9 @@ impl DesignDocument {
             for id in out.targets(request) {
                 out.tree(id);
             }
+        }
+        if out.unplanned {
+            return Err("unplanned: the edit writes what no lease names, so it cannot be coordinated".to_owned());
         }
         Ok(out.scopes.into_iter().collect())
     }

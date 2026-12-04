@@ -213,8 +213,8 @@ features:
     dimension: [collab, data-safety]
     priority: P0
     status: has
-    paths: [bindings/wasm/src/collab.rs, web/tests/live-engine.mjs, web/tests/live-editor.mjs]
-    cases: [design.collab.live/ordered-writers, design.collab.live/peer-colours]
+    paths: [bindings/wasm/src/collab.rs, bindings/wasm/src/live.rs, crates/kdm/kdm-model/src/session.rs, web/src/kit/leases.ts, web/src/kit/leaseDispatch.ts, web/src/kit/leaseDispatch.test.mjs, bindings/wasm/tests/live_scopes.rs, web/tests/live-engine.mjs, web/tests/live-editor.mjs]
+    cases: [design.collab.live/ordered-writers, design.collab.live/peer-colours, design.collab.live/lease-commit, design.collab.live/planned-scopes]
     since: "2026-12-01"
   - id: design.collab.containers
     title: "A design's containers (schema 1: Node.text with marks, Paint and Effect objects with their bindings, one ballot key per voter); who has read a thread is not replicated"

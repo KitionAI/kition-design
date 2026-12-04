@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Live editing plans its leases from what an edit's trial run would write: variable collections
+  and modes, images, library links and copies, the library store's layers and every document
+  setting (`settings/<key>`) are leased like layers; an edit that writes what no lease names is
+  refused with a notice instead of running unleased. A drag, vector edit mode, a rename box and a
+  value scrub reconfirm their leases before they write, and a lost one drops the edit and says so.
 - The editor follows the kit frame redesign: an edit saves itself (autosave, not in a read-only
   document); every menu row has an icon and the rows of one menu differ (`menus/commandIcons.ts`);
   the toolbar's Draw and Design modes no longer share the Pencil's and the Frame tool's icons; the

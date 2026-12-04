@@ -24,6 +24,11 @@ const enUS: Catalog = {
   'region.canvas': 'Canvas',
   'region.properties': 'Properties',
   'panel.resize': 'Resize panel',
+  'lease.held': '{name} is editing this',
+  'lease.heldSomeone': 'Someone else is editing this',
+  'lease.unreachable': 'The other editors cannot be reached: this cannot be changed until the connection is back',
+  'lease.planFailed': 'This change cannot be coordinated with the other editors, so it was not made',
+  'lease.removed': 'The layer you were editing was removed',
 }
 
 const zhCN: Catalog = {
@@ -43,6 +48,11 @@ const zhCN: Catalog = {
   'region.canvas': '画布',
   'region.properties': '属性',
   'panel.resize': '调整面板大小',
+  'lease.held': '{name} 正在编辑此内容',
+  'lease.heldSomeone': '其他人正在编辑此内容',
+  'lease.unreachable': '无法连接其他编辑者：连接恢复前不能修改此内容',
+  'lease.planFailed': '此修改无法与其他编辑者协调，因此没有执行',
+  'lease.removed': '你正在编辑的图层已被删除',
   // Tessera's own keys, drawn by its components here (kit-editor's frame shows Tessera's English
   // for a key this catalog lacks): NumberField's and MenuSelect's mixed value, the menu filter's
   // placeholder and empty result, a toast's and a dialog's close button, a dialog's fold button,

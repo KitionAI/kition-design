@@ -1,0 +1,22 @@
+format: 1
+id: design.collab.live/lease-commit
+feature: design.collab.live
+intent: >-
+  With a host that coordinates leases: a drag, vector edit mode, a rename box and a value scrub
+  reconfirm the leases they hold before they write; one that expired and another person holds now,
+  or whose host cannot be reached, drops the edit (a drag as Escape drops it, a scrub is cancelled),
+  writes nothing and tells the person; an expired lease nobody took is asked for again. An edit whose
+  leases the engine cannot plan (a command, a press, a key or a scrub) is refused with a notice and
+  never runs unleased; an edit that needs no lease (a new layer) runs without asking.
+layer: gate
+source:
+  kind: synthetic
+  from: web/src/kit/leaseDispatch.test.mjs
+  license: Apache-2.0
+input: []
+steps:
+  - exec:
+      cmd: [pnpm, --dir, web, exec, node, --test, src/kit/leaseDispatch.test.mjs]
+expected:
+  - { actual: "out:exec", compare: exit, value: 0 }
+since: "2026-12-03"

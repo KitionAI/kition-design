@@ -440,6 +440,19 @@ An author-history query starts on the checkpoint preceding the batches being ins
 | Change layer or frame order, group, reparent or delete | An object scope with ID `order:C` names container C's sibling order. A reparent takes both orders. Deletion takes the removed objects too. |
 | Add, duplicate, move or delete a page | The root order uses page `design` and ID `order:design`. Moving or deleting an existing page also takes its page scope. |
 | Edit a thread, style or variable | An object scope names the durable resource. A thread uses its page. Shared styles and variables use `design`. |
+| Change a variable collection or mode, an image, a library link, a library copy or a layer of the library store | `{"type":"object","page":"design","id":O}` for each existing object O the command's transaction would write. Removing or reordering the library store's own children also takes `order:libraryStore`. |
+| Change a document setting (document colours, colour profile, image presets, annotation categories, the timer, the vote, a ballot) | `{"type":"object","page":"design","id":"settings/<key>"}` for each `Design.settings` key the transaction would set or delete. |
+
+The scopes are planned from what the command's trial run on the planning copy would write: the
+engine runs it there, and the replica's draft records the difference without keeping it
+(`DesignSession::planned_writes`). A trial run that writes an existing object no scope names
+cannot be coordinated: `collaborationScopes` fails, and the editor refuses the edit with a notice
+instead of running it unleased (L4). Long-held grants (a drag, vector edit mode, a rename box, a
+scrub) are reconfirmed before the edit writes: a lease that expired while the connection was down
+and is held by someone else now, or a host that cannot be reached, drops the edit (a drag ends as
+Escape ends it, a scrub is cancelled) and tells the person (L2). A command run while such a grant
+is held reconfirms it too. The dispatch is `web/src/kit/leaseDispatch.ts`, tested against a fake
+host (`leaseDispatch.test.mjs`).
 
 A refused command reports the holder's name and colour before changing the scene. The canvas
 locates object bounds, text carets and wrapped selection fragments for the SDK overlay. The same

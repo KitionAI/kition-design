@@ -1,0 +1,21 @@
+format: 1
+id: design.collab.live/planned-scopes
+feature: design.collab.live
+intent: >-
+  The leases of a live edit are planned from what its trial run would write, beyond layers, pages,
+  comments, styles and variables: changing a variable collection or one of its modes leases that
+  object, a document setting is leased by its key, creating a new collection needs no lease, and
+  planning changes neither the design nor its version.
+layer: gate
+source:
+  kind: synthetic
+  from: bindings/wasm/tests/live_scopes.rs
+  license: Apache-2.0
+input: []
+steps:
+  - cargo-test:
+      package: kition-design-kit
+      test: live_scopes
+expected:
+  - { actual: "out:cargo-test", compare: exit, value: 0 }
+since: "2026-12-03"
