@@ -5,7 +5,7 @@
  */
 import { useMemo, useRef, useState } from 'react'
 import { isMac } from '@kition/sdk/editor'
-import { BlocksIcon, ChevronDownIcon, CodeXmlIcon, FrameIcon, PencilIcon, ShapeBuilderIcon, ShapeBuilderMinusIcon, WorkflowIcon, ZapIcon, type IconComponent } from '@kition/tessera/icons/react'
+import { BlocksIcon, BrushIcon, ChevronDownIcon, CodeXmlIcon, PaletteIcon, ShapeBuilderIcon, ShapeBuilderMinusIcon, WorkflowIcon, ZapIcon, type IconComponent } from '@kition/tessera/icons/react'
 import { Button, IconButton, ContextMenu, Segmented } from '@kition/tessera/ui'
 import { tipped } from '../ui/controls'
 import { useDesignKit, useQuery, useTools } from '../kit/hooks'
@@ -81,9 +81,10 @@ function MainPill({ pill }: { pill: React.RefObject<HTMLDivElement | null> }) {
     if (tab !== 'design' && active === 'pen') tools.select('move')
     ui.setRightTab(tab)
   }
+  // The modes' icons differ from the tools' (Draw is not the Pencil tool, Design not the Frame tool).
   const modes: Array<{ label: string; icon: IconComponent }> = [
-    { label: 'Draw', icon: PencilIcon },
-    { label: 'Design', icon: FrameIcon },
+    { label: 'Draw', icon: BrushIcon },
+    { label: 'Design', icon: PaletteIcon },
     { label: 'Prototype', icon: WorkflowIcon },
     { label: 'Inspect', icon: CodeXmlIcon },
   ]

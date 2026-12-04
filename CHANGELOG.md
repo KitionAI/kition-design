@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- The editor follows the kit frame redesign: an edit saves itself (autosave, not in a read-only
+  document); every menu row has an icon and the rows of one menu differ (`menus/commandIcons.ts`);
+  the toolbar's Draw and Design modes no longer share the Pencil's and the Frame tool's icons; the
+  right panel loses its always-disabled Share button and its people menu (Present moves into the
+  Design and Prototype tab row); File no longer lists a second Rename (it named the design inside
+  the file, which nothing shows; `file.rename` stays for agents); the export formats and the File
+  rows' ellipses are translated in Chinese; a frame's status badge that does not fit over its
+  frame shows as a dot in the status colour instead of covering the next frame's name.
 - One export command, `file.export`: `format` (png, jpg, webp, svg, pdf, xml, fig) is required
   unless a path's extension or the layers' export settings name it; `pages` exports frames by
   number, `perObject` writes one file per layer (with `exportSettings` or `assets`, by each layer's

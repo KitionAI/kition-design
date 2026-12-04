@@ -11,7 +11,8 @@ import { mkdirSync } from 'node:fs'
 import { openHand } from './harness.mjs'
 
 const which = process.argv[2] ?? 'chromium'
-const hand = await openHand('hand-first-ten-minutes', which)
+// The editor's autosave off: item 30 saves with Cmd+S, which saves only an edit that waits.
+const hand = await openHand('hand-first-ten-minutes', which, { init: () => window.localStorage.setItem('kit.design.autosave', 'off') })
 const { page, kit, designKit, step, until, finish, mod, inspect, run, query, node, view, toPage, toDoc, viewAt, settle, surface } = hand
 /** The undo stack's labels, newest first, all of them (the harness's helper gives the last 50). */
 const undoStack = () => designKit(() => window.designKit.invoke('query', 'history', JSON.stringify({ limit: 1000 })).then((text) => JSON.parse(text).undo ?? []))

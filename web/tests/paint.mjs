@@ -40,6 +40,11 @@ try {
   await page.goto(`${origin}/dev.html?locale=en-US`)
   await page.waitForFunction(() => document.getElementById('status')?.textContent?.includes(' open in '), null, { timeout: 60000 })
   const kit = page.frameLocator('#kit')
+  /** Undo or Redo from the top bar's Edit menu: in Menus the frame has no Undo or Redo button (the kit frame redesign). */
+  const fromEdit = async (command) => {
+    await kit.getByTestId('design-menu-Edit').click()
+    await kit.getByTestId(`design-cmd-${command}`).click()
+  }
   const frame = () => page.frames().find((f) => f !== page.mainFrame())
   const designKit = (body, arg) => frame().evaluate(body, arg)
   const node = (id) => designKit((n) => window.designKit.query('node', { id: n }), id)
@@ -51,7 +56,7 @@ try {
     // A drag's last updates and its commit land first.
     await until(async () => (await designKit(() => window.designKit.query('toolbar'))).interaction === null)
     await page.waitForTimeout(150)
-    await kit.getByTestId('design-undo').click()
+    await fromEdit('edit.undo')
     await page.waitForTimeout(250)
   }
   await until(async () => (await designKit(() => Boolean(window.designKit?.canvas.current?.view()))) === true)

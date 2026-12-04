@@ -15,6 +15,8 @@ const origin = `http://127.0.0.1:${server.httpServer.address().port}`
 const browser = await (which === 'webkit' ? webkit : chromium).launch()
 const context = await browser.newContext({ viewport: { width: 1440, height: 900 } })
 const page = await context.newPage()
+// The editor's autosave off: this test counts the versions the host keeps as the editor saves them.
+await page.addInitScript(() => window.localStorage.setItem('kit.design.autosave', 'off'))
 const shots = evidence(page, 'versions', which)
 const errors = []
 let failures = 0
@@ -40,6 +42,11 @@ try {
   await page.goto(`${origin}/dev.html?locale=en-US&checkpoints=1`)
   await page.waitForFunction(() => document.getElementById('status')?.textContent?.includes(' open in '), null, { timeout: 60000 })
   const kit = page.frameLocator('#kit')
+  /** Undo or Redo from the top bar's Edit menu: in Menus the frame has no Undo or Redo button (the kit frame redesign). */
+  const fromEdit = async (command) => {
+    await kit.getByTestId('design-menu-Edit').click()
+    await kit.getByTestId(`design-cmd-${command}`).click()
+  }
   const frame = () => page.frames().find((f) => f !== page.mainFrame())
   const designKit = (body, arg) => frame().evaluate(body, arg)
   const ready = () => until(async () => (await designKit(() => Boolean(window.designKit?.canvas.current?.view()))) === true, 300)
@@ -134,9 +141,9 @@ try {
   step('back to the current version', JSON.stringify(await layers()) === JSON.stringify(second))
   await menu(0, 'design-version-menu-restore')
   step('restoring gives the design the content it had at that version', await until(async () => JSON.stringify(await layers()) === JSON.stringify(first)), JSON.stringify(await layers()))
-  await kit.getByTestId('design-undo').click()
+  await fromEdit('edit.undo')
   step('undo takes the restore back', await until(async () => JSON.stringify(await layers()) === JSON.stringify(second)), JSON.stringify(await layers()))
-  await kit.getByTestId('design-redo').click()
+  await fromEdit('edit.redo')
   step('and redo restores it again', await until(async () => JSON.stringify(await layers()) === JSON.stringify(first)))
 
   // The file opened without its stored replica: the checkpoint carries its own snapshot, so the

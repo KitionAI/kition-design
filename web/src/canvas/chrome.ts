@@ -152,9 +152,21 @@ export function chromeDecoration(chrome: DesignChrome, theme: ChromeTheme, hot: 
         const color = label.color ?? theme.textSecondary
         const component = label.kind === 'component' || label.kind === 'componentSet'
         const shift = component ? 14 : 0
-        context.font = `380 11px ${FONT}`
+        const nameFont = `380 11px ${FONT}`
+        const statusFont = `${sb} 10px ${FONT}`
         // Slack: the browser measures Inter a little wider than upstream's rasterizer.
-        const text = ellipsize(context, label.name, Math.max(20, label.maxWidth - shift) + 2.5)
+        const room = Math.max(20, label.maxWidth - shift) + 2.5
+        // A status badge stays over its own frame: the name and the badge when both fit, else the
+        // name and a dot in the status colour (the badge would cover the next frame's name).
+        let badge: 'pill' | 'dot' | null = null
+        if (label.status) {
+          context.font = statusFont
+          const pillWidth = Math.ceil(context.measureText(label.status.label).width) + 10
+          context.font = nameFont
+          badge = Math.ceil(context.measureText(label.name).width) + 6 + pillWidth <= room ? 'pill' : 'dot'
+        }
+        context.font = nameFont
+        const text = ellipsize(context, label.name, badge === 'dot' ? Math.max(20, room - 12) : room)
         if (component) {
           drawIcon(context, Component, 0, -15, { size: 12, color })
         }
@@ -163,7 +175,13 @@ export function chromeDecoration(chrome: DesignChrome, theme: ChromeTheme, hot: 
         context.fillText(text, shift, -5)
         if (label.status) {
           const end = shift + Math.ceil(context.measureText(text).width) + 6
-          pill(context, label.status.label, end, -9 - 8, label.status.color, `${sb} 10px ${FONT}`, 5, 2, 4)
+          if (badge === 'pill') pill(context, label.status.label, end, -9 - 8, label.status.color, statusFont, 5, 2, 4)
+          else {
+            context.fillStyle = label.status.color
+            context.beginPath()
+            context.arc(end + 3, -9, 3.5, 0, Math.PI * 2)
+            context.fill()
+          }
         }
       }
       context.restore()

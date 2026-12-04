@@ -24,8 +24,9 @@ reuses a running dev server, `HAND_SHOTS=<folder>` keeps the acceptance tests' s
 
 The upstream editor has no menu bar: its main menu sits under the logo in the left rail. The kit
 still draws kit-editor's `EditorFrame`, in **Menus** display (`kit.json` `ui.display: "menus"`):
-its top bar holds the engine's menus (File … Libraries, from the engine's catalog), Undo, Redo,
-Ask Agent, the display-mode button and Save, which keeps the frame contract (host buttons, hidden
+its top bar holds the engine's menus (File … Libraries, from the engine's catalog) and, at its
+right, the comments button, the save state, Ask Agent and More (the display modes; Undo and Redo
+are in the Edit menu, and first in Classic's ribbon), which keeps the frame contract (host buttons, hidden
 and disabled elements, read-only, display modes, the command dialogs, Save through the host, Cmd+S
 and the engine's shortcuts). Everything under the top bar is the upstream layout (`Shell`): rail,
 left panel, canvas, floating toolbar, right panel; under it the frame's status bar with its zoom
@@ -33,16 +34,19 @@ control. Classic shows the frame's command row above the same layout; View > Pan
 UI hides the panels, toolbar and help button (Escape with nothing selected shows them). The logo
 button still opens upstream's main menu.
 
-The actions every kit shares (KitCommon 1.0) are the frame's: File ▸ Export…, the top bar's export
-button and Mod+Shift+E open its export dialog (the scopes and fields come from `App.tsx`'s
+The actions every kit shares (KitCommon 1.0) are the frame's: File ▸ Export ▸ and Mod+Shift+E open
+its export dialog (the scopes and fields come from `App.tsx`'s
 `useExportOptions`, the files from `file.export`), the comments button and panel list the threads
 (`comment.list`; the kit draws the pins and the thread beside its pin, `src/comments/`), Mod+F
 opens the find bar (`edit.find`, `edit.replace`) and File ▸ Properties… the properties dialog
 (`file.properties`). The File menu's shared rows come from `fileMenu`.
 
-Share opens no online session in Kition: the button is drawn but disabled, with a tooltip saying
-sharing happens in Kition. Present asks for the `present` UI request (the prototype package
-draws the player); Preview runs `proto.preview`.
+The right panel's header is its Design and Prototype tabs with the Present split button at the
+row's end: Kition shares files itself and has no live session, so there is no Share button and no
+people menu. Present asks for the `present` UI request (the prototype package draws the player);
+Preview runs `proto.preview`. Menu rows that kit-editor's rules would draw with one icon get their
+own in `src/menus/commandIcons.ts`. An edit saves itself a moment later (the frame's `autosave`;
+tests that need unsaved edits set `localStorage` `kit.design.autosave` to `off` first).
 
 ## Folders
 

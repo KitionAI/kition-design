@@ -217,6 +217,9 @@ function Frame({ canvas, onView, listed }: { listed: ListedThread[]; canvas: Rea
   const zoom = useView()?.zoom ?? null
   return (
     <EditorFrame
+      // An edit saves itself a moment later (KitCommon CM-S11): the top bar says Saved, and Save
+      // shows only while an edit waits. A read-only document has nothing to save.
+      autosave={!designKit.readOnly}
       ownKeys={manifest.ui.keys as KitOwnKey[]}
       tabs={tabs}
       defaultTab={DEFAULT_MENU}
@@ -310,7 +313,7 @@ function useExportOptions(): ExportOptions {
           return label ? { ...field, label: t(label) } : field
         }), bleed]
       },
-      formatLabels: { webp: 'WebP', xml: 'XML (Android Vector Drawable)', fig: '.fig (experimental)' },
+      formatLabels: { webp: 'WebP', xml: t('export.xml'), fig: t('export.fig') },
       run: (params, { editor }) => runExport(editor, params, documentBase(editor)),
     }),
     [selected, sizePresets, t],

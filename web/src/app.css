@@ -349,9 +349,7 @@
   background: var(--design-panel);
   border-bottom: 1px solid var(--design-border);
 }
-.design-viewer-bar .design-right-top { margin-left: auto; width: 118px; height: 36px; }
-.design-viewer-bar .design-avatar { top: 6px; left: 0; }
-.design-viewer-bar .design-people-chevron { top: 6px; left: 26px; }
+.design-viewer-present { position: relative; margin-left: auto; width: 42px; height: 36px; }
 .design-viewer-bar .design-present { top: 4px; right: 0; }
 
 .design-canvas-cell .kui-canvas-region { background: transparent; }
@@ -411,62 +409,11 @@
 .design-guide-preview { position: absolute; inset: 0; overflow: visible; pointer-events: none; z-index: 6; }
 .design-guide-preview-label { fill: #ffffff; font: var(--design-semibold) var(--kui-font-size-2xs) var(--design-font); }
 
-/* Right panel header (2.1 §3). */
-.design-right-top {
-  position: relative;
-  flex: none;
-  height: 55px;
-}
-
-.design-avatar {
-  position: absolute;
-  top: 13px;
-  /* Upstream's people bar starts 12 in and puts your avatar's centre R + 2 after that. */
-  left: 15px;
-  width: 24px;
-  height: 24px;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  background: var(--design-success);
-  color: var(--design-on-success);
-  font: var(--design-semibold) 9.6px/1 var(--design-font);
-}
-
-/* The people chevron: Tessera's IconButton, 16 × 24 beside your avatar. */
-.kui-icon-button.design-people-chevron {
-  position: absolute;
-  top: 13px;
-  left: 41px;
-  width: 16px;
-  height: 24px;
-  padding: 0;
-  border-radius: var(--kui-radius-sm);
-  color: var(--design-icon-secondary);
-}
-
-.kui-icon-button.design-people-chevron:hover:not(:disabled) { background: var(--design-hover); }
-
-/* The people menu (upstream `people_bar`): your row's 16 px avatar 15 in from the row's right, then
- * a note in `text_secondary` 6 under the row. */
-.design-avatar-small {
-  display: grid;
-  place-items: center;
-  width: 16px;
-  height: 16px;
-  margin-right: -1px;
-  border-radius: 50%;
-  background: var(--design-success);
-  color: var(--design-on-success);
-  font: var(--design-semibold) 6.4px/1 var(--design-font);
-}
-
-.design-menu-note { padding: 6px 8px; color: var(--kit-text-muted); font-size: var(--kui-font-size-sm); white-space: nowrap; }
-
+/* Right panel header (2.1 §3): the Design and Prototype tabs, and Present at the row's end. */
 .design-present {
   position: absolute;
-  top: 11px;
-  right: 78px;
+  top: 5px;
+  right: 8px;
   width: 42px;
   height: 28px;
   display: flex;
@@ -492,14 +439,6 @@
 /* The chevron's centre is 33 in (the button's centre plus 12), in the last 16 px. */
 .kui-icon-button.design-present-menu { width: 16px; padding-right: 2px; color: var(--design-icon-secondary); }
 
-/* Share is Tessera's primary Button (sm, 32 px). */
-.design-share {
-  position: absolute;
-  top: 9px;
-  right: 14px;
-  min-width: 56px;
-}
-
 .design-right-tabs {
   position: relative;
   flex: none;
@@ -508,7 +447,6 @@
   align-items: center;
   gap: 2px;
   padding-left: 8px;
-  border-top: 1px solid var(--design-border);
   border-bottom: 1px solid var(--design-border);
 }
 

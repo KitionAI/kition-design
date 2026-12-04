@@ -24,7 +24,7 @@ import { ScrollBar } from '../ui/ScrollBar'
 import { HelpButton } from './HelpButton'
 import { LeftRail } from './LeftRail'
 import { PanelEdge } from './PanelEdge'
-import { RightHeader, TopBar } from './RightHeader'
+import { PresentButton, RightHeader } from './RightHeader'
 import { Toolbar, ViewerTools } from './Toolbar'
 import { PANEL_DEFAULT, fitPanels } from './layout'
 
@@ -143,7 +143,9 @@ export function Shell({ onView }: { onView: (view: KitCanvasView) => void }) {
         {readOnly && !hidden && (
           <div className="design-viewer-bar" {...regionProps('toolbar', t('region.toolbar'))}>
             <ViewerTools />
-            <TopBar />
+            <div className="design-viewer-present">
+              <PresentButton />
+            </div>
           </div>
         )}
         <DesignCanvas onView={onView} />

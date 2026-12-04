@@ -25,6 +25,12 @@ export const rowId = (row: MenuRow) => kitId(row.command) ?? row.command
 /** The File menu's rows of KitCommon 1.0 (CM-S1): `fileMenu` places them; the File menu's other rows are the kit's own. */
 const COMMON_FILE_ROWS: ReadonlySet<string> = new Set(['file.newFromTemplate', 'file.import', 'file.place', 'file.saveCopy', 'file.export', 'file.print', 'file.properties'])
 
+/**
+ * Engine File rows the File menu leaves out: Rename names the design inside the file, which no
+ * panel shows, beside the host's Rename of the file itself; agents still run `file.rename`.
+ */
+const LEFT_OUT_FILE_ROWS: ReadonlySet<string> = new Set(['file.rename'])
+
 /** The engine's catalog never changes: kept once answered, so a menu opened later draws whole at once. */
 let knownRows: EngineRow[] | null = null
 
@@ -46,7 +52,7 @@ export function useMenuModel(): MenuModel {
       return { ...row, label: shared ? editor.t(shared) : strings.menuLabel(id, row.label), shortcut: keys.get(id) ?? null }
     })
     // The File menu (CM-S1): the shared rows in their order and the kit's own rows in their group.
-    const own = all.filter((row) => row.path[0] === 'File' && row.path.length === 1 && row.command !== '---' && !COMMON_FILE_ROWS.has(row.command)).map((row) => ({ label: row.label, command: row.command, shortcut: row.shortcut ?? null }))
+    const own = all.filter((row) => row.path[0] === 'File' && row.path.length === 1 && row.command !== '---' && !COMMON_FILE_ROWS.has(row.command) && !LEFT_OUT_FILE_ROWS.has(row.command)).map((row) => ({ label: row.label, command: row.command, shortcut: row.shortcut ?? null }))
     const file = fileMenu(editor, { own }).map((row) => (row.command === '---' ? row : { ...row, shortcut: keys.get(row.command) ?? row.shortcut ?? null }))
     const rows = [...file, ...all.filter((row) => row.path[0] !== 'File')]
     return readOnly ? rows.filter(row => VIEWER_COMMANDS.has(rowId(row))) : rows

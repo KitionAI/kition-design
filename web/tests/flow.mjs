@@ -11,6 +11,8 @@ const origin = `http://127.0.0.1:${server.httpServer.address().port}`
 const browser = await (which === 'webkit' ? webkit : chromium).launch()
 const context = await browser.newContext({ viewport: { width: 1440, height: 900 } })
 const page = await context.newPage()
+// The editor's autosave off: this test saves with the Save button, which shows only while an edit waits.
+await page.addInitScript(() => window.localStorage.setItem('kit.design.autosave', 'off'))
 const shots = evidence(page, 'flow', which)
 const errors = []
 let failures = 0
@@ -34,6 +36,11 @@ try {
   await page.goto(`${origin}/dev.html?locale=en-US`)
   await page.waitForFunction(() => document.getElementById('status')?.textContent?.includes(' open in '), null, { timeout: 60000 })
   const kit = page.frameLocator('#kit')
+  /** Undo or Redo from the top bar's Edit menu: in Menus the frame has no Undo or Redo button (the kit frame redesign). */
+  const fromEdit = async (command) => {
+    await kit.getByTestId('design-menu-Edit').click()
+    await kit.getByTestId(`design-cmd-${command}`).click()
+  }
   const frame = () => page.frames().find((f) => f !== page.mainFrame())
   // The editor's state, as development builds expose it (`window.designKit`).
   const designKit = (body) => frame().evaluate(body)
@@ -65,7 +72,7 @@ try {
   const drawn = await inspect()
   step('draws a rectangle in the engine', drawn.layers === before + 1 && drawn.selection.length === 1, `${before} → ${drawn.layers}`)
 
-  await kit.getByTestId('design-undo').click()
+  await fromEdit('edit.undo')
   await until(async () => (await inspect()).layers === before)
   step('undoes it', (await inspect()).layers === before)
 
@@ -98,7 +105,7 @@ try {
   const dragged = await padding()
   step('drags the left padding', dragged > left, `${left} → ${dragged}`)
   await page.waitForTimeout(300)
-  await kit.getByTestId('design-undo').click()
+  await fromEdit('edit.undo')
   await until(async () => (await padding()) === left)
   step('one undo takes the whole drag back', (await padding()) === left, `${await padding()}`)
   // A drag the browser cancels (pointercancel) puts the padding back (review #25d).
@@ -111,7 +118,7 @@ try {
   await page.mouse.up()
   await until(async () => (await designKit(() => window.designKit.query('toolbar'))).interaction === null)
   step('a cancelled padding drag puts the padding back', draggedAgain && (await until(async () => (await padding()) === left)), `${left} → ${await padding()}`)
-  if ((await padding()) !== left) await kit.getByTestId('design-undo').click()
+  if ((await padding()) !== left) await fromEdit('edit.undo')
   await until(async () => (await padding()) === left)
 
   // Interactions that overlap stay one undo step each: B starts before A's commit
@@ -203,7 +210,7 @@ try {
   await until(async () => (await near(1)))
 
   // Save through the host.
-  await kit.getByTestId('design-redo').click()
+  await fromEdit('edit.redo')
   await until(async () => (await padding()) === dragged)
   await kit.getByTestId('design-save').click()
   await until(async () => (await page.evaluate(() => window.devHost.files.get('Sample.kdesign')?.version ?? 0)) > 1)

@@ -36,6 +36,11 @@ try {
   await page.goto(`${origin}/dev.html?locale=en-US`)
   await page.waitForFunction(() => document.getElementById('status')?.textContent?.includes(' open in '), null, { timeout: 60000 })
   const kit = page.frameLocator('#kit')
+  /** Undo or Redo from the top bar's Edit menu: in Menus the frame has no Undo or Redo button (the kit frame redesign). */
+  const fromEdit = async (command) => {
+    await kit.getByTestId('design-menu-Edit').click()
+    await kit.getByTestId(`design-cmd-${command}`).click()
+  }
   const frame = () => page.frames().find((f) => f !== page.mainFrame())
   const designKit = (body, arg) => frame().evaluate(body, arg)
   const query = (name, params = {}) => designKit(([n, p]) => window.designKit.query(n, p), [name, params])
@@ -316,7 +321,7 @@ try {
   const before = (await interactions(HOME)).length
   await kit.getByTestId('design-proto-interaction-remove-0').click()
   await until(async () => (await interactions(HOME)).length === before - 1)
-  await kit.getByTestId('design-undo').click()
+  await fromEdit('edit.undo')
   step('undo brings a removed interaction back', await until(async () => (await interactions(HOME)).length === before))
 
   // The engine's player: hotspots, back, overlays, after delay, links, Present's bars.

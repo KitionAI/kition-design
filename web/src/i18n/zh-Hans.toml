@@ -2307,6 +2307,12 @@ status = "draft — needs native review"
 "window.new" = "新建窗口"
 
 [menu]
+"app.preferences" = "偏好设置…"
+"file.colorProfile" = "颜色配置文件…"
+"file.placeImage" = "置入图片…"
+"file.saveVersion" = "保存到版本历史…"
+"object.batchRename" = "批量重命名…"
+"prefs.nudge" = "微移量…"
 "bool.exclude" = "排除"
 "bool.flatten" = "拼合"
 "bool.intersect" = "相交"

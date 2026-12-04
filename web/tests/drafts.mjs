@@ -17,8 +17,15 @@ const server = await createServer({ configFile: new URL('../vite.config.ts', imp
 await server.listen()
 const browser = await (which === 'webkit' ? webkit : chromium).launch()
 const page = await browser.newPage({ viewport: { width: 1440, height: 900 } })
+// The editor's autosave off: this test keeps unsaved edits across the draft and the restored version.
+await page.addInitScript(() => window.localStorage.setItem('kit.design.autosave', 'off'))
 const shots = evidence(page, 'drafts', which)
 const kit = page.frameLocator('#kit')
+/** Undo or Redo from the top bar's Edit menu: in Menus the frame has no Undo or Redo button (the kit frame redesign). */
+const fromEdit = async (command) => {
+  await kit.getByTestId('design-menu-Edit').click()
+  await button(`design-cmd-${command}`)
+}
 const errors = []
 page.on('pageerror', (error) => errors.push(error.message))
 const PATH = 'Sample.kdesign'
@@ -88,9 +95,9 @@ try {
 
   // b. One Undo takes the draft back, and only the draft; Redo brings it back.
   step('b: Undo, Redo')
-  await button('design-undo')
+  await fromEdit('edit.undo')
   await until(() => shows(NAMES, ['Person A', 'Person B']), `one Undo takes back the draft's layer only (${await layers()})`)
-  await button('design-redo')
+  await fromEdit('edit.redo')
   await until(() => shows(NAMES, ['Person A', 'Person B', 'From the draft']), `Redo brings the draft's layer back (${await layers()})`)
   console.log(`PASS ${which}: one Undo takes back the merged draft only, Redo brings it back`)
 
@@ -113,7 +120,7 @@ try {
   await within(page.evaluate((id) => window.devHost.restoreCheckpoint(id), version.id))
   await until(() => shows(NAMES, ['Person A', 'Person B', 'From the draft']), `the restore shows the version's content (${await layers()})`)
   step('d: Undo the restore')
-  await button('design-undo')
+  await fromEdit('edit.undo')
   await until(() => shows(NAMES, ['Person A', 'Person B', 'From the draft', 'After the version']), `one Undo brings the later edit back (${await layers()})`)
   console.log(`PASS ${which}: a restored version is one step of the person's Undo`)
   assert.deepEqual(errors, [], 'no page errors')
