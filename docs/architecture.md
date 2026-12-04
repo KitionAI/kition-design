@@ -22,7 +22,7 @@ lower layers, and no crate below L6 may depend on a UI toolkit or a networking c
 | L2 | `kition-design-plugin` | Plugin manifest and the WebAssembly sandbox (wasmi, metered, memory cap, no file system, network or clock) |
 | L2 | `kition-design-pathops` | Booleans (linesweeper), outline stroke with alignment, arrowheads |
 | L3 | `kition-design-render` | Scene → pixels on tiny-skia (CPU): isolated layers for opacity/blend/effects, clips, masks, shadows, blurs (uniform, progressive, background), noise, texture, glass, text; banded in parallel; retained rendering of only what changed; levels of detail when zoomed out |
-| L3 | `kition-design-format` | Native `.kdesign` (zip of `document.json` + images; streamed JSON), local library files, versions, REST API file JSON import (`rest/`) |
+| L3 | `kition-design-format` | Native `.kdesign` (the container: `mimetype`, `meta.json`, `content.json` with the KDM content, the published library; images are the host's assets), local library files, versions, REST API file JSON import (`rest/`) |
 | L4 | `kition-design-svg` | SVG export and import (usvg) |
 | L4 | `kition-design-pdf` | PDF export (krilla) with print options |
 | L4 | `kition-design-vectordrawable` | Android Vector Drawable (XML) export: baked path data, gradients through `aapt:attr`, clip groups, compatibility modes and warnings |

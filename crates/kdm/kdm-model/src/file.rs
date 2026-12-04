@@ -3,8 +3,8 @@
 //!
 //! | Entry | Content |
 //! | --- | --- |
-//! | `kdm/meta.json` | [`Meta`]: what identifies the content |
-//! | `kdm/content.json` | the replica's content (`Replica::content_snapshot`, kition-sdk data model 7.4): its state, no version, no history |
+//! | `meta.json` | [`Meta`]: what identifies the content |
+//! | `content.json` | the replica's content (`Replica::content_snapshot`, kition-sdk data model 7.4): its state, no version, no history |
 //!
 //! No image bytes: an image is a reference to the host's asset (`Image.asset`,
 //! [`crate::asset`]), whose bytes the editor reads from the host. A file opens as the same document (same docId, same object ids) and is repaired once; a save writes
@@ -20,15 +20,13 @@ use serde::{Deserialize, Serialize};
 
 use crate::{DesignSession, KIT, Result, kit_err};
 
-/// Every replica entry's name starts with this.
-pub const PREFIX: &str = "kdm/";
-pub const META: &str = "kdm/meta.json";
-pub const CONTENT: &str = "kdm/content.json";
+pub const META: &str = "meta.json";
+pub const CONTENT: &str = "content.json";
 /// `meta.json`'s `format`.
-pub const FORMAT: &str = "kition.design-content";
+pub const FORMAT: &str = "kition.design";
 pub const FORMAT_VERSION: u32 = 1;
 
-/// `kdm/meta.json`: what identifies the content, nothing else (no title, writer, time or counter).
+/// `meta.json`: what identifies the content, nothing else (no title, writer, time or counter).
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Meta {
@@ -91,14 +89,14 @@ fn entries_of(meta: &Meta, content: Vec<u8>) -> Result<Entries> {
 /// `meta.json` is not a content file this build reads.
 fn read_entries(entries: &[(String, Vec<u8>)]) -> Result<(Meta, Vec<u8>)> {
     let entry = |name: &str| entries.iter().find(|(n, _)| n == name).map(|(_, b)| b);
-    let meta: Meta = serde_json::from_slice(entry(META).ok_or_else(|| damaged("no kdm/meta.json"))?).map_err(damaged)?;
+    let meta: Meta = serde_json::from_slice(entry(META).ok_or_else(|| damaged("no meta.json"))?).map_err(damaged)?;
     if meta.format != FORMAT {
-        return Err(damaged(format!("kdm/meta.json is a {:?}, not a {FORMAT}", meta.format)));
+        return Err(damaged(format!("meta.json is a {:?}, not a {FORMAT}", meta.format)));
     }
     if meta.format_version > FORMAT_VERSION {
         return Err(KitError::new(format!("the file's content is from a newer Kition Design (format {}); please update", meta.format_version)));
     }
-    let content = entry(CONTENT).ok_or_else(|| damaged("no kdm/content.json"))?.clone();
+    let content = entry(CONTENT).ok_or_else(|| damaged("no content.json"))?.clone();
     Ok((meta, content))
 }
 
@@ -110,7 +108,7 @@ fn load(meta: &Meta, content: &[u8], actor: ActorId) -> Result<Replica> {
     })?;
     let doc_id = replica.doc_id().to_string();
     if meta.doc_id != doc_id {
-        return Err(damaged(format!("kdm/meta.json names document {}, the content {doc_id}", meta.doc_id)));
+        return Err(damaged(format!("meta.json names document {}, the content {doc_id}", meta.doc_id)));
     }
     Ok(replica)
 }
@@ -174,7 +172,7 @@ pub fn rewrite(entries: &[(String, Vec<u8>)], doc: &Arc<Document>) -> Result<Ent
     Ok(save(&session)?.entries)
 }
 
-/// The replica a file's `kdm/` entries hold, as one KDM snapshot (`file.identity`, KitModel
+/// The replica a file's `meta.json` and `content.json` hold, as one KDM snapshot (`file.identity`, KitModel
 /// M7a): its content, checked against `meta.json`'s docId, or `None` when the file has no replica
 /// entries (an import). Errs, as [`open`] does, when the entries are damaged or of a newer format;
 /// never repairs, never writes.

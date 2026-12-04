@@ -1,6 +1,6 @@
 //! Every committed `.kdesign` sample (`conformance/`, `cases/`, `examples/`, `web/public/sample/`,
 //! `web/tests/fixtures/`) loads and saves to its own bytes (kition-sdk data model 7.4; feature
-//! `design.file.content-only`): its content is the canonical `kdm/content.json` the kit writes, so
+//! `design.file.content-only`): its content is the canonical `content.json` the kit writes, so
 //! the samples are the kit's own files. The content is written again from the bytes alone, without
 //! the repair on open, so a sample of a broken design (the `check-*` fixtures) stays broken.
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::indexing_slicing, clippy::panic)]
@@ -34,7 +34,7 @@ fn samples() -> Vec<String> {
     found
 }
 
-/// The file the kit saves for `bytes` (a `.kdesign` whose `kdm/content.json` is `content`): the
+/// The file the kit saves for `bytes` (a `.kdesign` whose `content.json` is `content`): the
 /// content written by the KDM (`Replica::content_snapshot`, through `fork_entries`, which keeps
 /// the docId and repairs nothing), with the published library the file holds.
 fn kit_save(bytes: &[u8], content: &[u8]) -> Vec<u8> {

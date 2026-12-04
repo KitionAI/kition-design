@@ -8,7 +8,7 @@
 //!   view whose object did not change ([`read_with`]);
 //! - [`validate`] is the deterministic repair after a merge (`docs/features/kdm.md` section 5);
 //! - [`DesignSession`] is one document's replica, its view and its blobs, for the engine;
-//! - [`file`] keeps the replica in a `.kdesign` file's `kdm/` entries.
+//! - [`file`] keeps the replica's content in a `.kdesign` file (`meta.json`, `content.json`).
 //!
 //! **What lives where** (`model/schema.json`): every layer of every page is a `Node` object named
 //! by one node of the `Design.nodes` tree (pages are its roots), and the library store's layers by

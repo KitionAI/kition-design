@@ -112,6 +112,9 @@ pub struct DocState {
     /// The last duplicate while its copies are the selection: Duplicate repeats its offset (see
     /// [`cmd::edit::Duplicated`]; not saved).
     pub(crate) last_duplicate: Option<cmd::edit::Duplicated>,
+    /// The entries the tab's `.kdesign` had that this build does not know, written back as they
+    /// were by every save.
+    pub(crate) kept_entries: Vec<(String, Vec<u8>)>,
     /// The file on disk as this tab last read or wrote it: a save refuses to replace what another
     /// app wrote to it since.
     pub(crate) on_disk: Option<library::Stamp>,
@@ -184,10 +187,17 @@ impl DocState {
             rotation_origin: None,
             view_from_prefs: false,
             last_duplicate: None,
+            kept_entries: Vec::new(),
             on_disk: None,
         };
         st.zoom_to_fit();
         st
+    }
+
+    /// Keeps the entries the file had that this build does not know, to write them back.
+    pub fn with_kept_entries(mut self, entries: Vec<(String, Vec<u8>)>) -> Self {
+        self.kept_entries = entries;
+        self
     }
 
     /// The tab's file now holds what this tab read or wrote.

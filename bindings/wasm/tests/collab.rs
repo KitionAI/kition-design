@@ -231,13 +231,13 @@ fn sketch(extra: &[(&str, &[u8])]) -> Vec<u8> {
 }
 
 /// Review #25b: only a design whose file really holds its replica opens with it; an import that
-/// merely names `kdm/meta.json` (a forged `.sketch`) opens on the host's stored replica.
+/// merely has a `content.json` (a forged `.sketch`) opens on the host's stored replica.
 #[test]
 fn only_a_files_own_replica_overrides_the_stored_one() {
     let mut stored = DesignDocument::open("Design.kdesign", &fixture()).unwrap();
     let (id, snapshot, blobs) = (stored.doc_id().unwrap(), stored.snapshot().unwrap(), stored.blobs().unwrap());
     let plain = sketch(&[]);
-    let forged = sketch(&[("kdm/meta.json", b"{\"format\":\"kit.design\"}")]);
+    let forged = sketch(&[("content.json", b"{\"kdm\":1,\"kit\":\"kit.design\"}")]);
     for bytes in [&plain, &forged] {
         let doc = DesignDocument::open_with_replica("Shared.sketch", bytes, &snapshot, &blobs).unwrap();
         assert_eq!(doc.doc_id(), Some(id.clone()), "the stored replica is the design's");
@@ -253,8 +253,9 @@ fn only_a_files_own_replica_overrides_the_stored_one() {
             let name = entry.name().to_owned();
             let mut bytes = Vec::new();
             entry.read_to_end(&mut bytes).unwrap();
-            z.start_file(name.as_str(), zip::write::SimpleFileOptions::default()).unwrap();
-            z.write_all(if name == "kdm/meta.json" { b"not json" } else { &bytes }).unwrap();
+            let method = if name == "mimetype" { zip::CompressionMethod::Stored } else { zip::CompressionMethod::Deflated };
+            z.start_file(name.as_str(), zip::write::SimpleFileOptions::default().compression_method(method)).unwrap();
+            z.write_all(if name == "meta.json" { b"not json" } else { &bytes }).unwrap();
         }
         z.finish().unwrap();
     }

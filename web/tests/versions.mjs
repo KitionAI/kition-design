@@ -100,7 +100,7 @@ try {
     }
     return out
   }, PATH)
-  step('the file holds the content and its images, nothing about versions or a thumbnail', names.length > 0 && names.every((n) => n.startsWith('kdm/') || n.startsWith('images/')), names.join(', '))
+  step('the file holds the content, nothing about versions or a thumbnail', names.length > 0 && names.every((n) => ['mimetype', 'meta.json', 'content.json'].includes(n)), names.join(', '))
 
   // Reloaded: the versions are the host's, so both are listed again.
   await page.evaluate(() => window.devHost.reload())

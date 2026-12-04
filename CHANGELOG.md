@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- The `.kdesign` file is the shared native container: a stored `mimetype`
+  (`application/vnd.kition.design+zip`) first, then `meta.json` (`format: "kition.design"`) and
+  `content.json`; entries this build does not know are written back by every save. Files of the old
+  layout (`kdm/` entries, `images/`, `library/document.json`) are refused as damaged. The samples
+  are rewritten in the new layout with the same content.
 - Images are references to the host's assets: an `Image` object is `{ key, asset:
   "kition-asset:<sha256>", mime, size }` and no replica, change, `.kdesign` or published library
   holds image bytes (no `images/` or `library/images/` entries). The editor keeps every image in

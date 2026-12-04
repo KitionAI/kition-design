@@ -1,5 +1,5 @@
 //! `file.identity` and `file.fork` (Kit Process Protocol section 5.6, KitModel M7a)
-//! through the real `kition-design` process: a `.kdesign` embeds its replica's content (its `kdm/`
+//! through the real `kition-design` process: a `.kdesign` embeds its replica's content (its `meta.json` and `content.json`
 //! entries: `meta.json` and `content.json`, `docs/features/kdm.md` section 3), so a byte copy of a
 //! file is the same document. A host reads the identity a file carries without parsing the design,
 //! and forks a file into a new document: a new docId (in the content and in `meta.json`), the same
@@ -56,7 +56,7 @@ fn images(bytes: &[u8]) -> BTreeSet<String> {
 }
 
 fn meta(bytes: &[u8]) -> Value {
-    serde_json::from_slice(&entry(bytes, "kdm/meta.json").expect("kdm/meta.json")).unwrap()
+    serde_json::from_slice(&entry(bytes, "meta.json").expect("meta.json")).unwrap()
 }
 
 /// A design saved twice as a host saves it (`save`): first with three
@@ -75,13 +75,13 @@ fn design() -> Vec<u8> {
     let secret = rect(SECRET, 180);
     doc.execute("image.place", json!({ "data": PNG, "target": kept })).unwrap();
     let first = doc.save(None).unwrap();
-    assert!(holds(&entry(&first, "kdm/content.json").unwrap(), SECRET), "the layer is content before it is deleted");
+    assert!(holds(&entry(&first, "content.json").unwrap(), SECRET), "the layer is content before it is deleted");
     let mut doc = DesignDocument::open("Plan.kdesign", &first).unwrap();
     doc.execute("edit.delete", json!({ "ids": [secret] })).unwrap();
     let saved = doc.save(None).unwrap();
     assert_eq!(
-        names(&saved).iter().filter(|name| name.starts_with("kdm/")).cloned().collect::<Vec<_>>(),
-        ["kdm/content.json", "kdm/meta.json"],
+        names(&saved).into_iter().collect::<Vec<_>>(),
+        ["content.json", "meta.json", "mimetype"],
         "the content and what names it, no change log"
     );
     saved
@@ -154,7 +154,11 @@ async fn a_design_tells_its_identity_and_forks_into_a_new_document_without_histo
     let fork_meta = meta(&fork_bytes);
     assert_eq!(fork_meta["docId"], json!(fork_id), "meta.json's copy of the docId is the fork's");
     let fork_names = names(&fork_bytes);
-    assert!(fork_names.iter().filter(|name| name.starts_with("kdm/")).eq(["kdm/content.json", "kdm/meta.json"].iter()), "{fork_names:?}");
+    assert!(
+        ["mimetype", "meta.json", "content.json"].iter().all(|name| fork_names.contains(&(*name).to_owned()))
+            && !fork_names.iter().any(|name| name.starts_with("kdm/")),
+        "{fork_names:?}"
+    );
     assert!(!fork_names.iter().any(|name| name.starts_with("versions/") || name.starts_with("branches/")), "{fork_names:?}");
     let forked = kition_design_format::load_with_replica(&fork_bytes).unwrap();
     let used: BTreeSet<String> = forked.doc.images.keys().cloned().collect();
@@ -173,8 +177,8 @@ async fn a_design_tells_its_identity_and_forks_into_a_new_document_without_histo
     assert_eq!(reopened.inspect().unwrap()["tree"], opened.inspect().unwrap()["tree"]);
 
     // No history: the deleted layer's name is in neither file.
-    assert!(!holds(&entry(&source_bytes, "kdm/content.json").unwrap(), SECRET), "a file holds no deleted content");
-    assert!(!holds(&entry(&fork_bytes, "kdm/content.json").unwrap(), SECRET), "deleted content does not travel");
+    assert!(!holds(&entry(&source_bytes, "content.json").unwrap(), SECRET), "a file holds no deleted content");
+    assert!(!holds(&entry(&fork_bytes, "content.json").unwrap(), SECRET), "deleted content does not travel");
 
     // A fork of a fork is a third document with the same content.
     let again = kit.fork("Fork.kdesign", "Again.kdesign", LIMIT).await.unwrap().doc_id.expect("the second fork's identity");
@@ -211,14 +215,28 @@ async fn a_design_without_a_replica_has_no_identity_and_a_damaged_replica_is_ref
     // never answered with no identity.
     let saved = DesignDocument::create("Plan.kdesign", 800, 600).unwrap().save_file(None).unwrap();
     let loaded = kition_design_format::load_with_replica(&saved).unwrap();
-    let rewrite = |replica: Vec<(String, Vec<u8>)>| kition_design_format::save_bytes_with_replica(&loaded.doc, &replica).unwrap();
+    // A `.kdesign` container (`mimetype` first, stored) of exactly these entries.
+    let rewrite = |replica: Vec<(String, Vec<u8>)>| {
+        use std::io::Write;
+        let mut out = std::io::Cursor::new(Vec::new());
+        let mut z = zip::ZipWriter::new(&mut out);
+        let stored = zip::write::SimpleFileOptions::default().compression_method(zip::CompressionMethod::Stored);
+        z.start_file("mimetype", stored).unwrap();
+        z.write_all(kition_design_format::container::MIME.as_bytes()).unwrap();
+        for (name, data) in &replica {
+            z.start_file(name.as_str(), zip::write::SimpleFileOptions::default()).unwrap();
+            z.write_all(data).unwrap();
+        }
+        z.finish().unwrap();
+        out.into_inner()
+    };
     let with = |name: &str, bytes: &[u8]| -> Vec<(String, Vec<u8>)> {
         loaded.replica.iter().map(|(entry, data)| (entry.clone(), if entry == name { bytes.to_vec() } else { data.clone() })).collect()
     };
     let damaged = [
-        ("Content.kdesign", rewrite(with("kdm/content.json", b"not a replica"))),
-        ("Meta.kdesign", rewrite(with("kdm/meta.json", br#"{"format": "something else"}"#))),
-        ("Missing.kdesign", rewrite(loaded.replica.iter().filter(|(name, _)| name != "kdm/content.json").cloned().collect())),
+        ("Content.kdesign", rewrite(with("content.json", b"not a replica"))),
+        ("Meta.kdesign", rewrite(with("meta.json", br#"{"format": "something else"}"#))),
+        ("Missing.kdesign", rewrite(loaded.replica.iter().filter(|(name, _)| name != "content.json").cloned().collect())),
     ];
     for (name, bytes) in damaged {
         std::fs::write(dir.join(name), bytes).unwrap();
@@ -260,7 +278,7 @@ async fn an_agents_batches_save_content_alone() {
     }
     kit.request("file.save", json!({ "documentId": document }), LIMIT).await.unwrap();
     let saved = std::fs::read(dir.join("Plan.kdesign")).unwrap();
-    let content = entry(&saved, "kdm/content.json").unwrap();
+    let content = entry(&saved, "content.json").unwrap();
     let value: Value = serde_json::from_slice(&content).unwrap();
     for key in ["version", "changes", "lineage", "actor", "origin"] {
         assert!(value.get(key).is_none(), "of the history, the file holds nothing ({key}): {value}");

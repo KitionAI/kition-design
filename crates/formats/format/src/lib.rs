@@ -1,8 +1,9 @@
 //! The native `.kdesign` format.
 //!
-//! A zip archive holding the document's **content** (kition-sdk data model 7.3, rule M16b): its
-//! `kit.design` replica's content (`kdm/content.json`, kition-sdk data model 7.4, with `kdm/meta.json`
-//! naming the document; [`kition_design_kdm::file`]). No image bytes: an image is a reference to
+//! A zip archive ([`container`]: a stored `mimetype` first, then `meta.json` naming the document and
+//! `content.json`) holding the document's **content** (kition-sdk data model 7.3, rule M16b): its
+//! `kit.design` replica's content (kition-sdk data model 7.4; [`kition_design_kdm::file`]). Entries
+//! this build does not know are kept and written back. No image bytes: an image is a reference to
 //! the host's asset (`kition-asset:<sha256>`, the kit asset standard). No history: no change log, no saved versions (the
 //! host's history store keeps checkpoints), no branches (a copy of the file is a new document),
 //! and no thumbnail (a host draws its own). A published file also holds its library (see
@@ -12,6 +13,7 @@
 //! [`rest`] imports the public REST API file JSON; [`fig`] imports `.fig` files (best effort).
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable)]
 
+pub mod container;
 pub mod fig;
 pub mod library;
 pub mod rest;
@@ -68,21 +70,18 @@ pub fn clip(s: &str, max: usize) -> String {
 pub struct Loaded {
     pub doc: Document,
     pub issues: Vec<String>,
-    /// The file's Kition KDM replica entries (`kdm/meta.json`, `kdm/content.json`): the content
-    /// the document was read from, which the engine's bridge opens as the document's replica.
+    /// The file's replica entries (`meta.json`, `content.json`): the content the document was read
+    /// from, which the engine's bridge opens as the document's replica.
     pub replica: Vec<(String, Vec<u8>)>,
+    /// The file's entries this build does not know, by name, written back as they are.
+    pub extra: Vec<(String, Vec<u8>)>,
 }
 
 impl From<Document> for Loaded {
     fn from(doc: Document) -> Self {
-        Self { doc, issues: Vec::new(), replica: Vec::new() }
+        Self { doc, issues: Vec::new(), replica: Vec::new(), extra: Vec::new() }
     }
 }
-
-/// Where a file's Kition KDM replica entries live: `kdm/<name>`.
-pub const REPLICA_PREFIX: &str = "kdm/";
-/// Most replica entries read from one file.
-const MAX_REPLICA_ENTRIES: usize = 10_000;
 
 /// Content hash used as an image's key.
 pub fn image_hash(bytes: &[u8]) -> String {
@@ -421,12 +420,6 @@ pub(crate) fn json_options() -> zip::write::SimpleFileOptions {
     zip::write::SimpleFileOptions::default().compression_method(zip::CompressionMethod::Deflated).compression_level(Some(JSON_LEVEL))
 }
 
-/// How the content entries are compressed: Deflate at a fixed level (6, the default), so a design
-/// saved again unchanged is the same bytes. The content is JSON (`kdm/content.json`).
-pub(crate) fn content_options() -> zip::write::SimpleFileOptions {
-    zip::write::SimpleFileOptions::default().compression_method(zip::CompressionMethod::Deflated).compression_level(Some(6))
-}
-
 /// Write a `.kdesign` archive to bytes: `doc`'s content in a new replica (a new document id; the
 /// engine saves its own replica's content with [`save_bytes_with_replica`]).
 pub fn save_bytes(doc: &Document) -> Result<Vec<u8>, FormatError> {
@@ -448,6 +441,12 @@ fn content_of(doc: &Document) -> Result<Vec<(String, Vec<u8>)>, FormatError> {
 /// `kition_design_kdm::file::save`) as its content; with none, `doc`'s content in a new replica;
 /// and `doc`'s published library. No image bytes.
 pub fn save_bytes_with_replica(doc: &Document, replica: &[(String, Vec<u8>)]) -> Result<Vec<u8>, FormatError> {
+    save_with_entries(doc, replica, &[])
+}
+
+/// [`save_bytes_with_replica`] writing back `kept` too: the entries a file had that this build
+/// does not know ([`Loaded::extra`]), byte for byte.
+pub fn save_with_entries(doc: &Document, replica: &[(String, Vec<u8>)], kept: &[(String, Vec<u8>)]) -> Result<Vec<u8>, FormatError> {
     let made;
     let replica = if replica.is_empty() {
         made = content_of(doc)?;
@@ -455,21 +454,16 @@ pub fn save_bytes_with_replica(doc: &Document, replica: &[(String, Vec<u8>)]) ->
     } else {
         replica
     };
-    let mut buf = std::io::Cursor::new(Vec::new());
-    {
-        let mut z = zip::ZipWriter::new(&mut buf);
-        for (name, bytes) in replica {
-            if !is_replica_entry(name) {
-                return Err(FormatError::Io(format!("`{name}` is not a replica entry")));
-            }
-            put(&mut z, name, content_options(), bytes)?;
-        }
-        if let Some(lib) = &doc.published {
-            library::write(&mut z, lib)?;
-        }
-        z.finish().map_err(io_err)?;
-    }
-    Ok(buf.into_inner())
+    let entry = |name: &str| replica.iter().find(|(n, _)| n == name).map(|(_, bytes)| bytes);
+    let meta = entry(kition_design_kdm::file::META).ok_or_else(|| FormatError::Io("no meta.json to write".into()))?;
+    let meta: container::Meta = serde_json::from_slice(meta).map_err(io_err)?;
+    let content = entry(kition_design_kdm::file::CONTENT).ok_or_else(|| FormatError::Io("no content.json to write".into()))?.clone();
+    let mut extra = match &doc.published {
+        Some(lib) => library::entries(lib)?,
+        None => Vec::new(),
+    };
+    extra.extend(kept.iter().filter(|(name, _)| !library::is_library_entry(name)).cloned());
+    container::write(&container::Container { meta, content, extra }).map_err(|e| FormatError::Io(e.to_string()))
 }
 
 /// The file `loaded` (as read) holding its document as it is now (`loaded.doc`, edited by
@@ -480,7 +474,7 @@ pub fn save_edited(loaded: &Loaded) -> Result<Vec<u8>, FormatError> {
         return save_bytes(&loaded.doc);
     }
     let entries = kition_design_kdm::file::rewrite(&loaded.replica, &Arc::new(loaded.doc.clone())).map_err(io_err)?;
-    save_bytes_with_replica(&loaded.doc, &entries)
+    save_with_entries(&loaded.doc, &entries, &loaded.extra)
 }
 
 /// Read a `.kdesign` archive from bytes. Returns the document and any repairs made.
@@ -503,23 +497,34 @@ pub(crate) fn read_member<R: Read + Seek>(z: &mut zip::ZipArchive<R>, name: &str
     Ok(data)
 }
 
-/// Read a `.kdesign` archive with its replica entries. Its images read with their size and no
-/// bytes: the bytes are the host's assets, which the editor hands over.
-pub fn load_with_replica(bytes: &[u8]) -> Result<Loaded, FormatError> {
-    let mut z = zip::ZipArchive::new(std::io::Cursor::new(bytes)).map_err(|e| FormatError::Corrupt(e.to_string()))?;
-    let mut issues = Vec::new();
-    let replica = read_replica(&mut z, &mut issues);
-    if !replica.iter().any(|(name, _)| name == kition_design_kdm::file::CONTENT) {
-        return Err(FormatError::Corrupt("damaged: the file holds no content (kdm/content.json)".into()));
+/// The error a container answers, as a format error: `not-a-design`, `damaged`, or a newer
+/// format.
+fn container_error(e: container::ContainerError) -> FormatError {
+    match e {
+        container::ContainerError::TooNew(v) => FormatError::Newer(v),
+        other => FormatError::Corrupt(other.to_string()),
     }
+}
+
+/// Read a `.kdesign` archive with its replica entries. Its images read with their size and no
+/// bytes: the bytes are the host's assets, which the editor hands over. Entries this build does
+/// not know are kept ([`Loaded::extra`]).
+pub fn load_with_replica(bytes: &[u8]) -> Result<Loaded, FormatError> {
+    let parts = container::read(bytes).map_err(container_error)?;
+    let mut issues = Vec::new();
+    let replica = vec![
+        (kition_design_kdm::file::META.to_owned(), serde_json::to_vec_pretty(&parts.meta).map_err(io_err)?),
+        (kition_design_kdm::file::CONTENT.to_owned(), parts.content),
+    ];
     let mut doc = kition_design_kdm::file::read_content(&replica, MemoryBlobs::default()).map_err(|e| content_error(&e))?;
     // New ids continue after the highest one the document holds.
     doc.set_client_id(0);
-    match library::read(&mut z, u64::MAX) {
+    match library::read(&parts.extra, u64::MAX) {
         Ok(lib) => doc.published = lib.map(Arc::new),
         Err(e) => issues.push(format!("the published library was skipped: {e}")),
     }
-    Ok(Loaded { doc, issues, replica })
+    let extra = parts.extra.into_iter().filter(|(name, _)| !library::is_library_entry(name)).collect();
+    Ok(Loaded { doc, issues, replica, extra })
 }
 
 /// A content that does not open, as a format error.
@@ -532,67 +537,32 @@ fn content_error(e: &impl std::fmt::Display) -> FormatError {
     }
 }
 
-/// A safe replica entry name: under `kdm/`, no `..`, no backslash, no empty part.
-fn is_replica_entry(name: &str) -> bool {
-    name.strip_prefix(REPLICA_PREFIX)
-        .is_some_and(|rest| !rest.is_empty() && !rest.contains('\\') && rest.split('/').all(|p| !p.is_empty() && p != ".." && p != "."))
-}
-
-/// The Kition KDM replica entries (`kdm/…`) of a `.kdesign` archive, read without the document
-/// (`file.identity`): none for bytes that are no zip archive (a bare `document.json`, a file
-/// the engine imports) or an archive without them. Unlike opening, an entry that can't be read is
-/// an error, never an empty replica.
+/// The replica entries (`meta.json`, `content.json`) of a `.kdesign` file, read without the
+/// document (`file.identity`): none for bytes that do not start like a `.kdesign` (a file the
+/// engine imports). A damaged `.kdesign` is an error, never an empty replica.
 pub fn replica_entries(bytes: &[u8]) -> Result<Vec<(String, Vec<u8>)>, FormatError> {
-    let Ok(mut z) = zip::ZipArchive::new(std::io::Cursor::new(bytes)) else { return Ok(Vec::new()) };
-    let names: Vec<String> = z.file_names().filter(|n| is_replica_entry(n)).map(str::to_string).collect();
-    if names.len() > MAX_REPLICA_ENTRIES {
-        return Err(FormatError::Corrupt("too many replica entries".into()));
+    if !container::is_container(bytes) {
+        return Ok(Vec::new());
     }
-    names.into_iter().map(|name| read_member(&mut z, &name, MAX_MEMBER).map(|data| (name, data))).collect()
+    match container::read(bytes) {
+        Ok(parts) => Ok(vec![
+            (kition_design_kdm::file::META.to_owned(), serde_json::to_vec_pretty(&parts.meta).map_err(io_err)?),
+            (kition_design_kdm::file::CONTENT.to_owned(), parts.content),
+        ]),
+        Err(e) => Err(container_error(e)),
+    }
 }
 
-/// `bytes` (a `.kdesign` archive) as the file of a new document (`file.fork`): `replica` as
-/// its `kdm/` entries (the new document's content) in place of the archive's. Every other entry
-/// (the published library, entries this build does not know) is copied as it is, compressed as it
-/// was.
+/// `bytes` (a `.kdesign` file) as the file of a new document (`file.fork`): `replica` (the new
+/// document's `meta.json` and `content.json`) in place of the file's. Every other entry (the
+/// published library, entries this build does not know) is kept as it is.
 pub fn replace_replica(bytes: &[u8], replica: &[(String, Vec<u8>)]) -> Result<Vec<u8>, FormatError> {
-    let mut z = zip::ZipArchive::new(std::io::Cursor::new(bytes)).map_err(|e| FormatError::Corrupt(e.to_string()))?;
-    let mut buf = std::io::Cursor::new(Vec::new());
-    {
-        let mut out = zip::ZipWriter::new(&mut buf);
-        for (name, data) in replica {
-            if !is_replica_entry(name) {
-                return Err(FormatError::Io(format!("`{name}` is not a replica entry")));
-            }
-            put(&mut out, name, content_options(), data)?;
-        }
-        for index in 0..z.len() {
-            let file = z.by_index_raw(index).map_err(|e| FormatError::Corrupt(e.to_string()))?;
-            if is_replica_entry(file.name()) {
-                continue;
-            }
-            out.raw_copy_file(file).map_err(io_err)?;
-        }
-        out.finish().map_err(io_err)?;
-    }
-    Ok(buf.into_inner())
-}
-
-/// The archive's replica entries; an entry that can't be read drops them all (the document then
-/// opens on a new replica).
-fn read_replica<R: Read + Seek>(z: &mut zip::ZipArchive<R>, issues: &mut Vec<String>) -> Vec<(String, Vec<u8>)> {
-    let names: Vec<String> = z.file_names().filter(|n| is_replica_entry(n)).map(str::to_string).take(MAX_REPLICA_ENTRIES).collect();
-    let mut out = Vec::with_capacity(names.len());
-    for name in names {
-        match read_member(z, &name, MAX_MEMBER) {
-            Ok(data) => out.push((name, data)),
-            Err(e) => {
-                issues.push(format!("the document's history was left out: {e}"));
-                return Vec::new();
-            }
-        }
-    }
-    out
+    let mut parts = container::read(bytes).map_err(container_error)?;
+    let entry = |name: &str| replica.iter().find(|(n, _)| n == name).map(|(_, bytes)| bytes);
+    let meta = entry(kition_design_kdm::file::META).ok_or_else(|| FormatError::Io("no meta.json to write".into()))?;
+    parts.meta = serde_json::from_slice(meta).map_err(io_err)?;
+    parts.content = entry(kition_design_kdm::file::CONTENT).ok_or_else(|| FormatError::Io("no content.json to write".into()))?.clone();
+    container::write(&parts).map_err(|e| FormatError::Io(e.to_string()))
 }
 
 /// Save atomically: write a staging file next to `path`, then rename over it.
@@ -691,10 +661,25 @@ mod tests {
         let z = zip::ZipArchive::new(std::io::Cursor::new(&bytes)).unwrap();
         let mut names: Vec<&str> = z.file_names().collect();
         names.sort_unstable();
-        assert_eq!(names, [kition_design_kdm::file::CONTENT, kition_design_kdm::file::META]);
+        assert_eq!(names, [kition_design_kdm::file::CONTENT, kition_design_kdm::file::META, "mimetype"]);
         // A bare document JSON is not a `.kdesign`.
         let json = serde_json::to_vec(&to_json(&d).unwrap()).unwrap();
         assert!(load_bytes(&json).is_err());
+    }
+
+    /// A `.kdesign` container of `entries` after its stored `mimetype`.
+    fn container_of(entries: &[(&str, &[u8])]) -> Vec<u8> {
+        let mut buf = std::io::Cursor::new(Vec::new());
+        {
+            let mut z = zip::ZipWriter::new(&mut buf);
+            let stored = zip::write::SimpleFileOptions::default().compression_method(zip::CompressionMethod::Stored);
+            put(&mut z, "mimetype", stored, container::MIME.as_bytes()).unwrap();
+            for (name, bytes) in entries {
+                put(&mut z, name, zip::write::SimpleFileOptions::default(), bytes).unwrap();
+            }
+            z.finish().unwrap();
+        }
+        buf.into_inner()
     }
 
     #[test]
@@ -702,15 +687,36 @@ mod tests {
         let bytes = save_bytes(&Document::new("x")).unwrap();
         let mut z = zip::ZipArchive::new(std::io::Cursor::new(&bytes)).unwrap();
         let meta = read_member(&mut z, kition_design_kdm::file::META, u64::MAX).unwrap();
-        let only_meta = zip_files([(kition_design_kdm::file::META, meta.as_slice())]).unwrap();
+        let only_meta = container_of(&[(kition_design_kdm::file::META, meta.as_slice())]);
         assert!(matches!(load_bytes(&only_meta), Err(FormatError::Corrupt(m)) if m.contains("content")));
         // A content of a newer format is refused with what to do.
         let mut newer: Value = serde_json::from_slice(&meta).unwrap();
         newer["formatVersion"] = json!(99);
         let newer = serde_json::to_vec(&newer).unwrap();
         let content = read_member(&mut z, kition_design_kdm::file::CONTENT, u64::MAX).unwrap();
-        let file = zip_files([(kition_design_kdm::file::META, newer.as_slice()), (kition_design_kdm::file::CONTENT, content.as_slice())]).unwrap();
-        assert!(matches!(load_bytes(&file), Err(FormatError::Corrupt(m)) if m.contains("newer")));
+        let file = container_of(&[(kition_design_kdm::file::META, newer.as_slice()), (kition_design_kdm::file::CONTENT, content.as_slice())]);
+        assert!(matches!(load_bytes(&file), Err(e) if e.to_string().contains("newer")));
+    }
+
+    /// The file is the stored `mimetype` first, `meta.json` and `content.json`; an entry this
+    /// build does not know is written back byte for byte; the old layout is refused as damaged.
+    #[test]
+    fn the_container_keeps_unknown_entries_and_refuses_the_old_layout() {
+        let bytes = save_bytes(&Document::new("x")).unwrap();
+        assert!(container::is_container(&bytes));
+        let mut parts = container::read(&bytes).unwrap();
+        parts.extra.push(("later/notes.json".into(), b"{\"kept\":true}".to_vec()));
+        let with_extra = container::write(&parts).unwrap();
+        let loaded = load_with_replica(&with_extra).unwrap();
+        assert_eq!(loaded.extra, [("later/notes.json".to_owned(), b"{\"kept\":true}".to_vec())]);
+        let again = save_with_entries(&loaded.doc, &loaded.replica, &loaded.extra).unwrap();
+        assert_eq!(container::read(&again).unwrap().extra, loaded.extra, "written back");
+        assert_eq!(again, with_extra, "the same file again");
+        let old = zip_files([("kdm/meta.json", b"{}".as_slice()), ("kdm/content.json", b"{}".as_slice())]).unwrap();
+        assert!(matches!(load_bytes(&old), Err(FormatError::Corrupt(m)) if m.starts_with("damaged")));
+        assert!(
+            matches!(load_bytes(&zip_files([("a.txt", b"x".as_slice())]).unwrap()), Err(FormatError::Corrupt(m)) if m.starts_with("not-a-design"))
+        );
     }
 
     #[test]

@@ -349,9 +349,18 @@ replica the host stores (`.kition/docs/<docId>/`, the Kit UI protocol's `host/re
 
 | Entry | Content |
 | --- | --- |
-| `kdm/meta.json` | `{ "format": "kition.design-content", "formatVersion": 1, "kit": "kit.design", "kdm": 1, "schemaVersion": 1, "docId" }`: what identifies the content, nothing else |
-| `kdm/content.json` | the replica's content (`Replica::content_snapshot`, kition-sdk data model 7.4): its state as canonical JSON, one object per line, no version and no change; DEFLATE at level 6 |
+| `mimetype` | first, stored, no extra field: `application/vnd.kition.design+zip` |
+| `meta.json` | `{ "format": "kition.design", "formatVersion": 1, "kit": "kit.design", "kdm": 1, "schemaVersion": 1, "docId" }`: what identifies the content, nothing else |
+| `content.json` | the replica's content (`Replica::content_snapshot`, kition-sdk data model 7.4): its state as canonical JSON, one object per line, no version and no change; DEFLATE at level 6 |
 | `library/manifest.json`, `library/content.json` | the published library, when the file was published: its manifest, and its snapshot as KDM content of its own (the same encoding; its images are asset references) |
+
+Any other entry with a safe name is kept byte for byte and written back by every save
+(`kition_design_format::container`, copied from the `.kboard` container). The reader refuses, opening
+nothing: no `mimetype` first entry naming the design MIME, or a `meta.json` of another format
+(`not-a-design`); the old layout (the replica under `kdm/`, image bytes under `images/` or
+`library/images/`, `library/document.json`), a missing `meta.json` or `content.json`, an unsafe or
+duplicate entry name, an encrypted entry, ZIP64, more than 100,000 entries, an entry over 512 MiB or
+an archive over 2 GiB uncompressed (`damaged`); a newer `formatVersion` (`newer-version`).
 
 There are no image bytes, no `document.json`, no change log, no compaction, no `versions/`, no `branches/` and no
 `thumbnail.png` (the kit has no branches: a person saves a copy of the file instead;
@@ -581,7 +590,7 @@ Measured on an Apple M-series machine (release build, other builds running):
 | F3 | A text layer's characters are `Node.text`, a KDM `text` with one mark per style field (absolute values) and the list mark on each paragraph's break, the final break included (section 2.4); `kind` keeps the box settings. Superseded: the characters, runs and paragraphs in the `kind` register (two people typing kept one text) | kition-layout (`Story.text` with marks, the final break) |
 | F4 | Engine ids are data, minted in a per-session id space; no translation of references | deviation from kition-vector (which translates ids); the engine's own collaboration ids (`set_client_id`) make it safe, and a missed reference site cannot point at the wrong layer on another replica |
 | F5 | Comments on M23's reserved types | M23, kition-layout (comments declared up front) |
-| F6 | The `.kdesign` file holds the replica's content (`kdm/content.json`) under `kdm/` (no `document.json`, no history, no image bytes: images are the host's assets); the history is the host's stored replica | kition-board `.kboard` (content file), kition-sdk data model 7.3 (M16b) |
+| F6 | The `.kdesign` file is the shared native container: `mimetype`, `meta.json` and `content.json` (the replica's content; no `document.json`, no history, no image bytes: images are the host's assets), unknown entries written back; the history is the host's stored replica | kition-board `.kboard` (content file), kition-sdk data model 7.3 (M16b) |
 | F7 | Derived edits (auto layout, text fit, group fit, instance propagation, bindings) only in local commands | design note 4.4 (autoflow never after a merge) |
 | F8 | Undo steps carry their scope; an undo of one scope keeps the other's later work | M12a |
 | F9 | The bridge is off in the engine's own tests and on in the bindings | kition-vector (replica made by the binding's calls) |

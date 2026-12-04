@@ -7,7 +7,7 @@
 //! names and shapes of kition-sdk's `session::web`, as Kition Vector and Design do, so Kition's
 //! host code is the same for every kit. The wasm bindings are in [`web`].
 //!
-//! A `.kdesign` file carries its replica's content (`kdm/` entries: `content.json`, the state alone,
+//! A `.kdesign` file carries its replica's content (`meta.json` and `content.json`: the state alone,
 //! no history); the history is the replica the host stores (`snapshot`), never the file. The members below still answer `replica/*` so a host can relay changes
 //! between people editing the same design. A change carries no image bytes: an image is a reference
 //! to the host's asset (`kition-asset:<sha256>`, the kit asset standard), so the blob bundles of the

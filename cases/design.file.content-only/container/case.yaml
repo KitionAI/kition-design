@@ -1,0 +1,21 @@
+format: 1
+id: design.file.content-only/container
+feature: design.file.content-only
+intent: >-
+  A .kdesign is the shared native container: a stored mimetype first, meta.json naming the document
+  and content.json with its KDM content; an entry the build does not know is written back byte for
+  byte; the old layout (kdm/ entries, images/, library/document.json) is refused as damaged, another
+  kit's file or a foreign archive as not-a-design, a newer format as newer, and broken archives never
+  panic.
+layer: gate
+dimension: data-safety
+source:
+  kind: synthetic
+  from: crates/formats/format/src/container_tests.rs
+  license: Apache-2.0
+input: []
+steps:
+  - cargo-test: { package: kition-design-format, filter: container }
+expected:
+  - { actual: "out:cargo-test", compare: exit, value: 0 }
+since: "2026-12-03"

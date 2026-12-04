@@ -19,7 +19,8 @@ pub fn thumbnail(doc: &Document) -> Option<Vec<u8>> {
     kition_design_render::encode_png(&pix).ok()
 }
 
-/// The `.kdesign` file for a document: its content and the images it uses (no history).
+/// The `.kdesign` file for a document: its content, its published library and the entries kept
+/// from its file (no history, no image bytes).
 pub fn file_bytes(ds: &DocState) -> Result<Vec<u8>> {
     FileSnapshot::of(ds)?.encode()
 }
@@ -33,19 +34,28 @@ pub struct FileSnapshot {
     doc: Arc<Document>,
     /// The document as last saved when the snapshot was taken: another save since makes it stale.
     saved: Arc<Document>,
-    /// The document's KDM replica entries (`kdm/…`), when it has a replica.
+    /// The document's replica entries (`meta.json`, `content.json`), when it has a replica.
     replica: Vec<(String, Vec<u8>)>,
+    /// The file's entries this build does not know, written back.
+    kept: Vec<(String, Vec<u8>)>,
 }
 
 impl FileSnapshot {
     /// The file of `ds` now.
     pub fn of(ds: &DocState) -> Result<Self> {
-        Ok(Self { uid: ds.uid, path: ds.path.clone(), doc: ds.doc.clone(), saved: ds.saved_doc.clone(), replica: ds.replica_entries()? })
+        Ok(Self {
+            uid: ds.uid,
+            path: ds.path.clone(),
+            doc: ds.doc.clone(),
+            saved: ds.saved_doc.clone(),
+            replica: ds.replica_entries()?,
+            kept: ds.kept_entries.clone(),
+        })
     }
 
-    /// The file's bytes: the content and its images.
+    /// The file's bytes.
     pub fn encode(&self) -> Result<Vec<u8>> {
-        kition_design_format::save_bytes_with_replica(&self.doc, &self.replica).map_err(|e| EngineError::Other(e.to_string()))
+        kition_design_format::save_with_entries(&self.doc, &self.replica, &self.kept).map_err(|e| EngineError::Other(e.to_string()))
     }
 
     /// Write `bytes` (this snapshot's [`encode`](Self::encode)) to the document's file: it is saved

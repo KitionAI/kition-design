@@ -1,9 +1,7 @@
 //! Published libraries inside `.kdesign` archives.
 
-use std::io::{Read, Write};
-
 use super::*;
-use crate::{add_image, load_bytes, save_bytes};
+use crate::{add_image, load_bytes, read_member, save_bytes};
 use kition_design_doc::color::{ImageScaleMode, Paint};
 use kition_design_doc::{Document, LibraryAsset, NodeKind};
 
@@ -75,22 +73,11 @@ fn back_with(bytes: &[u8]) -> Document {
     load_bytes(bytes).unwrap().0
 }
 
-/// `zip_bytes` with member `name` replaced by `bytes` (or removed when `None`).
-fn replace_member(zip_bytes: &[u8], name: &str, bytes: Option<&[u8]>) -> Vec<u8> {
-    let mut src = zip::ZipArchive::new(std::io::Cursor::new(zip_bytes)).unwrap();
-    let mut out = zip::ZipWriter::new(std::io::Cursor::new(Vec::new()));
-    for i in 0..src.len() {
-        let mut f = src.by_index(i).unwrap();
-        let n = f.name().to_string();
-        let mut data = Vec::new();
-        f.read_to_end(&mut data).unwrap();
-        let data = if n == name { bytes.map(<[u8]>::to_vec) } else { Some(data) };
-        if let Some(data) = data {
-            out.start_file(n.as_str(), zip::write::SimpleFileOptions::default()).unwrap();
-            out.write_all(&data).unwrap();
-        }
-    }
-    out.finish().unwrap().into_inner()
+/// `file` (a `.kdesign`) with entry `name` replaced by `bytes` (or removed when `None`).
+fn replace_member(file: &[u8], name: &str, bytes: Option<&[u8]>) -> Vec<u8> {
+    let mut parts = crate::container::read(file).unwrap();
+    parts.extra = parts.extra.into_iter().filter_map(|(n, data)| if n == name { bytes.map(|b| (n, b.to_vec())) } else { Some((n, data)) }).collect();
+    crate::container::write(&parts).unwrap()
 }
 
 #[test]

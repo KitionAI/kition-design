@@ -9,12 +9,12 @@
 //! Files using a library read only these entries ([`read_library`]), with size limits on each,
 //! so a missing, damaged or oversized library file is an error, never a crash.
 
-use std::io::{Read, Seek, Write};
+use std::io::{Read, Seek};
 use std::sync::Arc;
 
 use kition_design_doc::{LibraryManifest, NodeKind, PublishedLibrary};
 
-use crate::{FormatError, MAX_MEMBER, content_options, io_err, json_options, put, read_member};
+use crate::{FormatError, MAX_MEMBER, io_err};
 
 const MANIFEST: &str = "library/manifest.json";
 const SNAPSHOT: &str = "library/content.json";
@@ -34,10 +34,15 @@ pub fn is_valid_library_id(id: &str) -> bool {
     (1..=MAX_ID).contains(&id.len()) && id.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_')
 }
 
-/// Write the published library's entries: its manifest and its snapshot's content (made once per
+/// Whether `name` is one of the published library's entries.
+pub(crate) fn is_library_entry(name: &str) -> bool {
+    name == MANIFEST || name == SNAPSHOT
+}
+
+/// The published library's entries: its manifest and its snapshot's content (made once per
 /// snapshot, so the same library saves to the same bytes).
-pub(crate) fn write<W: Write + Seek>(z: &mut zip::ZipWriter<W>, lib: &PublishedLibrary) -> Result<(), FormatError> {
-    put(z, MANIFEST, json_options(), &serde_json::to_vec(&lib.manifest).map_err(io_err)?)?;
+pub(crate) fn entries(lib: &PublishedLibrary) -> Result<Vec<(String, Vec<u8>)>, FormatError> {
+    let manifest = serde_json::to_vec(&lib.manifest).map_err(io_err)?;
     let mut kept = lib.content.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
     let content = match kept.as_ref() {
         // Made of this snapshot (the same one, or one equal to it): the same bytes again.
@@ -48,21 +53,26 @@ pub(crate) fn write<W: Write + Seek>(z: &mut zip::ZipWriter<W>, lib: &PublishedL
             made
         }
     };
-    put(z, SNAPSHOT, content_options(), &content)
+    Ok(vec![(MANIFEST.to_owned(), manifest), (SNAPSHOT.to_owned(), content.to_vec())])
 }
 
-/// The published library in an archive (`None` when the file was never published). `budget` caps
-/// the bytes its snapshot unpacks to (beyond the per-part caps).
-pub(crate) fn read<R: Read + Seek>(z: &mut zip::ZipArchive<R>, budget: u64) -> Result<Option<PublishedLibrary>, FormatError> {
-    if z.index_for_name(MANIFEST).is_none() {
-        return Ok(None);
+/// The published library among a file's entries (`None` when the file was never published).
+/// `budget` caps the bytes its snapshot may have (beyond the per-part caps).
+pub(crate) fn read(entries: &[(String, Vec<u8>)], budget: u64) -> Result<Option<PublishedLibrary>, FormatError> {
+    let entry = |name: &str| entries.iter().find(|(n, _)| n == name).map(|(_, bytes)| bytes.as_slice());
+    let Some(manifest) = entry(MANIFEST) else { return Ok(None) };
+    if manifest.len() as u64 > MAX_MANIFEST {
+        return Err(corrupt(format!("{MANIFEST} is too large")));
     }
-    let mut manifest: LibraryManifest = serde_json::from_slice(&read_member(z, MANIFEST, MAX_MANIFEST)?).map_err(corrupt)?;
+    let mut manifest: LibraryManifest = serde_json::from_slice(manifest).map_err(corrupt)?;
     if !is_valid_library_id(&manifest.id) {
         return Err(corrupt("the library has an invalid id"));
     }
-    let content = read_member(z, SNAPSHOT, budget.min(MAX_MEMBER))?;
-    let doc = kition_design_kdm::file::read_snapshot_content(&content).map_err(corrupt)?;
+    let content = entry(SNAPSHOT).ok_or_else(|| corrupt(format!("{SNAPSHOT}: no such entry")))?;
+    if content.len() as u64 > budget.min(MAX_MEMBER) {
+        return Err(corrupt(format!("{SNAPSHOT} is too large")));
+    }
+    let doc = kition_design_kdm::file::read_snapshot_content(content).map_err(corrupt)?;
     // Keep what the snapshot really holds; clip what people see.
     manifest.components.retain(|a| doc.node(a.id).is_some_and(|n| matches!(n.kind, NodeKind::Component { .. } | NodeKind::ComponentSet { .. })));
     manifest.styles.retain(|s| doc.styles.iter().any(|x| x.id == s.id));
@@ -71,22 +81,30 @@ pub(crate) fn read<R: Read + Seek>(z: &mut zip::ZipArchive<R>, budget: u64) -> R
     manifest.name = manifest.name.chars().take(MAX_NAME).collect();
     manifest.description = manifest.description.chars().take(MAX_DESCRIPTION).collect();
     let lib = PublishedLibrary::new(manifest, Arc::new(doc));
-    *lib.content.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = Some((lib.doc.clone(), Arc::new(content)));
+    *lib.content.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = Some((lib.doc.clone(), Arc::new(content.to_vec())));
     Ok(Some(lib))
+}
+
+/// A file's entries as the container reads them; an error when they are not a `.kdesign`.
+fn file_entries<R: Read + Seek>(mut r: R, max_bytes: u64) -> Result<Vec<(String, Vec<u8>)>, FormatError> {
+    let mut bytes = Vec::new();
+    (&mut r).take(max_bytes.saturating_add(1)).read_to_end(&mut bytes).map_err(corrupt)?;
+    if bytes.len() as u64 > max_bytes {
+        return Err(corrupt("the library file is too large"));
+    }
+    crate::container::read(&bytes).map(|parts| parts.extra).map_err(corrupt)
 }
 
 /// Read the published library of a `.kdesign` file (only its library entries are read): `None`
 /// when the file was never published, an error when it isn't a Kition Design archive or is damaged.
 pub fn read_library<R: Read + Seek>(r: R) -> Result<Option<PublishedLibrary>, FormatError> {
-    let mut z = zip::ZipArchive::new(r).map_err(corrupt)?;
-    read(&mut z, u64::MAX)
+    read(&file_entries(r, u64::MAX)?, u64::MAX)
 }
 
 /// [`read_library`] unpacking at most `max_bytes` (an archive whose snapshot would unpack to more
 /// is refused), for libraries from people the reader doesn't trust (a server).
 pub fn read_library_within<R: Read + Seek>(r: R, max_bytes: u64) -> Result<Option<PublishedLibrary>, FormatError> {
-    let mut z = zip::ZipArchive::new(r).map_err(corrupt)?;
-    read(&mut z, max_bytes)
+    read(&file_entries(r, max_bytes)?, max_bytes)
 }
 
 #[cfg(test)]

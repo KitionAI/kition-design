@@ -1,5 +1,5 @@
 //! A `.kdesign` holds the design's content, not its history (kition-sdk data model 7.3 and 7.4;
-//! feature `design.file.content-only`): its `kdm/content.json` holds the state alone (no version,
+//! feature `design.file.content-only`): its `content.json` holds the state alone (no version,
 //! no change, none of the deleted or overwritten content); an unchanged design saves to the same
 //! bytes, and opened again it is the same objects under the same ids; a file opened without a
 //! store is the same document and takes edits; undo after a save takes back the last edit; and a
@@ -42,7 +42,7 @@ fn entry(bytes: &[u8], name: &str) -> Vec<u8> {
 }
 
 fn content(bytes: &[u8]) -> Vec<u8> {
-    entry(bytes, "kdm/content.json")
+    entry(bytes, "content.json")
 }
 
 /// The file's content holds the state alone: JSON with no version, line of changes, actor or

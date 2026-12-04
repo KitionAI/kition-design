@@ -96,11 +96,11 @@ fn versions_stay_out_of_the_file() {
     rect(&mut s, 20.0);
     s.execute("file.save", &json!({"path": path})).unwrap();
     assert!(!s.ds().unwrap().is_dirty());
-    // The file is the content and its images, nothing about versions.
+    // The file is the content, nothing about versions.
     let bytes = std::fs::read(&path).unwrap();
     let z = zip::ZipArchive::new(std::io::Cursor::new(&bytes)).unwrap();
     let names: Vec<&str> = z.file_names().collect();
-    assert!(names.iter().all(|n| n.starts_with("kdm/") || n.starts_with("images/")), "{names:?}");
+    assert!(names.iter().all(|n| ["mimetype", "meta.json", "content.json"].contains(n)), "{names:?}");
 
     // The version carries its own snapshot: the file reopened alone restores it too.
     let mut t = Session::empty();
