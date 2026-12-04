@@ -13,6 +13,7 @@ import {
   type KitOwnKey,
   KitEditorProvider,
   useEngineTools,
+  useFrameFind,
   useKitEditorState,
   useKitSession,
   type ExportField,
@@ -40,7 +41,7 @@ import { LibraryFiles } from './left/libraryFiles'
 import { interceptCommand } from './menus/invoke'
 import { clipboardCommand, setPlainRun } from './menus/clipboard'
 import { DEFAULT_MENU, VIEWER_COMMANDS } from './menus/catalog'
-import { NOT_OFFERED, keymapKeyDown, shortcutRows, useKeymap } from './menus/keymap'
+import { BOARD_ONLY, NOT_OFFERED, keymapKeyDown, shortcutRows, useKeymap } from './menus/keymap'
 import { useMenuTabs } from './menus/model'
 import type { DesignStrings } from './strings'
 import { runInText } from './kit/textEditing'
@@ -257,6 +258,8 @@ export function App({ host, strings }: { host: HostConnection; strings: DesignSt
 
 /** Commands whose keys the frame does not bind (keymap.ts `NOT_OFFERED`: the keyboard marquee). */
 const notOffered = (id: string) => NOT_OFFERED.has(id)
+/** In a design file also the whiteboard's tools (keymap.ts `BOARD_ONLY`): neither listed nor bound. */
+const notOfferedInDesign = (id: string) => NOT_OFFERED.has(id) || BOARD_ONLY.has(id)
 
 function Frame({ canvas, onView, listed }: { listed: ListedThread[]; canvas: React.RefObject<KitCanvasHandle | null>; onView: (view: KitCanvasView) => void }) {
   const designKit = useDesignKit()
@@ -284,7 +287,7 @@ function Frame({ canvas, onView, listed }: { listed: ListedThread[]; canvas: Rea
       defaultTab={DEFAULT_MENU}
       canvas={canvas}
       zoom={zoom}
-      hiddenCommands={notOffered}
+      hiddenCommands={designKit.inspect.kind === 'board' ? notOffered : notOfferedInDesign}
       exportOptions={exportOptions}
       commentOptions={commentOptions}
       shortcuts={shortcuts}
@@ -311,8 +314,32 @@ function Frame({ canvas, onView, listed }: { listed: ListedThread[]; canvas: Rea
       onKeyDown={(event) => shellKeyDown(designKit, event) || keymapKeyDown(designKit, keymap, event)}
     >
       <Shell onView={onView} />
+      <FindRowEscape />
     </EditorFrame>
   )
+}
+
+/**
+ * Escape closes the find bar from its second row too (Find in, Layer names): the bar's own fields
+ * take Escape themselves, its choices do not, and the key would stay in the bar.
+ */
+function FindRowEscape() {
+  const find = useFrameFind()
+  const latest = useRef(find)
+  latest.current = find
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      const target = event.target
+      if (event.key !== 'Escape' || event.defaultPrevented || !latest.current?.open || !(target instanceof Element)) return
+      if (!target.closest('.kui-find-row') || target.closest('input, textarea')) return
+      event.preventDefault()
+      event.stopPropagation()
+      latest.current.close()
+    }
+    document.addEventListener('keydown', onKeyDown, true)
+    return () => document.removeEventListener('keydown', onKeyDown, true)
+  }, [])
+  return null
 }
 
 const EXPORT_LABELS: Record<string, string> = {

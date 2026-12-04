@@ -167,6 +167,10 @@ pub const REVIEWED: &[(&str, &[EditorState])] = &[
     ("vector.edit.rotate", MODE),
     ("vector.edit.transform", MODE),
     ("vector.edit.widthPoint", MODE),
+    // Find and replace search the current page. Their selection read (`cmd/edit/props.rs`
+    // clear_find) only takes back the match the last find selected, when no match is left.
+    ("edit.find", PART),
+    ("edit.replace", PART),
 ];
 
 /// Editor state the independent reading of the handlers found
@@ -441,8 +445,6 @@ fn base_reads(id: &str) -> &'static [EditorState] {
         | "comment.next"
         | "comment.previous"
         | "devMode.measurements"
-        | "edit.find"
-        | "edit.replace"
         | "file.placeImage"
         | "guide.add"
         | "guide.clear"
@@ -656,7 +658,11 @@ fn base_reads(id: &str) -> &'static [EditorState] {
         | "view.nextFrame"
         | "view.prevFrame"
         // A thread at its anchor's page, else on the selection's first layer (`cmd/comment.rs` selection_place).
-        | "comment.add" => SELECTION_AND_PART,
+        | "comment.add"
+        // Find on the current page; an empty find or no match clears the selection only while it
+        // still shows the last match (`cmd/edit/props.rs` clear_find).
+        | "edit.find"
+        | "edit.replace" => SELECTION_AND_PART,
         _ => &[],
     }
 }

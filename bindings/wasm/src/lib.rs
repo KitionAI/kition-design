@@ -385,7 +385,12 @@ impl KitDocument for DesignDocument {
         // select namespace as navigation. Refuse before a command reaches the replica.
         if self.viewer && !(command == "file.properties" && params.get("set").is_none()) {
             let writes = kition_design_engine::find_command(command).is_some_and(|spec| commands::mutates(&self.session, spec));
-            if writes || matches!(command, "text.edit.begin" | "text.preview") {
+            // Besides the writes: starting to type, previews, and reading threads (opening one
+            // marks it read: the person's own read state, not in the file, so no write). Marking
+            // threads unread stays open: the editor restores the person's kept read state with it.
+            let reads_threads = matches!(command, "comment.goto" | "comment.next" | "comment.previous")
+                || (command == "comment.markRead" && params.get("read").and_then(Value::as_bool) != Some(false));
+            if writes || reads_threads || matches!(command, "text.edit.begin" | "text.edit.preedit" | "text.preview") {
                 return Err(format!("{command}: the design is read-only"));
             }
         }

@@ -151,7 +151,7 @@ fn images_travel_as_asset_references() {
     assert!(!changes.windows(png.len()).any(|w| w == png.as_slice()) && !String::from_utf8_lossy(&changes).contains(&data), "and carries no bytes");
     b.import_changes(&changes).unwrap();
     assert_eq!(a.state_json().unwrap(), b.state_json().unwrap());
-    assert_eq!(b.wanted_assets(), [reference.clone()], "the other replica asks the host for the bytes");
+    assert_eq!(b.wanted_assets(), std::slice::from_ref(&reference), "the other replica asks the host for the bytes");
     assert!(b.add_asset(&reference, b"not the image").is_err(), "bytes that do not hash to the reference are refused");
     assert!(b.add_asset(&reference, &png).unwrap(), "the design shows the image once its bytes arrive");
     assert!(b.wanted_assets().is_empty());

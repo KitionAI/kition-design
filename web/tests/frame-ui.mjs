@@ -54,6 +54,12 @@ const rowsOf = (menu) =>
       .map((row) => ({
         label: [...row.querySelectorAll('span')].map((part) => part.textContent ?? '').join(' ').trim() || (row.textContent ?? '').trim(),
         text: (row.textContent ?? '').replace(/\s+/g, ' ').trim(),
+        // The words of the row without its shortcut (a <kbd>: Ctrl+Shift+I off a Mac, ⌘⇧I on one).
+        words: (() => {
+          const copy = row.cloneNode(true)
+          for (const key of copy.querySelectorAll('kbd')) key.remove()
+          return (copy.textContent ?? '').replace(/\s+/g, ' ').trim()
+        })(),
         icon: row.querySelector('svg')?.innerHTML ?? '',
         checked: row.getAttribute('aria-checked') === 'true',
         submenu: row.getAttribute('aria-haspopup') === 'menu',
@@ -118,7 +124,7 @@ try {
         if (seen.has(row.icon)) same.push(`${where}: ${seen.get(row.icon)} = ${row.text}`)
         seen.set(row.icon, row.text)
       }
-      const words = row.text.replace(/[⌘⇧⌥⌃⌫⇞⇟]+\S*/g, '').match(/[A-Za-z]{2,}/g) ?? []
+      const words = row.words.replace(/[⌘⇧⌥⌃⌫⇞⇟]+\S*/g, '').match(/[A-Za-z]{2,}/g) ?? []
       if (words.some((word) => !LATIN_OK.test(word))) latin.push(`${where}: ${row.text}`)
     }
   }

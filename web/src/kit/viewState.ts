@@ -50,6 +50,15 @@ export function unreadSince(kept: readonly ReadThread[] | undefined, threads: re
   return threads.filter((thread) => !thread.unread && counts.get(thread.id) !== thread.comments.length).map((thread) => thread.id)
 }
 
+/**
+ * The threads to mark unread when no read state was kept for the person (a host that keeps no view
+ * state, or a first open): every thread that has a message by someone else.
+ */
+export function unreadForNewcomer(threads: readonly { id: number; unread: boolean; comments: readonly unknown[] }[], me: string | undefined) {
+  const others = (thread: { comments: readonly unknown[] }) => thread.comments.some((comment) => (comment as { author?: unknown } | null)?.author !== me || me === undefined)
+  return threads.filter((thread) => !thread.unread && others(thread)).map((thread) => thread.id)
+}
+
 type Thread = { id: number; unread: boolean; comments: readonly unknown[] }
 
 type Options = {
@@ -123,15 +132,19 @@ export function useDesignViewState({ host, doc, pages, page, activate, camera, t
   }, [doc, host, keeps, known, path])
 
   // Once the threads are listed, those the person had not read (or that got a message since) are
-  // unread again; with no kept view, the engine's own read state stands.
+  // unread again. With no kept read state (the engine reads every thread as read, and the file holds
+  // nobody's), the threads with someone else's message are unread.
   const marked = useRef<unknown>(null)
   const listed = threads()
+  const me = host.init.document.comments?.me ?? undefined
   useEffect(() => {
-    if (!restored || restored.doc !== doc || marked.current === doc || !listed || restored.read === null) return
+    if (!doc || marked.current === doc || !listed) return
+    if (keeps && (!restored || restored.doc !== doc)) return
     marked.current = doc
-    const ids = unreadSince(restored.read, listed)
+    const kept = keeps ? restored?.read ?? null : null
+    const ids = kept === null ? unreadForNewcomer(listed, me) : unreadSince(kept, listed)
     if (ids.length) void latest.current.markUnread(ids).catch(() => undefined)
-  }, [doc, listed, restored])
+  }, [doc, keeps, listed, me, restored])
 
   const current = useCallback((): KitViewState | undefined => {
     if (!readyRef.current) return undefined

@@ -128,6 +128,9 @@ pub struct LibraryVariable {
     pub published: bool,
 }
 
+/// The snapshot a library's content bytes were made of, with those bytes.
+pub type LibraryContent = (Arc<Document>, Arc<Vec<u8>>);
+
 /// A document's published library: the manifest and the snapshot it describes. The snapshot's
 /// images are references to the host's assets (their bytes are not in the file).
 #[derive(Clone, Debug)]
@@ -136,7 +139,7 @@ pub struct PublishedLibrary {
     pub doc: Arc<Document>,
     /// The snapshot as the file holds it (`library/content.json`, KDM content), once made or read,
     /// with the snapshot it was made of: the same snapshot saves to the same bytes.
-    pub content: Arc<std::sync::Mutex<Option<(Arc<Document>, Arc<Vec<u8>>)>>>,
+    pub content: Arc<std::sync::Mutex<Option<LibraryContent>>>,
 }
 
 impl PublishedLibrary {

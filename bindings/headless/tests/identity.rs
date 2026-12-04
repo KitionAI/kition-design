@@ -155,7 +155,7 @@ async fn a_design_tells_its_identity_and_forks_into_a_new_document_without_histo
     assert_eq!(fork_meta["docId"], json!(fork_id), "meta.json's copy of the docId is the fork's");
     let fork_names = names(&fork_bytes);
     assert!(
-        ["mimetype", "meta.json", "content.json"].iter().all(|name| fork_names.contains(&(*name).to_owned()))
+        ["mimetype", "meta.json", "content.json"].iter().all(|name| fork_names.contains(*name))
             && !fork_names.iter().any(|name| name.starts_with("kdm/")),
         "{fork_names:?}"
     );
