@@ -298,18 +298,12 @@ impl DesignDocument {
         Ok(Vec::new())
     }
 
-    /// Every image the design names, `[{"ref", "mime"}]` sorted by reference
+    /// Every image the design names as its asset reference, `[{"asset", "mime"}]` (M30), sorted by reference
     /// (`kition-asset:<sha256>`). The editor keeps each in the host's asset store (`asset.put`, with
     /// [`DesignDocument::asset_bytes`]), so other replicas and later sessions read it from there.
     pub fn assets(&mut self) -> Result<Value, String> {
         let assets = self.session.assets().map_err(engine_error)?;
-        Ok(Value::Array(
-            assets
-                .into_iter()
-                .filter(|(hash, _)| kition_design_kdm::asset::is_asset_hash(hash))
-                .map(|(hash, mime)| json!({ "ref": kition_design_kdm::asset::asset_ref(&hash), "mime": mime }))
-                .collect(),
-        ))
+        Ok(Value::Array(assets.into_iter().map(|asset| json!(asset)).collect()))
     }
 
     /// The bytes of the image `reference` names, when the engine holds them (empty otherwise).
@@ -552,7 +546,7 @@ pub mod web {
             self.0.blobs_since(since).map_err(error)
         }
 
-        /// Every image the design names, as JSON `[{"ref", "mime"}]`: the editor keeps each in the
+        /// Every image the design names, as JSON asset references `[{"asset", "mime", "size"?}]`: the editor keeps each in the
         /// host's asset store.
         pub fn assets(&mut self) -> Result<String, JsError> {
             self.0.assets().map(|v| v.to_string()).map_err(error)

@@ -376,10 +376,10 @@ fn read_variables(replica: &Replica, ids: &mut Ids) -> KdmResult<Variables> {
     Ok(vars)
 }
 
-/// The images the replica lists, each by its key (the SHA-256 its `asset` reference names). Their
-/// bytes are the host's assets: those the session's store holds (`blobs`, handed over by the
-/// editor) are read; one it does not hold yet reads with empty bytes and its pixel size, so the
-/// design keeps it (and draws nothing there) until the bytes arrive.
+/// The images the replica lists, each by its key (the id paints name it by). Their bytes are the
+/// host's assets, named by the image's `asset` reference: those the session's store holds
+/// (`blobs`, handed over by the editor) are read; one it does not hold yet reads with empty bytes
+/// and its pixel size, so the design keeps it (and draws nothing there) until the bytes arrive.
 fn read_images(replica: &Replica, blobs: &dyn BlobSource, ids: &mut Ids, view: Option<&Document>) -> KdmResult<BTreeMap<String, ImageData>> {
     let mut out = BTreeMap::new();
     for object in replica.list(&root_id(), "images")? {
@@ -389,9 +389,10 @@ fn read_images(replica: &Replica, blobs: &dyn BlobSource, ids: &mut Ids, view: O
             out.insert(key, img.clone());
             continue;
         }
-        let size = replica.get(&object, "size")?;
-        let dim = |k: &str| size.get(k).and_then(Value::as_u64).and_then(|v| u32::try_from(v).ok()).unwrap_or(0);
-        let bytes = blobs.get(&key).map(|b| b.to_vec()).unwrap_or_default();
+        let dim = |k: &str| replica.get(&object, k).ok().and_then(|v| v.as_u64()).and_then(|v| u32::try_from(v).ok()).unwrap_or(0);
+        let asset: Option<crate::asset::AssetRef> = serde_json::from_value(replica.get(&object, "asset")?).ok();
+        let hash = asset.as_ref().and_then(|a| a.hash()).unwrap_or(&key);
+        let bytes = blobs.get(hash).map(|b| b.to_vec()).unwrap_or_default();
         out.insert(key, ImageData { bytes: Arc::new(bytes), width: dim("width"), height: dim("height") });
     }
     Ok(out)

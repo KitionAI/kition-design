@@ -535,9 +535,9 @@ impl Session {
         self.active_kdm()?.export_changes(since).map_err(kdm_error)
     }
 
-    /// The images the active design names, `(hash, mime)`: the host's assets
+    /// The images the active design names, as asset references: the host's assets
     /// ([`DesignSession::assets`]).
-    pub fn assets(&mut self) -> Result<Vec<(String, String)>> {
+    pub fn assets(&mut self) -> Result<Vec<kition_design_kdm::asset::AssetRef>> {
         Ok(self.active_kdm()?.assets())
     }
 

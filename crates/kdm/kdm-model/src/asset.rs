@@ -1,30 +1,18 @@
 //! References to assets the host keeps (the kit asset standard; Kit UI protocol section 7k,
-//! `asset.put` and `asset.get`): an image's bytes are named `kition-asset:<sha256>` in the replica
-//! (`Image.asset`, with its `mime` and pixel `size`), never held in it. The bytes are the host's
-//! (the workspace's `.kition/objects/` on the person's machine, the object store on Kition One);
-//! the editor reads the ones the design shows through the host and hands them to the engine, which
-//! keeps them by hash for this session only (the session's blob store). A change, a `.kdesign`
-//! file and a published library carry references, never bytes.
+//! `asset.put` and `asset.get`): an image's bytes are named by kition-kdm's shared asset reference
+//! (`KitModel` M30, [`AssetRef`]: `{"asset":"kition-asset:<sha256>","mime":…,"size":<bytes>}`) in
+//! the `Image` object's `asset` field, beside its pixel `width` and `height`, never held in the
+//! replica. The bytes are the host's (the workspace's `.kition/objects/` on the person's machine,
+//! the object store on Kition One); the editor reads the ones the design shows through the host
+//! and hands them to the engine, which keeps them by hash for this session only (the session's
+//! blob store). A change, a `.kdesign` file and a published library carry references, never bytes.
 
-/// The prefix of a reference to an asset the host keeps.
-pub const ASSET_REF_PREFIX: &str = "kition-asset:";
+pub use kition_kit::kdm::asset::{AssetRef, asset_hash_of, asset_ref, is_asset_hash};
 
-/// Whether `hash` is a SHA-256 as the host names assets: 64 lower-case hexadecimal characters.
-pub fn is_asset_hash(hash: &str) -> bool {
-    hash.len() == 64 && hash.bytes().all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
-}
+/// The MIME type of image bytes whose type is not known (an image read without its bytes).
+pub const UNKNOWN_MIME: &str = "application/octet-stream";
 
-/// The reference that names the asset `hash`: `kition-asset:<hash>`.
-pub fn asset_ref(hash: &str) -> String {
-    format!("{ASSET_REF_PREFIX}{hash}")
-}
-
-/// The hash a reference names, when it names one.
-pub fn asset_hash_of(reference: &str) -> Option<&str> {
-    reference.strip_prefix(ASSET_REF_PREFIX).filter(|hash| is_asset_hash(hash))
-}
-
-/// The MIME type of image bytes, by their first bytes (`application/octet-stream` when unknown).
+/// The MIME type of image bytes, by their first bytes ([`UNKNOWN_MIME`] when unknown).
 pub fn image_mime(bytes: &[u8]) -> &'static str {
     if bytes.starts_with(b"\x89PNG") {
         "image/png"
@@ -37,8 +25,19 @@ pub fn image_mime(bytes: &[u8]) -> &'static str {
     } else if bytes.starts_with(b"<svg") || bytes.starts_with(b"<?xml") {
         "image/svg+xml"
     } else {
-        "application/octet-stream"
+        UNKNOWN_MIME
     }
+}
+
+/// The asset reference of an image: of its bytes when the engine holds them (their SHA-256, the
+/// MIME type their first bytes show, their size); else, when the image's key is a SHA-256 (the key
+/// the engine gives an image of known bytes), the reference to that asset with an unknown type;
+/// else none.
+pub fn image_asset(key: &str, bytes: &[u8]) -> Option<AssetRef> {
+    if !bytes.is_empty() {
+        return Some(AssetRef::of_bytes(bytes, image_mime(bytes)));
+    }
+    is_asset_hash(key).then(|| AssetRef::new(key, UNKNOWN_MIME))
 }
 
 #[cfg(test)]
@@ -53,5 +52,16 @@ mod tests {
         assert_eq!(asset_hash_of("kition-asset:abc"), None);
         assert_eq!(asset_hash_of(&format!("kition-asset:{}", HASH.to_uppercase())), None);
         assert_eq!(asset_hash_of(HASH), None, "a bare hash is not a reference");
+    }
+
+    #[test]
+    fn an_image_names_its_bytes_by_the_shared_reference() {
+        let png = b"\x89PNG\r\n";
+        let asset = image_asset("any-key", png).unwrap();
+        assert_eq!(asset.mime, "image/png");
+        assert_eq!(asset.size, Some(png.len() as u64));
+        assert!(kition_kit::kdm::asset::is_asset_ref_value(&serde_json::to_value(&asset).unwrap()));
+        assert_eq!(image_asset(HASH, &[]), Some(AssetRef::new(HASH, UNKNOWN_MIME)));
+        assert_eq!(image_asset("not-a-hash", &[]), None);
     }
 }

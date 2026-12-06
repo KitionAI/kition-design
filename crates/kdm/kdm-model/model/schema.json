@@ -168,9 +168,9 @@
       "toolId": { "field": "key" },
       "fields": {
         "key": { "kind": "string", "readOnly": true },
-        "asset": { "kind": "string", "optional": true },
-        "mime": { "kind": "string", "optional": true },
-        "size": { "kind": "json", "optional": true }
+        "asset": { "kind": "blob", "optional": true },
+        "width": { "kind": "integer", "optional": true },
+        "height": { "kind": "integer", "optional": true }
       }
     },
     "CommentThread": {

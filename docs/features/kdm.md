@@ -42,7 +42,7 @@ open (no migration).
 | `Variable` | `key`, `name`, `collection`, `type` (string), `values` (map), `props` (json, optional) | `Variable` |
 | `Library` | `key` (string: the library's id), `name`, `path` (string), `version` (integer; all but `key` optional) | `LibraryLink` (`Libraries.enabled`) |
 | `LibraryCopy` | `kind` (string: `component`, `style`, `collection` or `variable`), `local` (string: the copy's root layer id or local id), `record` (json: the engine's record) | `ImportedComponent`, `ImportedRecord` (`Libraries.components`, `styles`, `collections`, `variables`) |
-| `Image` | `key` (string: the SHA-256), `asset` (string: `kition-asset:<sha256>`), `mime` (string), `size` (json) | `ImageData` |
+| `Image` | `key` (string: the image's id, which paints name; the SHA-256 of its bytes when the engine had them), `asset` (blob: the shared asset reference `{"asset":"kition-asset:<sha256>","mime","size"}`, M30), `width` and `height` (integers: its pixel size) | `ImageData` |
 | `CommentThread`, `Comment` | exactly `kition_kdm::comment`'s types (M23); `Comment` adds the optional registers `edited` (integer) and `reactions` (json) | `Comment`, `Message` |
 
 All container fields are declared on their types (M5: a container field cannot be added to an

@@ -174,10 +174,11 @@ impl Writer<'_, '_> {
     }
 
     /// The images the replica lists: one `Image` object per image the design uses (its layers, the
-    /// library store's and its paint styles), each a reference to the host's asset
-    /// (`kition-asset:<sha256>`) with its MIME type and pixel size. The bytes go to the session's
-    /// store, never into the replica; an image no longer used loses its object (the bytes stay the
-    /// host's, and an undo that uses it again lists it again).
+    /// library store's and its paint styles), each its `key` (the id paints name it by), its
+    /// `asset` (the shared asset reference to the host's bytes, M30) and its pixel `width` and
+    /// `height`. The bytes go to the session's store, never into the replica; an image no longer
+    /// used loses its object (the bytes stay the host's, and an undo that uses it again lists it
+    /// again).
     fn images(&mut self, after: &Document) -> KdmResult<()> {
         let used: BTreeSet<String> = used_images(after).into_iter().filter(|h| after.images.contains_key(h)).collect();
         if used.len() == self.ids.images.len() && used.iter().all(|h| self.ids.images.contains_key(h)) {
@@ -191,15 +192,16 @@ impl Writer<'_, '_> {
                 None => {
                     let mut fields = Map::new();
                     fields.insert("key".into(), json!(hash));
-                    if crate::asset::is_asset_hash(hash) {
-                        fields.insert("asset".into(), json!(crate::asset::asset_ref(hash)));
+                    let asset = if img.bytes.is_empty() {
+                        crate::asset::image_asset(hash, &[])
+                    } else {
+                        Some(self.blobs.put(&img.bytes, crate::asset::image_mime(&img.bytes)))
+                    };
+                    if let Some(asset) = asset {
+                        fields.insert("asset".into(), serde_json::to_value(asset).map_err(kdm_err)?);
                     }
-                    if !img.bytes.is_empty() {
-                        let mime = crate::asset::image_mime(&img.bytes);
-                        self.blobs.put(&img.bytes, mime);
-                        fields.insert("mime".into(), json!(mime));
-                    }
-                    fields.insert("size".into(), json!({ "width": img.width, "height": img.height }));
+                    fields.insert("width".into(), json!(img.width));
+                    fields.insert("height".into(), json!(img.height));
                     let o = self.tx.create("Image", fields)?;
                     self.ids.images.insert(hash.clone(), o.clone());
                     self.wrote = true;

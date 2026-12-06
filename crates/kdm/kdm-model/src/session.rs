@@ -293,19 +293,18 @@ impl DesignSession {
         read_document(&self.replica, &self.blobs).is_ok()
     }
 
-    /// The images the design names, `(hash, mime)` sorted by hash: each `Image` object's key and
-    /// MIME type. The editor keeps each in the host's asset store.
-    pub fn assets(&self) -> Vec<(String, String)> {
-        let mut out: Vec<(String, String)> = self
+    /// The images the design names, as their asset references (each `Image` object's `asset`, M30)
+    /// sorted by reference. The editor keeps each in the host's asset store.
+    pub fn assets(&self) -> Vec<crate::asset::AssetRef> {
+        let mut out: Vec<crate::asset::AssetRef> = self
             .ids
             .images
-            .iter()
-            .map(|(hash, object)| {
-                let mime = self.replica.get(object, "mime").ok().and_then(|v| v.as_str().map(str::to_owned));
-                (hash.clone(), mime.unwrap_or_else(|| "application/octet-stream".to_owned()))
-            })
+            .values()
+            .filter_map(|object| serde_json::from_value::<crate::asset::AssetRef>(self.replica.get(object, "asset").ok()?).ok())
+            .filter(crate::asset::AssetRef::is_valid)
             .collect();
-        out.sort();
+        out.sort_by(|a, b| a.asset.cmp(&b.asset));
+        out.dedup_by(|a, b| a.asset == b.asset);
         out
     }
 

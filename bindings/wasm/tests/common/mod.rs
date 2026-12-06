@@ -360,7 +360,7 @@ impl KitAdapter for DesignKit {
     fn blobs(&self, d: &mut DesignDocument) -> Result<Blobs> {
         let mut out = Blobs::new();
         for asset in d.assets()?.as_array().cloned().unwrap_or_default() {
-            let Some(reference) = asset["ref"].as_str() else { continue };
+            let Some(reference) = asset["asset"].as_str() else { continue };
             let bytes = d.asset_bytes(reference);
             if let (Some(hash), false) = (reference.strip_prefix("kition-asset:"), bytes.is_empty()) {
                 out.insert(hash.to_owned(), bytes);

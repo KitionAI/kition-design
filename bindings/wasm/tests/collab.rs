@@ -144,7 +144,7 @@ fn images_travel_as_asset_references() {
     let reference = format!("kition-asset:{hash}");
     let since = b.version().unwrap();
     a.execute("file.placeImage", json!({ "data": data, "x": 10, "y": 10 })).unwrap();
-    assert_eq!(a.assets().unwrap(), json!([{ "ref": reference, "mime": "image/png" }]));
+    assert_eq!(a.assets().unwrap(), json!([{ "asset": reference, "mime": "image/png", "size": png.len() }]));
     assert_eq!(a.asset_bytes(&reference), png, "the engine that placed it holds its bytes for the host");
     let changes = a.export_changes(&since).unwrap();
     assert!(String::from_utf8_lossy(&changes).contains(&reference), "the change names the asset");
