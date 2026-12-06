@@ -261,6 +261,7 @@ fn breaks(value: &Value, path: &str, data_keys: bool, out: &mut Vec<String>) {
                     }
                 }
                 if !DATA_MEMBERS.contains(&key.as_str())
+                    && !key.starts_with('$')
                     && let Some(word) = member.as_str()
                     && !word.contains(' ')
                     && !word.starts_with("kition-asset:")
@@ -342,9 +343,9 @@ fn values_are_written_as_the_format_says() {
     assert_eq!(
         frame["layout"],
         json!({
-            "mode": "vertical", "wrap": false, "gap": 8.0, "crossGap": 0.0, "padding": [16.0, 16.0, 16.0, 16.0], "mainAlign": "min",
-            "crossAlign": "min", "contentAlign": "auto", "gridColumns": 0, "gridRows": 0, "columnTracks": [], "rowTracks": [],
-            "strokesIncluded": false, "reverseZ": false
+            "mode": "vertical", "wrap": false, "gap": 8.0, "crossGap": 10.0, "padding": [16.0, 16.0, 16.0, 16.0], "mainAlign": "min",
+            "crossAlign": "min", "contentAlign": "auto", "gridColumns": 2, "gridRows": 2, "columnTracks": [], "rowTracks": [],
+            "strokesIncluded": true, "reverseZ": false
         }),
         "{}",
         frame["layout"]
