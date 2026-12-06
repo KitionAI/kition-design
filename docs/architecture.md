@@ -68,6 +68,28 @@ Imports: `.fig` and `.sketch` (best effort), REST API file JSON with variables a
 raster images, clipboard content. Exports: PNG, JPG, WebP, SVG, PDF, code
 ([`file-format-parity.md`](parity/file-format-parity.md)).
 
+## The `.kdesign` file
+
+A `.kdesign` is the Kition document file of kition-sdk's `KitModel` (M25 to M27), read and written
+by kition-sdk's `kition-container` (`crates/formats/format/src/container.rs`): a stored `mimetype`
+(`application/vnd.kition.design+zip`) first, then `meta.json` (`format` `kition.design`, `kit`
+`kit.design`) and `content.json`, the `kit.design` replica's content. It holds no image bytes (an
+image is an asset reference, M30), no history and no thumbnail. Errors are `not-a-design`,
+`damaged` and `newer-version`.
+
+Two more entries are this kit's own, written when the document is published as a library and kept
+in their place after the three above:
+
+| Entry | Content |
+| --- | --- |
+| `library/manifest.json` | The library's manifest: its id, name, description and what it offers (components, styles, variable collections and variables, each by id and name) |
+| `library/content.json` | The published snapshot of the library, as KDM content of its own (the same encoding as `content.json`); a file that uses the library reads only these two entries |
+
+Any other entry with a safe name is kept byte for byte and written back. On top of what the shared
+container refuses, the kit refuses a file of its earlier layout as `damaged` (`kdm/` entries,
+image bytes under `images/` or `library/images/`, the library as `library/document.json`) and never
+writes such an entry.
+
 ## The editor
 
 `web/` draws the kit's own editor on `@kition/sdk/editor`: the toolbar, the Layers and Assets

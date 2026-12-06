@@ -501,7 +501,7 @@ pub(crate) fn read_member<R: Read + Seek>(z: &mut zip::ZipArchive<R>, name: &str
 /// format.
 fn container_error(e: container::ContainerError) -> FormatError {
     match e {
-        container::ContainerError::TooNew(v) => FormatError::Newer(v),
+        container::ContainerError::TooNew { version, .. } => FormatError::Newer(version),
         other => FormatError::Corrupt(other.to_string()),
     }
 }

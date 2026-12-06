@@ -11,6 +11,7 @@ publish = false
 workspace = true
 
 [dependencies]
+kition-container = { workspace = true }
 kition-kit = { workspace = true, features = ["session"] }
 kition-design-doc = { workspace = true }
 serde = { workspace = true }

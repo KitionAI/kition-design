@@ -16,27 +16,15 @@ use std::sync::Arc;
 use kition_design_doc::Document;
 use kition_kit::kdm::{ActorId, KDM_VERSION, KdmError, Origin, OriginKind, Replica, Version};
 use kition_kit::session::{KitError, MemoryBlobs};
-use serde::{Deserialize, Serialize};
 
 use crate::{DesignSession, KIT, Result, kit_err};
 
-pub const META: &str = "meta.json";
-pub const CONTENT: &str = "content.json";
+/// `meta.json`: what identifies the content, nothing else (no title, writer, time or counter);
+/// kition-sdk's `kition-container` (`KitModel` M26).
+pub use kition_container::{CONTENT, FORMAT_VERSION, META, Meta};
+
 /// `meta.json`'s `format`.
 pub const FORMAT: &str = "kition.design";
-pub const FORMAT_VERSION: u32 = 1;
-
-/// `meta.json`: what identifies the content, nothing else (no title, writer, time or counter).
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct Meta {
-    pub format: String,
-    pub format_version: u32,
-    pub kit: String,
-    pub kdm: u32,
-    pub schema_version: u32,
-    pub doc_id: String,
-}
 
 /// What a document's file holds of its replica: a save of this version writes the same bytes.
 #[derive(Clone, Debug)]

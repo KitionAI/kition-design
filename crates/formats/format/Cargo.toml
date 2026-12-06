@@ -4,18 +4,18 @@ version.workspace = true
 publish = false
 edition.workspace = true
 license.workspace = true
-description = "Kition Design native file format (.kdesign: zip of the document's content snapshot + images), image import helpers, REST API file JSON import and .fig import"
+description = "Kition Design native file format (.kdesign: kition-sdk's kition-container for the design's format, holding the document's content), image import helpers, REST API file JSON import and .fig import"
 
 [lints]
 workspace = true
 
 [dependencies]
+kition-container = { workspace = true }
 kition-design-doc = { workspace = true }
 kition-design-kdm = { workspace = true }
 kition-design-pathops = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
-thiserror = { workspace = true }
 zip = { workspace = true }
 flate2 = { workspace = true }
 ruzstd = { workspace = true }

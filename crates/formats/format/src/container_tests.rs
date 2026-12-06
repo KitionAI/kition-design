@@ -95,7 +95,7 @@ fn meta_json() -> Vec<u8> {
 fn refuses_foreign_files_as_not_a_design() {
     let meta = meta_json();
     let mime = MIME.as_bytes();
-    let not = |bytes: &[u8]| matches!(read(bytes), Err(ContainerError::NotADesign(_)));
+    let not = |bytes: &[u8]| matches!(read(bytes), Err(ContainerError::NotOurs { code: "not-a-design", .. }));
     assert!(not(b""));
     assert!(not(b"not a zip"));
     assert!(not(b"{\"format\":\"kition-board\",\"version\":2}"), "a JSON envelope is not a design");
@@ -142,6 +142,51 @@ fn refuses_a_newer_format_with_its_version() {
     let newer = serde_json::to_vec(&serde_json::json!({ "format": FORMAT, "formatVersion": 9 })).unwrap();
     assert_eq!(
         read(&zip_of(&[("mimetype", mime, false), ("meta.json", &newer, true), ("content.json", b"s", false)])),
-        Err(ContainerError::TooNew(9))
+        Err(ContainerError::TooNew { code: "newer-version", product: "Kition Design", version: 9 })
     );
+}
+
+/// The shared container keeps every committed `.kdesign` (conformance samples, examples, case
+/// inputs, the editor's sample and library files; written before the design read and wrote its
+/// file with `kition-container`) as it was: read and written back, each file has the same entries
+/// in the same order, each stored or deflated as before, with the same bytes inside. (The deflated
+/// streams themselves are the build's DEFLATE encoder's: `bindings/wasm`'s `samples` test checks
+/// that a committed file saves to its own bytes.)
+#[test]
+fn files_written_before_the_shared_container_keep_their_entries() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..");
+    let mut files = Vec::new();
+    let mut folders: Vec<std::path::PathBuf> =
+        ["conformance", "examples", "cases", "web/public/sample", "web/tests/fixtures"].iter().map(|f| root.join(f)).collect();
+    while let Some(folder) = folders.pop() {
+        let Ok(entries) = std::fs::read_dir(&folder) else { continue };
+        for entry in entries {
+            let path = entry.unwrap().path();
+            if path.is_dir() {
+                folders.push(path);
+            } else if path.extension().is_some_and(|extension| extension == "kdesign") {
+                files.push(path);
+            }
+        }
+    }
+    files.sort();
+    assert!(files.len() >= 30, "the committed .kdesign files are found: {}", files.len());
+    let entries = |bytes: &[u8]| -> Vec<(String, zip::CompressionMethod, Vec<u8>)> {
+        let mut zip = zip::ZipArchive::new(Cursor::new(bytes)).unwrap();
+        (0..zip.len())
+            .map(|i| {
+                let mut file = zip.by_index(i).unwrap();
+                let mut data = Vec::new();
+                std::io::Read::read_to_end(&mut file, &mut data).unwrap();
+                (file.name().to_owned(), file.compression(), data)
+            })
+            .collect()
+    };
+    for path in &files {
+        let bytes = std::fs::read(path).unwrap();
+        let parts = read(&bytes).unwrap_or_else(|error| panic!("{}: {error}", path.display()));
+        let written = write(&parts).unwrap();
+        assert!(entries(&written) == entries(&bytes), "{} keeps its entries", path.display());
+        assert!(write(&read(&written).unwrap()).unwrap() == written, "{} writes back to the same bytes", path.display());
+    }
 }
