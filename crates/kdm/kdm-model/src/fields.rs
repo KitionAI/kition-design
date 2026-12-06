@@ -369,6 +369,18 @@ pub fn iso_time(seconds: u64) -> String {
         .map_or_else(|| seconds.to_string(), |t| t.to_rfc3339_opts(chrono::SecondsFormat::Secs, true))
 }
 
+/// Unix milliseconds as ISO 8601 UTC with milliseconds (a board timer's end, a date: KitModel
+/// M29); `None` outside the calendar's range.
+pub fn iso_time_ms(ms: u64) -> Option<String> {
+    let ms = i64::try_from(ms).ok()?;
+    chrono::DateTime::<chrono::Utc>::from_timestamp_millis(ms).map(|t| t.to_rfc3339_opts(chrono::SecondsFormat::Millis, true))
+}
+
+/// [`iso_time_ms`] back to Unix milliseconds.
+pub fn unix_time_ms(text: &str) -> Option<u64> {
+    chrono::DateTime::parse_from_rfc3339(text).ok().and_then(|t| u64::try_from(t.timestamp_millis()).ok())
+}
+
 /// [`iso_time`] back to Unix seconds (0 when it is neither form).
 pub fn unix_time(text: &str) -> u64 {
     if let Ok(seconds) = text.parse::<u64>() {

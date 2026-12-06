@@ -42,6 +42,11 @@ pub(crate) const MODELLED: &[&str] = &["pages", "nodes", "nextId", "styles", "va
 /// count.
 pub(crate) const VOTES: &str = "votes/";
 
+/// The settings key of a board's timer, and its running end's member (a date in the settings,
+/// Unix milliseconds in the engine).
+pub(crate) const TIMER: &str = "timer";
+pub(crate) const TIMER_ENDS: &str = "ends";
+
 /// The settings map: every key of the document's serde form that is not modelled otherwise.
 pub(crate) fn settings(doc: &Document) -> KdmResult<Map<String, Value>> {
     let mut shell = Document::without_pages(doc.name.clone());
@@ -67,6 +72,12 @@ pub(crate) fn settings(doc: &Document) -> KdmResult<Map<String, Value>> {
         for (voter, ballot) in ballots {
             map.insert(format!("{VOTES}{voter}"), ballot);
         }
+    }
+    // A running timer's end is a date (KitModel M29): ISO 8601 UTC with milliseconds.
+    if let Some(Value::Object(timer)) = map.get_mut(TIMER)
+        && let Some(ends) = timer.get(TIMER_ENDS).and_then(Value::as_u64).and_then(fields::iso_time_ms)
+    {
+        timer.insert(TIMER_ENDS.to_owned(), Value::String(ends));
     }
     if let Some(n) = doc.library_store().and_then(|s| doc.node(s)) {
         map.insert(STORE_PAGE.to_owned(), store::store_page(n)?);

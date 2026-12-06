@@ -21,7 +21,7 @@ use crate::ids::{CollectionIds, Ids, Thread};
 use crate::items::{self, BOUND, Item, LISTS};
 use crate::store::{self, COPIES, STORE_PAGE, STORE_TREE};
 use crate::text;
-use crate::write::VOTES;
+use crate::write::{TIMER, TIMER_ENDS, VOTES};
 use crate::{KdmResult, MAX_DEPTH, kdm_err, root_id};
 
 /// A previous view and its ids, and which objects changed since it was read.
@@ -148,6 +148,11 @@ pub fn read_with(replica: &Replica, blobs: &dyn BlobSource, reuse: Option<Reuse<
     }
     if !ballots.is_empty() {
         shell.insert("votes".into(), Value::Object(ballots));
+    }
+    if let Some(Value::Object(timer)) = shell.get_mut(TIMER)
+        && let Some(ends) = timer.get(TIMER_ENDS).and_then(Value::as_str).and_then(fields::unix_time_ms)
+    {
+        timer.insert(TIMER_ENDS.to_owned(), json!(ends));
     }
     shell.entry("name").or_insert_with(|| json!("Untitled"));
     shell.insert("pages".into(), json!([]));

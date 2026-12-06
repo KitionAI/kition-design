@@ -93,6 +93,23 @@ fn colour_deserializes_from_many_forms() {
     assert!(serde_json::from_str::<Color>("\"nope\"").is_err());
 }
 
+/// An image paint's rotation is written in degrees, as every stored angle is (`KitModel` M29), and
+/// read back as the same quarter turns.
+#[test]
+fn an_image_rotation_is_written_in_degrees() {
+    let mut paint = Paint::image("abc", ImageScaleMode::Fill);
+    if let PaintKind::Image(image) = &mut paint.kind {
+        image.rotation = 3;
+    }
+    let json = serde_json::to_value(&paint).unwrap();
+    assert_eq!(json["rotation"], serde_json::json!(270), "{json}");
+    let back: Paint = serde_json::from_value(json).unwrap();
+    assert!(matches!(&back.kind, PaintKind::Image(image) if image.rotation == 3), "{back:?}");
+    let turned: Paint = serde_json::from_str(r#"{"kind":"image","image":"abc","rotation":-90}"#).unwrap();
+    assert!(matches!(&turned.kind, PaintKind::Image(image) if image.rotation == -1), "{turned:?}");
+    assert!(serde_json::from_str::<Paint>(r#"{"kind":"image","image":"abc","rotation":1e300}"#).is_err());
+}
+
 #[test]
 fn crop_defaults_to_fill_and_roundtrips() {
     let img =

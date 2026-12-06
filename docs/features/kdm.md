@@ -270,8 +270,9 @@ making `Node.kind` optional would misstate the model. All 100 generated tasks ea
   `color_profile`, `document_colors`, `libraries` (the id of the library store's root; not the
   links or the copies' records, below), `libraryStore` (the store root's registers, as a node's),
   `image_presets`,
-  `annotation_categories`, `timer`, `vote`, one key per voter's ballot (`votes/<voter>`), and any
-  document-level key a newer engine writes.
+  `annotation_categories`, `timer` (a running timer's `ends` is a date, ISO 8601 UTC with
+  milliseconds), `vote`, one key per voter's ballot (`votes/<voter>`), and any document-level key
+  a newer engine writes. `docs/format.md` describes every value.
 - **Library links**: each library the design uses (the engine's enabled libraries) is a
   `Library` object in `Design.libraries`, in the order the Libraries view lists them: `key` is the
   library's id, `path` the library file as the document names it, a workspace path relative to

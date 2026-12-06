@@ -468,14 +468,34 @@ pub struct ImagePaint {
     /// Tile scale (Tile mode), 1 = the image's own size.
     #[serde(default = "one64")]
     pub scale: f64,
-    /// Rotation in multiples of 90°.
-    #[serde(default)]
+    /// Rotation in quarter turns, clockwise. Written as degrees (`rotation: 90`), the unit of every
+    /// stored angle (`KitModel` M29).
+    #[serde(default, with = "quarter_turns")]
     pub rotation: i32,
     /// Crop transform (Crop mode): the unit-box → image-uv mapping as a 2×3 matrix.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub crop: Option<[f64; 6]>,
     #[serde(default)]
     pub filters: ImageFilters,
+}
+
+/// An image paint's rotation as written: degrees, clockwise, a multiple of 90, held as quarter
+/// turns (a value between two quarter turns reads as the nearer one).
+mod quarter_turns {
+    use serde::{Deserialize, Deserializer, Serializer};
+
+    pub fn serialize<S: Serializer>(turns: &i32, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_i64(i64::from(*turns) * 90)
+    }
+
+    pub fn deserialize<'de, D: Deserializer<'de>>(deserializer: D) -> Result<i32, D::Error> {
+        let turns = (f64::deserialize(deserializer)? / 90.0).round();
+        if turns.is_finite() && turns.abs() <= f64::from(i32::MAX) {
+            Ok(turns as i32)
+        } else {
+            Err(serde::de::Error::custom("an image rotation is degrees, a multiple of 90"))
+        }
+    }
 }
 
 impl ImagePaint {

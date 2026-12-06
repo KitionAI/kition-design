@@ -729,7 +729,7 @@ function ImageControls({ paint, onChange, presets, onPreset, profile, testId }: 
           testId={`${testId}-scale-mode`}
           label={t('Scale')}
         />
-        <IconButton size="2xs" icon={RotateCwIcon} label={t('Rotate 90°')} data-tip={t('Rotate 90°')} onClick={() => setImage({ rotation: ((Number(img.rotation ?? 0) + 1) % 4 + 4) % 4 })} data-testid={`${testId}-image-rotate`} tooltip="none" />
+        <IconButton size="2xs" icon={RotateCwIcon} label={t('Rotate 90°')} data-tip={t('Rotate 90°')} onClick={() => setImage({ rotation: ((Number(img.rotation ?? 0) + 90) % 360 + 360) % 360 })} data-testid={`${testId}-image-rotate`} tooltip="none" />
       </div>
       {profile ? <div className="design-cp-row design-cp-profile">{t('Color profile: {name}', { name: profile })}</div> : null}
       <div className="design-cp-row" data-tip={t('Adjustment presets')}>

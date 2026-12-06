@@ -19,7 +19,7 @@ export type Paint = {
   /** A solid paint's colour (alpha 1 unless the document says otherwise). */
   color: Color
   gradient: Gradient | null
-  /** An image paint's own keys (`image`, `scaleMode`, `scale`, `rotation`, `crop`, `filters`). */
+  /** An image paint's own keys (`image`, `scaleMode`, `scale`, `rotation` in degrees, `crop`, `filters`). */
   image: Record<string, unknown> | null
   /** A pattern paint's own keys (`source`, `tile`, `scale`, `spacing`, `align`). */
   pattern: Record<string, unknown> | null
