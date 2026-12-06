@@ -5,19 +5,19 @@ impl<'a> Mapper<'a> {
     pub(super) fn auto_layout(&mut self, o: &mut Obj, v: &View<'a>) {
         let Some(mode) = v.str("stackMode").filter(|m| matches!(*m, "HORIZONTAL" | "VERTICAL" | "GRID")) else { return };
         o.insert("layoutMode".into(), json!(mode));
-        copy_num(o, v, "stackSpacing", "itemSpacing");
-        copy_num(o, v, "stackCounterSpacing", "counterAxisSpacing");
+        copy_spacing(o, v, "stackSpacing", "itemSpacing");
+        copy_spacing(o, v, "stackCounterSpacing", "counterAxisSpacing");
         if v.str("stackWrap") == Some("WRAP") {
             o.insert("layoutWrap".into(), json!("WRAP"));
         }
         if v.str("stackCounterAlignContent") == Some("SPACE_BETWEEN") {
             o.insert("counterAxisAlignContent".into(), json!("SPACE_BETWEEN"));
         }
-        let (h, vert) = (v.num("stackHorizontalPadding").unwrap_or(0.0), v.num("stackVerticalPadding").unwrap_or(0.0));
+        let (h, vert) = (spacing(v, "stackHorizontalPadding").unwrap_or(0.0), spacing(v, "stackVerticalPadding").unwrap_or(0.0));
         o.insert("paddingLeft".into(), json!(h));
         o.insert("paddingTop".into(), json!(vert));
-        o.insert("paddingRight".into(), json!(v.num("stackPaddingRight").unwrap_or(h)));
-        o.insert("paddingBottom".into(), json!(v.num("stackPaddingBottom").unwrap_or(vert)));
+        o.insert("paddingRight".into(), json!(spacing(v, "stackPaddingRight").unwrap_or(h)));
+        o.insert("paddingBottom".into(), json!(spacing(v, "stackPaddingBottom").unwrap_or(vert)));
         let main = match v.str("stackPrimaryAlignItems").or_else(|| v.str("stackJustify")) {
             Some("CENTER") => "CENTER",
             Some("MAX") => "MAX",
@@ -48,8 +48,8 @@ impl<'a> Mapper<'a> {
             o.insert("itemReverseZIndex".into(), json!(b));
         }
         if mode == "GRID" {
-            copy_num(o, v, "gridColumnGap", "gridColumnGap");
-            copy_num(o, v, "gridRowGap", "gridRowGap");
+            copy_spacing(o, v, "gridColumnGap", "gridColumnGap");
+            copy_spacing(o, v, "gridRowGap", "gridRowGap");
             o.insert("gridColumnCount".into(), json!(tracks(v, "gridColumns").len()));
             o.insert("gridRowCount".into(), json!(tracks(v, "gridRows").len()));
             let track_data = [("columnTracks", "gridColumns", "gridColumnsSizing"), ("rowTracks", "gridRows", "gridRowsSizing")]
@@ -123,6 +123,21 @@ impl<'a> Mapper<'a> {
 }
 
 /// The track ids of a grid's columns or rows, in order.
+/// A gap or padding: the file holds 32-bit floats, read as the shortest decimal that names the
+/// float, so a gap of 8.4 written to the file is 8.4 again and not 8.399999618530273.
+fn spacing(v: &View, k: &str) -> Option<f64> {
+    match v.get(k)? {
+        Kv::Float(f) if f.is_finite() => f.to_string().parse().ok(),
+        other => other.f64(),
+    }
+}
+
+fn copy_spacing(o: &mut Obj, v: &View, from: &str, to: &str) {
+    if let Some(x) = spacing(v, from) {
+        o.insert(to.into(), json!(x));
+    }
+}
+
 pub(super) fn tracks(v: &View, key: &str) -> Vec<String> {
     let mut t: Vec<(&str, String)> = v
         .get(key)
