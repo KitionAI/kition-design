@@ -543,7 +543,7 @@ fn component(rest: &mut Rest<'_>) {
             for &node in &targets {
                 // sync_instance_depth preserves explicit modes, then resolves the new
                 // main's bindings in them, for id-addressed swaps as for point swaps.
-                rest.need(node.0, &["kind", "instance", "bindings.var_modes"], false);
+                rest.need(node.0, &["kind", "instance", "bindings.varModes"], false);
                 for layer in doc.subtree(node) {
                     if layer != node {
                         rest.need(layer.0, &["name", "mirrors", "instance"], true);
@@ -943,7 +943,7 @@ fn point(rest: &mut Rest<'_>) {
                 "visible",
                 "locked",
                 "props.clip",
-                "props.is_mask",
+                "props.isMask",
                 "fills",
                 "strokes",
                 "stroke",
@@ -993,7 +993,7 @@ fn point(rest: &mut Rest<'_>) {
             super::layout::settle(rest, target);
         }
     } else {
-        rest.need(target.0, &["kind", "frame", "instance", "visible", "locked", "bindings.var_modes"], false);
+        rest.need(target.0, &["kind", "frame", "instance", "visible", "locked", "bindings.varModes"], false);
         super::layout::world(rest, target);
         for layer in doc.subtree(target).into_iter().filter(|layer| *layer != target) {
             rest.need(layer.0, &["kind", "name", "instance", "mirrors"], true);
@@ -1071,7 +1071,7 @@ fn proto(rest: &mut Rest<'_>) {
     {
         let vars = &doc.variables;
         for variable in &vars.variables {
-            rest.need(json!(variable.id), &["type"], false);
+            rest.need(json!(variable.id), &["resolvedType"], false);
         }
         let chosen = vars.variables.iter().find(|v| v.kind == kition_design_doc::VariableType::Boolean).or(vars.variables.first());
         let mut pending: Vec<String> = chosen.map(|v| v.id.clone()).into_iter().collect();
@@ -1120,7 +1120,7 @@ fn dev(rest: &mut Rest<'_>) {
                 if node != owner {
                     rest.need(node.0, &["kind"], false);
                 }
-                rest.need(owner.0, &["dev.code_links"], false);
+                rest.need(owner.0, &["dev.codeLinks"], false);
                 if set {
                     describe(rest, owner, node);
                 }
@@ -1150,7 +1150,7 @@ fn dev(rest: &mut Rest<'_>) {
             for node in owners {
                 rest.need(node.id.0, &["name"], false);
                 if names.contains(&node.name) {
-                    rest.need(node.id.0, &["dev.code_links"], false);
+                    rest.need(node.id.0, &["dev.codeLinks"], false);
                     describe(rest, node.id, node.id);
                 }
             }
@@ -1162,7 +1162,7 @@ fn dev(rest: &mut Rest<'_>) {
                 rest.only(node.0, &["dev.annotations"], false);
             }
             if rest.params.get("category").and_then(Value::as_str).is_some_and(|key| !key.trim().is_empty()) {
-                rest.only("design", &["settings.annotation_categories"], false);
+                rest.only("design", &["settings.annotationCategories"], false);
             }
         }
         // Every annotation in the removed category becomes uncategorised (`annotations.rs:422-447`).
@@ -1179,7 +1179,7 @@ fn dev(rest: &mut Rest<'_>) {
         "devResource.add" | "devResource.edit" | "devResource.remove" => {
             reset(rest);
             if let Some(&node) = targets.first() {
-                rest.only(node.0, &["dev.dev_resources"], false);
+                rest.only(node.0, &["dev.devResources"], false);
                 for ancestor in doc.ancestors(node).into_iter().filter(|id| !is_page(rest, *id)).collect::<Vec<_>>() {
                     rest.need(ancestor.0, &["kind"], true);
                 }

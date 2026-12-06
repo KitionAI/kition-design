@@ -99,7 +99,7 @@ fn blend_modes_and_effects_through_commands() {
         _ => panic!("not a shadow"),
     };
     assert!(!shown(&s));
-    s.execute("effect.set", &json!({"ids": [r], "index": 0, "effect": {"type": "dropShadow", "showBehind": true}})).unwrap();
+    s.execute("effect.set", &json!({"ids": [r], "index": 0, "effect": {"kind": "dropShadow", "showBehind": true}})).unwrap();
     assert!(shown(&s));
 }
 
@@ -121,26 +121,26 @@ fn exports_isolate_normal_groups_and_hide_shadows_behind_their_layer() {
     // A translucent layer's drop shadow is cut out by what the layer covers: the shadow's
     // filter composites it "out" of an image of the layer's outline.
     let r = rect(&mut s, None, (200.0, 0.0, 40.0, 40.0), "#FF0000");
-    set(&mut s, r, json!({"effects": [{"type": "dropShadow", "offset": [10, 0], "radius": 0, "spread": 0}]}));
+    set(&mut s, r, json!({"effects": [{"kind": "dropShadow", "offset": [10, 0], "radius": 0, "spread": 0}]}));
     s.execute("fill.set", &json!({"ids": [r], "opacity": 50})).unwrap();
     let hidden = svg(&s, &[r]);
     assert!(hidden.contains("result=\"cover\"") && hidden.contains("in2=\"cover\" operator=\"out\""), "{hidden}");
     // Shown behind transparent areas: no cut-out.
-    set(&mut s, r, json!({"effects": [{"type": "dropShadow", "offset": [10, 0], "radius": 0, "spread": 0, "showBehind": true}]}));
+    set(&mut s, r, json!({"effects": [{"kind": "dropShadow", "offset": [10, 0], "radius": 0, "spread": 0, "showBehind": true}]}));
     assert!(!svg(&s, &[r]).contains("operator=\"out\""));
     // With spread (drawn as geometry), the cut-out goes into its blur filter.
-    set(&mut s, r, json!({"effects": [{"type": "dropShadow", "offset": [10, 0], "radius": 4, "spread": 3}]}));
+    set(&mut s, r, json!({"effects": [{"kind": "dropShadow", "offset": [10, 0], "radius": 4, "spread": 3}]}));
     assert!(svg(&s, &[r]).contains("in2=\"cover\" operator=\"out\""));
     // A group (no one outline) cuts its shadow out by its pixels.
     let grp = id(s.execute("arrange.group", &json!({"ids": [r]})).unwrap());
     set(&mut s, r, json!({"effects": []}));
-    set(&mut s, grp, json!({"effects": [{"type": "dropShadow", "offset": [10, 0], "radius": 0, "spread": 0}]}));
+    set(&mut s, grp, json!({"effects": [{"kind": "dropShadow", "offset": [10, 0], "radius": 0, "spread": 0}]}));
     assert!(svg(&s, &[grp]).contains("in2=\"SourceAlpha\" operator=\"out\""));
     assert!(kition_design_pdf::export_nodes_pdf(s.doc().unwrap(), &[grp]).is_ok());
     // The shadow's filter region reaches as far as the shadow (a share of a small layer's box
     // would cut it off).
     let small = rect(&mut s, None, (400.0, 0.0, 10.0, 10.0), "#000000");
-    set(&mut s, small, json!({"effects": [{"type": "dropShadow", "offset": [30, 0], "radius": 4, "spread": 0}]}));
+    set(&mut s, small, json!({"effects": [{"kind": "dropShadow", "offset": [30, 0], "radius": 4, "spread": 0}]}));
     let out = svg(&s, &[small]);
     let width = out
         .split("filterUnits=\"userSpaceOnUse\"")

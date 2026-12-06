@@ -28,7 +28,7 @@ pub fn specs() -> Vec<CommandSpec> {
         spec!(
             "proto.action.add",
             "Add prototype action",
-            "{id?, ids?, index (interaction), path? (where it goes: [n] appends to an interaction with n actions, [i, b, j] inside block b of the conditional i; default: after the last action), action {type: …, as proto.interaction.add; setVariable takes `expression` text, conditional blocks take `expression` or `condition`}} → {path}",
+            "{id?, ids?, index (interaction), path? (where it goes: [n] appends to an interaction with n actions, [i, b, j] inside block b of the conditional i; default: after the last action), action {kind: …, as proto.interaction.add; setVariable takes `expression` text, conditional blocks take `expression` or `condition`}} → {path}",
             true,
             add
         ),
@@ -183,7 +183,7 @@ fn resolve_expressions(cmd: &str, vars: &Variables, v: &mut Value, depth: usize)
         Value::Object(o) => {
             if let Some(Value::String(text)) = o.get("expression") {
                 let e = Expr::parse(text, vars).map_err(|e| bad(cmd, format!("`{text}`: {e}")))?;
-                if o.get("type").and_then(Value::as_str) == Some("setVariable") {
+                if o.get("kind").and_then(Value::as_str) == Some("setVariable") {
                     let var = o
                         .get("variable")
                         .and_then(Value::as_str)

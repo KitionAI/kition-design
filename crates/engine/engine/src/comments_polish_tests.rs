@@ -182,7 +182,7 @@ fn files_from_before_load_and_count_as_read() {
     // The first message's fields stay on the comment itself; defaults are left out.
     let v = serde_json::to_value(&c).unwrap();
     assert_eq!(v["text"], "Old");
-    assert!(v.get("first").is_none() && v.get("readBy").is_none() && v.get("read_by").is_none() && v.get("edited").is_none());
+    assert!(v.get("first").is_none() && v.get("readBy").is_none() && v.get("readBy").is_none() && v.get("edited").is_none());
     // Marking an old thread unread keeps everyone else's read.
     assert!(c.set_read("Sam", false));
     assert!(c.is_unread("Sam"));

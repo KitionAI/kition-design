@@ -306,7 +306,7 @@ fn new_text_starts_in_the_builds_default_font() {
     for t in [made, typed] {
         let td = doc.node(t).unwrap().kind.text().unwrap();
         assert_eq!(td.style.font_family, kition_design_doc::DEFAULT_FONT);
-        assert_eq!(serde_json::to_value(td).unwrap()["style"]["font_family"], kition_design_doc::DEFAULT_FONT);
+        assert_eq!(serde_json::to_value(td).unwrap()["style"]["fontFamily"], kition_design_doc::DEFAULT_FONT);
     }
 }
 

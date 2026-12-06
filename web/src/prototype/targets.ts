@@ -4,8 +4,8 @@
  */
 import type { LayerInfo, ProtoAnswer, Tree } from './data'
 import { subtree, topLevelFrame } from './data'
-import type { Action, ActionLabel, Expr, Interaction, Variables } from './model'
-import { actionDest } from './model'
+import type { Action, ActionLabel, Expr, Interaction, VariableValue, Variables } from './model'
+import { actionDest, lit, valueOf } from './model'
 
 export const sameInteractions = (lists: Array<Interaction[] | null>) => {
   const first = JSON.stringify(lists[0] ?? [])
@@ -34,19 +34,19 @@ export function variantsFor(tree: Tree | null, node: number): { options: number[
 }
 
 /** A variable's value in its collection's default mode, as a set variable action stores it. */
-export function startValue(vars: Variables, id: string): { type: string; value: unknown } {
+export function startValue(vars: Variables, id: string): VariableValue {
   const v = vars.variables.find((x) => x.id === id)
   const kind = v?.resolvedType ?? 'number'
   const mode = vars.collections.find((c) => c.id === v?.collection)?.modes[0]?.id
   const value = mode ? v?.values[mode] : undefined
-  if (value && value.type !== 'alias') return value
+  if (value && value.kind !== 'alias') return value
   const placeholder: Record<string, unknown> = { number: 0, boolean: false, string: '', color: { r: 0, g: 0, b: 0, a: 1 } }
-  return { type: kind, value: placeholder[kind] ?? 0 }
+  return lit(kind, placeholder[kind] ?? 0)
 }
 
 /** A stored value (`VariableValue`) as an action's `value`: colours as `#RRGGBB`. */
-export function valueJson(value: { type: string; value: unknown }): unknown {
-  if (value.type === 'color') {
+export function valueJson(value: VariableValue): unknown {
+  if (value.kind === 'color') {
     const c = value.value as { r: number; g: number; b: number }
     const h = (n: number) => Math.round(n * 255).toString(16).padStart(2, '0')
     return `#${h(c.r)}${h(c.g)}${h(c.b)}`
@@ -57,8 +57,8 @@ export function valueJson(value: { type: string; value: unknown }): unknown {
 /** The condition a new if starts with: the first boolean variable (else the first) equal to its value; `true` without variables. */
 export function defaultCondition(vars: Variables | null): Expr {
   const v = vars?.variables.find((x) => x.resolvedType === 'boolean') ?? vars?.variables[0]
-  if (!v || !vars) return { value: { type: 'boolean', value: true } }
-  return { op: { op: 'equals', args: [{ value: { type: 'alias', value: v.id } }, { value: startValue(vars, v.id) }] } }
+  if (!v || !vars) return { kind: 'value', value: lit('boolean', true) }
+  return { kind: 'op', op: 'equals', args: [{ kind: 'value', value: lit('alias', v.id) }, { kind: 'value', value: startValue(vars, v.id) }] }
 }
 
 /** What `proto.destinations` answered for the kinds a default action needs (else the tree's guess). */
@@ -72,39 +72,39 @@ export function defaultAction(label: ActionLabel, proto: ProtoAnswer | null, tre
   const frameDest = (curDest != null && frames.includes(curDest) ? curDest : null) ?? frames.find((f) => f !== own) ?? frames[0] ?? null
   switch (label) {
     case 'Navigate to':
-      return frameDest == null ? null : { type: 'navigate', dest: frameDest, ...(current?.type === 'navigate' && current.preserve_scroll ? { preserve_scroll: true } : {}) }
+      return frameDest == null ? null : { kind: 'navigate', dest: frameDest, ...(current?.kind === 'navigate' && current.preserveScroll ? { preserveScroll: true } : {}) }
     case 'Change to': {
       const { options: guessed, mine } = variantsFor(tree, node)
       const options = dests.changeTo ?? guessed
       const dest = options.find((v) => v !== mine) ?? options[0]
-      return dest == null ? null : { type: 'changeTo', dest }
+      return dest == null ? null : { kind: 'changeTo', dest }
     }
     case 'Back':
-      return { type: 'back' }
+      return { kind: 'back' }
     case 'Scroll to': {
       const list = dests.scrollTo ?? (own == null ? [] : subtree(tree, own))
       const dest = list.find((id) => id !== node)
-      return dest == null ? null : { type: 'scrollTo', dest }
+      return dest == null ? null : { kind: 'scrollTo', dest }
     }
     case 'Open link':
-      return { type: 'openUrl', url: '' }
+      return { kind: 'openUrl', url: '' }
     case 'Open overlay':
-      return frameDest == null ? null : { type: 'openOverlay', dest: frameDest, position: 'center', close_on_outside: true, background: null, anchor: 'screen' }
+      return frameDest == null ? null : { kind: 'openOverlay', dest: frameDest, position: 'center', closeOnOutside: true, background: null, anchor: 'screen' }
     case 'Swap overlay':
-      return frameDest == null ? null : { type: 'swapOverlay', dest: frameDest }
+      return frameDest == null ? null : { kind: 'swapOverlay', dest: frameDest }
     case 'Close overlay':
-      return { type: 'closeOverlay' }
+      return { kind: 'closeOverlay' }
     case 'Set variable': {
       const v = vars?.variables[0]
-      return v && vars ? { type: 'setVariable', variable: v.id, value: valueJson(startValue(vars, v.id)) } : null
+      return v && vars ? { kind: 'setVariable', variable: v.id, value: valueJson(startValue(vars, v.id)) } : null
     }
     case 'Set variable mode': {
       const c = vars?.collections.find((x) => x.modes.length > 0)
       const m = c?.modes[1] ?? c?.modes[0]
-      return c && m ? { type: 'setVariableMode', collection: c.id, mode: m.id } : null
+      return c && m ? { kind: 'setVariableMode', collection: c.id, mode: m.id } : null
     }
     case 'Conditional':
-      return { type: 'conditional', blocks: [{ condition: defaultCondition(vars), actions: [] }] }
+      return { kind: 'conditional', blocks: [{ condition: defaultCondition(vars), actions: [] }] }
     default:
       return null
   }

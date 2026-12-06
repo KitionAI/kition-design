@@ -20,7 +20,7 @@ import { fieldDone } from '../kit/focus'
 
 type Paint = { kind: string; color?: Rgba; opacity?: number; [key: string]: unknown }
 type Group = { paint: Paint; style: string | null; variable: string | null; targets: unknown[] }
-type Style = { id: string; name: string; type: string }
+type Style = { id: string; name: string; kind: string }
 
 const paintName = (paint: Paint) => (paint.kind === 'image' ? 'Image' : paint.kind === 'gradient' ? 'Gradient' : paint.kind === 'pattern' ? 'Pattern' : 'Solid')
 
@@ -111,7 +111,7 @@ function ColorRow({ group, index }: { group: Group; index: number }) {
   const linked = group.style ? (styles?.find((s) => s.id === group.style)?.name ?? group.style) : group.variable ? (variables.find((v) => v.id === group.variable)?.name ?? group.variable) : null
   const width = 'max(40px, calc(100% - 148px))'
   const setPaint = (next: Paint) => void run('select.setPaint', { targets, paint: next })
-  const colorStyles = (styles ?? []).filter((s) => /paint|fill|color/i.test(s.type))
+  const colorStyles = (styles ?? []).filter((s) => /paint|fill|color/i.test(s.kind))
   const colorVariables = variables.filter((v) => v.resolvedType === 'color')
   const items: MenuEntry[] = [
     ...(colorStyles.length

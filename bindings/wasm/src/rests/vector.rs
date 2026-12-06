@@ -228,13 +228,13 @@ fn boolean(rest: &mut Rest<'_>, targets: &[NodeId], subtract: bool) {
     {
         rest.only(one.0, &["kind", "name"], false);
         for child in doc.node(*one).map(|n| n.children.clone()).unwrap_or_default() {
-            rest.only(child.0, &["props.bool_op"], false);
+            rest.only(child.0, &["props.boolOp"], false);
         }
         return;
     }
     if targets.iter().all(|id| group_of(*id).is_some()) {
         for &node in targets {
-            rest.only(node.0, &["props.bool_op", "~hierarchy"], true);
+            rest.only(node.0, &["props.boolOp", "~hierarchy"], true);
             if let Some(group) = group_of(node) {
                 rest.need(group.0, &["kind"], false);
             }
@@ -243,7 +243,7 @@ fn boolean(rest: &mut Rest<'_>, targets: &[NodeId], subtract: bool) {
     }
     let ids = z_sorted(doc, &roots(doc, targets));
     for &node in &ids {
-        rest.need(node.0, &["frame", "props.bool_op", "~hierarchy"], true);
+        rest.need(node.0, &["frame", "props.boolOp", "~hierarchy"], true);
         world(rest, node);
     }
     if let Some(source) = if subtract { ids.first() } else { ids.last() } {

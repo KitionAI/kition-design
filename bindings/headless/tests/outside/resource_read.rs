@@ -61,7 +61,7 @@ async fn a_literal_mode_action_holds_the_named_mode() {
         let basis = f.basis().await;
         let mode = if necessary { "Dark" } else { "Light" };
         f.colleague(&[("variable.renameMode", json!({"collection":"Colors","mode":mode,"name":"Dawn"}))]);
-        let params = json!({"id":f.a,"action":{"type":"setVariableMode","collection":"Colors","mode":"Dark"}});
+        let params = json!({"id":f.a,"action":{"kind":"setVariableMode","collection":"Colors","mode":"Dark"}});
         if let Some(failure) = check(&f, &basis, "proto.interaction.add", params, necessary).await {
             failures.push(failure);
         }

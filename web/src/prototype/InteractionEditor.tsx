@@ -48,7 +48,7 @@ export function InteractionEditor({ node, index, interaction, anchor, proto, tre
       if (!panel) return
       const y = row ? row.top : panel.top + 80
       const top = Math.max(48, Math.min(y, window.innerHeight - 420))
-      // The body scrolls past the window's bottom − 64 (upstream `max_h`; the header is above it).
+      // The body scrolls past the window's bottom − 64 (upstream `maxH`; the header is above it).
       setAt({ left: panel.left - 8 - EDITOR_WIDTH, top, maxHeight: Math.max(160, window.innerHeight - top - 64) })
     }
     place()
@@ -103,14 +103,14 @@ function TriggerRows({ interaction, patch, node, index }: { interaction: Interac
   // Listening from the same commit that shows "Press a key…" (a layout effect): a key pressed as soon as
   // it shows went to the canvas, and capture then took the next key instead (Enter in another field).
   useLayoutEffect(() => {
-    if (!capturing || trigger.type !== 'keyPress') return undefined
+    if (!capturing || trigger.kind !== 'keyPress') return undefined
     const key = (event: KeyboardEvent) => {
       const combo = keyCombo(event)
       if (!combo) return
       event.preventDefault()
       event.stopPropagation()
       setCapturing(false)
-      if (event.key !== 'Escape' || !trigger.key) patch({ trigger: { type: 'keyPress', key: combo } })
+      if (event.key !== 'Escape' || !trigger.key) patch({ trigger: { kind: 'keyPress', key: combo } })
     }
     window.addEventListener('keydown', key, true)
     return () => window.removeEventListener('keydown', key, true)
@@ -131,14 +131,14 @@ function TriggerRows({ interaction, patch, node, index }: { interaction: Interac
           onChange={(label) => {
             const next = triggerOf(label, trigger)
             patch({ trigger: next })
-            if (next.type === 'keyPress' && !next.key) setCapturing(true)
+            if (next.kind === 'keyPress' && !next.key) setCapturing(true)
           }}
           data={dropdownTip(options, triggerKind(trigger))}
         />
       </Row>
-      {trigger.type === 'mouseEnter' || trigger.type === 'mouseLeave' || trigger.type === 'mouseDown' || trigger.type === 'mouseUp' ? delayField(interaction.delay_ms ?? 0, (v) => patch({ delayMs: v })) : null}
-      {trigger.type === 'afterDelay' ? delayField(trigger.ms, (v) => patch({ trigger: { type: 'afterDelay', ms: v } })) : null}
-      {trigger.type === 'keyPress' ? (
+      {trigger.kind === 'mouseEnter' || trigger.kind === 'mouseLeave' || trigger.kind === 'mouseDown' || trigger.kind === 'mouseUp' ? delayField(interaction.delayMs ?? 0, (v) => patch({ delayMs: v })) : null}
+      {trigger.kind === 'afterDelay' ? delayField(trigger.ms, (v) => patch({ trigger: { kind: 'afterDelay', ms: v } })) : null}
+      {trigger.kind === 'keyPress' ? (
         <Row>
           <Button size="2xs" className="design-proto-key" data-capturing={capturing || undefined} data-empty={!trigger.key || undefined} onClick={() => setCapturing(true)} data-testid="design-proto-key">
             {capturing ? t('Press a key…') : trigger.key || t('Click to record a key')}
@@ -154,7 +154,7 @@ function TriggerRows({ interaction, patch, node, index }: { interaction: Interac
             options={GAMEPAD_BUTTONS.map((b) => ({ value: b, label: b, checked: trigger.key.toLowerCase() === b.toLowerCase() }))}
             onChange={(b) => {
               setCapturing(false)
-              patch({ trigger: { type: 'keyPress', key: b } })
+              patch({ trigger: { kind: 'keyPress', key: b } })
             }}
           />
         </Row>
@@ -193,13 +193,13 @@ function useScrub(ids: number[], index: number, fields: (value: number) => Recor
 function AnimationRows({ interaction, patch, ids, index }: { interaction: Interaction; patch: Patch; ids: number[]; index: number }) {
   const { t } = useDesignKit()
   const { transition, easing } = interaction
-  const duration = interaction.duration_ms
+  const duration = interaction.durationMs
   const clampDuration = (v: number) => Math.round(Math.min(10000, Math.max(1, v)))
   const durationScrub = useScrub(ids, index, (v) => ({ durationMs: clampDuration(v) }))
   const transitionOptions = TRANSITIONS.flatMap(([value, label], i) => [...(i === 3 ? [{ separator: true as const }] : []), { value, label: t(label) }])
   const easingMenu = useDropdownButton({ label: t(easingLabel(easing)), width: 'calc(100% - 80px)', offset: 4, ariaLabel: t('Easing'), testId: 'design-proto-easing' })
   const easingItems = (): MenuEntry[] => {
-    const all: Easing[] = [...EASINGS.map(([id]) => id), CUSTOM_BEZIER, CUSTOM_SPRING]
+    const all: Easing[] = [...EASINGS.map(([id]): Easing => ({ kind: id })), CUSTOM_BEZIER, CUSTOM_SPRING]
     return all.flatMap((e, i) => {
       const kind = easingKind(e)
       const row: MenuEntry = {
@@ -215,9 +215,9 @@ function AnimationRows({ interaction, patch, ids, index }: { interaction: Intera
     <>
       <SubLabels labels={[t('Animation')]} />
       <Row>
-        <MenuSelect<TransitionType> {...DROPDOWN} value={transition.type} width="100%" label={t('Animation')} testId="design-proto-transition" options={transitionOptions} onChange={(type) => patch({ transition: transitionOf(type, transition) })} data={dropdownTip(transitionOptions, transition.type)} />
+        <MenuSelect<TransitionType> {...DROPDOWN} value={transition.kind} width="100%" label={t('Animation')} testId="design-proto-transition" options={transitionOptions} onChange={(type) => patch({ transition: transitionOf(type, transition) })} data={dropdownTip(transitionOptions, transition.kind)} />
       </Row>
-      {hasDirection(transition.type) ? (
+      {hasDirection(transition.kind) ? (
         <Row>
           <Segmented size="2xs" tooltip="none" className="design-segmented"
             value={transition.direction ?? 'left'}
@@ -229,7 +229,7 @@ function AnimationRows({ interaction, patch, ids, index }: { interaction: Intera
           />
         </Row>
       ) : null}
-      {transition.type !== 'instant' ? (
+      {transition.kind !== 'instant' ? (
         <>
           <Row>
             <MenuButton {...easingMenu.props} minWidth={220}>{easingMenu.open ? menuRows(easingItems()) : null}</MenuButton>
@@ -252,13 +252,13 @@ function AnimationRows({ interaction, patch, ids, index }: { interaction: Intera
 /** Fields for a custom bezier (X1, Y1, X2, Y2) or spring (mass, stiffness, damping) (`custom_easing_fields`). */
 function CustomEasingFields({ easing, patch, ids, index }: { easing: Easing; patch: Patch; ids: number[]; index: number }) {
   const { t } = useDesignKit()
-  const bezier = typeof easing === 'object' && 'customBezier' in easing ? easing.customBezier : null
-  const springValues = typeof easing === 'object' && 'customSpring' in easing ? easing.customSpring : null
+  const bezier = easing.kind === 'customBezier' ? easing : null
+  const springValues = easing.kind === 'customSpring' ? easing : null
   const values = bezier ? [bezier.x1, bezier.y1, bezier.x2, bezier.y2] : springValues ? [springValues.mass, springValues.stiffness, springValues.damping] : []
   const make = (next: number[]): Easing =>
     bezier
-      ? { customBezier: { x1: clamp(next[0]!, 0, 1), y1: clamp(next[1]!, -5, 5), x2: clamp(next[2]!, 0, 1), y2: clamp(next[3]!, -5, 5) } }
-      : { customSpring: { mass: clamp(next[0]!, 0.01, 100), stiffness: clamp(next[1]!, 1, 10000), damping: clamp(next[2]!, 0, 1000) } }
+      ? { kind: 'customBezier', x1: clamp(next[0]!, 0, 1), y1: clamp(next[1]!, -5, 5), x2: clamp(next[2]!, 0, 1), y2: clamp(next[3]!, -5, 5) }
+      : { kind: 'customSpring', mass: clamp(next[0]!, 0.01, 100), stiffness: clamp(next[1]!, 1, 10000), damping: clamp(next[2]!, 0, 1000) }
   const scrubbers = [0, 1, 2, 3].map((i) =>
     // eslint-disable-next-line react-hooks/rules-of-hooks
     useScrub(ids, index, (v) => ({ easing: make(values.map((x, j) => (j === i ? v : x))) })),

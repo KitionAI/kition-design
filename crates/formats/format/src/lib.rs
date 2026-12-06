@@ -758,3 +758,7 @@ mod tests {
         assert!(add_image(&mut Document::new("x"), b"zzz".to_vec()).is_err());
     }
 }
+
+#[cfg(test)]
+#[path = "stored_values_tests.rs"]
+mod stored_values_tests;

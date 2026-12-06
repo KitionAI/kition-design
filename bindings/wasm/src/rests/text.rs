@@ -126,7 +126,7 @@ fn held(rest: &mut Rest<'_>, found: &[NodeId], base: &[&str], detaches: bool) {
         if !in_layout && base.contains(&"childLayout") {
             // coherent_sizing reads these even without a flow; min/max and grid limits
             // are consumed only by a parent's layout.
-            fields.extend(["childLayout.sizing_h", "childLayout.sizing_v"]);
+            fields.extend(["childLayout.sizingH", "childLayout.sizingV"]);
         }
         if detaches {
             fields.push("bindings.bound");
@@ -135,7 +135,7 @@ fn held(rest: &mut Rest<'_>, found: &[NodeId], base: &[&str], detaches: bool) {
             fields.extend(["instance.overrides", "mirrors"]);
         }
         if mains(rest, t).next().is_some() {
-            fields.push("instance.prop_refs");
+            fields.push("instance.propRefs");
         }
         rest.only(t.0, &fields, false);
     }

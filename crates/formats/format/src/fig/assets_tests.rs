@@ -737,7 +737,7 @@ fn strokes_wider_on_one_side_are_written_as_their_outline_and_come_back_as_strok
     assert_eq!(line["transform"]["m02"], 20.0);
     let kept = &line["pluginData"][0];
     assert_eq!((kept["pluginID"].as_str(), kept["key"].as_str()), (Some("kition-design"), Some("stroke")));
-    assert!(kept["value"].as_str().unwrap().contains("width_profile"));
+    assert!(kept["value"].as_str().unwrap().contains("widthProfile"));
     // Our own import gets the line and its stroke back.
     let (bytes, warnings) = export(&doc, None).unwrap();
     assert!(warnings.iter().any(|w| w.contains("filled outlines")), "{warnings:?}");
@@ -765,7 +765,7 @@ fn junk_kept_strokes_are_ignored_or_made_safe() {
         json!({"name": "x", "document": {"id": "0:0", "type": "DOCUMENT", "children": [{"id": "0:1", "type": "CANVAS", "name": "P", "children": [
             {"id": "1:2", "type": "VECTOR", "name": "V", "size": {"x": 10, "y": 10}, "fills": [], "outlinedStroke": kept}]}]}})
     };
-    let stroke = json!({"weight": 1e300, "dashes": vec![1.0; 500], "width_profile": {"points": [{"t": 9.0, "scale": -4.0, "bias": 77.0}]}});
+    let stroke = json!({"weight": 1e300, "dashes": vec![1.0; 500], "widthProfile": {"points": [{"t": 9.0, "scale": -4.0, "bias": 77.0}]}});
     for kept in [
         json!(null),
         json!("stroke"),

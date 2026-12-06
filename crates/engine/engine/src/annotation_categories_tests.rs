@@ -21,7 +21,7 @@ fn defaults_until_the_file_changes_them() {
     assert_eq!(v["categories"][0], json!({"id": "development", "name": "Development", "color": "#2F6FEB", "count": 0}));
     assert!(s.doc().unwrap().annotation_categories.is_none(), "defaults aren't stored");
     let json = serde_json::to_value(s.doc().unwrap()).unwrap();
-    assert!(json.get("annotation_categories").is_none() && json.get("annotationCategories").is_none());
+    assert!(json.get("annotationCategories").is_none() && json.get("annotationCategories").is_none());
 }
 
 #[test]

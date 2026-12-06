@@ -85,7 +85,7 @@ try {
     await run('proto.settings', { device: 'None', responsive: false })
     for (const id of [HOME, TRAIL, DARK]) await clear(id)
     await add(HOME, { trigger: { type: 'onClick' }, actions: [{ type: 'navigate', dest: TRAIL }], transition: { type: 'dissolve' }, durationMs: 400, easing: 'linear' })
-    await add(HOME, { trigger: { type: 'keyPress', key: 'O' }, actions: [{ type: 'openOverlay', dest: CHIP, position: 'center', close_on_outside: true, background: null, anchor: 'screen' }], transition: { type: 'instant' }, durationMs: 300 })
+    await add(HOME, { trigger: { type: 'keyPress', key: 'O' }, actions: [{ type: 'openOverlay', dest: CHIP, position: 'center', closeOnOutside: true, background: null, anchor: 'screen' }], transition: { type: 'instant' }, durationMs: 300 })
     await add(HOME, { trigger: { type: 'keyPress', key: 'L' }, actions: [{ type: 'openUrl', url: 'https://example.com/trail' }], transition: { type: 'instant' }, durationMs: 300 })
     await add(TRAIL, { trigger: { type: 'onClick' }, actions: [{ type: 'back' }], transition: { type: 'push', direction: 'right' }, durationMs: 300, easing: 'easeOut' })
     await add(DARK, { trigger: { type: 'afterDelay', ms: 1500 }, actions: [{ type: 'navigate', dest: HOME }], transition: { type: 'instant' }, durationMs: 300 })

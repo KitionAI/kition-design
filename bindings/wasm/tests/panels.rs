@@ -367,7 +367,7 @@ fn paint_and_blur_handles_map_the_unit_box_to_document_pixels() {
     assert_eq!(doc.query("blurHandles", &json!({ "id": rect, "index": 0 })).unwrap(), Value::Null);
     doc.execute(
         "effect.add",
-        json!({ "ids": [rect], "effect": { "type": "layerBlur", "radius": 12, "blurType": "progressive", "startOffset": [0.5, 0.0], "endOffset": [0.5, 1.0] } }),
+        json!({ "ids": [rect], "effect": { "kind": "layerBlur", "radius": 12, "blurType": "progressive", "startOffset": [0.5, 0.0], "endOffset": [0.5, 1.0] } }),
     )
     .unwrap();
     let b = doc.query("blurHandles", &json!({ "id": rect, "index": 0 })).unwrap();

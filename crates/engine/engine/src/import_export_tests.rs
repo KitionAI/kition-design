@@ -147,7 +147,7 @@ fn export_rows_add_step_up_and_update() {
     assert_eq!(rows.iter().map(|e| e.suffix.as_str()).collect::<Vec<_>>(), ["", "@2x", "@3x"]);
 
     s.execute("export.set", &json!({"ids": [r], "index": 1, "size": "512w", "format": "webp", "suffix": "-wide"})).unwrap();
-    s.execute("export.set", &json!({"ids": [r], "index": 2, "size": {"by": "height", "value": 64}, "format": "pdf"})).unwrap();
+    s.execute("export.set", &json!({"ids": [r], "index": 2, "size": {"kind": "height", "value": 64}, "format": "pdf"})).unwrap();
     let rows = exports(&s, r);
     assert_eq!(
         rows[1],
@@ -159,7 +159,7 @@ fn export_rows_add_step_up_and_update() {
         json!({"size": "abc"}),
         json!({"size": "1e9w"}),
         json!({"format": "gif"}),
-        json!({"size": {"by": "scale", "value": -1}}),
+        json!({"size": {"kind": "scale", "value": -1}}),
     ] {
         let mut p = bad.clone();
         p["ids"] = json!([r]);

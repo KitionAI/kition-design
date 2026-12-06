@@ -17,7 +17,7 @@ pub const VOTES_MAX: u32 = 99;
 
 /// A board's countdown.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(tag = "state", rename_all = "camelCase")]
+#[serde(rename_all_fields = "camelCase", tag = "kind", rename_all = "camelCase")]
 pub enum BoardTimer {
     /// Counting down to `ends` (milliseconds since the Unix epoch).
     Running { ends: u64 },
@@ -37,7 +37,7 @@ impl BoardTimer {
 
 /// What a vote is on.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(tag = "type", rename_all = "camelCase")]
+#[serde(rename_all_fields = "camelCase", tag = "kind", rename_all = "camelCase")]
 pub enum VoteScope {
     /// Any object on the board.
     #[default]

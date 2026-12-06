@@ -36,19 +36,19 @@ fn effect_set_edits_noise_texture_and_glass() {
     let r = rect(&mut s);
     s.execute(
         "effect.add",
-        &json!({"ids": [r], "effect": {"type": "noise", "mode": "duo", "size": 2, "density": 0.4, "secondary": {"r": 1, "g": 1, "b": 1, "a": 1}}}),
+        &json!({"ids": [r], "effect": {"kind": "noise", "mode": "duo", "size": 2, "density": 0.4, "secondary": {"r": 1, "g": 1, "b": 1, "a": 1}}}),
     )
     .unwrap();
-    s.execute("effect.add", &json!({"ids": [r], "effect": {"type": "texture", "radius": 6, "clipToShape": true}})).unwrap();
-    s.execute("effect.set", &json!({"ids": [r], "index": 1, "effect": {"type": "glass", "refraction": 0.3, "frost": 10, "splay": 0.5}})).unwrap();
+    s.execute("effect.add", &json!({"ids": [r], "effect": {"kind": "texture", "radius": 6, "clipToShape": true}})).unwrap();
+    s.execute("effect.set", &json!({"ids": [r], "index": 1, "effect": {"kind": "glass", "refraction": 0.3, "frost": 10, "splay": 0.5}})).unwrap();
     let n = s.doc().unwrap().node(r).unwrap();
     let EffectKind::Noise(nz) = &n.effects[0].kind else { panic!("{:?}", n.effects) };
     assert_eq!((nz.mode, nz.size, nz.density), (NoiseMode::Duo, 2.0, 0.4));
     let EffectKind::Glass(g) = &n.effects[1].kind else { panic!("{:?}", n.effects) };
     assert_eq!((g.refraction, g.frost, g.splay, g.depth), (0.3, 10.0, 0.5, Glass::default().depth));
     // Junk is refused, not stored.
-    assert!(s.execute("effect.set", &json!({"ids": [r], "index": 0, "effect": {"type": "noise", "mode": "rainbow"}})).is_err());
-    assert!(s.execute("effect.set", &json!({"ids": [r], "index": 0, "effect": {"type": "glass", "depth": "deep"}})).is_err());
+    assert!(s.execute("effect.set", &json!({"ids": [r], "index": 0, "effect": {"kind": "noise", "mode": "rainbow"}})).is_err());
+    assert!(s.execute("effect.set", &json!({"ids": [r], "index": 0, "effect": {"kind": "glass", "depth": "deep"}})).is_err());
 }
 
 /// A key an effect doesn't have is refused, naming what it takes: serde dropped it without a word,
@@ -57,14 +57,14 @@ fn effect_set_edits_noise_texture_and_glass() {
 fn effects_refuse_keys_they_dont_have() {
     let mut s = Session::new();
     let r = rect(&mut s);
-    let shadow = json!({"type": "dropShadow", "color": "#00000040", "offsetX": 0, "offsetY": 1, "radius": 3});
+    let shadow = json!({"kind": "dropShadow", "color": "#00000040", "offsetX": 0, "offsetY": 1, "radius": 3});
     let err = s.execute("node.set", &json!({"ids": [r], "props": {"effects": [shadow]}})).unwrap_err().to_string();
     assert!(err.contains("effects[0]") && err.contains("offsetX, offsetY") && err.contains("offset"), "{err}");
     assert!(s.doc().unwrap().node(r).unwrap().effects.is_empty(), "nothing stored");
-    let err = s.execute("effect.add", &json!({"ids": [r], "effect": {"type": "layerBlur", "radious": 8}})).unwrap_err().to_string();
+    let err = s.execute("effect.add", &json!({"ids": [r], "effect": {"kind": "layerBlur", "radious": 8}})).unwrap_err().to_string();
     assert!(err.contains("radious"), "{err}");
     s.execute("effect.add", &json!({"ids": [r], "type": "dropShadow"})).unwrap();
-    let err = s.execute("effect.set", &json!({"ids": [r], "index": 0, "effect": {"type": "dropShadow", "spred": 2}})).unwrap_err().to_string();
+    let err = s.execute("effect.set", &json!({"ids": [r], "index": 0, "effect": {"kind": "dropShadow", "spred": 2}})).unwrap_err().to_string();
     assert!(err.contains("spred"), "{err}");
     // Every kind's own keys still go in, camelCase or snake_case, and so does what inspect reports.
     for ty in ["innerShadow", "layerBlur", "backgroundBlur", "noise", "texture", "glass"] {
@@ -72,8 +72,8 @@ fn effects_refuse_keys_they_dont_have() {
     }
     let reported = crate::inspect::node_json(s.doc().unwrap(), r, 0)["effects"].clone();
     s.execute("node.set", &json!({"ids": [r], "props": {"effects": reported}})).unwrap();
-    let camel = json!({"type": "dropShadow", "offset": [0, 1], "showBehind": true, "visible": true});
-    let snake = json!({"type": "innerShadow", "offset": [0, 1], "show_behind": false});
+    let camel = json!({"kind": "dropShadow", "offset": [0, 1], "showBehind": true, "visible": true});
+    let snake = json!({"kind": "innerShadow", "offset": [0, 1], "showBehind": false});
     s.execute("node.set", &json!({"ids": [r], "props": {"effects": [camel, snake]}})).unwrap();
 }
 
@@ -122,7 +122,7 @@ fn negative_or_fractional_index_is_refused_not_item_zero() {
     let before = s.doc().unwrap().node(r).unwrap().clone();
     assert_eq!(before.exports.len(), 2);
     for index in [json!(-1), json!(-0.5), json!(1.5)] {
-        let set = json!({"ids": [r], "index": index, "effect": {"type": "dropShadow"}});
+        let set = json!({"ids": [r], "index": index, "effect": {"kind": "dropShadow"}});
         assert!(s.execute("effect.set", &set).is_err(), "effect.set index {index}");
         let upd = json!({"ids": [r], "index": index, "format": "svg"});
         assert!(s.execute("export.set", &upd).is_err(), "export.set index {index}");

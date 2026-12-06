@@ -37,38 +37,12 @@ pub(crate) fn normalize_line_endings(s: &str) -> String {
     s.replace("\r\n", "\n").replace(['\r', '\u{2028}', '\u{2029}'], "\n")
 }
 
-/// camelCase object keys → snake_case (accept the inspect/camel forms for serde-backed values).
-pub fn snake(v: &Value) -> Value {
-    match v {
-        Value::Object(m) => Value::Object(
-            m.iter()
-                .map(|(k, v)| {
-                    let mut out = String::new();
-                    for c in k.chars() {
-                        if c.is_ascii_uppercase() {
-                            out.push('_');
-                            out.push(c.to_ascii_lowercase());
-                        } else {
-                            out.push(c);
-                        }
-                    }
-                    // Paint/effect type tags stay as they are.
-                    let key = if matches!(k.as_str(), "type" | "kind") { k.clone() } else { out };
-                    (key, if matches!(k.as_str(), "type" | "kind") { v.clone() } else { snake(v) })
-                })
-                .collect(),
-        ),
-        Value::Array(a) => Value::Array(a.iter().map(snake).collect()),
-        other => other.clone(),
-    }
-}
-
 /// `v` as an effect list, refusing keys an effect doesn't read: serde dropped them without a word,
 /// so a shadow given `offsetY` kept the default offset.
 pub fn effects_from(cmd: &str, v: &Value) -> Result<Vec<Effect>> {
-    let effects: Vec<Effect> = serde_json::from_value(snake(v)).map_err(|e| bad(cmd, format!("effects: {e}")))?;
+    let effects: Vec<Effect> = serde_json::from_value(v.clone()).map_err(|e| bad(cmd, format!("effects: {e}")))?;
     for (i, given) in v.as_array().into_iter().flatten().enumerate() {
-        refuse_ignored_effect_keys(cmd, &format!("effects[{i}]"), given, |v| serde_json::from_value(snake(v)).ok())?;
+        refuse_ignored_effect_keys(cmd, &format!("effects[{i}]"), given, |v| serde_json::from_value(v.clone()).ok())?;
     }
     Ok(effects)
 }
@@ -100,7 +74,7 @@ fn refuse_ignored_effect_keys(cmd: &str, at: &str, given: &Value, parse: impl Fn
         return Ok(());
     }
     let takes = parsed.and_then(|e| serde_json::to_value(e).ok()).map(crate::inspect::camel).unwrap_or_default();
-    let kind = takes.get("type").and_then(Value::as_str).unwrap_or("effect").to_string();
+    let kind = takes.get("kind").and_then(Value::as_str).unwrap_or("effect").to_string();
     let names: Vec<&str> = takes.as_object().into_iter().flatten().map(|(k, _)| k.as_str()).collect();
     Err(bad(cmd, format!("{at}: unknown properties: {} (a {kind} takes {})", ignored.join(", "), names.join(", "))))
 }
@@ -198,7 +172,7 @@ pub fn brush_of(v: &Value) -> Option<Option<Brush>> {
     let b = match v {
         Value::Null => return Some(None),
         Value::String(id) => Brush::new(id.as_str()),
-        Value::Object(_) => serde_json::from_value::<Brush>(snake(v)).ok()?,
+        Value::Object(_) => serde_json::from_value::<Brush>(v.clone()).ok()?,
         _ => return None,
     };
     kition_design_pathops::brush::preset(&b.preset).map(|_| Some(b.sanitized()))
@@ -599,7 +573,7 @@ pub fn apply(cmd: &str, doc: &mut Document, id: NodeId, props: &Map<String, Valu
                         };
                         ensure_layout(n).mode = mode;
                     }
-                    Value::Object(_) => n.layout = Some(serde_json::from_value(snake(v)).map_err(|e| bad(cmd, format!("layout: {e}")))?),
+                    Value::Object(_) => n.layout = Some(serde_json::from_value(v.clone()).map_err(|e| bad(cmd, format!("layout: {e}")))?),
                     _ => return Err(bad(cmd, "layout: none|horizontal|vertical|grid|{...}")),
                 }
             }
@@ -741,9 +715,9 @@ pub fn apply(cmd: &str, doc: &mut Document, id: NodeId, props: &Map<String, Valu
                     n.constraints.vertical = enum_of(vv).ok_or_else(|| bad(cmd, "vertical: top|bottom|topBottom|center|scale"))?;
                 }
             }
-            "grids" | "layoutGrids" => doc.get_mut(id)?.grids = serde_json::from_value(snake(v)).map_err(|e| bad(cmd, format!("grids: {e}")))?,
+            "grids" | "layoutGrids" => doc.get_mut(id)?.grids = serde_json::from_value(v.clone()).map_err(|e| bad(cmd, format!("grids: {e}")))?,
             "exports" | "exportSettings" => {
-                doc.get_mut(id)?.exports = serde_json::from_value(snake(v)).map_err(|e| bad(cmd, format!("exports: {e}")))?
+                doc.get_mut(id)?.exports = serde_json::from_value(v.clone()).map_err(|e| bad(cmd, format!("exports: {e}")))?
             }
             "interactions" => {
                 doc.get_mut(id)?.interactions = serde_json::from_value(v.clone()).map_err(|e| bad(cmd, format!("interactions: {e}")))?

@@ -150,7 +150,7 @@ async fn expression_names_cannot_silently_rebind() {
             &f,
             &basis,
             "proto.interaction.add",
-            json!({"id":f.a,"action":{"type":"setVariable","variable":ids["dest"],"expression":"count + 1"}}),
+            json!({"id":f.a,"action":{"kind":"setVariable","variable":ids["dest"],"expression":"count + 1"}}),
             necessary,
         )
         .await;
@@ -165,7 +165,7 @@ async fn implicit_prototype_conditions_hold_the_default_variable() {
         let variable = rewrite(&f, |d| {
             let c = d.execute("variable.addCollection", json!({"name":"Counts"})).unwrap()["id"].clone();
             let v = d.execute("variable.add", json!({"collection":c,"name":"count","type":"number","value":1})).unwrap()["id"].clone();
-            d.execute("proto.interaction.add", json!({"id":f.a,"action":{"type":"conditional","blocks":[{"expression":"count == 1","actions":[]}]}}))
+            d.execute("proto.interaction.add", json!({"id":f.a,"action":{"kind":"conditional","blocks":[{"expression":"count == 1","actions":[]}]}}))
                 .unwrap();
             v
         });
@@ -408,7 +408,7 @@ async fn stored_resources_and_nested_setters_hold_their_inputs() {
                 "folder" => ("style.renameFolder", json!({"folder":"Folder","name":"Moved"})),
                 "nested-action" => (
                     "node.set",
-                    json!({"id":f.a,"props":{"interactions":[{"trigger":{"type":"onClick"},"actions":[{"type":"setVariable","variable":setup["dest"],"value":0,"expr":{"value":{"type":"alias","value":"count"}}}]}]}}),
+                    json!({"id":f.a,"props":{"interactions":[{"trigger":{"kind":"onClick"},"actions":[{"kind":"setVariable","variable":setup["dest"],"value":0,"expr":{"value":{"type":"alias","value":"count"}}}]}]}}),
                 ),
                 _ => ("node.set", json!({"id":f.frame,"props":{"width":900}})),
             };

@@ -26,9 +26,9 @@ expected:
     value:
       objects.1.fields.key: 2
       objects.1.fields.name: Card
-      objects.1.fields.kind.type: component
+      objects.1.fields.kind.kind: component
       objects:
-        any: { fields.kind.type: instance, fields.kind.component: 2, fields.frame.transform.4: 480, fields.frame.transform.5: 0 }
+        any: { fields.kind.kind: instance, fields.kind.component: 2, fields.frame.transform.4: 480, fields.frame.transform.5: 0 }
   - actual: out:diagnostics
     compare: diagnostics
     value: { max_errors: 0 }

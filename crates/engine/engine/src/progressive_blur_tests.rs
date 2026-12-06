@@ -24,20 +24,20 @@ fn effect_add_and_set_take_progressive_blurs() {
     let r = rect(&mut s);
     s.execute(
         "effect.add",
-        &json!({"ids": [r], "effect": {"type": "layerBlur", "radius": 12, "blurType": PROGRESSIVE, "startRadius": 2, "startOffset": [0.5, 0.1], "endOffset": [0.5, 0.9]}}),
+        &json!({"ids": [r], "effect": {"kind": "layerBlur", "radius": 12, "blurType": PROGRESSIVE, "startRadius": 2, "start": [0.5, 0.1], "end": [0.5, 0.9]}}),
     )
     .unwrap();
     let b = blur(&s, r, 0);
     assert_eq!((b.blur_type, b.radius, b.start_radius, b.start, b.end), (BlurType::Progressive, 12.0, 2.0, (0.5, 0.1), (0.5, 0.9)));
     // A background blur, then back to uniform: one undo step each.
-    s.execute("effect.set", &json!({"ids": [r], "index": 0, "effect": {"type": "backgroundBlur", "radius": 8, "blur_type": PROGRESSIVE}})).unwrap();
+    s.execute("effect.set", &json!({"ids": [r], "index": 0, "effect": {"kind": "backgroundBlur", "radius": 8, "blurType": PROGRESSIVE}})).unwrap();
     let n = s.doc().unwrap().node(r).unwrap();
     assert!(matches!(&n.effects[0].kind, EffectKind::BackgroundBlur(b) if b.is_progressive() && b.start_radius == 0.0));
     s.undo().unwrap();
     assert_eq!(blur(&s, r, 0).start_radius, 2.0);
     // Junk is refused, not stored.
-    assert!(s.execute("effect.set", &json!({"ids": [r], "index": 0, "effect": {"type": "layerBlur", "blurType": "wavy"}})).is_err());
-    assert!(s.execute("effect.set", &json!({"ids": [r], "index": 0, "effect": {"type": "layerBlur", "startOffset": "top"}})).is_err());
+    assert!(s.execute("effect.set", &json!({"ids": [r], "index": 0, "effect": {"kind": "layerBlur", "blurType": "wavy"}})).is_err());
+    assert!(s.execute("effect.set", &json!({"ids": [r], "index": 0, "effect": {"kind": "layerBlur", "start": "top"}})).is_err());
     assert_eq!(blur(&s, r, 0).start_radius, 2.0);
 }
 
@@ -45,7 +45,7 @@ fn effect_add_and_set_take_progressive_blurs() {
 fn scaling_scales_both_radii_and_keeps_the_line() {
     let mut s = Session::new();
     let r = rect(&mut s);
-    s.execute("effect.add", &json!({"ids": [r], "effect": {"type": "layerBlur", "radius": 10, "blurType": PROGRESSIVE, "startRadius": 3}})).unwrap();
+    s.execute("effect.add", &json!({"ids": [r], "effect": {"kind": "layerBlur", "radius": 10, "blurType": PROGRESSIVE, "startRadius": 3}})).unwrap();
     s.execute("transform.scale", &json!({"ids": [r], "factor": 2})).unwrap();
     let b = blur(&s, r, 0);
     assert_eq!((b.radius, b.start_radius, b.start, b.end), (20.0, 6.0, Blur::default().start, Blur::default().end));
@@ -55,7 +55,7 @@ fn scaling_scales_both_radii_and_keeps_the_line() {
 fn both_radii_bind_to_number_variables() {
     let mut s = Session::new();
     let r = rect(&mut s);
-    s.execute("effect.add", &json!({"ids": [r], "effect": {"type": "layerBlur", "radius": 10, "blurType": PROGRESSIVE}})).unwrap();
+    s.execute("effect.add", &json!({"ids": [r], "effect": {"kind": "layerBlur", "radius": 10, "blurType": PROGRESSIVE}})).unwrap();
     s.execute("variable.addCollection", &json!({"name": "Tokens"})).unwrap();
     for (name, v) in [("soft", 4), ("strong", 24)] {
         s.execute("variable.add", &json!({"collection": "Tokens", "name": name, "type": "number", "value": v})).unwrap();
@@ -72,9 +72,9 @@ fn both_radii_bind_to_number_variables() {
 fn inspect_shows_the_ramp_and_css_leaves_it_out() {
     let mut s = Session::new();
     let r = rect(&mut s);
-    s.execute("effect.add", &json!({"ids": [r], "effect": {"type": "backgroundBlur", "radius": 16, "blurType": PROGRESSIVE, "startRadius": 2}}))
+    s.execute("effect.add", &json!({"ids": [r], "effect": {"kind": "backgroundBlur", "radius": 16, "blurType": PROGRESSIVE, "startRadius": 2}}))
         .unwrap();
-    s.execute("effect.add", &json!({"ids": [r], "effect": {"type": "layerBlur", "radius": 6}})).unwrap();
+    s.execute("effect.add", &json!({"ids": [r], "effect": {"kind": "layerBlur", "radius": 6}})).unwrap();
     let doc = s.doc().unwrap();
     let sections = crate::devinspect::properties(doc, r);
     let fx = sections.iter().find(|s| s.title == "Effects").unwrap();
@@ -92,8 +92,8 @@ fn hostile_progressive_values_are_capped_and_render() {
     let mut s = Session::new();
     let r = rect(&mut s);
     for effect in [
-        json!({"type": "layerBlur", "radius": 1e308, "blurType": PROGRESSIVE, "startRadius": -1e308, "startOffset": [1e308, -1e308], "endOffset": [0, 0]}),
-        json!({"type": "backgroundBlur", "radius": -5, "blurType": PROGRESSIVE, "startRadius": 1e12, "startOffset": [0.5, 0.5], "endOffset": [0.5, 0.5]}),
+        json!({"kind": "layerBlur", "radius": 1e308, "blurType": PROGRESSIVE, "startRadius": -1e308, "start": [1e308, -1e308], "end": [0, 0]}),
+        json!({"kind": "backgroundBlur", "radius": -5, "blurType": PROGRESSIVE, "startRadius": 1e12, "start": [0.5, 0.5], "end": [0.5, 0.5]}),
     ] {
         s.execute("effect.add", &json!({"ids": [r], "effect": effect})).unwrap();
     }

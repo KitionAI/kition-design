@@ -53,7 +53,7 @@ fn build_if_else_if_else_with_nested_actions() {
     let r = ex(
         &mut s,
         "proto.action.add",
-        json!({"id": btn, "index": 0, "action": {"type": "conditional", "blocks": [{"expression": "count >= 3", "actions": []}]}}),
+        json!({"id": btn, "index": 0, "action": {"kind": "conditional", "blocks": [{"expression": "count >= 3", "actions": []}]}}),
     );
     assert_eq!(r["path"], json!([1]));
     let list = actions(&s, btn);
@@ -75,11 +75,11 @@ fn build_if_else_if_else_with_nested_actions() {
     let r = ex(
         &mut s,
         "proto.action.add",
-        json!({"id": btn, "index": 0, "path": [1, 0, 0], "action": {"type": "setVariable", "variable": "count", "expression": "count + 1"}}),
+        json!({"id": btn, "index": 0, "path": [1, 0, 0], "action": {"kind": "setVariable", "variable": "count", "expression": "count + 1"}}),
     );
     assert_eq!(r["path"], json!([1, 0, 0]));
-    ex(&mut s, "proto.action.add", json!({"id": btn, "index": 0, "path": [1, 3, 0], "action": {"type": "back"}}));
-    ex(&mut s, "proto.action.add", json!({"id": btn, "index": 0, "path": [1, 3, 1], "action": {"type": "navigate", "dest": b}}));
+    ex(&mut s, "proto.action.add", json!({"id": btn, "index": 0, "path": [1, 3, 0], "action": {"kind": "back"}}));
+    ex(&mut s, "proto.action.add", json!({"id": btn, "index": 0, "path": [1, 3, 1], "action": {"kind": "navigate", "dest": b}}));
     let list = actions(&s, btn);
     let Some(Action::SetVariable { variable, expr: Some(e), .. }) = action_at(&list, &[1, 0, 0]) else { panic!("{list:?}") };
     assert_eq!(variable, &var(&s, "count"));
@@ -88,7 +88,7 @@ fn build_if_else_if_else_with_nested_actions() {
     // Reorder inside the else, replace one, change a condition, remove a block.
     assert_eq!(ex(&mut s, "proto.action.move", json!({"id": btn, "index": 0, "path": [1, 3, 1], "to": 0}))["path"], json!([1, 3, 0]));
     assert!(matches!(action_at(&actions(&s, btn), &[1, 3, 0]), Some(Action::Navigate { .. })));
-    ex(&mut s, "proto.action.set", json!({"id": btn, "index": 0, "path": [1, 3, 1], "action": {"type": "closeOverlay"}}));
+    ex(&mut s, "proto.action.set", json!({"id": btn, "index": 0, "path": [1, 3, 1], "action": {"kind": "closeOverlay"}}));
     assert_eq!(action_at(&actions(&s, btn), &[1, 3, 1]), Some(&Action::CloseOverlay));
     ex(&mut s, "proto.conditional.setCondition", json!({"id": btn, "index": 0, "path": [1], "block": 1, "expression": "not open and count < 10"}));
     assert_eq!(shown(&s, blocks(&actions(&s, btn)[1])[1].condition.as_ref().unwrap()), "(not open) and (count < 10)");
@@ -113,7 +113,7 @@ fn bad_edits_are_refused_and_change_nothing() {
     let (mut s, _, b, btn) = setup();
     s.execute(
         "proto.action.add",
-        &json!({"id": btn, "index": 0, "action": {"type": "conditional", "blocks": [{"expression": "open", "actions": [{"type": "back"}]}]}}),
+        &json!({"id": btn, "index": 0, "action": {"kind": "conditional", "blocks": [{"expression": "open", "actions": [{"kind": "back"}]}]}}),
     )
     .unwrap();
     let before = actions(&s, btn);
@@ -140,27 +140,27 @@ fn bad_edits_are_refused_and_change_nothing() {
         err(
             &mut s,
             "proto.action.add",
-            json!({"id": btn, "index": 0, "action": {"type": "setVariable", "variable": "count", "expression": "\"text\""}})
+            json!({"id": btn, "index": 0, "action": {"kind": "setVariable", "variable": "count", "expression": "\"text\""}})
         )
         .contains("holds a number")
     );
     assert!(
-        err(&mut s, "proto.action.add", json!({"id": btn, "index": 0, "action": {"type": "setVariable", "variable": "gone", "value": 1}}))
+        err(&mut s, "proto.action.add", json!({"id": btn, "index": 0, "action": {"kind": "setVariable", "variable": "gone", "value": 1}}))
             .contains("no variable")
     );
-    assert!(err(&mut s, "proto.action.add", json!({"id": btn, "index": 0, "action": {"type": "navigate", "dest": 99999}})).contains("doesn't exist"));
+    assert!(err(&mut s, "proto.action.add", json!({"id": btn, "index": 0, "action": {"kind": "navigate", "dest": 99999}})).contains("doesn't exist"));
     // Paths must lead through conditionals to an action.
     for path in [json!([]), json!([0, 0]), json!([0, 0, 0]), json!([1, 5, 0]), json!([9]), json!([-1]), json!([1.5]), json!("1"), json!([1, 0, 9])] {
-        assert!(s.execute("proto.action.set", &json!({"id": btn, "index": 0, "path": path, "action": {"type": "back"}})).is_err(), "{path}");
+        assert!(s.execute("proto.action.set", &json!({"id": btn, "index": 0, "path": path, "action": {"kind": "back"}})).is_err(), "{path}");
         assert!(s.execute("proto.action.remove", &json!({"id": btn, "index": 0, "path": path})).is_err(), "{path}");
     }
-    assert!(s.execute("proto.action.add", &json!({"id": btn, "index": 0, "path": [1, 0, 2], "action": {"type": "back"}})).is_err(), "past the end");
+    assert!(s.execute("proto.action.add", &json!({"id": btn, "index": 0, "path": [1, 0, 2], "action": {"kind": "back"}})).is_err(), "past the end");
     assert!(s.execute("proto.action.move", &json!({"id": btn, "index": 0, "path": [0], "to": 5})).is_err());
     assert!(s.execute("proto.conditional.addBlock", &json!({"id": btn, "index": 0, "path": [0]})).is_err(), "not a conditional");
     assert!(s.execute("proto.conditional.addBlock", &json!({"id": btn, "index": 0, "path": [1], "else": true, "expression": "open"})).is_err());
     assert!(s.execute("proto.conditional.addBlock", &json!({"id": btn, "index": 0, "path": [1], "else": [1]})).is_err());
     assert!(s.execute("proto.conditional.removeBlock", &json!({"id": btn, "index": 0, "path": [1], "block": 4})).is_err());
-    assert!(s.execute("proto.action.set", &json!({"id": btn, "index": 3, "path": [0], "action": {"type": "back"}})).is_err(), "no interaction 3");
+    assert!(s.execute("proto.action.set", &json!({"id": btn, "index": 3, "path": [0], "action": {"kind": "back"}})).is_err(), "no interaction 3");
     assert_eq!(actions(&s, btn), before, "nothing changed");
     // An else only once.
     s.execute("proto.conditional.addBlock", &json!({"id": btn, "index": 0, "path": [1], "else": true})).unwrap();
@@ -177,8 +177,8 @@ fn expressions_as_text_through_the_interaction_commands() {
     s.execute(
         "proto.interaction.set",
         &json!({"id": btn, "index": 0, "actions": [
-            {"type": "setVariable", "variable": "label", "expression": "\"Count: \" + count"},
-            {"type": "conditional", "blocks": [{"expression": "count == 0", "actions": [{"type": "back"}]}, {"actions": []}]},
+            {"kind": "setVariable", "variable": "label", "expression": "\"Count: \" + count"},
+            {"kind": "conditional", "blocks": [{"expression": "count == 0", "actions": [{"kind": "back"}]}, {"actions": []}]},
         ]}),
     )
     .unwrap();
@@ -187,7 +187,7 @@ fn expressions_as_text_through_the_interaction_commands() {
     assert_eq!(shown(&s, e), "\"Count: \" + count");
     assert_eq!(shown(&s, blocks(&list[1])[0].condition.as_ref().unwrap()), "count == 0");
     assert!(
-        s.execute("proto.interaction.add", &json!({"id": btn, "action": {"type": "setVariable", "variable": "open", "expression": "count"}}))
+        s.execute("proto.interaction.add", &json!({"id": btn, "action": {"kind": "setVariable", "variable": "open", "expression": "count"}}))
             .is_err()
     );
 }
@@ -199,7 +199,7 @@ fn several_layers_edit_together() {
     s.execute("proto.interaction.add", &json!({"id": other, "dest": b})).unwrap();
     s.execute(
         "proto.action.add",
-        &json!({"ids": [btn, other], "index": 0, "action": {"type": "conditional", "blocks": [{"expression": "open", "actions": []}]}}),
+        &json!({"ids": [btn, other], "index": 0, "action": {"kind": "conditional", "blocks": [{"expression": "open", "actions": []}]}}),
     )
     .unwrap();
     s.execute("proto.conditional.addBlock", &json!({"ids": [btn, other], "index": 0, "path": [1], "else": true})).unwrap();
@@ -212,7 +212,7 @@ fn junk_params_never_panic() {
     let (mut s, _, _, btn) = setup();
     s.execute(
         "proto.action.add",
-        &json!({"id": btn, "index": 0, "action": {"type": "conditional", "blocks": [{"expression": "open", "actions": []}]}}),
+        &json!({"id": btn, "index": 0, "action": {"kind": "conditional", "blocks": [{"expression": "open", "actions": []}]}}),
     )
     .unwrap();
     let cmds = [
@@ -228,12 +228,12 @@ fn junk_params_never_panic() {
     let junk = [
         json!({"id": btn, "index": 0, "path": deep}),
         json!({"id": btn, "index": 1e300, "path": [1, 0, 0], "to": -5, "block": "x"}),
-        json!({"id": btn, "index": 0, "path": [1, 0, 0], "action": {"type": "conditional", "blocks": "no"}}),
+        json!({"id": btn, "index": 0, "path": [1, 0, 0], "action": {"kind": "conditional", "blocks": "no"}}),
         json!({"id": btn, "index": 0, "path": [1], "block": 0, "expression": "((((((((((((((((((((((((((((((((((((((((1"}),
         json!({"id": btn, "index": 0, "path": [1], "block": 0, "expression": 5}),
         json!({"id": btn, "index": 0, "path": [1], "block": 0, "condition": {"op": {"op": "and", "args": []}}}),
-        json!({"id": btn, "index": 0, "path": [1, 0, 0], "action": {"type": "setVariable", "variable": "count", "expression": "count + 🙂"}}),
-        json!({"id": btn, "index": 0, "path": [1, 0, 0], "action": {"type": "setVariable", "variable": "count", "value": 1, "expression": null}}),
+        json!({"id": btn, "index": 0, "path": [1, 0, 0], "action": {"kind": "setVariable", "variable": "count", "expression": "count + 🙂"}}),
+        json!({"id": btn, "index": 0, "path": [1, 0, 0], "action": {"kind": "setVariable", "variable": "count", "value": 1, "expression": null}}),
         json!({"id": btn, "index": 0, "path": [null], "to": null}),
     ];
     for c in cmds {
@@ -244,9 +244,9 @@ fn junk_params_never_panic() {
         }
     }
     // Deeply nested actions in a param are refused, not followed.
-    let mut a = json!({"type": "back"});
+    let mut a = json!({"kind": "back"});
     for _ in 0..100 {
-        a = json!({"type": "conditional", "blocks": [{"expression": "open", "actions": [a]}]});
+        a = json!({"kind": "conditional", "blocks": [{"expression": "open", "actions": [a]}]});
     }
     assert!(s.execute("proto.action.add", &json!({"id": btn, "index": 0, "action": a})).is_err());
 }

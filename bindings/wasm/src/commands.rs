@@ -315,18 +315,18 @@ fn interaction_schema(id: &str) -> serde_json::Value {
         "trigger": {
             "type": "object",
             "additionalProperties": true,
-            "description": "What starts it: {type: onClick|onHover|onPress|onDrag|mouseEnter|mouseLeave|mouseDown|mouseUp|afterDelay {ms}|keyPress {key}} (default onClick).",
+            "description": "What starts it: {kind: onClick|onHover|onPress|onDrag|mouseEnter|mouseLeave|mouseDown|mouseUp|afterDelay {ms}|keyPress {key}} (default onClick).",
         },
         "action": {
             "type": "object",
             "additionalProperties": true,
-            "description": format!("The action it runs: {{type, …}} as the notes say: {notes}"),
+            "description": format!("The action it runs: {{kind, …}} as the notes say: {notes}"),
         },
         "actions": { "type": "array", "items": { "type": "object", "additionalProperties": true }, "description": "Several actions, in order (instead of action)." },
         "transition": {
             "type": "object",
             "additionalProperties": true,
-            "description": "{type: instant|dissolve|smartAnimate|moveIn|moveOut|push|slideIn|slideOut, direction?: left|right|top|bottom}.",
+            "description": "{kind: instant|dissolve|smartAnimate|moveIn|moveOut|push|slideIn|slideOut, direction?: left|right|top|bottom}.",
         },
         "durationMs": { "type": "number", "description": "The transition's length in milliseconds." },
         "easing": {
@@ -334,7 +334,7 @@ fn interaction_schema(id: &str) -> serde_json::Value {
                 { "type": "string", "enum": ["linear", "easeIn", "easeOut", "easeInOut", "easeInBack", "easeOutBack", "easeInOutBack", "gentle", "quick", "bouncy", "slow"] },
                 { "type": "object", "additionalProperties": true }
             ],
-            "description": "A named easing, or {customBezier {x1, y1, x2, y2}} or {customSpring {mass, stiffness, damping}}.",
+            "description": "A named easing (its word, or {kind: <word>}), or {kind: customBezier, x1, y1, x2, y2} or {kind: customSpring, mass, stiffness, damping}.",
         },
         "delayMs": { "type": "number", "description": "Mouse enter, leave, down and up: how long after the gesture the actions run, up to 600000." },
         "dest": { "type": "integer", "description": "A frame id: with id alone, a click that navigates there." },

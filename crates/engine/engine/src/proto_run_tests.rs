@@ -143,13 +143,13 @@ fn conditional_branches_follow_variables() {
 fn interaction_commands_take_conditional_actions() {
     let (mut s, a, b, _, _) = setup();
     let count = var_id(s.doc().unwrap(), "count");
-    let conditional = json!({"type": "conditional", "blocks": [
+    let conditional = json!({"kind": "conditional", "blocks": [
         {"condition": {"op": {"op": "greaterOrEqual", "args": [{"value": {"type": "alias", "value": count}}, {"value": {"type": "number", "value": 2}}]}},
-         "actions": [{"type": "navigate", "dest": b}]},
-        {"actions": [{"type": "setVariable", "variable": count, "value": null,
+         "actions": [{"kind": "navigate", "dest": b}]},
+        {"actions": [{"kind": "setVariable", "variable": count, "value": null,
                       "expr": {"op": {"op": "add", "args": [{"value": {"type": "alias", "value": count}}, {"value": {"type": "number", "value": 1}}]}}}]}
     ]});
-    s.execute("proto.interaction.add", &json!({"ids": [a], "trigger": {"type": "onClick"}, "actions": [conditional, {"type": "setVariableMode", "collection": "Theme", "mode": "Dark"}]}))
+    s.execute("proto.interaction.add", &json!({"ids": [a], "trigger": {"kind": "onClick"}, "actions": [conditional, {"kind": "setVariableMode", "collection": "Theme", "mode": "Dark"}]}))
         .unwrap();
     let it = s.doc().unwrap().node(a).unwrap().interactions[0].clone();
     let Action::Conditional { blocks } = &it.actions[0] else { panic!("{it:?}") };
@@ -160,7 +160,7 @@ fn interaction_commands_take_conditional_actions() {
     let dark = theme.modes.iter().find(|m| m.name == "Dark").map(|m| m.id.clone()).unwrap();
     assert_eq!(it.actions[1], Action::SetVariableMode { collection: theme.id, mode: dark });
     // Destinations inside branches must exist.
-    let bad = json!({"type": "conditional", "blocks": [{"actions": [{"type": "navigate", "dest": 99_999}]}]});
+    let bad = json!({"kind": "conditional", "blocks": [{"actions": [{"kind": "navigate", "dest": 99_999}]}]});
     assert!(s.execute("proto.interaction.add", &json!({"ids": [a], "action": bad})).is_err());
     // Saved files keep them.
     let saved = crate::cmd::file::file_bytes(s.ds().unwrap()).unwrap();
@@ -174,12 +174,12 @@ fn junk_conditional_actions_never_panic() {
     let junk = [json!(null), json!(-1), json!(1e308), json!("x"), json!([]), json!({}), json!(true)];
     let shapes = |j: &serde_json::Value| {
         [
-            json!({"type": "conditional", "blocks": j}),
-            json!({"type": "conditional", "blocks": [{"condition": j, "actions": [{"type": "navigate", "dest": b}]}]}),
-            json!({"type": "conditional", "blocks": [{"condition": {"op": {"op": "add", "args": [j, j]}}, "actions": j}]}),
-            json!({"type": "setVariable", "variable": "count", "value": j, "expr": j}),
-            json!({"type": "setVariable", "variable": "count", "value": null, "expr": {"op": {"op": "divide", "args": [{"value": {"type": "number", "value": 1}}, j]}}}),
-            json!({"type": "setVariableMode", "collection": j, "mode": j}),
+            json!({"kind": "conditional", "blocks": j}),
+            json!({"kind": "conditional", "blocks": [{"condition": j, "actions": [{"kind": "navigate", "dest": b}]}]}),
+            json!({"kind": "conditional", "blocks": [{"condition": {"op": {"op": "add", "args": [j, j]}}, "actions": j}]}),
+            json!({"kind": "setVariable", "variable": "count", "value": j, "expr": j}),
+            json!({"kind": "setVariable", "variable": "count", "value": null, "expr": {"op": {"op": "divide", "args": [{"value": {"type": "number", "value": 1}}, j]}}}),
+            json!({"kind": "setVariableMode", "collection": j, "mode": j}),
         ]
     };
     for j in &junk {

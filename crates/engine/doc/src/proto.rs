@@ -15,7 +15,7 @@ pub use expr_parse::*;
 pub const MAX_ACTION_DEPTH: usize = 16;
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(tag = "type", rename_all = "camelCase")]
+#[serde(rename_all_fields = "camelCase", tag = "kind", rename_all = "camelCase")]
 #[derive(Default)]
 pub enum Trigger {
     #[default]
@@ -173,7 +173,7 @@ pub enum Direction {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize, Default)]
-#[serde(rename_all = "camelCase")]
+#[serde(rename_all_fields = "camelCase", tag = "kind", rename_all = "camelCase")]
 pub enum Easing {
     Linear,
     EaseIn,
@@ -188,7 +188,6 @@ pub enum Easing {
     Bouncy,
     Slow,
     /// A CSS-style cubic bezier through (0,0), (x1,y1), (x2,y2), (1,1).
-    #[serde(rename_all = "camelCase")]
     CustomBezier {
         x1: f64,
         y1: f64,
@@ -196,7 +195,6 @@ pub enum Easing {
         y2: f64,
     },
     /// A damped spring (mass, stiffness, damping), played over the interaction's duration.
-    #[serde(rename_all = "camelCase")]
     CustomSpring {
         mass: f64,
         stiffness: f64,
@@ -368,7 +366,7 @@ impl Spring {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(tag = "type", rename_all = "camelCase")]
+#[serde(rename_all_fields = "camelCase", tag = "kind", rename_all = "camelCase")]
 #[derive(Default)]
 pub enum Transition {
     #[default]
@@ -549,12 +547,12 @@ impl OverlayAnchor {
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(tag = "type", rename_all = "camelCase")]
+#[serde(rename_all_fields = "camelCase", tag = "kind", rename_all = "camelCase")]
 pub enum Action {
     Navigate {
         dest: NodeId,
         /// Keep the scroll position of the frame being left (else the destination starts at the top).
-        #[serde(default, alias = "preserveScroll", skip_serializing_if = "is_false")]
+        #[serde(default, skip_serializing_if = "is_false")]
         preserve_scroll: bool,
     },
     Back,
@@ -570,10 +568,10 @@ pub enum Action {
         #[serde(default)]
         position: OverlayPosition,
         /// A click outside the overlay closes it (on unless turned off, as new overlays start).
-        #[serde(default = "crate::node::yes", alias = "closeOnOutside")]
+        #[serde(default = "crate::node::yes")]
         close_on_outside: bool,
         /// Colour drawn behind the overlay (over the frame underneath); None = no background.
-        #[serde(default)]
+        #[serde(default, skip_serializing_if = "Option::is_none")]
         background: Option<kition_design_color::Color>,
         /// Manual position: where the overlay's top-left sits from the top-left of the layer that
         /// opened it (x, y). None = right below that layer.
@@ -615,6 +613,7 @@ pub enum Action {
 
 /// One branch of a conditional action.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct ConditionalBlock {
     /// `None`: always (the "else" block).
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -747,18 +746,19 @@ impl Action {
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Interaction {
     #[serde(default)]
     pub trigger: Trigger,
     pub actions: Vec<Action>,
     #[serde(default)]
     pub transition: Transition,
-    #[serde(default = "default_duration", alias = "durationMs")]
+    #[serde(default = "default_duration")]
     pub duration_ms: u32,
     #[serde(default)]
     pub easing: Easing,
     /// Mouse enter, leave, down and up: how long after the gesture the actions run (ms).
-    #[serde(default, alias = "delayMs", skip_serializing_if = "is_zero")]
+    #[serde(default, skip_serializing_if = "is_zero")]
     pub delay_ms: u32,
 }
 
@@ -813,6 +813,7 @@ pub enum ScrollPosition {
 
 /// A prototype flow's starting point on a page.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Flow {
     pub name: String,
     pub start: NodeId,
@@ -843,7 +844,7 @@ impl DeviceRotation {
 
 /// Prototype device settings on a page.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(default)]
+#[serde(rename_all = "camelCase", default)]
 pub struct PrototypeSettings {
     pub device: String,
     pub background: kition_design_color::Color,
@@ -854,7 +855,7 @@ pub struct PrototypeSettings {
     #[serde(skip_serializing_if = "String::is_empty")]
     pub color: String,
     /// The screen of the [`CUSTOM_DEVICE`](Self::CUSTOM_DEVICE) (points, width × height).
-    #[serde(alias = "customSize", skip_serializing_if = "is_custom_default")]
+    #[serde(skip_serializing_if = "is_custom_default")]
     pub custom_size: [f64; 2],
     /// Responsive: the presented frame is resized to the screen (the device's, else the window)
     /// and its constraints and auto layout respond, instead of showing at its own size.

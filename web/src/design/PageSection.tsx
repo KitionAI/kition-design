@@ -30,7 +30,7 @@ function cssColor(text: string): string | null {
   return probe.style.color ? text.trim() : null
 }
 
-type Style = { id: string; name: string; type: string }
+type Style = { id: string; name: string; kind: string }
 
 export function PageSection({ answer }: { answer: SelectionAnswer | null }) {
   const { t, run } = useDesignKit()

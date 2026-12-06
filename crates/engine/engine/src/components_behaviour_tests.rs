@@ -290,7 +290,7 @@ fn overridable_properties_stay_through_main_edits_and_reset() {
     type Row = (&'static str, Layer, &'static str, Value, Option<Value>, fn(&Node) -> String, &'static str);
     let grid = serde_json::to_value(LayoutGrid::default()).unwrap();
     let export = serde_json::to_value(ExportSetting::next_after(None)).unwrap();
-    let click = json!({"trigger": {"type": "onClick"}, "actions": [{"type": "back"}]});
+    let click = json!({"trigger": {"kind": "onClick"}, "actions": [{"kind": "back"}]});
     let rows: Vec<Row> = vec![
         (
             "fill",
@@ -323,8 +323,8 @@ fn overridable_properties_stay_through_main_edits_and_reset() {
             "effects",
             Layer::Bg,
             "effects",
-            json!({"effects": [{"type": "dropShadow"}]}),
-            Some(json!({"effects": [{"type": "dropShadow"}, {"type": "dropShadow"}]})),
+            json!({"effects": [{"kind": "dropShadow"}]}),
+            Some(json!({"effects": [{"kind": "dropShadow"}, {"kind": "dropShadow"}]})),
             |n| n.effects.len().to_string(),
             "\"add, edit, or remove any shadow or blur effects\"",
         ),

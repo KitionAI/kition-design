@@ -107,7 +107,7 @@ fn custom_sizes_are_a_screen_of_their_own() {
     ex(&mut s, "proto.settings", json!({"device": "Custom size"}));
     assert_eq!(settings(&s).device().map(|d| d.width), Some(360.0));
     // A file with junk in it still presents something sensible.
-    let junk: PrototypeSettings = serde_json::from_value(json!({"device": "Custom size", "custom_size": [-1, 1e300]})).unwrap();
+    let junk: PrototypeSettings = serde_json::from_value(json!({"device": "Custom size", "customSize": [-1, 1e300]})).unwrap();
     assert_eq!(junk.device().map(|d| (d.width, d.height)), Some((1280.0, PrototypeSettings::CUSTOM_MAX)));
 }
 
@@ -125,7 +125,7 @@ fn settings_are_saved_and_old_files_read_as_before() {
     assert_eq!((prototype.color.as_str(), prototype.custom_size), ("Green", [800.0, 600.0]));
     // Defaults aren't written; files without the fields read as before.
     let plain = serde_json::to_value(PrototypeSettings::default()).unwrap();
-    for k in ["color", "custom_size", "responsive"] {
+    for k in ["color", "customSize", "responsive"] {
         assert!(plain.get(k).is_none(), "{plain}");
     }
     let old: PrototypeSettings = serde_json::from_value(json!({"device": "iPhone 16", "rotation": "landscape"})).unwrap();

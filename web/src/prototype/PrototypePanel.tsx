@@ -140,7 +140,7 @@ function Settings({ settings }: { settings: PrototypeSettings | null }) {
   const color = deviceColor(settings)
   const bg = settings?.background ?? { r: 0.118, g: 0.118, b: 0.118, a: 1 }
   const col = columnWidth(240)
-  const custom = settings?.custom_size ?? CUSTOM_DEFAULT
+  const custom = settings?.customSize ?? CUSTOM_DEFAULT
   return (
     <section data-testid="design-proto-settings">
       <SectionHeader title={t('Prototype settings')} actions={[{ icon: MonitorPlayIcon, label: t('Open prototype preview'), onClick: () => void run('proto.preview', {}), testId: 'design-proto-open-preview' }]} />
@@ -261,8 +261,8 @@ function Interactions({ node, list, proto, tree, variables }: { node: number; li
   const nameOf = nameIn(tree, proto?.frames)
   const ids = targetsFor(proto, node)
   const add = async () => {
-    const action: Action = defaultAction('Navigate to', proto, tree, node, null, variables) ?? { type: 'back' }
-    const answer = await run<{ index?: number }>('proto.interaction.add', { ids, trigger: { type: 'onClick' }, action })
+    const action: Action = defaultAction('Navigate to', proto, tree, node, null, variables) ?? { kind: 'back' }
+    const answer = await run<{ index?: number }>('proto.interaction.add', { ids, trigger: { kind: 'onClick' }, action })
     if (answer) openEditor({ node, index: answer.index ?? 0 })
   }
   const open = editor && editor.node === node && list[editor.index] ? editor : null
@@ -313,10 +313,10 @@ function Interactions({ node, list, proto, tree, variables }: { node: number; li
 function MixedInteractions({ ids, first, proto, tree }: { ids: number[]; first: number; proto: ProtoAnswer | null; tree: Tree | null }) {
   const { run, t } = useDesignKit()
   const replace = async () => {
-    const action = defaultAction('Navigate to', proto, tree, first, null, null) ?? { type: 'back' }
+    const action = defaultAction('Navigate to', proto, tree, first, null, null) ?? { kind: 'back' }
     const steps = [
       { command: 'proto.interaction.clear', params: { ids } },
-      { command: 'proto.interaction.add', params: { ids, trigger: { type: 'onClick' }, action } },
+      { command: 'proto.interaction.add', params: { ids, trigger: { kind: 'onClick' }, action } },
     ]
     if (await run('command.batch', { label: 'Replace interactions', commands: steps })) openEditor({ node: first, index: 0 })
   }

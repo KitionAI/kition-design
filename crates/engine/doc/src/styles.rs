@@ -12,7 +12,7 @@ pub type CollectionId = String;
 pub type ModeId = String;
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(tag = "type", rename_all = "camelCase")]
+#[serde(rename_all_fields = "camelCase", tag = "kind", rename_all = "camelCase")]
 pub enum StyleKind {
     Paint { paints: Vec<Paint> },
     Text { style: TextStyle },
@@ -32,6 +32,7 @@ impl StyleKind {
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Style {
     pub id: StyleId,
     /// Slash-separated name: "Brand/Primary".
@@ -50,12 +51,17 @@ pub struct Style {
 
 /// A node's links to shared styles.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, Default)]
-#[serde(default)]
+#[serde(rename_all = "camelCase", default)]
 pub struct StyleRefs {
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub fill: Option<StyleId>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub stroke: Option<StyleId>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub effect: Option<StyleId>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub grid: Option<StyleId>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub text: Option<StyleId>,
 }
 
@@ -74,14 +80,52 @@ pub enum VariableType {
     Boolean,
 }
 
+/// A variable's value in one mode: `{"kind":"color","color":{…}}`, `{"kind":"number","number":8}`,
+/// `{"kind":"string","string":"…"}`, `{"kind":"boolean","boolean":true}` or
+/// `{"kind":"alias","variable":"<variable id>"}`.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(tag = "type", content = "value", rename_all = "camelCase")]
+#[serde(into = "VariableValueForm", from = "VariableValueForm")]
 pub enum VariableValue {
     Color(Color),
     Number(f64),
     String(String),
     Boolean(bool),
     Alias(VariableId),
+}
+
+/// [`VariableValue`]'s stored form: a `kind` and a member named after it.
+#[derive(Clone, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+enum VariableValueForm {
+    Color { color: Color },
+    Number { number: f64 },
+    String { string: String },
+    Boolean { boolean: bool },
+    Alias { variable: VariableId },
+}
+
+impl From<VariableValue> for VariableValueForm {
+    fn from(v: VariableValue) -> Self {
+        match v {
+            VariableValue::Color(color) => Self::Color { color },
+            VariableValue::Number(number) => Self::Number { number },
+            VariableValue::String(string) => Self::String { string },
+            VariableValue::Boolean(boolean) => Self::Boolean { boolean },
+            VariableValue::Alias(variable) => Self::Alias { variable },
+        }
+    }
+}
+
+impl From<VariableValueForm> for VariableValue {
+    fn from(v: VariableValueForm) -> Self {
+        match v {
+            VariableValueForm::Color { color } => Self::Color(color),
+            VariableValueForm::Number { number } => Self::Number(number),
+            VariableValueForm::String { string } => Self::String(string),
+            VariableValueForm::Boolean { boolean } => Self::Boolean(boolean),
+            VariableValueForm::Alias { variable } => Self::Alias(variable),
+        }
+    }
 }
 
 impl VariableValue {
@@ -116,12 +160,14 @@ impl VariableValue {
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Mode {
     pub id: ModeId,
     pub name: String,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Collection {
     pub id: CollectionId,
     pub name: String,
@@ -150,6 +196,7 @@ impl Collection {
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Variable {
     pub id: VariableId,
     pub name: String,
@@ -257,7 +304,7 @@ impl VariableType {
 
 /// All variables of a document.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, Default)]
-#[serde(default)]
+#[serde(rename_all = "camelCase", default)]
 pub struct Variables {
     pub collections: Vec<Collection>,
     pub variables: Vec<Variable>,

@@ -171,9 +171,9 @@ fn interactive_button() -> (Session, NodeId, NodeId, NodeId, NodeId) {
     let set = idv(&ex(&mut s, "component.combineVariants", json!({"ids": variants.clone()})));
     let (default, pressed) = (variants[0], variants[1]);
     for trigger in ["onClick", "onPress"] {
-        ex(&mut s, "proto.interaction.add", json!({"id": default, "trigger": {"type": trigger}, "action": {"type": "changeTo", "dest": pressed}}));
+        ex(&mut s, "proto.interaction.add", json!({"id": default, "trigger": {"type": trigger}, "action": {"kind": "changeTo", "dest": pressed}}));
     }
-    ex(&mut s, "proto.interaction.add", json!({"id": pressed, "trigger": {"type": "onClick"}, "action": {"type": "changeTo", "dest": default}}));
+    ex(&mut s, "proto.interaction.add", json!({"id": pressed, "trigger": {"kind": "onClick"}, "action": {"kind": "changeTo", "dest": default}}));
     let screen = idv(&ex(&mut s, "frame.add", json!({"x": 0, "y": 500, "width": 300, "height": 300, "name": "Screen"})));
     let button = idv(&ex(&mut s, "instance.add", json!({"component": set, "x": 20, "y": 20, "parent": screen})));
     let nested = s
@@ -198,7 +198,7 @@ fn instances_play_their_variants_interactions() {
     assert_eq!(triggers(&play, button), [Trigger::OnClick, Trigger::OnPress], "an instance plays its variant's interactions");
     assert_eq!(hotspots(&play, screen).first().map(|h| h.0), Some(button), "so it is a hotspot on the screen");
     // An interaction on the instance with the same trigger wins over the main's.
-    ex(&mut s, "proto.interaction.add", json!({"id": button, "trigger": {"type": "onClick"}, "action": {"type": "back"}}));
+    ex(&mut s, "proto.interaction.add", json!({"id": button, "trigger": {"kind": "onClick"}, "action": {"kind": "back"}}));
     let mut play = s.doc().unwrap().clone();
     play_interactions(&mut play);
     let its = &play.node(button).unwrap().interactions;
@@ -274,14 +274,14 @@ fn scroll_to_keeps_an_offset() {
     let a = idv(&ex(&mut s, "frame.add", json!({"x": 0, "y": 0, "width": 300, "height": 900, "name": "A"})));
     let item = idv(&ex(&mut s, "shape.rectangle", json!({"x": 0, "y": 700, "width": 300, "height": 40, "parent": a})));
     let add = |s: &mut Session, action: Value| s.execute("proto.interaction.add", &json!({"id": a, "action": action}));
-    add(&mut s, json!({"type": "scrollTo", "dest": item, "offset": [0, 60]})).unwrap();
-    add(&mut s, json!({"type": "scrollTo", "dest": item})).unwrap();
+    add(&mut s, json!({"kind": "scrollTo", "dest": item, "offset": [0, 60]})).unwrap();
+    add(&mut s, json!({"kind": "scrollTo", "dest": item})).unwrap();
     let its = &s.doc().unwrap().node(a).unwrap().interactions;
     assert_eq!(its[0].actions, [Action::ScrollTo { dest: item, offset: [0.0, 60.0] }]);
     assert_eq!(its[1].actions, [Action::ScrollTo { dest: item, offset: [0.0, 0.0] }], "no offset: the layer goes to the top");
     // Files only carry an offset that was set.
     assert!(serde_json::to_value(&its[1].actions[0]).unwrap().get("offset").is_none());
     // Junk is refused, nothing changes.
-    assert!(add(&mut s, json!({"type": "scrollTo", "dest": item, "offset": "top"})).is_err());
+    assert!(add(&mut s, json!({"kind": "scrollTo", "dest": item, "offset": "top"})).is_err());
     assert_eq!(s.doc().unwrap().node(a).unwrap().interactions.len(), 2);
 }

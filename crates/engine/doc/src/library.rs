@@ -29,7 +29,7 @@ pub const STORE_NAME: &str = "Library components";
 
 /// What a published library offers.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-#[serde(default)]
+#[serde(rename_all = "camelCase", default)]
 pub struct LibraryManifest {
     /// Stable id of the library (kept across publishes).
     pub id: String,
@@ -70,6 +70,7 @@ impl LibraryManifest {
 
 /// A component (or component set) root in a library snapshot.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct LibraryAsset {
     /// Its node id in the snapshot (the library file's own id).
     pub id: NodeId,
@@ -88,12 +89,11 @@ pub struct LibraryAsset {
 
 /// A style in a library snapshot.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-#[serde(default)]
+#[serde(rename_all = "camelCase", default)]
 pub struct LibraryStyle {
     pub id: String,
     pub name: String,
     /// paint | text | effect | grid
-    #[serde(rename = "type")]
     pub kind: String,
     pub version: u64,
     pub published: bool,
@@ -101,7 +101,7 @@ pub struct LibraryStyle {
 
 /// A variable collection in a library snapshot.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-#[serde(default)]
+#[serde(rename_all = "camelCase", default)]
 pub struct LibraryCollection {
     pub id: CollectionId,
     pub name: String,
@@ -113,14 +113,13 @@ pub struct LibraryCollection {
 
 /// A variable in a library snapshot.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-#[serde(default)]
+#[serde(rename_all = "camelCase", default)]
 pub struct LibraryVariable {
     pub id: VariableId,
     pub name: String,
     /// Its collection's id in the snapshot.
     pub collection: CollectionId,
     /// color | number | string | boolean
-    #[serde(rename = "type")]
     pub kind: String,
     pub version: u64,
     /// Offered to files using the library; `false` for variables hidden from publishing that
@@ -159,7 +158,7 @@ impl PartialEq for PublishedLibrary {
 
 /// A library file this document uses.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-#[serde(default)]
+#[serde(rename_all = "camelCase", default)]
 pub struct LibraryLink {
     /// The library's id (its manifest's).
     pub id: String,
@@ -172,6 +171,7 @@ pub struct LibraryLink {
 
 /// A library component (or set) copied into the library store.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct ImportedComponent {
     /// The library's id.
     pub library: String,
@@ -195,7 +195,7 @@ pub struct ImportedComponent {
 /// A library style, variable or variable collection copied into the document (a linked,
 /// read-only remote copy).
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-#[serde(default)]
+#[serde(rename_all = "camelCase", default)]
 pub struct ImportedRecord {
     pub library: String,
     /// Its id in the library.
@@ -210,10 +210,11 @@ pub type ImportedStyle = ImportedRecord;
 
 /// A document's library data: enabled libraries and the assets copied from them.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-#[serde(default)]
+#[serde(rename_all = "camelCase", default)]
 pub struct Libraries {
     pub enabled: Vec<LibraryLink>,
     /// Root of the library store (a page-kind node not listed in `pages`).
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub store: Option<NodeId>,
     pub components: Vec<ImportedComponent>,
     pub styles: Vec<ImportedStyle>,

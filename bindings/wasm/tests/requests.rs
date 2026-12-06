@@ -302,7 +302,7 @@ fn export_node_with_takes_the_export_settings_options() {
     let png = doc.export_node_with(&id, &json!({ "scale": 2 })).unwrap();
     let img = image::load_from_memory(&png).unwrap();
     assert_eq!((img.width(), img.height()), (240, 160));
-    let by_width = doc.export_node_with(&id, &json!({ "setting": { "size": { "by": "width", "value": 60 } } })).unwrap();
+    let by_width = doc.export_node_with(&id, &json!({ "setting": { "size": { "kind": "width", "value": 60 } } })).unwrap();
     assert_eq!(image::load_from_memory(&by_width).unwrap().width(), 60);
     let svg = String::from_utf8(doc.export_node_with(&id, &json!({ "format": "svg", "setting": { "svgIdAttribute": true } })).unwrap()).unwrap();
     assert!(svg.contains("<svg") && svg.contains("id="), "{svg}");

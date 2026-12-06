@@ -558,7 +558,7 @@ fn def_json(name: &str, d: &PropDef) -> Value {
     match d {
         PropDef::Boolean { default } => json!({"name": name, "type": "boolean", "default": default}),
         PropDef::Text { default } => json!({"name": name, "type": "text", "default": default}),
-        PropDef::InstanceSwap { default, preferred } => json!({"name": name, "type": "instanceSwap", "default": default, "preferred": preferred}),
+        PropDef::InstanceSwap { default, preferred } => json!({"name": name, "kind": "instanceSwap", "default": default, "preferred": preferred}),
         PropDef::Variant { options, default } => json!({"name": name, "type": "variant", "default": default, "options": options}),
         PropDef::Slot { preferred } => json!({"name": name, "type": "slot", "preferred": preferred}),
     }

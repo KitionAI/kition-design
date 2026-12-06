@@ -254,22 +254,20 @@ pub(crate) fn text_targets(cmd: &str, s: &Session, p: &Value) -> Result<Vec<Text
     Ok(req_targets(cmd, s, p)?.into_iter().map(|i| (i, None)).collect())
 }
 
-/// A text style definition from JSON (`fontSize` or `font_size` keys; line height and letter
-/// spacing also as for `node.set`: "auto", 24, "150%", "2%").
+/// A text style definition from JSON (its stored form: `fontFamily`, `fontSize`, …; line height
+/// and letter spacing also as for `node.set`: "auto", 24, "150%", "2%").
 fn text_style_json(cmd: &str, v: &Value) -> Result<TextStyle> {
-    let snake =
-        |k: &str| k.chars().flat_map(|c| if c.is_ascii_uppercase() { vec!['_', c.to_ascii_lowercase()] } else { vec![c] }).collect::<String>();
     let friendly = |k: &str, x: &Value| -> Value {
         let parsed = match (k, x) {
             (_, Value::Object(_)) => None,
-            ("line_height", x) => super::props::line_height(x).and_then(|l| serde_json::to_value(l).ok()),
-            ("letter_spacing", x) => super::props::letter_spacing(x).and_then(|l| serde_json::to_value(l).ok()),
+            ("lineHeight", x) => super::props::line_height(x).and_then(|l| serde_json::to_value(l).ok()),
+            ("letterSpacing", x) => super::props::letter_spacing(x).and_then(|l| serde_json::to_value(l).ok()),
             _ => None,
         };
         parsed.unwrap_or_else(|| x.clone())
     };
     let v = match v {
-        Value::Object(m) => Value::Object(m.iter().map(|(k, x)| (snake(k), friendly(&snake(k), x))).collect()),
+        Value::Object(m) => Value::Object(m.iter().map(|(k, x)| (k.clone(), friendly(k, x))).collect()),
         other => other.clone(),
     };
     serde_json::from_value::<TextStyle>(v).map(|t| t.as_text_style()).map_err(|e| bad(cmd, e.to_string()))

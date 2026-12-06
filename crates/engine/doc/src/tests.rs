@@ -343,9 +343,9 @@ fn validate_caps_the_issue_list() {
 #[test]
 fn auto_layout_loads_files_without_grid_tracks() {
     // Saved before grid tracks, cells and spans existed.
-    let al: AutoLayout = serde_json::from_str(r#"{"mode":"grid","gap":4,"grid_columns":3,"grid_rows":2}"#).unwrap();
+    let al: AutoLayout = serde_json::from_str(r#"{"mode":"grid","gap":4,"gridColumns":3,"gridRows":2}"#).unwrap();
     assert_eq!((al.grid_columns, al.column_tracks.len(), al.row_tracks.len()), (3, 0, 0));
-    let cl: ChildLayout = serde_json::from_str(r#"{"sizing_h":"fill","absolute":true,"min_w":10}"#).unwrap();
+    let cl: ChildLayout = serde_json::from_str(r#"{"sizingH":"fill","absolute":true,"minW":10}"#).unwrap();
     assert_eq!((cl.grid_column, cl.grid_row, cl.column_span(), cl.row_span()), (None, None, 1, 1));
     // Tracks round-trip; a track missing its value reads as the default kind's value.
     let t: GridTrack = serde_json::from_str(r#"{"sizing":"fixed","value":120}"#).unwrap();
@@ -486,7 +486,7 @@ fn stale_next_id_never_overwrites_existing_nodes() {
     let f = d.create(p, NodeKind::Frame, "F", 0.0, 0.0, 100.0, 100.0).unwrap();
     let a = d.create(f, NodeKind::Rectangle, "A", 0.0, 0.0, 10.0, 10.0).unwrap();
     let mut v = serde_json::to_value(&d).unwrap();
-    v["next_id"] = serde_json::json!(1);
+    v["nextId"] = serde_json::json!(1);
     let mut bad: Document = serde_json::from_value(v).unwrap();
     let before: Vec<(NodeId, String, Option<NodeId>)> =
         [p, f, a].iter().map(|i| (*i, bad.node(*i).unwrap().name.clone(), bad.node(*i).unwrap().parent)).collect();

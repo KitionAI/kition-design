@@ -329,8 +329,8 @@ async fn fixed_seed_mixed_table() {
                 let (mut actual, mut expected_doc) =
                     (serde_json::to_value(saved.session().doc().unwrap()).unwrap(), serde_json::to_value(oracle.session().doc().unwrap()).unwrap());
                 // Opening allocates a fresh client id range; next_id is allocator state, not KDM content.
-                actual.as_object_mut().unwrap().remove("next_id");
-                expected_doc.as_object_mut().unwrap().remove("next_id");
+                actual.as_object_mut().unwrap().remove("nextId");
+                expected_doc.as_object_mut().unwrap().remove("nextId");
                 let mut diff = Vec::new();
                 differences(&actual, &expected_doc, "doc", &mut diff);
                 if !diff.is_empty() {

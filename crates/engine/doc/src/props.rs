@@ -70,11 +70,12 @@ impl StrokeJoin {
 
 /// Stroke geometry shared by every stroke paint of a node.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(default)]
+#[serde(rename_all = "camelCase", default)]
 pub struct StrokeProps {
     pub weight: f64,
     pub align: StrokeAlign,
     /// Per-side weights `[top, right, bottom, left]` (rectangles and frames only).
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub sides: Option<[f64; 4]>,
     pub cap_start: StrokeCap,
     pub cap_end: StrokeCap,
@@ -94,7 +95,7 @@ pub struct StrokeProps {
 /// `kition_design_pathops::brush::PRESETS`), stretched along the path or scattered along it every
 /// `spacing` stroke weights with repeatable jitter from `seed`. A width profile scales it.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(default)]
+#[serde(rename_all = "camelCase", default)]
 pub struct Brush {
     pub preset: String,
     /// Scatter: distance between copies, in stroke weights.
@@ -189,6 +190,7 @@ impl StrokeProps {
 /// `weight × scale × (1 + bias) / 2`. A side's **side scale** (`scale × (1 ∓ bias)`) is in the units
 /// of `scale`: a symmetric point has both side scales equal to `scale`.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct WidthPoint {
     /// Position along the path by length: 0 at its start, 1 at its end (each subpath on its own).
     pub t: f64,
@@ -258,7 +260,7 @@ impl WidthPoint {
 /// (monotone cubic, so the width never overshoots its neighbouring points) and held flat before
 /// the first and after the last point.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-#[serde(default)]
+#[serde(rename_all = "camelCase", default)]
 pub struct WidthProfile {
     /// Sorted by `t` (see [`WidthProfile::sanitized`]).
     pub points: Vec<WidthPoint>,
@@ -498,7 +500,7 @@ impl WidthPreset {
 
 /// A shadow (drop or inner).
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(default)]
+#[serde(rename_all = "camelCase", default)]
 pub struct Shadow {
     pub color: Color,
     pub offset: (f64, f64),
@@ -507,7 +509,6 @@ pub struct Shadow {
     pub spread: f64,
     pub blend: BlendMode,
     /// Drop shadows only: show behind transparent areas of the layer.
-    #[serde(alias = "showBehind")]
     pub show_behind: bool,
 }
 
@@ -553,12 +554,12 @@ fn grain_of(size: f64, size_y: Option<f64>) -> (f64, f64) {
 
 /// Grain over the layer's pixels.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(default)]
+#[serde(rename_all = "camelCase", default)]
 pub struct Noise {
     pub mode: NoiseMode,
     /// Grain size (document units) across; also down unless `size_y` is set.
     pub size: f64,
-    #[serde(alias = "sizeY", skip_serializing_if = "Option::is_none")]
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub size_y: Option<f64>,
     /// Share of grains drawn (0–1).
     pub density: f64,
@@ -595,16 +596,15 @@ impl Noise {
 
 /// Roughened edges: the layer's pixels scattered by up to `radius`.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(default)]
+#[serde(rename_all = "camelCase", default)]
 pub struct Texture {
     /// Grain size (document units) across; also down unless `size_y` is set.
     pub size: f64,
-    #[serde(alias = "sizeY", skip_serializing_if = "Option::is_none")]
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub size_y: Option<f64>,
     /// How far pixels scatter (document units): past the layer's edge unless clipped.
     pub radius: f64,
     /// Keep the texture inside the layer's own pixels.
-    #[serde(alias = "clipToShape")]
     pub clip_to_shape: bool,
 }
 
@@ -624,13 +624,11 @@ impl Texture {
 /// Glass: the backdrop seen through a pane whose curved edges bend it, split its colours and catch
 /// the light, optionally frosted.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(default)]
+#[serde(rename_all = "camelCase", default)]
 pub struct Glass {
     /// Where the light comes from, in degrees clockwise from the top.
-    #[serde(alias = "lightAngle")]
     pub light_angle: f64,
     /// Brightness of the edge highlights (0–1).
-    #[serde(alias = "lightIntensity")]
     pub light_intensity: f64,
     /// How strongly the curved edge bends the backdrop (0–1).
     pub refraction: f64,
@@ -679,10 +677,8 @@ impl Glass {
 pub enum BlurType {
     /// The same radius everywhere.
     #[default]
-    #[serde(alias = "normal", alias = "NORMAL", alias = "UNIFORM")]
     Uniform,
     /// The radius ramps from `start_radius` at `start` to `radius` at `end`.
-    #[serde(alias = "PROGRESSIVE")]
     Progressive,
 }
 
@@ -702,20 +698,16 @@ pub const MAX_BLUR_RADIUS: f64 = 10_000.0;
 /// A layer or background blur: uniform, or progressive (the radius ramps linearly along a line
 /// between two points in the layer's unit box, like a linear gradient's handles).
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(default)]
+#[serde(rename_all = "camelCase", default)]
 pub struct Blur {
     /// The blur radius (progressive: at `end` and past it).
     pub radius: f64,
-    #[serde(alias = "blurType")]
     pub blur_type: BlurType,
     /// Progressive: the radius at `start` and before it.
-    #[serde(alias = "startRadius")]
     pub start_radius: f64,
     /// Progressive: where the ramp starts, in the layer's unit box (0..1 across and down).
-    #[serde(alias = "startOffset")]
     pub start: (f64, f64),
     /// Progressive: where the ramp ends, in the layer's unit box.
-    #[serde(alias = "endOffset")]
     pub end: (f64, f64),
 }
 
@@ -767,7 +759,7 @@ impl Blur {
 
 /// One effect in a node's effect list.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(tag = "type", rename_all = "camelCase")]
+#[serde(tag = "kind", rename_all = "camelCase")]
 pub enum EffectKind {
     DropShadow(Shadow),
     InnerShadow(Shadow),
@@ -782,6 +774,7 @@ pub enum EffectKind {
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Effect {
     #[serde(flatten)]
     pub kind: EffectKind,
@@ -919,7 +912,7 @@ impl Effect {
 
 /// Corner radii `[tl, tr, br, bl]` and smoothing.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize, Default)]
-#[serde(default)]
+#[serde(rename_all = "camelCase", default)]
 pub struct Corners {
     pub radii: [f64; 4],
     pub smoothing: f64,
@@ -955,7 +948,7 @@ pub enum VConstraint {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Default)]
-#[serde(default)]
+#[serde(rename_all = "camelCase", default)]
 pub struct Constraints {
     pub horizontal: HConstraint,
     pub vertical: VConstraint,
@@ -1030,7 +1023,7 @@ pub enum ContentAlign {
 
 /// Auto layout container properties (a frame with auto layout).
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(default)]
+#[serde(rename_all = "camelCase", default)]
 pub struct AutoLayout {
     pub mode: LayoutMode,
     pub wrap: bool,
@@ -1104,7 +1097,7 @@ impl Sizing {
 /// One grid auto layout track (a column or a row): a fixed size in px, hugging its contents, or
 /// filling a share of the free space (`value` fractional units, like CSS `fr`).
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(default)]
+#[serde(rename_all = "camelCase", default)]
 pub struct GridTrack {
     pub sizing: Sizing,
     /// Fixed: the size in px. Fill: the fractional units. Hug: unused.
@@ -1131,18 +1124,24 @@ impl GridTrack {
 
 /// Layout properties a node has as a child (of an auto layout frame) or as a resizable box.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, Default)]
-#[serde(default)]
+#[serde(rename_all = "camelCase", default)]
 pub struct ChildLayout {
     pub sizing_h: Sizing,
     pub sizing_v: Sizing,
     /// Ignore auto layout (absolute position inside an auto layout frame).
     pub absolute: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub min_w: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub max_w: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub min_h: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub max_h: Option<f64>,
     /// Grid auto layout: anchor column / row (0-based); `None` = placed automatically.
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub grid_column: Option<u32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub grid_row: Option<u32>,
     /// Grid auto layout: how many columns / rows the child spans (0 is read as 1).
     pub grid_column_span: u32,
@@ -1186,7 +1185,7 @@ pub enum GridAlign {
 
 /// A layout grid on a frame.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(default)]
+#[serde(rename_all = "camelCase", default)]
 pub struct LayoutGrid {
     pub kind: GridKind,
     /// Grid: cell size. Fixed (not stretched) columns/rows: their width/height.
@@ -1289,7 +1288,7 @@ impl ExportFormat {
 
 /// Export size constraint.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(tag = "by", rename_all = "camelCase")]
+#[serde(rename_all_fields = "camelCase", tag = "kind", rename_all = "camelCase")]
 pub enum ExportSize {
     Scale { value: f64 },
     Width { value: f64 },

@@ -176,7 +176,7 @@ fn main_edits(doc: &Document, ds: &DesignSystem) -> Vec<(&'static str, Value)> {
         ("arrange.sendToBack", json!({"ids": [body]})),
         ("edit.delete", json!({"ids": [body]})),
         ("node.set", json!({"ids": [card], "props": {"strokeWeight": 3}})),
-        ("node.set", json!({"ids": [nav], "props": {"effects": [{"type": "dropShadow"}]}})),
+        ("node.set", json!({"ids": [nav], "props": {"effects": [{"kind": "dropShadow"}]}})),
         ("shape.rectangle", json!({"x": 0, "y": 0, "width": 4, "height": 4, "parent": ds.icons[0], "props": {"name": "Badge dot"}})),
         ("node.set", json!({"ids": [ds.icons[0]], "props": {"width": 30}})),
     ]

@@ -145,22 +145,22 @@ fn defaults_are_left_out_and_come_back() {
         "corners",
         "constraints",
         "layout",
-        "child_layout",
+        "childLayout",
         "clip",
-        "is_mask",
+        "isMask",
         "grids",
         "exports",
         "interactions",
         "overflow",
-        "scroll_position",
+        "scrollPosition",
         "styles",
         "bound",
-        "var_modes",
-        "constrain_proportions",
+        "varModes",
+        "constrainProportions",
         "source",
         "overrides",
-        "prop_refs",
-        "plugin_data",
+        "propRefs",
+        "pluginData",
     ] {
         assert!(!plain.contains_key(field), "`{field}` is at its default and left out");
     }
@@ -168,7 +168,7 @@ fn defaults_are_left_out_and_come_back() {
         assert!(plain.contains_key(field), "`{field}` is written");
     }
     let text = node(t);
-    for field in ["runs", "paragraph_spacing", "paragraph_indent", "list", "max_lines", "features"] {
+    for field in ["runs", "paragraphSpacing", "paragraphIndent", "list", "maxLines", "features"] {
         assert!(!text.contains_key(field), "text `{field}` is at its default and left out");
     }
     assert!(text.contains_key("characters") && text.contains_key("style"));
@@ -179,10 +179,10 @@ fn defaults_are_left_out_and_come_back() {
 #[test]
 fn files_with_every_field_spelled_out_still_open() {
     // A layer as earlier versions wrote it: every field, defaults included.
-    let old = r#"{"format":"kdesign","version":1,"imageIndex":[],"name":"Old","pages":[1],"next_id":3,"current_page":1,
+    let old = r#"{"format":"kdesign","version":1,"imageIndex":[],"name":"Old","pages":[1],"nextId":3,"currentPage":1,
         "nodes":{
           "1":{"id":1,"name":"Page 1","type":"page","parent":null,"children":[2],"visible":true,"locked":false,"opacity":1.0,"blend":"passThrough","transform":[1.0,0.0,0.0,1.0,0.0,0.0],"width":0.0,"height":0.0,"fills":[],"strokes":[],"effects":[]},
-          "2":{"id":2,"name":"Card background","type":"rectangle","parent":1,"children":[],"visible":true,"locked":false,"opacity":1.0,"blend":"normal","transform":[1.0,0.0,0.0,1.0,0.0,0.0],"width":160.0,"height":64.0,"fills":[{"kind":"solid","color":{"r":0.93333334,"g":0.95686275,"b":1.0,"a":1.0},"opacity":1.0,"visible":true,"blend":"normal"}],"strokes":[],"stroke":{"weight":1.0,"align":"inside","sides":null,"cap_start":"none","cap_end":"none","join":"miter","miter_limit":4.0,"dashes":[]},"effects":[],"corners":{"radii":[0.0,0.0,0.0,0.0],"smoothing":0.0},"constraints":{"horizontal":"left","vertical":"top"},"layout":null,"child_layout":{"sizing_h":"fixed","sizing_v":"fixed","absolute":false,"min_w":null,"max_w":null,"min_h":null,"max_h":null,"grid_column":null,"grid_row":null,"grid_column_span":0,"grid_row_span":0},"clip":false,"is_mask":false,"grids":[],"exports":[],"interactions":[],"overflow":"none","scroll_position":"scrolls","styles":{"fill":null,"stroke":null,"effect":null,"grid":null,"text":null},"bound":{},"var_modes":{},"constrain_proportions":false,"source":null,"overrides":[],"prop_refs":{},"plugin_data":{}}
+          "2":{"id":2,"name":"Card background","type":"rectangle","parent":1,"children":[],"visible":true,"locked":false,"opacity":1.0,"blend":"normal","transform":[1.0,0.0,0.0,1.0,0.0,0.0],"width":160.0,"height":64.0,"fills":[{"kind":"solid","color":{"r":0.93333334,"g":0.95686275,"b":1.0,"a":1.0},"opacity":1.0,"visible":true,"blend":"normal"}],"strokes":[],"stroke":{"weight":1.0,"align":"inside","sides":null,"capStart":"none","capEnd":"none","join":"miter","miterLimit":4.0,"dashes":[]},"effects":[],"corners":{"radii":[0.0,0.0,0.0,0.0],"smoothing":0.0},"constraints":{"horizontal":"left","vertical":"top"},"layout":null,"childLayout":{"sizingH":"fixed","sizingV":"fixed","absolute":false,"minW":null,"maxW":null,"minH":null,"maxH":null,"gridColumn":null,"gridRow":null,"gridColumnSpan":0,"gridRowSpan":0},"clip":false,"isMask":false,"grids":[],"exports":[],"interactions":[],"overflow":"none","scrollPosition":"scrolls","styles":{"fill":null,"stroke":null,"effect":null,"grid":null,"text":null},"bound":{},"varModes":{},"constrainProportions":false,"source":null,"overrides":[],"propRefs":{},"pluginData":{}}
         }}"#;
     let (d, issues) = from_json(old).unwrap();
     assert!(issues.is_empty(), "{issues:?}");

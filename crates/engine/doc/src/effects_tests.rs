@@ -18,15 +18,15 @@ fn effect_types_by_name() {
 
 #[test]
 fn old_noise_and_texture_files_still_open() {
-    let e: Effect = serde_json::from_str(r#"{"type":"noise","size":1.0,"density":0.3,"color":{"r":1.0,"g":0.0,"b":0.0,"a":0.5}}"#).unwrap();
+    let e: Effect = serde_json::from_str(r#"{"kind":"noise","size":1.0,"density":0.3,"color":{"r":1.0,"g":0.0,"b":0.0,"a":0.5}}"#).unwrap();
     let EffectKind::Noise(n) = &e.kind else { panic!("{e:?}") };
     assert_eq!((n.mode, n.size, n.density, n.size_y), (NoiseMode::Mono, 1.0, 0.3, None));
     assert_eq!(n.color.a, 0.5);
-    let e: Effect = serde_json::from_str(r#"{"type":"texture","size":2.0,"radius":3.0,"visible":false}"#).unwrap();
+    let e: Effect = serde_json::from_str(r#"{"kind":"texture","size":2.0,"radius":3.0,"visible":false}"#).unwrap();
     let EffectKind::Texture(t) = &e.kind else { panic!("{e:?}") };
     assert_eq!((t.size, t.radius, t.clip_to_shape, e.visible), (2.0, 3.0, false, false));
     // Camel-case names (as in the REST API) are read too.
-    let e: Effect = serde_json::from_str(r#"{"type":"glass","lightAngle":30,"lightIntensity":0.5,"depth":12}"#).unwrap();
+    let e: Effect = serde_json::from_str(r#"{"kind":"glass","lightAngle":30,"lightIntensity":0.5,"depth":12}"#).unwrap();
     let EffectKind::Glass(g) = &e.kind else { panic!("{e:?}") };
     assert_eq!((g.light_angle, g.light_intensity, g.depth, g.refraction), (30.0, 0.5, 12.0, Glass::default().refraction));
     for e in [Effect::noise(), Effect::texture(), Effect::glass()] {

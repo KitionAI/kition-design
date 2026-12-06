@@ -27,7 +27,7 @@ const SINGLE: &[(&str, &str)] = &[
     ("stroke", "stroke"),
     ("corners", "corners"),
     ("layout", "layout"),
-    ("childLayout", "child_layout"),
+    ("childLayout", "childLayout"),
     ("constraints", "constraints"),
     // Inside an instance: the main component's layer this one mirrors. Its own register (F18),
     // so a repair that points it at another copy (V12) never rewrites a register a person edits.
@@ -37,10 +37,10 @@ const SINGLE: &[(&str, &str)] = &[
 /// Node registers holding several serde keys, as one object: `(register, keys)`.
 const GROUPS: &[(&str, &[&str])] = &[
     ("frame", &["transform", "width", "height"]),
-    ("prototype", &["interactions", "overflow", "scroll_position"]),
-    ("bindings", &["styles", "bound", "var_modes"]),
-    ("instance", &["overrides", "prop_refs"]),
-    ("dev", &["dev_status", "dev_changed", "dev_note", "annotations", "code_links", "dev_resources", "measurements"]),
+    ("prototype", &["interactions", "overflow", "scrollPosition"]),
+    ("bindings", &["styles", "bound", "varModes"]),
+    ("instance", &["overrides", "propRefs"]),
+    ("dev", &["devStatus", "devChanged", "devNote", "annotations", "codeLinks", "devResources", "measurements"]),
 ];
 
 /// The `dev` register's key for the ready-for-dev snapshot (`Document::dev_snapshots`).
@@ -327,7 +327,8 @@ pub fn collection_from(key: &str, registers: &BTreeMap<&str, Value>, modes: Vec<
     serde_json::from_value(Value::Object(map)).map_err(|e| kdm_err(format!("collection {key}: {e}")))
 }
 
-/// A variable's registers (without `key` and its values): `name`, `collection`, `type`, `props`.
+/// A variable's registers (without `key` and its values): `name`, `collection`, `resolvedType`,
+/// `props`.
 /// Its values (by mode id) are the `values` map, [`variable_values`].
 pub fn variable_fields(v: &Variable) -> KdmResult<Fields> {
     let mut map = to_map(v)?;
@@ -337,7 +338,7 @@ pub fn variable_fields(v: &Variable) -> KdmResult<Fields> {
     let name = map.remove("name").unwrap_or(Value::Null);
     let collection = map.remove("collection").unwrap_or(Value::Null);
     let ty = map.remove("resolvedType").unwrap_or(Value::Null);
-    Ok(vec![("name", name), ("collection", collection), ("type", ty), ("props", object_or_null(map))])
+    Ok(vec![("name", name), ("collection", collection), ("resolvedType", ty), ("props", object_or_null(map))])
 }
 
 /// A variable's values by mode id, as the `values` map holds them.
@@ -354,7 +355,7 @@ pub fn variable_from(key: &str, registers: &BTreeMap<&str, Value>, values: Vec<(
     let text = |field: &str| registers.get(field).filter(|v| v.is_string()).cloned().unwrap_or_else(|| json!(""));
     map.insert("name".into(), text("name"));
     map.insert("collection".into(), text("collection"));
-    map.insert("resolvedType".into(), registers.get("type").filter(|v| v.is_string()).cloned().unwrap_or_else(|| json!("string")));
+    map.insert("resolvedType".into(), registers.get("resolvedType").filter(|v| v.is_string()).cloned().unwrap_or_else(|| json!("string")));
     map.insert("values".into(), Value::Object(values.into_iter().collect()));
     serde_json::from_value(Value::Object(map)).map_err(|e| kdm_err(format!("variable {key}: {e}")))
 }

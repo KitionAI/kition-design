@@ -152,7 +152,7 @@ pub fn read_with(replica: &Replica, blobs: &dyn BlobSource, reuse: Option<Reuse<
     shell.entry("name").or_insert_with(|| json!("Untitled"));
     shell.insert("pages".into(), json!([]));
     shell.insert("nodes".into(), json!({}));
-    shell.insert("next_id".into(), json!(1));
+    shell.insert("nextId".into(), json!(1));
     let store_page = shell.remove(STORE_PAGE);
     let mut doc = settings_from(shell)?;
 
@@ -304,7 +304,7 @@ fn settings_from(shell: Map<String, Value>) -> KdmResult<Document> {
         return Ok(doc);
     }
     let mut kept = Map::new();
-    for key in ["name", "pages", "nodes", "next_id"] {
+    for key in ["name", "pages", "nodes", "nextId"] {
         if let Some(v) = shell.get(key) {
             kept.insert(key.to_owned(), v.clone());
         }
@@ -367,7 +367,7 @@ fn read_variables(replica: &Replica, ids: &mut Ids) -> KdmResult<Variables> {
         if ids.variables.contains_key(&key) {
             continue;
         }
-        let regs = registers(replica, &object, &["name", "collection", "type", "props"])?;
+        let regs = registers(replica, &object, &["name", "collection", "resolvedType", "props"])?;
         let values = replica.map_entries(&object, "values")?;
         let Ok(variable): Result<Variable, KdmError> = fields::variable_from(&key, &regs, values) else { continue };
         ids.variables.insert(key, object);

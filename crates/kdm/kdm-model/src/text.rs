@@ -26,18 +26,18 @@ use crate::{KdmResult, kdm_err};
 
 /// The `TextStyle` fields (serde keys) and the character mark each one is.
 pub const CHAR_MARKS: &[(&str, &str)] = &[
-    ("font_family", "fontFamily"),
-    ("font_style", "fontStyle"),
-    ("font_size", "fontSize"),
-    ("line_height", "lineHeight"),
-    ("letter_spacing", "letterSpacing"),
+    ("fontFamily", "fontFamily"),
+    ("fontStyle", "fontStyle"),
+    ("fontSize", "fontSize"),
+    ("lineHeight", "lineHeight"),
+    ("letterSpacing", "letterSpacing"),
     ("decoration", "decoration"),
-    ("decoration_look", "decorationLook"),
+    ("decorationLook", "decorationLook"),
     ("case", "case"),
     ("fills", "fills"),
     ("link", "link"),
     ("variations", "variations"),
-    ("style_id", "styleId"),
+    ("styleId", "styleId"),
 ];
 
 /// The paragraph mark: a paragraph's list settings, on its break.

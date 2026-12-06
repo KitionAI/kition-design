@@ -192,7 +192,7 @@ fn a_register_that_does_not_read_leaves_the_rest_of_the_document() {
         tx.set(&ro, "frame", serde_json::json!({ "width": "wide" }))?;
         tx.set(&ro, "name", serde_json::json!("Kept"))?;
         tx.set(&fo, "kind", serde_json::json!({ "type": "wide" }))?;
-        tx.map_set(&crate::root_id(), "settings", "color_profile", serde_json::json!(42))
+        tx.map_set(&crate::root_id(), "settings", "colorProfile", serde_json::json!(42))
     });
     s.import_changes(&changes).unwrap();
     let v = s.document().clone();

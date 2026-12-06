@@ -8,6 +8,7 @@ import { useQuery } from '../kit/hooks'
 
 export type Rgba = { r: number; g: number; b: number; a?: number }
 export type VariableKind = 'color' | 'number' | 'string' | 'boolean'
+/** A value as the panels work with it; the engine's JSON holds it as `{kind, <kind>: value}` (`{kind: 'alias', variable}`), read by [`useVariables`]. */
 export type VariableValue = { type: 'color'; value: Rgba } | { type: 'number'; value: number } | { type: 'string'; value: string } | { type: 'boolean'; value: boolean } | { type: 'alias'; value: string }
 export type Mode = { id: string; name: string }
 export type Collection = { id: string; name: string; modes: Mode[]; extends?: string }
@@ -28,9 +29,29 @@ export type Variables = { collections: Collection[]; variables: Variable[] }
 
 const EMPTY: Variables = { collections: [], variables: [] }
 
+/** A stored value (`{kind: 'color', color}`, `{kind: 'alias', variable}`, …) as the panels work with it. */
+export function readValue(stored: unknown): VariableValue | null {
+  if (!stored || typeof stored !== 'object') return null
+  const v = stored as Record<string, unknown>
+  const kind = String(v.kind)
+  if (kind === 'alias') return { type: 'alias', value: String(v.variable) }
+  if (kind === 'color' || kind === 'number' || kind === 'string' || kind === 'boolean') return { type: kind, value: v[kind] } as VariableValue
+  return null
+}
+
 export function useVariables(): Variables {
-  const answer = useQuery<Partial<Variables>>('variables')
-  return useMemo(() => (answer ? { collections: answer.collections ?? [], variables: answer.variables ?? [] } : EMPTY), [answer])
+  const answer = useQuery<{ collections?: Collection[]; variables?: Array<Omit<Variable, 'values'> & { values: Record<string, unknown> }> }>('variables')
+  return useMemo(() => {
+    if (!answer) return EMPTY
+    const variables = (answer.variables ?? []).map((v) => ({
+      ...v,
+      values: Object.fromEntries(Object.entries(v.values ?? {}).flatMap(([mode, stored]) => {
+        const value = readValue(stored)
+        return value ? [[mode, value]] : []
+      })),
+    }))
+    return { collections: answer.collections ?? [], variables }
+  }, [answer])
 }
 
 /** `id`'s value with each collection in the mode `modes` names (its default mode otherwise), through aliases. */

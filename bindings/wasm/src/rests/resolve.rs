@@ -12,7 +12,7 @@ use crate::DesignDocument;
 
 const COVERS: &[&str] =
     &["frame", "kind", "visible", "locked", "props", "fills", "strokes", "stroke", "corners", "layout", "childLayout", "~bounds", "~hierarchy"];
-const REFERENCES: &[&str] = &["name", "type", "collection"];
+const REFERENCES: &[&str] = &["name", "resolvedType", "collection"];
 
 fn tool_place_area(
     design: &DesignDocument,
@@ -153,9 +153,9 @@ fn property(key: &str) -> Option<&'static [&'static str]> {
         "effects" => &["effects", "bindings"],
         "x" | "y" | "rotation" | "width" | "height" | "w" | "h" => &["frame", "kind", "constraints", "childLayout"],
         "clip" | "clipsContent" => &["props.clip"],
-        "isMask" => &["props.is_mask"],
-        "maskType" => &["props.mask_type"],
-        "constrainProportions" => &["props.constrain_proportions"],
+        "isMask" => &["props.isMask"],
+        "maskType" => &["props.maskType"],
+        "constrainProportions" => &["props.constrainProportions"],
         "exports" | "exportSettings" => &["props.exports"],
         "grids" | "layoutGrids" => &["props.grids", "bindings"],
         "interactions" | "overflow" | "scrollPosition" => &["prototype"],
@@ -219,7 +219,7 @@ fn referenced(doc: &Document, value: &Value, objects: &mut Vec<Value>) {
                     expression_refs(doc, &expression, objects, 0);
                 }
             }
-            if map.get("type").and_then(Value::as_str) == Some("setVariableMode")
+            if map.get("kind").and_then(Value::as_str) == Some("setVariableMode")
                 && let Some(collection) = map.get("collection").and_then(Value::as_str).and_then(|c| doc.variables.collection(c))
             {
                 objects.push(json!(collection.id));
@@ -265,7 +265,7 @@ fn literal_modes(params: &Value) -> Option<Vec<LiteralMode<'_>>> {
         }
         match value {
             Value::Object(fields) => {
-                if fields.get("type").and_then(Value::as_str) == Some("setVariableMode") {
+                if fields.get("kind").and_then(Value::as_str) == Some("setVariableMode") {
                     let (Some(collection), Some(mode)) =
                         (fields.get("collection").and_then(Value::as_str), fields.get("mode").and_then(Value::as_str))
                     else {
@@ -782,7 +782,7 @@ fn audited_inputs(
         "board.timer" => design_fields(under, &["settings.timer"]),
         "devResource.add" | "devResource.edit" | "devResource.remove" => {
             if let Some(&node) = ids.first() {
-                holds.fields(node, &["dev.dev_resources"], false);
+                holds.fields(node, &["dev.devResources"], false);
                 for ancestor in std::iter::once(node).chain(doc.ancestors(node)) {
                     holds.fields(ancestor, &["kind.type", "~hierarchy.parent"], false);
                 }
@@ -1139,7 +1139,7 @@ pub(super) fn inputs(design: &DesignDocument, command: &str, params: &Value) -> 
                     // Binding replaces only this field's binding; styles are independent.
                     if let Some((held, _)) = holds.0.get_mut(&node) {
                         held.remove("bindings");
-                        held.insert("bindings.var_modes".into());
+                        held.insert("bindings.varModes".into());
                         if let Some(field) = params.get("field").and_then(Value::as_str) {
                             held.insert(format!("bindings.bound.{field}"));
                         }
@@ -1181,7 +1181,7 @@ pub(super) fn inputs(design: &DesignDocument, command: &str, params: &Value) -> 
                 }
                 fields
             } else {
-                vec!["settings.annotation_categories".into()]
+                vec!["settings.annotationCategories".into()]
             };
             under.premises.push(Premise::on("design").fields(fields).positions(Vec::<String>::new()));
         }

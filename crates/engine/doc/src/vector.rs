@@ -34,6 +34,7 @@ impl HandleMirroring {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Vertex {
     pub x: f64,
     pub y: f64,
@@ -62,6 +63,7 @@ impl Vertex {
 
 /// A segment from vertex `a` to `b` with tangent handles relative to each end vertex.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Segment {
     pub a: usize,
     pub b: usize,
@@ -90,6 +92,7 @@ pub enum WindingRule {
 
 /// A filled region: loops of segment indices.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "camelCase")]
 pub struct Region {
     pub loops: Vec<Vec<usize>>,
     #[serde(default)]
@@ -127,6 +130,7 @@ pub struct StrokeRun {
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "camelCase")]
 pub struct VectorNetwork {
     pub vertices: Vec<Vertex>,
     pub segments: Vec<Segment>,

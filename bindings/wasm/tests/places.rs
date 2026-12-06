@@ -87,7 +87,7 @@ fn prototype_expression_values_hold_the_variables_the_parser_resolves() {
     let variable = doc.execute("variable.add", json!({"collection":collection,"name":"count","type":"number","value":1})).unwrap()["id"].clone();
     let frame = doc.inspect().unwrap()["tree"][0]["id"].clone();
     let under = doc
-        .under("proto.interaction.add", &json!({"id":frame,"action":{"type":"setVariable","variable":"count","expression":"count + 1"}}))
+        .under("proto.interaction.add", &json!({"id":frame,"action":{"kind":"setVariable","variable":"count","expression":"count + 1"}}))
         .unwrap()
         .unwrap();
     assert!(under.premises.iter().any(|p| p.id == variable), "{under:?}");

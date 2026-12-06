@@ -6,60 +6,60 @@
  */
 
 export type Trigger =
-  | { type: 'onClick' | 'onHover' | 'onPress' | 'onDrag' | 'mouseEnter' | 'mouseLeave' | 'mouseDown' | 'mouseUp' }
-  | { type: 'afterDelay'; ms: number }
-  | { type: 'keyPress'; key: string }
+  | { kind: 'onClick' | 'onHover' | 'onPress' | 'onDrag' | 'mouseEnter' | 'mouseLeave' | 'mouseDown' | 'mouseUp' }
+  | { kind: 'afterDelay'; ms: number }
+  | { kind: 'keyPress'; key: string }
 
 export type Direction = 'left' | 'right' | 'top' | 'bottom'
 export type TransitionType = 'instant' | 'dissolve' | 'smartAnimate' | 'moveIn' | 'moveOut' | 'push' | 'slideIn' | 'slideOut'
-export type Transition = { type: TransitionType; direction?: Direction }
+export type Transition = { kind: TransitionType; direction?: Direction }
 
+export type EasingName = 'linear' | 'easeIn' | 'easeOut' | 'easeInOut' | 'easeInBack' | 'easeOutBack' | 'easeInOutBack' | 'gentle' | 'quick' | 'bouncy' | 'slow'
 export type Easing =
-  | 'linear'
-  | 'easeIn'
-  | 'easeOut'
-  | 'easeInOut'
-  | 'easeInBack'
-  | 'easeOutBack'
-  | 'easeInOutBack'
-  | 'gentle'
-  | 'quick'
-  | 'bouncy'
-  | 'slow'
-  | { customBezier: { x1: number; y1: number; x2: number; y2: number } }
-  | { customSpring: { mass: number; stiffness: number; damping: number } }
+  | { kind: EasingName }
+  | { kind: 'customBezier'; x1: number; y1: number; x2: number; y2: number }
+  | { kind: 'customSpring'; mass: number; stiffness: number; damping: number }
 
 export type Color = { r: number; g: number; b: number; a: number }
 /** A prototype expression (`Expr`): a literal or variable reference, an operator, a mode. */
 export type Expr =
-  | { value: { type: string; value: unknown } }
-  | { op: { op: string; args: Expr[] } }
-  | { mode: { collection: string } }
-  | { inMode: { variable: string; mode: string } }
+  | { kind: 'value'; value: VariableValue }
+  | { kind: 'op'; op: string; args: Expr[] }
+  | { kind: 'mode'; collection: string }
+  | { kind: 'inMode'; variable: string; mode: string }
+
+/** A variable's value in one mode (`VariableValue`): `{kind: 'color', color}`, `{kind: 'number', number}`, `{kind: 'string', string}`, `{kind: 'boolean', boolean}` or `{kind: 'alias', variable}`. */
+export type VariableValue = { kind: string; [member: string]: unknown }
+
+/** The value a `VariableValue` holds: the member named after its kind (`variable` for an alias). */
+export const valueOf = (v: VariableValue): unknown => (v.kind === 'alias' ? v.variable : v[v.kind])
+
+/** A `VariableValue` of `kind` holding `value`. */
+export const lit = (kind: string, value: unknown): VariableValue => (kind === 'alias' ? { kind, variable: value } : { kind, [kind]: value })
 
 export type OverlayPosition = 'center' | 'topLeft' | 'topCenter' | 'topRight' | 'bottomLeft' | 'bottomCenter' | 'bottomRight' | 'manual'
 export type OverlayAnchor = 'screen' | 'triggerInside' | 'triggerOutside'
 
 export type Action =
-  | { type: 'navigate'; dest: number; preserve_scroll?: boolean }
-  | { type: 'back' }
-  | { type: 'scrollTo'; dest: number; offset?: [number, number] }
-  | { type: 'openOverlay'; dest: number; position?: OverlayPosition; close_on_outside?: boolean; background?: Color | null; offset?: [number, number]; anchor?: OverlayAnchor }
-  | { type: 'swapOverlay'; dest: number }
-  | { type: 'closeOverlay' }
-  | { type: 'openUrl'; url: string }
-  | { type: 'changeTo'; dest: number }
-  | { type: 'setVariable'; variable: string; value: unknown; expr?: Expr }
-  | { type: 'setVariableMode'; collection: string; mode: string }
-  | { type: 'conditional'; blocks: Array<{ condition?: Expr; actions: Action[] }> }
+  | { kind: 'navigate'; dest: number; preserveScroll?: boolean }
+  | { kind: 'back' }
+  | { kind: 'scrollTo'; dest: number; offset?: [number, number] }
+  | { kind: 'openOverlay'; dest: number; position?: OverlayPosition; closeOnOutside?: boolean; background?: Color | null; offset?: [number, number]; anchor?: OverlayAnchor }
+  | { kind: 'swapOverlay'; dest: number }
+  | { kind: 'closeOverlay' }
+  | { kind: 'openUrl'; url: string }
+  | { kind: 'changeTo'; dest: number }
+  | { kind: 'setVariable'; variable: string; value: unknown; expr?: Expr }
+  | { kind: 'setVariableMode'; collection: string; mode: string }
+  | { kind: 'conditional'; blocks: Array<{ condition?: Expr; actions: Action[] }> }
 
 export type Interaction = {
   trigger: Trigger
   actions: Action[]
   transition: Transition
-  duration_ms: number
+  durationMs: number
   easing: Easing
-  delay_ms?: number
+  delayMs?: number
 }
 
 export type Flow = { start: number; name: string; description?: string }
@@ -69,14 +69,14 @@ export type PrototypeSettings = {
   background: Color
   rotation: 'portrait' | 'landscape'
   color?: string
-  custom_size?: [number, number]
+  customSize?: [number, number]
   responsive?: boolean
 }
 
 /** `query('variables')` (`variable.list`). */
 export type Variables = {
   collections: Array<{ id: string; name: string; modes: Array<{ id: string; name: string }> }>
-  variables: Array<{ id: string; name: string; collection: string; resolvedType: string; values: Record<string, { type: string; value: unknown }> }>
+  variables: Array<{ id: string; name: string; collection: string; resolvedType: string; values: Record<string, VariableValue> }>
 }
 
 // Labels (the upstream English, translated through the catalogs by `t`).
@@ -85,7 +85,7 @@ export const TRIGGERS = ['On click', 'On drag', 'While hovering', 'While pressin
 export type TriggerLabel = (typeof TRIGGERS)[number]
 
 export function triggerKind(t: Trigger): TriggerLabel {
-  switch (t.type) {
+  switch (t.kind) {
     case 'onDrag':
       return 'On drag'
     case 'onHover':
@@ -112,25 +112,25 @@ export function triggerKind(t: Trigger): TriggerLabel {
 export function triggerOf(kind: TriggerLabel, current: Trigger): Trigger {
   switch (kind) {
     case 'On drag':
-      return { type: 'onDrag' }
+      return { kind: 'onDrag' }
     case 'While hovering':
-      return { type: 'onHover' }
+      return { kind: 'onHover' }
     case 'While pressing':
-      return { type: 'onPress' }
+      return { kind: 'onPress' }
     case 'Key/Gamepad':
-      return { type: 'keyPress', key: current.type === 'keyPress' ? current.key : '' }
+      return { kind: 'keyPress', key: current.kind === 'keyPress' ? current.key : '' }
     case 'Mouse enter':
-      return { type: 'mouseEnter' }
+      return { kind: 'mouseEnter' }
     case 'Mouse leave':
-      return { type: 'mouseLeave' }
+      return { kind: 'mouseLeave' }
     case 'Mouse down':
-      return { type: 'mouseDown' }
+      return { kind: 'mouseDown' }
     case 'Mouse up':
-      return { type: 'mouseUp' }
+      return { kind: 'mouseUp' }
     case 'After delay':
-      return { type: 'afterDelay', ms: current.type === 'afterDelay' ? current.ms : 800 }
+      return { kind: 'afterDelay', ms: current.kind === 'afterDelay' ? current.ms : 800 }
     default:
-      return { type: 'onClick' }
+      return { kind: 'onClick' }
   }
 }
 
@@ -142,12 +142,12 @@ type T = (key: string, values?: Record<string, string | number>) => string
 
 /** The trigger as the list shows it ("Key/Gamepad Shift+K", "After delay 800ms"). */
 export function triggerSummary(trigger: Trigger, t: T): string {
-  if (trigger.type === 'keyPress') {
+  if (trigger.kind === 'keyPress') {
     if (!trigger.key) return t('Key/Gamepad')
     if (isGamepadButton(trigger.key)) return trigger.key
     return t('Key/Gamepad {key}', { key: trigger.key })
   }
-  if (trigger.type === 'afterDelay') return t('After delay {ms}ms', { ms: trigger.ms })
+  if (trigger.kind === 'afterDelay') return t('After delay {ms}ms', { ms: trigger.ms })
   return t(triggerKind(trigger))
 }
 
@@ -165,12 +165,12 @@ export const TRANSITIONS: Array<[TransitionType, string]> = [
 export const hasDirection = (type: TransitionType) => type === 'moveIn' || type === 'moveOut' || type === 'push' || type === 'slideIn' || type === 'slideOut'
 
 export function transitionOf(type: TransitionType, current: Transition): Transition {
-  return hasDirection(type) ? { type, direction: current.direction ?? 'left' } : { type }
+  return hasDirection(type) ? { kind: type, direction: current.direction ?? 'left' } : { kind: type }
 }
 
-export const transitionLabel = (t: Transition) => TRANSITIONS.find(([type]) => type === t.type)?.[1] ?? 'Instant'
+export const transitionLabel = (t: Transition) => TRANSITIONS.find(([type]) => type === t.kind)?.[1] ?? 'Instant'
 
-export const EASINGS: Array<[Exclude<Easing, object>, string]> = [
+export const EASINGS: Array<[EasingName, string]> = [
   ['linear', 'Linear'],
   ['easeIn', 'Ease in'],
   ['easeOut', 'Ease out'],
@@ -183,15 +183,16 @@ export const EASINGS: Array<[Exclude<Easing, object>, string]> = [
   ['bouncy', 'Bouncy'],
   ['slow', 'Slow'],
 ]
-export const CUSTOM_BEZIER: Easing = { customBezier: { x1: 0.42, y1: 0, x2: 0.58, y2: 1 } }
-export const CUSTOM_SPRING: Easing = { customSpring: { mass: 1, stiffness: 100, damping: 15 } }
+export const CUSTOM_BEZIER: Easing = { kind: 'customBezier', x1: 0.42, y1: 0, x2: 0.58, y2: 1 }
+export const CUSTOM_SPRING: Easing = { kind: 'customSpring', mass: 1, stiffness: 100, damping: 15 }
 
 export function easingLabel(e: Easing): string {
-  if (typeof e === 'object') return 'customBezier' in e ? 'Custom bezier' : 'Custom spring'
-  return EASINGS.find(([id]) => id === e)?.[1] ?? 'Ease out'
+  if (e.kind === 'customBezier') return 'Custom bezier'
+  if (e.kind === 'customSpring') return 'Custom spring'
+  return EASINGS.find(([id]) => id === e.kind)?.[1] ?? 'Ease out'
 }
 
-export const easingKind = (e: Easing) => (typeof e === 'object' ? ('customBezier' in e ? 'customBezier' : 'customSpring') : e)
+export const easingKind = (e: Easing) => e.kind
 
 export const ACTIONS = ['Navigate to', 'Change to', 'Back', 'Scroll to', 'Open link', 'Open overlay', 'Swap overlay', 'Close overlay', 'Set variable', 'Set variable mode', 'Conditional'] as const
 export type ActionLabel = (typeof ACTIONS)[number]
@@ -199,7 +200,7 @@ export type ActionLabel = (typeof ACTIONS)[number]
 export const ACTION_GROUPS = [2, 4, 5, 8, 10]
 
 export function actionLabel(a: Action): ActionLabel {
-  switch (a.type) {
+  switch (a.kind) {
     case 'navigate':
       return 'Navigate to'
     case 'back':
@@ -232,13 +233,13 @@ export function walkActions(actions: readonly Action[], depth = 0): Action[] {
   const out: Action[] = []
   for (const a of actions) {
     out.push(a)
-    if (a.type === 'conditional' && depth < 16) for (const b of a.blocks) out.push(...walkActions(b.actions, depth + 1))
+    if (a.kind === 'conditional' && depth < 16) for (const b of a.blocks) out.push(...walkActions(b.actions, depth + 1))
   }
   return out
 }
 
 /** Whether the action plays an animation (the interaction's transition applies to it). */
-export const animates = (a: Action) => !['openUrl', 'setVariable', 'setVariableMode', 'closeOverlay', 'conditional'].includes(a.type)
+export const animates = (a: Action) => !['openUrl', 'setVariable', 'setVariableMode', 'closeOverlay', 'conditional'].includes(a.kind)
 
 export const OVERLAY_POSITIONS: Array<[OverlayPosition, string]> = [
   ['center', 'Center'],
@@ -275,8 +276,8 @@ const hex2 = (v: number) => Math.round(Math.min(1, Math.max(0, v)) * 255).toStri
 export const colorHex = (c: Color) => `${hex2(c.r)}${hex2(c.g)}${hex2(c.b)}`
 export const colorCss = (c: Color) => `rgba(${Math.round(c.r * 255)}, ${Math.round(c.g * 255)}, ${Math.round(c.b * 255)}, ${c.a})`
 
-function literal(v: { type: string; value: unknown }, vars: Variables | null): string {
-  switch (v.type) {
+function literal(v: VariableValue, vars: Variables | null): string {
+  switch (v.kind) {
     case 'alias':
       return vars?.variables.find((x) => x.id === v.value)?.name ?? String(v.value)
     case 'string':
@@ -291,18 +292,18 @@ function literal(v: { type: string; value: unknown }, vars: Variables | null): s
 /** An expression as written (`count + 1`, `done == true`). */
 export function exprDisplay(e: Expr, vars: Variables | null, depth = 0): string {
   if (depth > 32) return '…'
-  if ('value' in e) return literal(e.value, vars)
-  if ('mode' in e) return `mode(${vars?.collections.find((c) => c.id === e.mode.collection)?.name ?? e.mode.collection})`
-  if ('inMode' in e) {
-    const v = vars?.variables.find((x) => x.id === e.inMode.variable)
+  if (e.kind === 'value') return literal(e.value, vars)
+  if (e.kind === 'mode') return `mode(${vars?.collections.find((c) => c.id === e.collection)?.name ?? e.collection})`
+  if (e.kind === 'inMode') {
+    const v = vars?.variables.find((x) => x.id === e.variable)
     const c = vars?.collections.find((x) => x.id === v?.collection)
-    return `${v?.name ?? e.inMode.variable}[${c?.modes.find((m) => m.id === e.inMode.mode)?.name ?? e.inMode.mode}]`
+    return `${v?.name ?? e.variable}[${c?.modes.find((m) => m.id === e.mode)?.name ?? e.mode}]`
   }
-  const { op, args } = e.op
+  const { op, args } = e
   const sym = opSymbol(op)
   const inner = (a: Expr) => {
     const s = exprDisplay(a, vars, depth + 1)
-    return 'op' in a && a.op.args.length > 1 ? `(${s})` : s
+    return a.kind === 'op' && a.args.length > 1 ? `(${s})` : s
   }
   if (args.length === 1) return op === 'not' ? `not ${inner(args[0]!)}` : `${sym}${inner(args[0]!)}`
   return args.map(inner).join(` ${sym} `)
@@ -310,7 +311,7 @@ export function exprDisplay(e: Expr, vars: Variables | null, depth = 0): string 
 
 /** One-line action summary ("Navigate to Home — Dark"). */
 export function actionSummary(a: Action, nameOf: (id: number) => string | null, vars: Variables | null, t: T): string {
-  switch (a.type) {
+  switch (a.kind) {
     case 'openUrl':
       return a.url ? t('Open link {url}', { url: a.url }) : t('Open link')
     case 'setVariable': {
@@ -336,8 +337,8 @@ export function actionSummary(a: Action, nameOf: (id: number) => string | null, 
 // Easing curves (`Easing::eval`, `Easing::seconds`).
 
 function spring(e: Easing): [number, number, number] | null {
-  if (typeof e === 'object') return 'customSpring' in e ? [e.customSpring.mass, e.customSpring.stiffness, e.customSpring.damping] : null
-  return ({ gentle: [1, 100, 15], quick: [1, 300, 20], bouncy: [1, 600, 15], slow: [1, 80, 20] } as Record<string, [number, number, number]>)[e] ?? null
+  if (e.kind === 'customSpring') return [e.mass, e.stiffness, e.damping]
+  return ({ gentle: [1, 100, 15], quick: [1, 300, 20], bouncy: [1, 600, 15], slow: [1, 80, 20] } as Record<string, [number, number, number]>)[e.kind] ?? null
 }
 
 export const isSpring = (e: Easing) => spring(e) !== null
@@ -396,10 +397,10 @@ function cubicBezier(t: number, x1: number, y1: number, x2: number, y2: number) 
 export function easingEval(e: Easing, t0: number): number {
   const t = Number.isFinite(t0) ? Math.min(1, Math.max(0, t0)) : 1
   const back = 1.70158
-  if (typeof e === 'object' && 'customBezier' in e) return cubicBezier(t, e.customBezier.x1, e.customBezier.y1, e.customBezier.x2, e.customBezier.y2)
+  if (e.kind === 'customBezier') return cubicBezier(t, e.x1, e.y1, e.x2, e.y2)
   const s = spring(e)
   if (s) return makeSpring(...s).at(t)
-  switch (e) {
+  switch (e.kind) {
     case 'linear':
       return t
     case 'easeIn':
@@ -429,8 +430,8 @@ export function easingSeconds(e: Easing, ms: number): number {
 
 /** The CSS timing function closest to `e` (for the player's transitions). */
 export function easingCss(e: Easing): string {
-  if (typeof e === 'object' && 'customBezier' in e) {
-    const { x1, y1, x2, y2 } = e.customBezier
+  if (e.kind === 'customBezier') {
+    const { x1, y1, x2, y2 } = e
     return `cubic-bezier(${x1}, ${y1}, ${x2}, ${y2})`
   }
   if (isSpring(e)) {
@@ -447,7 +448,7 @@ export function easingCss(e: Easing): string {
       easeOutBack: 'cubic-bezier(0.34, 1.56, 0.64, 1)',
       easeInOutBack: 'cubic-bezier(0.68, -0.6, 0.32, 1.6)',
     } as Record<string, string>
-  )[e as string] ?? 'ease-out'
+  )[e.kind] ?? 'ease-out'
 }
 
 // Devices (`PrototypeSettings::DEVICES`).
@@ -483,7 +484,7 @@ export const DEVICES: Device[] = [
 export function deviceModel(s: PrototypeSettings | null): Device | null {
   if (!s) return null
   if (s.device === CUSTOM_DEVICE) {
-    const [w, h] = s.custom_size ?? CUSTOM_DEFAULT
+    const [w, h] = s.customSize ?? CUSTOM_DEFAULT
     return { name: CUSTOM_DEVICE, width: w, height: h, rotates: false, colors: [] }
   }
   return DEVICES.find((d) => d.name === s.device) ?? null

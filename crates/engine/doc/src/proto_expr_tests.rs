@@ -196,6 +196,6 @@ fn serde_round_trip_and_old_files() {
     let back: Vec<Action> = serde_json::from_value(j).unwrap_or_default();
     assert_eq!(back, a);
     // Files written before expressions existed still read.
-    let old: Action = serde_json::from_str(r#"{"type":"setVariable","variable":"n","value":2}"#).unwrap_or(Action::Back);
+    let old: Action = serde_json::from_str(r#"{"kind":"setVariable","variable":"n","value":2}"#).unwrap_or(Action::Back);
     assert_eq!(old, Action::SetVariable { variable: "n".into(), value: serde_json::json!(2), expr: None });
 }

@@ -283,7 +283,7 @@ fn inspect_css_and_files() {
     let back: TextData = serde_json::from_str(&serde_json::to_string(td).unwrap()).unwrap();
     assert_eq!(&back, td);
     let plain = serde_json::to_string(&TextData::new("x")).unwrap();
-    for k in ["paragraphs", "list_spacing", "hanging", "decoration_look"] {
+    for k in ["paragraphs", "listSpacing", "hanging", "decorationLook"] {
         assert!(!plain.contains(k), "{k} in {plain}");
     }
     // Renders and exports draw dotted, wavy and skipped-ink lines without trouble.

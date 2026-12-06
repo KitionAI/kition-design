@@ -65,7 +65,7 @@ fn a_click_navigates_back_returns_and_the_document_never_changes() {
     let (mut doc, a, button, b) = design();
     doc.execute(
         "proto.interaction.add",
-        json!({ "id": button, "dest": b, "transition": { "type": "push", "direction": "left" }, "durationMs": 400, "easing": "linear" }),
+        json!({ "id": button, "dest": b, "transition": { "kind": "push", "direction": "left" }, "durationMs": 400, "easing": "linear" }),
     )
     .unwrap();
     doc.mark_saved();
@@ -89,14 +89,14 @@ fn a_click_navigates_back_returns_and_the_document_never_changes() {
     assert_eq!(clicked["state"]["history"], json!([a]));
     let t = &clicked["transition"];
     assert_eq!((t["kind"].as_str(), &t["from"], &t["to"]), (Some("navigate"), &a, &b));
-    assert_eq!(t["transition"], json!({ "type": "push", "direction": "left" }));
+    assert_eq!(t["transition"], json!({ "kind": "push", "direction": "left" }));
     assert_eq!(t["durationMs"], 400.0);
     assert_eq!(t["easing"], "linear");
 
     let back = doc.player("back", &json!({})).unwrap();
     assert_eq!(back["state"]["current"], a);
     assert_eq!(back["transition"]["kind"], "back");
-    assert_eq!(back["transition"]["transition"], json!({ "type": "push", "direction": "right" }), "back plays it the other way");
+    assert_eq!(back["transition"]["transition"], json!({ "kind": "push", "direction": "right" }), "back plays it the other way");
 
     let missed = event(&mut doc, json!({ "type": "click", "x": 300, "y": 250 }));
     assert_eq!((missed["handled"].as_bool(), missed["missed"].as_bool()), (Some(false), Some(true)));
@@ -111,7 +111,7 @@ fn render_draws_the_screen_and_a_transition_at_any_point() {
     let (mut doc, a, button, b) = design();
     doc.execute(
         "proto.interaction.add",
-        json!({ "id": button, "dest": b, "transition": { "type": "dissolve" }, "durationMs": 300, "easing": "linear" }),
+        json!({ "id": button, "dest": b, "transition": { "kind": "dissolve" }, "durationMs": 300, "easing": "linear" }),
     )
     .unwrap();
     start(&mut doc, &a);
@@ -135,7 +135,7 @@ fn after_delay_fires_on_the_editors_clock() {
     let (mut doc, a, _, b) = design();
     doc.execute(
         "proto.interaction.add",
-        json!({ "id": a, "trigger": { "type": "afterDelay", "ms": 500 }, "action": { "type": "navigate", "dest": b } }),
+        json!({ "id": a, "trigger": { "kind": "afterDelay", "ms": 500 }, "action": { "kind": "navigate", "dest": b } }),
     )
     .unwrap();
     let started = start(&mut doc, &a);
@@ -154,7 +154,7 @@ fn overlays_open_centred_and_close_on_a_click_outside() {
     let menu = doc.execute("frame.add", json!({ "x": 0, "y": 600, "width": 100, "height": 50 })).unwrap()["id"].clone();
     doc.execute(
         "proto.interaction.add",
-        json!({ "id": button, "action": { "type": "openOverlay", "dest": menu, "background": "#00000080" }, "transition": { "type": "moveIn", "direction": "top" } }),
+        json!({ "id": button, "action": { "kind": "openOverlay", "dest": menu, "background": "#00000080" }, "transition": { "kind": "moveIn", "direction": "top" } }),
     )
     .unwrap();
     start(&mut doc, &a);
@@ -184,8 +184,8 @@ fn set_variable_and_conditionals_run_on_the_players_copy() {
     doc.execute(
         "proto.interaction.add",
         json!({ "id": button, "actions": [
-            { "type": "setVariable", "variable": "count", "expression": "count + 1" },
-            { "type": "conditional", "blocks": [{ "expression": "count >= 2", "actions": [{ "type": "navigate", "dest": b }] }] },
+            { "kind": "setVariable", "variable": "count", "expression": "count + 1" },
+            { "kind": "conditional", "blocks": [{ "expression": "count >= 2", "actions": [{ "kind": "navigate", "dest": b }] }] },
         ] }),
     )
     .unwrap();
@@ -204,7 +204,7 @@ fn set_variable_and_conditionals_run_on_the_players_copy() {
 #[test]
 fn hover_reverts_keys_fire_and_r_restarts() {
     let (mut doc, a, button, b) = design();
-    doc.execute("proto.interaction.add", json!({ "id": button, "trigger": { "type": "onHover" }, "action": { "type": "navigate", "dest": b } }))
+    doc.execute("proto.interaction.add", json!({ "id": button, "trigger": { "kind": "onHover" }, "action": { "kind": "navigate", "dest": b } }))
         .unwrap();
     start(&mut doc, &a);
     let over = event(&mut doc, json!({ "type": "pointerMove", "x": 60, "y": 60 }));
@@ -216,7 +216,7 @@ fn hover_reverts_keys_fire_and_r_restarts() {
     let (mut doc, a, _, b) = design();
     doc.execute(
         "proto.interaction.add",
-        json!({ "id": a, "trigger": { "type": "keyPress", "key": "Shift+K" }, "action": { "type": "navigate", "dest": b } }),
+        json!({ "id": a, "trigger": { "kind": "keyPress", "key": "Shift+K" }, "action": { "kind": "navigate", "dest": b } }),
     )
     .unwrap();
     start(&mut doc, &a);
@@ -238,7 +238,7 @@ fn an_overflowing_frame_scrolls_with_the_wheel_and_scroll_to() {
     let jump = doc.execute("shape.rectangle", json!({ "x": 300, "y": 20, "width": 50, "height": 50, "parent": a })).unwrap()["id"].clone();
     doc.execute(
         "proto.interaction.add",
-        json!({ "id": jump, "action": { "type": "scrollTo", "dest": low }, "transition": { "type": "smartAnimate" } }),
+        json!({ "id": jump, "action": { "kind": "scrollTo", "dest": low }, "transition": { "kind": "smartAnimate" } }),
     )
     .unwrap();
     start(&mut doc, &a);
@@ -266,7 +266,7 @@ fn drags_fire_on_drag_with_a_follow_vector() {
     let (mut doc, a, button, b) = design();
     doc.execute(
         "proto.interaction.add",
-        json!({ "id": button, "trigger": { "type": "onDrag" }, "action": { "type": "navigate", "dest": b }, "transition": { "type": "push", "direction": "left" } }),
+        json!({ "id": button, "trigger": { "kind": "onDrag" }, "action": { "kind": "navigate", "dest": b }, "transition": { "kind": "push", "direction": "left" } }),
     )
     .unwrap();
     start(&mut doc, &a);
@@ -322,7 +322,7 @@ fn smart_animate_tweens_matching_layers() {
     }
     doc.execute(
         "proto.interaction.add",
-        json!({ "id": a, "trigger": { "type": "keyPress", "key": "Space" }, "action": { "type": "navigate", "dest": b }, "transition": { "type": "smartAnimate" }, "easing": "linear" }),
+        json!({ "id": a, "trigger": { "kind": "keyPress", "key": "Space" }, "action": { "kind": "navigate", "dest": b }, "transition": { "kind": "smartAnimate" }, "easing": "linear" }),
     )
     .unwrap();
     start(&mut doc, &a);
@@ -360,7 +360,7 @@ fn inspect_reads_the_layer_under_the_pointer_from_the_players_copy() {
     doc.execute("variable.addCollection", json!({ "name": "Size" })).unwrap();
     doc.execute("variable.add", json!({ "collection": "Size", "name": "w", "type": "number", "value": 120 })).unwrap();
     doc.execute("variable.bind", json!({ "ids": [button], "field": "width", "variable": "w" })).unwrap();
-    doc.execute("proto.interaction.add", json!({ "id": button, "actions": [{ "type": "setVariable", "variable": "w", "expression": "200" }] }))
+    doc.execute("proto.interaction.add", json!({ "id": button, "actions": [{ "kind": "setVariable", "variable": "w", "expression": "200" }] }))
         .unwrap();
     let width = |sections: &Value| -> String {
         let rows = sections.as_array().unwrap().iter().flat_map(|s| s["rows"].as_array().unwrap().clone());
@@ -423,7 +423,7 @@ fn transition_pictures_keep_within_their_budget() {
     let b = doc.execute("frame.add", json!({ "x": 5000, "y": 0, "width": 4000, "height": 4000 })).unwrap()["id"].clone();
     doc.execute(
         "proto.interaction.add",
-        json!({ "id": button, "dest": b, "transition": { "type": "push", "direction": "left" }, "durationMs": 400, "easing": "linear" }),
+        json!({ "id": button, "dest": b, "transition": { "kind": "push", "direction": "left" }, "durationMs": 400, "easing": "linear" }),
     )
     .unwrap();
     start(&mut doc, &a);
@@ -456,7 +456,7 @@ fn a_cancelled_press_fires_nothing_and_reverts_while_pressing() {
 
     // While pressing: the cancel reverts it.
     let (mut doc, a, button, b) = design();
-    doc.execute("proto.interaction.add", json!({ "id": button, "trigger": { "type": "onPress" }, "action": { "type": "navigate", "dest": b } }))
+    doc.execute("proto.interaction.add", json!({ "id": button, "trigger": { "kind": "onPress" }, "action": { "kind": "navigate", "dest": b } }))
         .unwrap();
     start(&mut doc, &a);
     assert_eq!(event(&mut doc, json!({ "type": "pointerDown", "x": 60, "y": 60 }))["state"]["current"], b);
@@ -466,7 +466,7 @@ fn a_cancelled_press_fires_nothing_and_reverts_while_pressing() {
 
     // Mouse up: not fired by a cancel.
     let (mut doc, a, button, b) = design();
-    doc.execute("proto.interaction.add", json!({ "id": button, "trigger": { "type": "mouseUp" }, "action": { "type": "navigate", "dest": b } }))
+    doc.execute("proto.interaction.add", json!({ "id": button, "trigger": { "kind": "mouseUp" }, "action": { "kind": "navigate", "dest": b } }))
         .unwrap();
     start(&mut doc, &a);
     event(&mut doc, json!({ "type": "pointerDown", "x": 60, "y": 60 }));

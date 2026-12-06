@@ -14,6 +14,7 @@ pub type ColorVisitor<'a> = dyn FnMut(&mut Color) + 'a;
 
 /// Image adjustments saved in a document under a name (the image paint's preset menu lists them).
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct ImagePreset {
     pub name: String,
     pub filters: ImageFilters,

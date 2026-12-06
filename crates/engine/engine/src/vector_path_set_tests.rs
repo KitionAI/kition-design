@@ -53,7 +53,7 @@ fn a_new_path_keeps_the_layer() {
         &mut s,
         "node.set",
         json!({"id": v, "props": {"stroke": "#00FF00", "strokeWeight": 3, "opacity": 0.5,
-            "effects": [{"type": "dropShadow", "color": "#00000040", "offset": [0, 2], "radius": 4}],
+            "effects": [{"kind": "dropShadow", "color": "#00000040", "offset": [0, 2], "radius": 4}],
             "constraints": {"horizontal": "right", "vertical": "bottom"}}}),
     );
     ex(&mut s, "variable.bind", json!({"ids": [v], "field": "fill", "variable": "brand"}));

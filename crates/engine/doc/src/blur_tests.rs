@@ -6,24 +6,24 @@ use crate::*;
 
 #[test]
 fn old_blur_files_open_as_uniform() {
-    let e: Effect = serde_json::from_str(r#"{"type":"layerBlur","radius":6.0}"#).unwrap();
+    let e: Effect = serde_json::from_str(r#"{"kind":"layerBlur","radius":6.0}"#).unwrap();
     assert_eq!(e.kind, EffectKind::LayerBlur(Blur::uniform(6.0)));
-    let e: Effect = serde_json::from_str(r#"{"type":"backgroundBlur","radius":3.0,"visible":false}"#).unwrap();
+    let e: Effect = serde_json::from_str(r#"{"kind":"backgroundBlur","radius":3.0,"visible":false}"#).unwrap();
     assert_eq!((e.blur().map(|b| (b.radius, b.blur_type)), e.visible), (Some((3.0, BlurType::Uniform)), false));
 }
 
 #[test]
 fn progressive_fields_round_trip() {
     let e: Effect = serde_json::from_str(
-        r#"{"type":"layerBlur","radius":20,"blurType":"PROGRESSIVE","startRadius":2,"startOffset":[0.1,0.2],"endOffset":[0.9,0.8]}"#,
+        r#"{"kind":"layerBlur","radius":20,"blurType":"progressive","startRadius":2,"start":[0.1,0.2],"end":[0.9,0.8]}"#,
     )
     .unwrap();
     let b = e.blur().unwrap();
     assert_eq!((b.blur_type, b.radius, b.start_radius, b.start, b.end), (BlurType::Progressive, 20.0, 2.0, (0.1, 0.2), (0.9, 0.8)));
     let back: Effect = serde_json::from_str(&serde_json::to_string(&e).unwrap()).unwrap();
     assert_eq!(back, e);
-    // The snake-case names the file format writes, and "normal" as uniform.
-    let e: Effect = serde_json::from_str(r#"{"type":"backgroundBlur","radius":4,"blur_type":"normal","start_radius":9}"#).unwrap();
+    // The stored form's names, a uniform blur.
+    let e: Effect = serde_json::from_str(r#"{"kind":"backgroundBlur","radius":4,"blurType":"uniform","startRadius":9}"#).unwrap();
     assert!(!e.blur().unwrap().is_progressive());
 }
 

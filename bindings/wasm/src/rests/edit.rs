@@ -588,7 +588,7 @@ fn object(rest: &mut Rest<'_>) {
             // Toggles or clears the mask flag (`cmd/structure.rs:57,358`).
             let narrowed = clear(rest, &targets);
             for &target in &targets {
-                set(rest, narrowed, target, &["props.is_mask"], false);
+                set(rest, narrowed, target, &["props.isMask"], false);
             }
         }
         "arrange.ungroup" | "object.removeFrame" => {
@@ -606,7 +606,7 @@ fn object(rest: &mut Rest<'_>) {
                 }
                 placed(rest, target, &["kind", "opacity", "frame.transform", "~hierarchy"]);
                 let children: &[&str] =
-                    if n.layout.is_some() { &["frame.transform", "props.bool_op", "childLayout"] } else { &["frame.transform", "props.bool_op"] };
+                    if n.layout.is_some() { &["frame.transform", "props.boolOp", "childLayout"] } else { &["frame.transform", "props.boolOp"] };
                 for child in n.children.clone() {
                     rest.need(child.0, children, true);
                     if n.opacity < 1.0 {
@@ -638,7 +638,7 @@ fn object(rest: &mut Rest<'_>) {
             // Clears the marker from every layer's plugin data, then sets it (`cmd/structure.rs:91`).
             let narrowed = clear(rest, &targets);
             if let Some(&target) = targets.first() {
-                set(rest, narrowed, target, &["props.plugin_data"], false);
+                set(rest, narrowed, target, &["props.pluginData"], false);
             }
             rest.root(&["nodes"]);
         }
@@ -771,7 +771,7 @@ fn wrap(rest: &mut Rest<'_>, targets: &[NodeId], mask: bool) {
         if narrowed {
             rest.only(target.0, &[], false);
         }
-        let fields: &[&str] = if mask && Some(target) == bottom { &["frame", "props.is_mask"] } else { &["frame"] };
+        let fields: &[&str] = if mask && Some(target) == bottom { &["frame", "props.isMask"] } else { &["frame"] };
         placed(rest, target, fields);
         if rest.command == "arrange.group" {
             // cmd/structure.rs:174 refuses sections even when their box is unchanged.
@@ -1018,10 +1018,10 @@ fn colour_profile(rest: &mut Rest<'_>) {
     let Some(profile) = rest.params.get("profile").filter(|p| !p.is_null()) else { return };
     let _ = profile;
     if rest.params.get("convert").and_then(Value::as_bool) == Some(false) {
-        rest.root(&["settings.color_profile"]);
+        rest.root(&["settings.colorProfile"]);
         return;
     }
-    rest.root(&["settings.color_profile", "settings.document_colors"]);
+    rest.root(&["settings.colorProfile", "settings.documentColors"]);
     for page in doc.pages.clone() {
         rest.need(page.0, &["kind"], false);
     }

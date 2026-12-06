@@ -268,7 +268,7 @@ impl Kit {
 
     /// Clicking `from` goes to frame `to` in the prototype.
     pub fn link(&mut self, from: NodeId, to: NodeId) -> Result<()> {
-        let params = json!({"id": from.0, "action": {"type": "navigate", "dest": to.0}, "transition": {"type": "dissolve"}, "durationMs": 200});
+        let params = json!({"id": from.0, "action": {"kind": "navigate", "dest": to.0}, "transition": {"kind": "dissolve"}, "durationMs": 200});
         self.run("proto.interaction.add", params).map(drop)
     }
 
@@ -325,7 +325,7 @@ pub(super) const RIGHT_EDGE: [f64; 4] = [0.0, 1.0, 0.0, 0.0];
 
 /// A soft shadow under cards.
 pub(super) fn shadow() -> Value {
-    json!([{"type": "dropShadow", "color": "#14201C14", "offset": [0, 4], "radius": 16}])
+    json!([{"kind": "dropShadow", "color": "#14201C14", "offset": [0, 4], "radius": 16}])
 }
 
 /// A top-to-bottom gradient fill.

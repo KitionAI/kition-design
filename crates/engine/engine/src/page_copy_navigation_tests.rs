@@ -24,7 +24,7 @@ fn page_copy_navigation_uses_the_copied_destination() {
     let mut s = Session::new();
     let first = frame(&mut s, 0.0);
     let second = frame(&mut s, 200.0);
-    ex(&mut s, "proto.interaction.add", json!({"id": first, "action": {"type": "navigate", "dest": second}}));
+    ex(&mut s, "proto.interaction.add", json!({"id": first, "action": {"kind": "navigate", "dest": second}}));
     let copy = id_of(&ex(&mut s, "page.duplicate", json!({}))["id"]).unwrap();
     let children = s.doc().unwrap().node(copy).unwrap().children.clone();
     assert_eq!(children.len(), 2);
@@ -39,7 +39,7 @@ fn frame_copy_keeps_an_outside_destination() {
     let mut s = Session::new();
     let first = frame(&mut s, 0.0);
     let second = frame(&mut s, 200.0);
-    ex(&mut s, "proto.interaction.add", json!({"id": first, "action": {"type": "navigate", "dest": second}}));
+    ex(&mut s, "proto.interaction.add", json!({"id": first, "action": {"kind": "navigate", "dest": second}}));
     ex(&mut s, "select.set", json!({"ids": [first]}));
     ex(&mut s, "edit.duplicate", json!({}));
     let copy = s.selection()[0];

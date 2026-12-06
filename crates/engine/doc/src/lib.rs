@@ -164,6 +164,7 @@ pub struct ImageData {
 
 /// A whole design file.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Document {
     pub name: String,
     /// A design file or a board (files from before boards are design files).
@@ -184,7 +185,7 @@ pub struct Document {
     #[serde(skip)]
     pub images: BTreeMap<String, ImageData>,
     /// The page shown when the file opens.
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub current_page: Option<NodeId>,
     /// Colours used recently / saved in "Document colors".
     #[serde(default)]

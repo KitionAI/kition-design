@@ -251,7 +251,7 @@ fn node_input(doc: &Document, id: NodeId, path: &str, collected: &mut Rest<'_>) 
         "width" => &["frame.width"],
         "height" => &["frame.height"],
         "name" => &["name"],
-        "type" => &["kind.type"],
+        "type" => &["kind.kind"],
         "rotation" => &["frame.transform"],
         "visible" => &["visible"],
         "locked" => &["locked"],
@@ -266,22 +266,22 @@ fn node_input(doc: &Document, id: NodeId, path: &str, collected: &mut Rest<'_>) 
         "strokeSides" => &["strokes", "stroke.sides"],
         "dashes" => &["strokes", "stroke.dashes"],
         "strokeJoin" => &["strokes", "stroke.join"],
-        "miterAngle" => &["strokes", "stroke.join", "stroke.miter_limit"],
-        "widthProfile" => &["strokes", "stroke.width_profile"],
+        "miterAngle" => &["strokes", "stroke.join", "stroke.miterLimit"],
+        "widthProfile" => &["strokes", "stroke.widthProfile"],
         "brush" => &["strokes", "stroke.brush"],
         "cornerRadius" => &["corners.radii"],
         "cornerSmoothing" => &["corners"],
         "absolute" | "minWidth" | "maxWidth" | "minHeight" | "maxHeight" => &["childLayout"],
         "clip" => &["kind.type", "props.clip"],
-        "devStatus" => &["dev.dev_status"],
-        "devChanged" => &["dev.dev_changed"],
-        "devNote" => &["dev.dev_note"],
+        "devStatus" => &["dev.devStatus"],
+        "devChanged" => &["dev.devChanged"],
+        "devNote" => &["dev.devNote"],
         "annotations" => &["dev.annotations"],
-        "codeLinks" => &["dev.code_links"],
+        "codeLinks" => &["dev.codeLinks"],
         "measurements" => &["dev.measurements"],
-        "sectionContentsHidden" => &["kind.contents_hidden"],
-        "isMask" => &["props.is_mask"],
-        "maskType" => &["props.is_mask", "props.mask_type"],
+        "sectionContentsHidden" => &["kind.contentsHidden"],
+        "isMask" => &["props.isMask"],
+        "maskType" => &["props.isMask", "props.maskType"],
         "grids" => &["props.grids"],
         "exports" => &["props.exports"],
         "board" => &["props.board"],
@@ -289,32 +289,32 @@ fn node_input(doc: &Document, id: NodeId, path: &str, collected: &mut Rest<'_>) 
         "styles" => &["bindings.styles"],
         "boundVariables" => &["bindings.bound", "fills", "strokes", "effects"],
         "overrides" => &["instance.overrides"],
-        "pluginData" => &["props.plugin_data"],
+        "pluginData" => &["props.pluginData"],
         "characters" => &["text"],
-        "fontFamily" => &["kind.style.font_family", "text"],
-        "fontStyle" => &["kind.style.font_style", "text"],
-        "fontSize" => &["kind.style.font_size", "text"],
+        "fontFamily" => &["kind.style.fontFamily", "text"],
+        "fontStyle" => &["kind.style.fontStyle", "text"],
+        "fontSize" => &["kind.style.fontSize", "text"],
         "fontVariations" => &["kind.style.variations", "text"],
-        "lineHeight" => &["kind.style.line_height", "text"],
-        "letterSpacing" => &["kind.style.letter_spacing", "text"],
-        "textAlign" => &["kind.align_h"],
-        "textAutoResize" => &["kind.auto_resize"],
-        "maxLines" => &["kind.max_lines"],
+        "lineHeight" => &["kind.style.lineHeight", "text"],
+        "letterSpacing" => &["kind.style.letterSpacing", "text"],
+        "textAlign" => &["kind.alignH"],
+        "textAutoResize" => &["kind.autoResize"],
+        "maxLines" => &["kind.maxLines"],
         "textPath" => &["kind.path"],
         "textDecoration" => &["kind.style.decoration", "text"],
         "textDecorationStyle" | "textDecorationThickness" | "textDecorationOffset" | "textDecorationSkipInk" | "textDecorationColor" => {
-            &["kind.style.decoration_look", "text"]
+            &["kind.style.decorationLook", "text"]
         }
         "listStyle" | "lineTypes" | "lineIndentations" | "listStartOffsets" => &["kind.list", "text"],
-        "listSpacing" => &["kind.list_spacing"],
-        "hangingPunctuation" => &["kind.hanging_punctuation"],
-        "hangingList" => &["kind.hanging_list"],
-        "leadingTrim" => &["kind.leading_trim"],
+        "listSpacing" => &["kind.listSpacing"],
+        "hangingPunctuation" => &["kind.hangingPunctuation"],
+        "hangingList" => &["kind.hangingList"],
+        "leadingTrim" => &["kind.leadingTrim"],
         "styledRuns" => &["kind.style", "text"],
         "textStyleRanges" => &["kind.style", "text"],
         "arc" => &["kind.start", "kind.sweep", "kind.inner"],
         "pointCount" => &["kind.count"],
-        "innerRadius" => &["kind.inner_ratio"],
+        "innerRadius" => &["kind.innerRatio"],
         "booleanOperation" => &["kind.op"],
         "mainComponent" => &["kind.component"],
         "componentProperties" | "componentPropertyDefinitions" => &["kind.props"],
@@ -348,7 +348,7 @@ fn node_input(doc: &Document, id: NodeId, path: &str, collected: &mut Rest<'_>) 
             return;
         }
         "operandOperation" => {
-            collected.need(id.0, &["props.bool_op", "~hierarchy.parent"], false);
+            collected.need(id.0, &["props.boolOp", "~hierarchy.parent"], false);
             if let Some(parent) = doc.node(id).and_then(|node| node.parent) {
                 collected.need(parent.0, &["kind.type"], false);
             }
@@ -426,7 +426,7 @@ fn grid_input(doc: &Document, id: NodeId, collected: &mut Rest<'_>) {
 }
 
 fn modes_input(doc: &Document, id: NodeId, path: Option<&str>, collected: &mut Rest<'_>) {
-    collected.need(id.0, &["bindings.var_modes"], false);
+    collected.need(id.0, &["bindings.varModes"], false);
     let Some(node) = doc.node(id) else { return };
     let name = path.and_then(|path| path.split('/').next());
     for (key, mode) in &node.var_modes {
@@ -445,7 +445,7 @@ fn modes_input(doc: &Document, id: NodeId, path: Option<&str>, collected: &mut R
 }
 
 fn resources_input(doc: &Document, id: NodeId, collected: &mut Rest<'_>) {
-    collected.need(id.0, &["dev.dev_resources", "kind.component", "mirrors", "~hierarchy.parent"], false);
+    collected.need(id.0, &["dev.devResources", "kind.component", "mirrors", "~hierarchy.parent"], false);
     // A slot override stops instance ancestry in components::scope.
     for ancestor in doc.ancestors(id) {
         collected.need(ancestor.0, &["kind.type", "instance.overrides", "~hierarchy.parent"], false);
@@ -457,11 +457,11 @@ fn resources_input(doc: &Document, id: NodeId, collected: &mut Rest<'_>) {
         return;
     }
     if let Some(kition_design_doc::Node { kind: NodeKind::Instance { component, .. }, .. }) = doc.node(id) {
-        collected.need(component.0, &["dev.dev_resources", "~hierarchy.parent"], false);
+        collected.need(component.0, &["dev.devResources", "~hierarchy.parent"], false);
         if let Some(parent) = doc.node(*component).and_then(|node| node.parent) {
             collected.need(parent.0, &["kind.type"], false);
             if doc.node(parent).is_some_and(|node| matches!(node.kind, NodeKind::ComponentSet { .. })) {
-                collected.need(parent.0, &["dev.dev_resources"], false);
+                collected.need(parent.0, &["dev.devResources"], false);
             }
         }
     }
@@ -471,7 +471,7 @@ fn slot_input(doc: &Document, id: NodeId, collected: &mut Rest<'_>) {
     let mut at = id;
     let mut seen = BTreeSet::new();
     while seen.insert(at) {
-        collected.need(at.0, &["kind.type", "instance.prop_refs", "mirrors"], false);
+        collected.need(at.0, &["kind.type", "instance.propRefs", "mirrors"], false);
         let Some(node) = doc.node(at).filter(|node| matches!(node.kind, NodeKind::Frame)) else { return };
         if node.prop_refs.contains_key("slot") {
             for owner in std::iter::once(at).chain(doc.ancestors(at)) {
@@ -510,7 +510,7 @@ fn style_input(doc: &Document, kind: Option<&str>, path: &str, collected: &mut R
         Some("name") => &["name"],
         Some("description") => &["props.description"],
         Some("bound") => &["props.bound"],
-        Some("type") => &["value.type"],
+        Some("type") => &["value.kind"],
         Some(_) => &["value", "props"],
         None => {
             collected.whole(json!(style.id), false);

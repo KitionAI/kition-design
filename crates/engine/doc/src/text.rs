@@ -3,8 +3,10 @@
 use kition_design_color::{Color, Paint};
 use serde::{Deserialize, Serialize};
 
+/// A line height: `{"kind":"auto"}`, `{"kind":"pixels","pixels":24}` or
+/// `{"kind":"percent","percent":150}` (of the font size).
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(tag = "unit", content = "value", rename_all = "camelCase")]
+#[serde(into = "LineHeightForm", from = "LineHeightForm")]
 #[derive(Default)]
 pub enum LineHeight {
     #[default]
@@ -31,11 +33,68 @@ impl LineHeight {
     }
 }
 
+/// A letter spacing: `{"kind":"pixels","pixels":1.5}` or `{"kind":"percent","percent":2}` (of
+/// the font size).
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(tag = "unit", content = "value", rename_all = "camelCase")]
+#[serde(into = "LetterSpacingForm", from = "LetterSpacingForm")]
 pub enum LetterSpacing {
     Pixels(f64),
     Percent(f64),
+}
+
+/// [`LineHeight`]'s stored form: a `kind` and a member named after it.
+#[derive(Clone, Copy, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+enum LineHeightForm {
+    Auto,
+    Pixels { pixels: f64 },
+    Percent { percent: f64 },
+}
+
+impl From<LineHeight> for LineHeightForm {
+    fn from(v: LineHeight) -> Self {
+        match v {
+            LineHeight::Auto => Self::Auto,
+            LineHeight::Pixels(pixels) => Self::Pixels { pixels },
+            LineHeight::Percent(percent) => Self::Percent { percent },
+        }
+    }
+}
+
+impl From<LineHeightForm> for LineHeight {
+    fn from(v: LineHeightForm) -> Self {
+        match v {
+            LineHeightForm::Auto => Self::Auto,
+            LineHeightForm::Pixels { pixels } => Self::Pixels(pixels),
+            LineHeightForm::Percent { percent } => Self::Percent(percent),
+        }
+    }
+}
+
+/// [`LetterSpacing`]'s stored form: a `kind` and a member named after it.
+#[derive(Clone, Copy, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+enum LetterSpacingForm {
+    Pixels { pixels: f64 },
+    Percent { percent: f64 },
+}
+
+impl From<LetterSpacing> for LetterSpacingForm {
+    fn from(v: LetterSpacing) -> Self {
+        match v {
+            LetterSpacing::Pixels(pixels) => Self::Pixels { pixels },
+            LetterSpacing::Percent(percent) => Self::Percent { percent },
+        }
+    }
+}
+
+impl From<LetterSpacingForm> for LetterSpacing {
+    fn from(v: LetterSpacingForm) -> Self {
+        match v {
+            LetterSpacingForm::Pixels { pixels } => Self::Pixels(pixels),
+            LetterSpacingForm::Percent { percent } => Self::Percent(percent),
+        }
+    }
 }
 
 impl Default for LetterSpacing {
@@ -91,7 +150,7 @@ pub type DecorationLength = LineHeight;
 
 /// How a decoration line looks; the default is the font's own solid line in the text's colour.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize, Default)]
-#[serde(default)]
+#[serde(rename_all = "camelCase", default)]
 pub struct DecorationLook {
     pub style: DecorationStyle,
     pub thickness: DecorationLength,
@@ -100,6 +159,7 @@ pub struct DecorationLook {
     /// Underlines break where descenders cross them.
     pub skip_ink: bool,
     /// The line's own colour (None: the text's fills).
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub color: Option<Color>,
 }
 
@@ -230,7 +290,7 @@ pub const MAX_LIST_INDENT: u8 = 8;
 
 /// One paragraph's list settings.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Default)]
-#[serde(default)]
+#[serde(rename_all = "camelCase", default)]
 pub struct ParaList {
     pub list: ListStyle,
     /// Nesting level (0 = outermost; plain paragraphs are always 0).
@@ -243,7 +303,7 @@ pub struct ParaList {
 
 /// Character style. In runs, every field is an override; `None` means "inherit the base".
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(default)]
+#[serde(rename_all = "camelCase", default)]
 pub struct TextStyle {
     pub font_family: String,
     /// The style name, e.g. "Regular", "Bold", "Semi Bold Italic".
@@ -257,8 +317,10 @@ pub struct TextStyle {
     pub decoration_look: Option<Box<DecorationLook>>,
     pub case: TextCase,
     /// Run fills (None = node fills).
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub fills: Option<Vec<Paint>>,
     /// Hyperlink.
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub link: Option<String>,
     /// Variable font axis values in user space, keyed by 4-char OpenType axis tag (e.g. `wght`:
     /// 550, `wdth`: 85). Empty = what the style name implies; axes the face lacks are ignored.
@@ -389,6 +451,7 @@ pub fn style_weight(style: &str) -> u16 {
 
 /// A styled range of characters (char indices, end exclusive).
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct StyleRun {
     pub start: usize,
     pub end: usize,
@@ -397,7 +460,7 @@ pub struct StyleRun {
 
 /// Text node content.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, Default)]
-#[serde(default)]
+#[serde(rename_all = "camelCase", default)]
 pub struct TextData {
     pub characters: String,
     pub style: TextStyle,
@@ -451,7 +514,7 @@ pub struct TextData {
 /// horizontal alignment: left starts, centre centres, right ends at it); glyphs past an open
 /// path's ends are hidden, a closed path wraps them around.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, Default)]
-#[serde(default)]
+#[serde(rename_all = "camelCase", default)]
 pub struct TextPath {
     /// SVG path data in the layer's own space.
     pub d: String,
@@ -846,13 +909,13 @@ mod case_tests {
         assert_eq!(st.font_family, DEFAULT_FONT);
         // The family is always written, so a saved file keeps it in a build with another default.
         let saved = serde_json::to_value(&st).unwrap();
-        assert_eq!(saved["font_family"], DEFAULT_FONT);
+        assert_eq!(saved["fontFamily"], DEFAULT_FONT);
     }
 
     #[test]
     fn variations_are_backward_compatible_and_imply_weight() {
         // Files written before variable fonts load with no custom axes, and stay byte-identical.
-        let old = r#"{"font_family":"Inter","font_style":"Bold","font_size":12.0}"#;
+        let old = r#"{"fontFamily":"Inter","fontStyle":"Bold","fontSize":12.0}"#;
         let st: TextStyle = serde_json::from_str(old).unwrap();
         assert!(st.variations.is_empty());
         assert!(!serde_json::to_string(&st).unwrap().contains("variations"));

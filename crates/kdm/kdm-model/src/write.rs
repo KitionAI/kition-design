@@ -36,7 +36,7 @@ use crate::{KdmResult, MAX_DEPTH, kdm_err, root_id};
 
 /// The document-level keys of a serialized `Document` that are objects of their own, the tree's,
 /// or the editing person's (the current page, the id counter): never settings.
-pub(crate) const MODELLED: &[&str] = &["pages", "nodes", "next_id", "styles", "variables", "comments", "current_page", "dev_snapshots"];
+pub(crate) const MODELLED: &[&str] = &["pages", "nodes", "nextId", "styles", "variables", "comments", "currentPage", "devSnapshots"];
 
 /// The settings keys of the ballots: `votes/<voter>`, one per voter, so people voting at once all
 /// count.

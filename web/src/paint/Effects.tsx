@@ -20,7 +20,7 @@ import { swatchLook } from './Swatch'
 import { EyeIcon, EyeOffIcon, MinusIcon, PlusIcon, SparkleIcon, StylesIcon } from '@kition/tessera/icons/react'
 import { fieldDone } from '../kit/focus'
 
-export type EffectJson = Record<string, unknown> & { type: string; visible?: boolean }
+export type EffectJson = Record<string, unknown> & { kind: string; visible?: boolean }
 
 export const EFFECT_TYPES: Array<[string, string]> = [
   ['dropShadow', 'Drop shadow'],
@@ -115,7 +115,7 @@ function EffectRow({ data, index, effect, open, drag, onRemoved }: { data: Selec
   const { t, run } = useDesignKit()
   const ids = data.ids
   const testId = `design-effect-${index}`
-  const label = EFFECT_TYPES.find(([id]) => id === effect.type)?.[1] ?? effect.type
+  const label = EFFECT_TYPES.find(([id]) => id === effect.kind)?.[1] ?? effect.kind
   const menu = useContextMenu(() => [
     {
       label: t('Copy effect'),
@@ -133,13 +133,13 @@ function EffectRow({ data, index, effect, open, drag, onRemoved }: { data: Selec
           <MenuSelect
             {...DROPDOWN}
             checks={false}
-            value={effect.type}
+            value={effect.kind}
             options={EFFECT_TYPES.map(([id, l]) => ({ value: id, label: t(l) }))}
             width="calc(100% - 88px)"
-            onChange={(type) => void run('effect.set', { ids, index, effect: { type } })}
+            onChange={(type) => void run('effect.set', { ids, index, effect: { kind: type } })}
             testId={`${testId}-type`}
             label={t('Type')}
-            data={dropdownTip(EFFECT_TYPES.map(([id, l]) => ({ value: id, label: t(l) })), effect.type)}
+            data={dropdownTip(EFFECT_TYPES.map(([id, l]) => ({ value: id, label: t(l) })), effect.kind)}
           />
           <IconButton size="2xs" icon={visible ? EyeIcon : EyeOffIcon} label={t('Toggle')} data-tip={t('Toggle')} onClick={() => void run('effect.set', { ids, index, effect: { ...effect, visible: !visible } })} data-testid={`${testId}-visible`} tooltip="none" />
           <IconButton
@@ -187,7 +187,7 @@ function EffectSettings({ data, index, effect }: { data: SelectionData; index: n
   const with_ = (patch: Record<string, unknown>): EffectJson => ({ ...effect, ...patch })
   const pct = (v: number) => Math.round(v * 100)
   const unit = (v: number) => Math.min(1, Math.max(0, v / 100))
-  switch (effect.type) {
+  switch (effect.kind) {
     case 'dropShadow':
     case 'innerShadow': {
       const offset = (Array.isArray(effect.offset) ? effect.offset : [0, 4]) as number[]
@@ -202,7 +202,7 @@ function EffectSettings({ data, index, effect }: { data: SelectionData; index: n
             {field('spread', t('Spread'), n('spread'), (v) => with_({ spread: v }))}
           </Row>
           <EffectColor ids={ids} index={index} effect={effect} secondary={false} />
-          {effect.type === 'dropShadow' ? (
+          {effect.kind === 'dropShadow' ? (
             <Row>
               <Checkbox size="2xs" checked={effect.showBehind === true} label={t('Show behind transparent areas')} onChange={(on) => set(with_({ showBehind: on }))} testId={`design-effect-${index}-behind`} />
             </Row>

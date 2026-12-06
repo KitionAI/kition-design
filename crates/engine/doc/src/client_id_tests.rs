@@ -74,7 +74,7 @@ fn the_counter_is_saved_but_never_compared_and_the_client_never_saved() {
     b.alloc_id();
     assert_eq!(a, b, "same content, different counters");
     let json = serde_json::to_value(&b).unwrap();
-    assert_eq!(json["next_id"], serde_json::json!((9u64 << 32) | 2));
+    assert_eq!(json["nextId"], serde_json::json!((9u64 << 32) | 2));
     let back: Document = serde_json::from_value(json).unwrap();
     assert_eq!(back.client_id(), 0);
     assert_eq!(back.next_id(), NodeId((9u64 << 32) | 2));

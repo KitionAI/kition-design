@@ -18,6 +18,7 @@ pub const MAX_SNAPSHOT_NODES: usize = 20_000;
 
 /// A layer and everything under it, in pre-order (the layer first), as it was.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct DevSnapshot {
     pub nodes: Vec<Arc<Node>>,
 }

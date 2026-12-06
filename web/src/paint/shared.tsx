@@ -14,7 +14,7 @@ import { readPaints } from './paint'
 import { PaintSwatch } from './Swatch'
 import { menuReturn } from '../kit/focus'
 
-export type StyleJson = { id: string; name: string; description?: string; type: 'paint' | 'text' | 'effect' | 'grid'; paints?: unknown; style?: Record<string, unknown>; effects?: unknown }
+export type StyleJson = { id: string; name: string; description?: string; kind: 'paint' | 'text' | 'effect' | 'grid'; paints?: unknown; style?: Record<string, unknown>; effects?: unknown }
 export type VariableJson = { id: string; name: string; resolvedType: string; collection: string }
 
 export function useStyles(): StyleJson[] {
@@ -30,7 +30,7 @@ export function useVariables(): VariableJson[] {
 /** The style slot a section links (`node.styles.<slot>`). */
 export type StyleSlot = 'fill' | 'stroke' | 'effect' | 'text'
 
-const SLOT_TYPE: Record<StyleSlot, StyleJson['type']> = { fill: 'paint', stroke: 'paint', effect: 'effect', text: 'text' }
+const SLOT_TYPE: Record<StyleSlot, StyleJson['kind']> = { fill: 'paint', stroke: 'paint', effect: 'effect', text: 'text' }
 
 /** The style every selected layer links in `slot`: its id, `null` for none, `'mixed'` when they differ. */
 export function linkedStyle(nodes: Array<Record<string, unknown>>, slot: StyleSlot): string | null | 'mixed' {

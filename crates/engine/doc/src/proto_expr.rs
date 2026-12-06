@@ -13,9 +13,11 @@ pub const MAX_EXPR_DEPTH: usize = 32;
 /// Longest string an expression builds (characters).
 const MAX_STRING: usize = 10_000;
 
-/// An expression over variables.
+/// An expression over variables: `{"kind":"value","value":<VariableValue>}`,
+/// `{"kind":"op","op":"add","args":[…]}`, `{"kind":"mode","collection":…}` or
+/// `{"kind":"inMode","variable":…,"mode":…}`.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
+#[serde(into = "ExprForm", from = "ExprForm")]
 pub enum Expr {
     /// A literal, or a variable reference (`VariableValue::Alias`).
     Value(VariableValue),
@@ -27,6 +29,38 @@ pub enum Expr {
     /// Variable `variable`'s value in mode `mode` of its collection, whichever mode is chosen:
     /// `accent[Dark]`.
     InMode { variable: String, mode: ModeId },
+}
+
+/// [`Expr`]'s stored form: a `kind` and the shape's members (a literal is its `value`).
+#[derive(Clone, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "camelCase", rename_all_fields = "camelCase")]
+enum ExprForm {
+    Value { value: VariableValue },
+    Op { op: ExprOp, args: Vec<Expr> },
+    Mode { collection: CollectionId },
+    InMode { variable: String, mode: ModeId },
+}
+
+impl From<Expr> for ExprForm {
+    fn from(e: Expr) -> Self {
+        match e {
+            Expr::Value(value) => Self::Value { value },
+            Expr::Op { op, args } => Self::Op { op, args },
+            Expr::Mode { collection } => Self::Mode { collection },
+            Expr::InMode { variable, mode } => Self::InMode { variable, mode },
+        }
+    }
+}
+
+impl From<ExprForm> for Expr {
+    fn from(e: ExprForm) -> Self {
+        match e {
+            ExprForm::Value { value } => Self::Value(value),
+            ExprForm::Op { op, args } => Self::Op { op, args },
+            ExprForm::Mode { collection } => Self::Mode { collection },
+            ExprForm::InMode { variable, mode } => Self::InMode { variable, mode },
+        }
+    }
 }
 
 /// Expression operators.

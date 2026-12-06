@@ -22,7 +22,7 @@ fn dropdown(s: &mut Session) -> (NodeId, NodeId) {
     let screen = frame(s, 0.0, 400.0, 800.0, "Screen");
     let menu = frame(s, 600.0, 60.0, 200.0, "Menu");
     let b = button(s, screen);
-    let open = json!({"type": "openOverlay", "dest": menu, "position": "bottomLeft", "anchor": "triggerOutside"});
+    let open = json!({"kind": "openOverlay", "dest": menu, "position": "bottomLeft", "anchor": "triggerOutside"});
     s.execute("proto.interaction.add", &json!({"id": b, "action": open})).unwrap();
     (b, menu)
 }
@@ -34,7 +34,7 @@ fn the_anchor_is_set_read_and_undone() {
     assert!(matches!(action(&s, b), Action::OpenOverlay { anchor: OverlayAnchor::TriggerOutside, position: OverlayPosition::BottomLeft, .. }));
     s.execute(
         "proto.interaction.set",
-        &json!({"id": b, "index": 0, "action": {"type": "openOverlay", "dest": menu, "position": "topCenter", "anchor": "triggerInside"}}),
+        &json!({"id": b, "index": 0, "action": {"kind": "openOverlay", "dest": menu, "position": "topCenter", "anchor": "triggerInside"}}),
     )
     .unwrap();
     assert!(matches!(action(&s, b), Action::OpenOverlay { anchor: OverlayAnchor::TriggerInside, position: OverlayPosition::TopCenter, .. }));
@@ -62,7 +62,7 @@ fn junk_anchors_are_refused_not_fatal() {
     for j in &junk {
         let mut s = Session::new();
         let (a, menu) = (frame(&mut s, 0.0, 100.0, 100.0, "A"), frame(&mut s, 200.0, 50.0, 50.0, "M"));
-        let p: Value = json!({"id": a, "action": {"type": "openOverlay", "dest": menu, "anchor": j}});
+        let p: Value = json!({"id": a, "action": {"kind": "openOverlay", "dest": menu, "anchor": j}});
         let r = s.execute("proto.interaction.add", &p);
         assert!(!matches!(r, Err(EngineError::Internal { .. })), "{p}: {r:?}");
         assert!(s.doc().unwrap().node(a).unwrap().interactions.is_empty(), "{j}");

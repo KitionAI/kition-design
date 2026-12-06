@@ -23,7 +23,7 @@ import { closePicker, type PickerTarget, rememberRecent, setEyedropper, setStop,
 const IMAGE_FILES = ['png', 'jpg', 'jpeg', 'webp', 'gif', 'tif', 'tiff']
 
 type Variables = { variables: Array<{ id: string; name: string; resolvedType: string; values: Record<string, { type: string; value: unknown }> }> }
-type Styles = Array<{ id: string; name: string; type?: string; value?: unknown; paints?: unknown }> | { styles?: unknown }
+type Styles = Array<{ id: string; name: string; kind?: string; value?: unknown; paints?: unknown }> | { styles?: unknown }
 
 /** The paint a target shows, from what the panels already read. */
 function useTargetPaint(target: PickerTarget | null): { paint: Paint | null; effect: Record<string, unknown> | null; stale: boolean } {

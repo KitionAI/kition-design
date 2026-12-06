@@ -28,11 +28,11 @@ fn a_snapshot_shows_the_layer_as_it_was() {
     assert!(doc.with_dev_snapshot(kept).is_none(), "no snapshot of that layer");
     // Saved compactly: only when there is one.
     let json = serde_json::to_value(&doc).unwrap();
-    assert_eq!(json["dev_snapshots"][f.0.to_string()]["nodes"].as_array().map(Vec::len), Some(3));
+    assert_eq!(json["devSnapshots"][f.0.to_string()]["nodes"].as_array().map(Vec::len), Some(3));
     let back: Document = serde_json::from_value(json).unwrap();
     assert_eq!(back.dev_snapshots, doc.dev_snapshots);
     doc.dev_snapshots.clear();
-    assert!(serde_json::to_value(&doc).unwrap().get("dev_snapshots").is_none());
+    assert!(serde_json::to_value(&doc).unwrap().get("devSnapshots").is_none());
 }
 
 #[test]

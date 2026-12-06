@@ -152,13 +152,13 @@ impl<'r, 'a> Hold<'r, 'a> {
     /// (`kition_design_doc` `Document::modes_for`, `inherited_modes`).
     fn modes(&mut self, node: NodeId) {
         let doc = self.doc;
-        self.layer(node, &["bindings.var_modes"], true);
+        self.layer(node, &["bindings.varModes"], true);
         for at in std::iter::once(node).chain(doc.ancestors(node)) {
             if at != node {
-                self.layer(at, &["bindings.var_modes"], false);
+                self.layer(at, &["bindings.varModes"], false);
             }
             if let Some(NodeKind::Instance { component, .. }) = doc.node(at).map(|n| &n.kind) {
-                self.layer(*component, &["bindings.var_modes"], false);
+                self.layer(*component, &["bindings.varModes"], false);
             }
         }
     }
@@ -276,7 +276,7 @@ impl<'r, 'a> Hold<'r, 'a> {
     /// A layer bound to `variable` through `key` whose value the clean-up writes again: the field,
     /// its bindings and modes, and what the variable resolves through.
     fn resolving(&mut self, node: NodeId, key: &str, variable: &str) {
-        self.layer(node, &[register(key), "bindings.bound", "bindings.var_modes"], true);
+        self.layer(node, &[register(key), "bindings.bound", "bindings.varModes"], true);
         if register(key) == "frame" {
             self.reflow(node);
         }
@@ -874,7 +874,7 @@ fn variable(h: &mut Hold<'_, '_>, verb: &str, params: &Value, targets: &[NodeId]
             for alias in values.filter_map(|v| v.get("alias").and_then(Value::as_str)) {
                 if let Some(target) = doc.variables.get(alias) {
                     let key = target.id.clone();
-                    h.resource(Some(alias), &key, &["type"]);
+                    h.resource(Some(alias), &key, &["resolvedType"]);
                 }
             }
         }
@@ -929,7 +929,7 @@ fn variable(h: &mut Hold<'_, '_>, verb: &str, params: &Value, targets: &[NodeId]
             }
             for &t in targets {
                 if var.is_some() {
-                    let mut fields = vec![reg, "bindings.bound", "bindings.var_modes"];
+                    let mut fields = vec![reg, "bindings.bound", "bindings.varModes"];
                     if list {
                         fields.push("bindings.styles");
                     }
@@ -955,7 +955,7 @@ fn variable(h: &mut Hold<'_, '_>, verb: &str, params: &Value, targets: &[NodeId]
             let mut below = BTreeSet::new();
             for &t in &on {
                 h.named.insert(json!(t.0).to_string());
-                h.layer(t, &["bindings.var_modes"], false);
+                h.layer(t, &["bindings.varModes"], false);
                 below.extend(doc.subtree(t));
             }
             let cid = c.id.clone();
@@ -1002,7 +1002,7 @@ fn variable(h: &mut Hold<'_, '_>, verb: &str, params: &Value, targets: &[NodeId]
             let Some(mode) = text(params, "mode").and_then(|m| c.find_mode(m)).map(|m| m.id.clone()) else { return };
             let on: Vec<NodeId> = doc.nodes().filter(|n| n.var_modes.get(&c.id) == Some(&mode)).map(|n| n.id).collect();
             for n in on {
-                h.layer(n, &["bindings.var_modes"], false);
+                h.layer(n, &["bindings.varModes"], false);
             }
             let cid = c.id.clone();
             follow(h, None, &|x, m, _| x.collection == cid && m == mode);
@@ -1036,7 +1036,7 @@ fn variable(h: &mut Hold<'_, '_>, verb: &str, params: &Value, targets: &[NodeId]
             forget(h, &gone);
             let on: Vec<NodeId> = doc.nodes().filter(|n| n.var_modes.contains_key(&c.id)).map(|n| n.id).collect();
             for n in on {
-                h.layer(n, &["bindings.var_modes"], false);
+                h.layer(n, &["bindings.varModes"], false);
             }
         }
         // variables.rs:300: overridden modes take the parent's values again.

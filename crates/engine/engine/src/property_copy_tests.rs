@@ -71,7 +71,7 @@ fn a_copied_effect_replaces_an_effect_row_or_adds_one() {
     let mut s = Session::new();
     let a = rect(&mut s);
     let b = rect(&mut s);
-    ex(&mut s, "effect.add", json!({"ids": [a], "effect": {"type": "dropShadow", "radius": 7, "offset": [2, 3]}}));
+    ex(&mut s, "effect.add", json!({"ids": [a], "effect": {"kind": "dropShadow", "radius": 7, "offset": [2, 3]}}));
     ex(&mut s, "effect.copy", json!({"id": a, "index": 0}));
     let e = node(&s, a).effects[0].clone();
     // Onto b's effect row: it replaces that effect.

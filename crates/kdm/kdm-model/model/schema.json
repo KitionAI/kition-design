@@ -139,7 +139,7 @@
         "key": { "kind": "string", "readOnly": true },
         "name": { "kind": "string", "optional": true },
         "collection": { "kind": "string", "optional": true, "sample": false },
-        "type": { "kind": "string", "optional": true, "sample": false },
+        "resolvedType": { "kind": "string", "optional": true, "sample": false },
         "values": { "kind": "map" },
         "props": { "kind": "json", "optional": true }
       }

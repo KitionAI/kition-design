@@ -35,7 +35,7 @@ fn flow_child(rest: &mut Rest<'_>, parent: &Node, child: NodeId) {
             fields.push("kind");
         }
     } else if c.is_mask {
-        fields.extend(["visible", "props.is_mask"]);
+        fields.extend(["visible", "props.isMask"]);
     }
     rest.need(child.0, &fields, true);
 }
@@ -450,7 +450,7 @@ fn set(rest: &mut Rest<'_>) {
     if !keys.iter().all(|k| GEOMETRY.contains(k)) {
         if sized {
             for &i in &ids {
-                rest.need(i.0, &["props.constrain_proportions"], false);
+                rest.need(i.0, &["props.constrainProportions"], false);
             }
         }
         return;
@@ -468,7 +468,7 @@ fn set(rest: &mut Rest<'_>) {
         let reflows = n.parent.and_then(|parent| doc.node(parent)).is_some_and(follows);
         let mut fields = vec![if sized || reflows { "frame" } else { "frame.transform" }];
         if sized {
-            fields.extend(["childLayout", "props.constrain_proportions"]);
+            fields.extend(["childLayout", "props.constrainProportions"]);
             if n.layout.is_some() {
                 fields.push("layout");
             }

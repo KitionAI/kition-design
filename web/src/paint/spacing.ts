@@ -11,10 +11,11 @@ export function spacingLabel(value: unknown): string | null {
   if (typeof value === 'string') return value.toLowerCase() === 'auto' ? 'Auto' : value
   if (typeof value === 'number') return trimNum(value)
   if (typeof value === 'object') {
-    const v = value as { unit?: string; value?: number }
-    if (v.unit === 'auto' || v.unit === 'Auto') return 'Auto'
-    if (typeof v.value !== 'number') return null
-    return v.unit === 'percent' || v.unit === 'Percent' ? `${trimNum(v.value)}%` : trimNum(v.value)
+    // The stored form: {kind: auto} | {kind: pixels, pixels} | {kind: percent, percent}.
+    const v = value as { kind?: string; pixels?: number; percent?: number }
+    if (v.kind === 'auto') return 'Auto'
+    if (v.kind === 'percent') return typeof v.percent === 'number' ? `${trimNum(v.percent)}%` : null
+    return typeof v.pixels === 'number' ? trimNum(v.pixels) : null
   }
   return null
 }

@@ -56,7 +56,7 @@ fn controller_buttons_fire_key_gamepad_triggers() {
     let mut s = Session::new();
     let a = idv(&ex(&mut s, "frame.add", json!({"x": 0, "y": 0, "width": 100, "height": 100})));
     assert!(!uses_gamepad(s.doc().unwrap()));
-    ex(&mut s, "proto.interaction.add", json!({"id": a, "trigger": {"type": "keyPress", "key": "Gamepad Menu"}, "action": {"type": "back"}}));
+    ex(&mut s, "proto.interaction.add", json!({"id": a, "trigger": {"kind": "keyPress", "key": "Gamepad Menu"}, "action": {"kind": "back"}}));
     let doc = s.doc().unwrap();
     assert_eq!(doc.node(a).unwrap().interactions[0].trigger, Trigger::KeyPress { key: "Gamepad Menu".into() });
     assert!(uses_gamepad(doc), "the player polls controllers only for prototypes that use them");

@@ -13,7 +13,7 @@ import { Button, Checkbox, IconButton, NumberField, Segmented, TextInput, toast,
 import { committed, fieldProps, menuRows, Row, SubLabels, type MenuEntry, DROPDOWN, dropdownTip } from '../ui'
 import type { ProtoAnswer, Tree } from './data'
 import { nameIn } from './data'
-import { ACTIONS, ACTION_GROUPS, OVERLAY_POSITIONS, actionLabel, actionSummary, colorHex, exprDisplay, opSymbol, type Action, type ActionLabel, type Expr, type Variables } from './model'
+import { ACTIONS, ACTION_GROUPS, lit, valueOf, type VariableValue, OVERLAY_POSITIONS, actionLabel, actionSummary, colorHex, exprDisplay, opSymbol, type Action, type ActionLabel, type Expr, type Variables } from './model'
 import { cssColor } from './PrototypePanel'
 import { openPathKey, setOpenPath, useProtoState } from './store'
 import { defaultAction, startValue, unavailable, valueJson, type Dests } from './targets'
@@ -147,9 +147,9 @@ function ActionItem({ cx, action, path, count, open, single }: { cx: Cx; action:
       </Row>
       {open ? (
         <div style={{ paddingLeft: single ? 0 : INDENT }}>
-          {action.type === 'conditional' ? (
+          {action.kind === 'conditional' ? (
             <ConditionalBlocks cx={cx} path={path} blocks={action.blocks} />
-          ) : action.type === 'setVariable' ? (
+          ) : action.kind === 'setVariable' ? (
             <SetVariableFields cx={cx} path={path} action={action} setAction={setAction} />
           ) : (
             <ActionFields cx={cx} action={action} setAction={setAction} />
@@ -203,13 +203,13 @@ function DestDropdown({ cx, label, kind, current, onPick, testId }: { cx: Cx; la
 /** The settings of an action (`action_fields`). */
 function ActionFields({ cx, action, setAction }: { cx: Cx; action: Action; setAction: (a: Action) => void }) {
   const { t } = useDesignKit()
-  switch (action.type) {
+  switch (action.kind) {
     case 'navigate':
       return (
         <>
           <DestDropdown cx={cx} label={t('Destination')} kind="navigate" current={action.dest} onPick={(dest) => setAction({ ...action, dest })} />
           <Row height={28}>
-            <Checkbox size="2xs" checked={action.preserve_scroll === true} label={t('Preserve scroll position')} onChange={(on) => setAction({ ...action, preserve_scroll: on })} testId="design-proto-preserve-scroll" />
+            <Checkbox size="2xs" checked={action.preserveScroll === true} label={t('Preserve scroll position')} onChange={(on) => setAction({ ...action, preserveScroll: on })} testId="design-proto-preserve-scroll" />
           </Row>
         </>
       )
@@ -242,7 +242,7 @@ function ActionFields({ cx, action, setAction }: { cx: Cx; action: Action; setAc
         <>
           <SubLabels labels={[t('Link')]} />
           <Row>
-            <TextInput size="2xs" value={action.url} placeholder="https://" width="100%" aria-label={t('Link')} onCommit={(url) => setAction({ type: 'openUrl', url: url.trim() })} data-testid="design-proto-url" mode="property" onDone={fieldDone} />
+            <TextInput size="2xs" value={action.url} placeholder="https://" width="100%" aria-label={t('Link')} onCommit={(url) => setAction({ kind: 'openUrl', url: url.trim() })} data-testid="design-proto-url" mode="property" onDone={fieldDone} />
           </Row>
         </>
       )
@@ -255,11 +255,11 @@ function ActionFields({ cx, action, setAction }: { cx: Cx; action: Action; setAc
   }
 }
 
-function OverlayFields({ cx, action, setAction }: { cx: Cx; action: Extract<Action, { type: 'openOverlay' }>; setAction: (a: Action) => void }) {
+function OverlayFields({ cx, action, setAction }: { cx: Cx; action: Extract<Action, { kind: 'openOverlay' }>; setAction: (a: Action) => void }) {
   const { t } = useDesignKit()
   const position = action.position ?? 'center'
   const anchor = action.anchor ?? 'screen'
-  const closeOnOutside = action.close_on_outside !== false
+  const closeOnOutside = action.closeOnOutside !== false
   const background = action.background ?? null
   const offset = action.offset ?? null
   const write = (i: number, v: number) => {
@@ -295,7 +295,7 @@ function OverlayFields({ cx, action, setAction }: { cx: Cx; action: Extract<Acti
         </Row>
       )}
       <Row height={28}>
-        <Checkbox size="2xs" checked={closeOnOutside} label={t('Close when clicking outside')} onChange={(on) => setAction({ ...action, close_on_outside: on })} testId="design-proto-overlay-close-outside" />
+        <Checkbox size="2xs" checked={closeOnOutside} label={t('Close when clicking outside')} onChange={(on) => setAction({ ...action, closeOnOutside: on })} testId="design-proto-overlay-close-outside" />
       </Row>
       <Row height={28}>
         <Checkbox size="2xs" checked={background != null} label={t('Add background behind overlay')} onChange={(on) => setAction({ ...action, background: on ? { r: 0, g: 0, b: 0, a: 0.25 } : null })} testId="design-proto-overlay-background" />
@@ -324,7 +324,7 @@ function OverlayFields({ cx, action, setAction }: { cx: Cx; action: Extract<Acti
   )
 }
 
-function ModeFields({ cx, action, setAction }: { cx: Cx; action: Extract<Action, { type: 'setVariableMode' }>; setAction: (a: Action) => void }) {
+function ModeFields({ cx, action, setAction }: { cx: Cx; action: Extract<Action, { kind: 'setVariableMode' }>; setAction: (a: Action) => void }) {
   const { t } = useDesignKit()
   const collections = cx.variables?.collections ?? []
   const current = collections.find((c) => c.id === action.collection)
@@ -341,7 +341,7 @@ function ModeFields({ cx, action, setAction }: { cx: Cx; action: Extract<Action,
           options={collections.map((c) => ({ value: c.id, label: c.name }))}
           onChange={(id) => {
             const c = collections.find((x) => x.id === id)
-            if (c?.modes[0]) setAction({ type: 'setVariableMode', collection: c.id, mode: c.modes[0].id })
+            if (c?.modes[0]) setAction({ kind: 'setVariableMode', collection: c.id, mode: c.modes[0].id })
           }}
           label={t('Collection')}
           data={dropdownTip(collections.map((c) => ({ value: c.id, label: c.name })), current?.id ?? null)}
@@ -476,7 +476,7 @@ function ExprField({ shown, placeholder, onCommit, trailing, testId }: { shown: 
 const message = (error: unknown) => (error instanceof Error ? error.message : String(error)).replace(/^[a-z-]+: /, '')
 
 /** A set variable action (`set_variable_fields`): the variable and its fixed value or expression. */
-function SetVariableFields({ cx, path, action, setAction }: { cx: Cx; path: number[]; action: Extract<Action, { type: 'setVariable' }>; setAction: (a: Action) => void }) {
+function SetVariableFields({ cx, path, action, setAction }: { cx: Cx; path: number[]; action: Extract<Action, { kind: 'setVariable' }>; setAction: (a: Action) => void }) {
   const { t, run } = useDesignKit()
   const check = useCheckExpression()
   const vars = cx.variables
@@ -485,7 +485,7 @@ function SetVariableFields({ cx, path, action, setAction }: { cx: Cx; path: numb
     const picked = vars?.variables.find((v) => v.id === id)
     if (!picked || !vars) return
     const same = variable?.resolvedType === picked.resolvedType
-    setAction(same ? { ...action, variable: id } : { type: 'setVariable', variable: id, value: valueJson(startValue(vars, id)) })
+    setAction(same ? { ...action, variable: id } : { kind: 'setVariable', variable: id, value: valueJson(startValue(vars, id)) })
   }
   const expression = action.expr
   const toggle = (
@@ -498,9 +498,9 @@ function SetVariableFields({ cx, path, action, setAction }: { cx: Cx; path: numb
       onClick={() => {
         if (!variable || !vars) return
         if (expression) {
-          const fixed = 'value' in expression && expression.value.type === variable.resolvedType ? valueJson(expression.value) : action.value ?? valueJson(startValue(vars, variable.id))
-          setAction({ type: 'setVariable', variable: variable.id, value: fixed })
-        } else setAction({ ...action, expr: { value: { type: 'alias', value: variable.id } } })
+          const fixed = expression.kind === 'value' && expression.value.kind === variable.resolvedType ? valueJson(expression.value) : action.value ?? valueJson(startValue(vars, variable.id))
+          setAction({ kind: 'setVariable', variable: variable.id, value: fixed })
+        } else setAction({ ...action, expr: { kind: 'value', value: lit('alias', variable.id) } })
       }}
       data-testid="design-proto-expression-toggle"
       tooltip="none"
@@ -545,25 +545,25 @@ function SetVariableFields({ cx, path, action, setAction }: { cx: Cx; path: numb
 
 const BINARY = ['equals', 'notEqual', 'less', 'lessOrEqual', 'greater', 'greaterOrEqual', 'and', 'or']
 
-type Simple = { variable: string; op: string; rhs: { value: { type: string; value: unknown } } | { variable: string } | null }
+type Simple = { variable: string; op: string; rhs: { value: VariableValue } | { variable: string } | null }
 
 /** The condition as the builder edits it (`simple`), or null when it needs the expression field. */
 function simple(e: Expr): Simple | null {
-  if (!('op' in e)) return null
-  const { op, args } = e.op
+  if (!(e.kind === 'op')) return null
+  const { op, args } = e
   const lhs = args[0]
-  if (!lhs || !('value' in lhs) || lhs.value.type !== 'alias') return null
-  const variable = String(lhs.value.value)
+  if (!lhs || !(lhs.kind === 'value') || lhs.value.kind !== 'alias') return null
+  const variable = String(valueOf(lhs.value))
   if (op === 'not' && args.length === 1) return { variable, op, rhs: null }
   const rhs = args[1]
-  if (!BINARY.includes(op) || args.length !== 2 || !rhs || !('value' in rhs)) return null
-  return { variable, op, rhs: rhs.value.type === 'alias' ? { variable: String(rhs.value.value) } : { value: rhs.value } }
+  if (!BINARY.includes(op) || args.length !== 2 || !rhs || !(rhs.kind === 'value')) return null
+  return { variable, op, rhs: rhs.value.kind === 'alias' ? { variable: String(valueOf(rhs.value)) } : { value: rhs.value } }
 }
 
 function simpleExpr(s: Simple): Expr {
-  const lhs: Expr = { value: { type: 'alias', value: s.variable } }
-  if (!s.rhs) return { op: { op: 'not', args: [lhs] } }
-  return { op: { op: s.op, args: [lhs, 'variable' in s.rhs ? { value: { type: 'alias', value: s.rhs.variable } } : { value: s.rhs.value }] } }
+  const lhs: Expr = { kind: 'value', value: lit('alias', s.variable) }
+  if (!s.rhs) return { kind: 'op', op: 'not', args: [lhs] }
+  return { kind: 'op', op: s.op, args: [lhs, 'variable' in s.rhs ? { kind: 'value', value: lit('alias', s.rhs.variable) } : { kind: 'value', value: s.rhs.value }] }
 }
 
 const opsFor = (kind: string | undefined) => (kind === 'number' ? ['equals', 'notEqual', 'less', 'lessOrEqual', 'greater', 'greaterOrEqual'] : kind === 'boolean' ? ['equals', 'notEqual', 'and', 'or', 'not'] : ['equals', 'notEqual'])
@@ -637,7 +637,7 @@ function ConditionBuilder({ cx, path, block, s }: { cx: Cx; path: number[]; bloc
   const set = (next: Simple) => void runAt(path, 'proto.conditional.setCondition', { block, condition: simpleExpr(next) })
   const withOp = (op: string): Simple => {
     if (op === 'not') return { ...s, op, rhs: null }
-    if (!s.rhs) return { ...s, op, rhs: { value: vars ? startValue(vars, s.variable) : { type: 'boolean', value: true } } }
+    if (!s.rhs) return { ...s, op, rhs: { value: vars ? startValue(vars, s.variable) : lit('boolean', true) } }
     return { ...s, op }
   }
   return (
@@ -662,13 +662,13 @@ function ConditionBuilder({ cx, path, block, s }: { cx: Cx; path: number[]; bloc
         ) : (
           <div className="design-proto-literal">
             <LiteralField
-              kind={s.rhs.value.type}
-              value={s.rhs.value.type === 'color' ? s.rhs.value.value : s.rhs.value.value}
+              kind={s.rhs.value.kind}
+              value={s.rhs.value.kind === 'color' ? valueOf(s.rhs.value) : valueOf(s.rhs.value)}
               testId={`design-proto-condition-value-${block}`}
               onCommit={(v) => {
-                const type = (s.rhs as { value: { type: string } }).value.type
+                const type = (s.rhs as { value: VariableValue }).value.kind
                 const value = type === 'color' && typeof v === 'string' ? hexToColor(v) : v
-                set({ ...s, rhs: { value: { type, value } } })
+                set({ ...s, rhs: { value: lit(type, value) } })
               }}
             />
           </div>

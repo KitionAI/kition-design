@@ -8,6 +8,7 @@ use crate::{Document, NodeId};
 
 /// An emoji reaction on a message and who left it.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Reaction {
     pub emoji: String,
     pub users: Vec<String>,
@@ -15,12 +16,13 @@ pub struct Reaction {
 
 /// One message in a comment thread (the first one, or a reply).
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Message {
     /// The message's own id, unique in the document ([`Document::new_message_id`]), so an edit
     /// or a delete of one message never lands on another one of the same author and second when
     /// people edit the thread at once. 0: none (a message from a file without ids). Kept as
-    /// `message_id`, since the first message's fields sit on the comment (whose id is `id`).
-    #[serde(default, rename = "message_id", skip_serializing_if = "is_zero")]
+    /// `messageId`, since the first message's fields sit on the comment (whose id is `id`).
+    #[serde(default, rename = "messageId", skip_serializing_if = "is_zero")]
     pub id: u64,
     /// Who wrote it: the identity the host gives (KitCommon CM-C5).
     pub author: String,
@@ -83,13 +85,14 @@ impl Message {
 
 /// A comment pinned to a point on a page, optionally anchored to a node so it follows it.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Comment {
     pub id: u64,
     pub page: NodeId,
     /// Page coordinates, or the offset in the anchor's local space when `anchor` is set.
     pub x: f64,
     pub y: f64,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub anchor: Option<NodeId>,
     /// The message that starts the thread (its fields sit on the comment itself in the file).
     #[serde(flatten)]

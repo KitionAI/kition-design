@@ -403,7 +403,7 @@ fn every_command_survives_junk_params() {
         json!([1, 2, 3]),
         json!({"variations": {"wght": 1e308, "": "x", "slnt": null}, "props": {"fontVariations": [1], "variationSettings": {"wdth": "-1e9"}}, "text": 7, "cursor": -3}),
         json!({"style": 3, "props": {"listStyle": 5, "indentation": 1e308, "listSpacing": "NaN", "hangingList": "yes", "start": -5, "end": 1e12,
-               "textDecorationThickness": {"unit": "pixels", "value": "x"}, "textDecorationOffset": -1e308, "textDecorationColor": [1]}}),
+               "textDecorationThickness": {"kind": "pixels", "pixels": "x"}, "textDecorationOffset": -1e308, "textDecorationColor": [1]}}),
         // Templates and the Getting started tips as junk.
         json!({"template": {"id": 1}, "name": [1e308], "show": "yes"}),
         // Links (dev resources) and indexes as junk.
@@ -422,8 +422,8 @@ fn every_command_survives_junk_params() {
         json!({"id": "../../x", "version": {"x": 1}, "server": "ws://\u{0}/?key=", "confirm": "yes", "path": [5], "plugin": [1], "query": 7, "sha256": 3}),
         json!({"id": "org.example.x", "version": "1.0.0", "server": "wss://[::1", "confirm": true, "plugin": "nope"}),
         // Prototype expressions and gamepad keys as junk.
-        json!({"id": -5, "expression": "x[\u{0}", "expr": {"op": {"op": "add", "args": [1]}}, "trigger": {"type": "keyPress", "key": "Gamepad \u{0}"}}),
-        json!({"id": 1, "expr": {"inMode": {"variable": [], "mode": 1e308}}, "trigger": {"type": "keyPress", "key": 7}}),
+        json!({"id": -5, "expression": "x[\u{0}", "expr": {"op": {"op": "add", "args": [1]}}, "trigger": {"kind": "keyPress", "key": "Gamepad \u{0}"}}),
+        json!({"id": 1, "expr": {"inMode": {"variable": [], "mode": 1e308}}, "trigger": {"kind": "keyPress", "key": 7}}),
         // Keyboard steps (view.pan) and toggles as junk.
         json!({"dx": 1e308, "dy": "NaN", "big": "yes", "on": 3}),
         json!({"dx": -1e308, "dy": [1], "big": null, "on": null}),

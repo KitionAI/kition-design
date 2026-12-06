@@ -13,7 +13,7 @@ pub fn specs() -> Vec<CommandSpec> {
         spec!(
             "proto.interaction.add",
             "Add interaction",
-            "{id?, ids?, trigger? {type: onClick|onHover|onPress|onDrag|mouseEnter|mouseLeave|mouseDown|mouseUp|afterDelay {ms}|keyPress {key (a key or a combination: Shift+K, Ctrl+Alt+Delete; or a controller button: Gamepad A|B|X|Y|LB|RB|LT|RT|View|Menu|LS|RS|Up|Down|Left|Right|Home)}}, action?: {type: navigate {preserveScroll?}|back|scrollTo {offset? [x, y] (where the layer ends up from the top-left)}|openOverlay {position?, anchor? screen|triggerInside|triggerOutside (default screen; the trigger ones measure the position preset on the layer that opens the overlay: outside puts top presets above it and bottom presets below it, edges lined up), offset? [x, y] (position manual: the overlay's top-left from the top-left of the layer that opens it; without it, right below that layer), close_on_outside? (default true), background?}|swapOverlay|closeOverlay|openUrl {url}|changeTo|setVariable {variable, value | expression (text, e.g. \"count + 1\")}|setVariableMode {collection, mode}|conditional {blocks [{condition? | expression? (text, e.g. \"count >= 3\"), actions}]}, dest?}, actions? [..], transition? {type: instant|dissolve|smartAnimate|moveIn|moveOut|push|slideIn|slideOut, direction?: left|right|top|bottom}, durationMs?, easing? linear|easeIn|easeOut|easeInOut|easeInBack|easeOutBack|easeInOutBack|gentle|quick|bouncy|slow|{customBezier {x1, y1, x2, y2}}|{customSpring {mass, stiffness, damping}}}, delayMs? (mouse enter, leave, down and up: how long after the gesture the actions run, up to 600000), dest? (a frame id: with id alone, a click that navigates there)} — or {id, dest} for a click-navigate. Returns {index}",
+            "{id?, ids?, trigger? {kind: onClick|onHover|onPress|onDrag|mouseEnter|mouseLeave|mouseDown|mouseUp|afterDelay {ms}|keyPress {key (a key or a combination: Shift+K, Ctrl+Alt+Delete; or a controller button: Gamepad A|B|X|Y|LB|RB|LT|RT|View|Menu|LS|RS|Up|Down|Left|Right|Home)}}, action?: {kind: navigate {preserveScroll?}|back|scrollTo {offset? [x, y] (where the layer ends up from the top-left)}|openOverlay {position?, anchor? screen|triggerInside|triggerOutside (default screen; the trigger ones measure the position preset on the layer that opens the overlay: outside puts top presets above it and bottom presets below it, edges lined up), offset? [x, y] (position manual: the overlay's top-left from the top-left of the layer that opens it; without it, right below that layer), closeOnOutside? (default true), background?}|swapOverlay|closeOverlay|openUrl {url}|changeTo|setVariable {variable, value | expression (text, e.g. \"count + 1\")}|setVariableMode {collection, mode}|conditional {blocks [{condition? | expression? (text, e.g. \"count >= 3\"), actions}]}, dest?}, actions? [..], transition? {kind: instant|dissolve|smartAnimate|moveIn|moveOut|push|slideIn|slideOut, direction?: left|right|top|bottom}, durationMs?, easing? linear|easeIn|easeOut|easeInOut|easeInBack|easeOutBack|easeInOutBack|gentle|quick|bouncy|slow|{kind: customBezier, x1, y1, x2, y2}|{kind: customSpring, mass, stiffness, damping}}, delayMs? (mouse enter, leave, down and up: how long after the gesture the actions run, up to 600000), dest? (a frame id: with id alone, a click that navigates there)} — or {id, dest} for a click-navigate. Returns {index}",
             true,
             add
         ),
@@ -366,12 +366,12 @@ pub(crate) fn canonical_expr(vars: &Variables, e: &mut Expr, depth: usize) {
 }
 
 fn duration(p: &Value) -> Option<u32> {
-    num(p, "durationMs").or_else(|| num(p, "duration_ms")).map(|d| d.clamp(0.0, 60_000.0) as u32)
+    num(p, "durationMs").or_else(|| num(p, "durationMs")).map(|d| d.clamp(0.0, 60_000.0) as u32)
 }
 
 /// The delay of a mouse enter, leave, down or up trigger (`delayMs`), capped.
 fn delay(cmd: &str, p: &Value) -> Result<Option<u32>> {
-    match get(p, "delayMs").or_else(|| get(p, "delay_ms")) {
+    match get(p, "delayMs").or_else(|| get(p, "delayMs")) {
         None | Some(Value::Null) => Ok(None),
         Some(v) => match f64_of(v).filter(|d| d.is_finite() && *d >= 0.0) {
             Some(d) => Ok(Some(d.min(f64::from(MAX_DELAY_MS)).round() as u32)),
@@ -406,7 +406,7 @@ fn add(s: &mut Session, p: &Value) -> Result<Value> {
             actions: vec![Action::Navigate { dest: d, preserve_scroll: false }],
             transition: parse(cmd, p, "transition")?.unwrap_or_default(),
             duration_ms: duration(p).unwrap_or(300),
-            easing: parse(cmd, p, "easing")?.unwrap_or_default(),
+            easing: easing_param(cmd, p)?.unwrap_or_default(),
             delay_ms: 0,
         }
     } else {
@@ -416,7 +416,7 @@ fn add(s: &mut Session, p: &Value) -> Result<Value> {
             _ => vec![parse(cmd, p, "action")?.ok_or_else(|| bad(cmd, "`action` required"))?],
         };
         let transition: Transition = parse(cmd, p, "transition")?.unwrap_or_default();
-        let easing: Easing = parse(cmd, p, "easing")?.unwrap_or_default();
+        let easing: Easing = easing_param(cmd, p)?.unwrap_or_default();
         Interaction { trigger, actions, transition, duration_ms: duration(p).unwrap_or(300), easing, delay_ms: 0 }
     };
     let mut it = it;
@@ -433,6 +433,15 @@ fn add(s: &mut Session, p: &Value) -> Result<Value> {
     Ok(json!({"index": index}))
 }
 
+/// The `easing` parameter: the stored form (`{"kind":"easeOut"}`, `{"kind":"customBezier",…}`)
+/// or, for a named curve, its word alone (`"easeOut"`).
+fn easing_param(cmd: &str, p: &Value) -> Result<Option<Easing>> {
+    match get(p, "easing") {
+        Some(Value::String(word)) => serde_json::from_value(json!({ "kind": word })).map(Some).map_err(|e| bad(cmd, format!("`easing`: {e}"))),
+        _ => parse(cmd, p, "easing"),
+    }
+}
+
 fn set(s: &mut Session, p: &Value) -> Result<Value> {
     let cmd = "proto.interaction.set";
     let p = &super::proto_actions::with_expressions(cmd, &s.doc()?.variables, p)?;
@@ -446,7 +455,7 @@ fn set(s: &mut Session, p: &Value) -> Result<Value> {
     let action: Option<Action> = parse(cmd, p, "action")?;
     let actions: Option<Vec<Action>> = parse(cmd, p, "actions")?;
     let transition: Option<Transition> = parse(cmd, p, "transition")?;
-    let easing: Option<Easing> = parse(cmd, p, "easing")?;
+    let easing: Option<Easing> = easing_param(cmd, p)?;
     let dur = duration(p);
     let wait = delay(cmd, p)?;
     let mut hit = false;
@@ -522,7 +531,7 @@ mod tests {
         let r = s
             .execute(
                 "proto.interaction.add",
-                &json!({"id": a, "trigger": {"type": "keyPress", "key": "Space"}, "action": {"type": "back"}, "transition": {"type": "moveIn"}, "durationMs": 450, "easing": "bouncy"}),
+                &json!({"id": a, "trigger": {"kind": "keyPress", "key": "Space"}, "action": {"kind": "back"}, "transition": {"kind": "moveIn"}, "durationMs": 450, "easing": "bouncy"}),
             )
             .unwrap();
         assert_eq!(r["index"], 1);
@@ -532,7 +541,7 @@ mod tests {
         assert_eq!(it.duration_ms, 450);
         assert_eq!(it.easing, Easing::Bouncy);
         // Patch only the transition and easing; the action stays.
-        s.execute("proto.interaction.set", &json!({"id": a, "index": 0, "transition": {"type": "push", "direction": "top"}, "easing": "linear"}))
+        s.execute("proto.interaction.set", &json!({"id": a, "index": 0, "transition": {"kind": "push", "direction": "top"}, "easing": "linear"}))
             .unwrap();
         let it = s.doc().unwrap().node(a).unwrap().interactions[0].clone();
         assert_eq!(it.actions, vec![Action::Navigate { dest: b, preserve_scroll: false }]);
@@ -541,7 +550,7 @@ mod tests {
         // Overlay action with settings; camelCase accepted.
         s.execute(
             "proto.interaction.set",
-            &json!({"id": a, "index": 0, "action": {"type": "openOverlay", "dest": b, "position": "bottomCenter", "closeOnOutside": true, "background": "#00000040"}}),
+            &json!({"id": a, "index": 0, "action": {"kind": "openOverlay", "dest": b, "position": "bottomCenter", "closeOnOutside": true, "background": "#00000040"}}),
         )
         .unwrap();
         let it = s.doc().unwrap().node(a).unwrap().interactions[0].clone();
@@ -556,8 +565,8 @@ mod tests {
         assert_eq!(s.doc().unwrap().node(a).unwrap().interactions[0].trigger, Trigger::AfterDelay { ms: 800 });
         // Errors leave the document untouched.
         assert!(s.execute("proto.interaction.set", &json!({"id": a, "index": 9, "easing": "linear"})).is_err());
-        assert!(s.execute("proto.interaction.set", &json!({"id": a, "index": 0, "action": {"type": "navigate", "dest": 99999}})).is_err());
-        assert!(s.execute("proto.interaction.add", &json!({"id": a, "action": {"type": "navigate", "dest": 99999}})).is_err());
+        assert!(s.execute("proto.interaction.set", &json!({"id": a, "index": 0, "action": {"kind": "navigate", "dest": 99999}})).is_err());
+        assert!(s.execute("proto.interaction.add", &json!({"id": a, "action": {"kind": "navigate", "dest": 99999}})).is_err());
         assert!(s.execute("proto.interaction.set", &json!({"id": a, "index": 0, "actions": []})).is_err());
         assert!(s.execute("proto.interaction.remove", &json!({"id": a, "index": -1})).is_err());
         assert_eq!(s.doc().unwrap().node(a).unwrap().interactions.len(), 2);
@@ -624,12 +633,12 @@ mod tests {
         let mut s = Session::new();
         let a = frame(&mut s, 0.0);
         let b = frame(&mut s, 200.0);
-        s.execute("proto.interaction.add", &json!({"id": a, "action": {"type": "navigate", "dest": b, "preserveScroll": true}})).unwrap();
+        s.execute("proto.interaction.add", &json!({"id": a, "action": {"kind": "navigate", "dest": b, "preserveScroll": true}})).unwrap();
         let it = s.doc().unwrap().node(a).unwrap().interactions[0].clone();
         assert_eq!(it.actions, vec![Action::Navigate { dest: b, preserve_scroll: true }]);
         // Off is the default and isn't written out.
         let off = serde_json::to_value(Action::Navigate { dest: b, preserve_scroll: false }).unwrap();
-        assert!(off.get("preserve_scroll").is_none(), "{off}");
+        assert!(off.get("preserveScroll").is_none(), "{off}");
     }
 
     #[test]

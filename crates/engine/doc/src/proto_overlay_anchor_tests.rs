@@ -55,7 +55,7 @@ fn json_keeps_the_anchor_and_old_actions_stay_on_the_screen() {
     assert_eq!(v["anchor"], "triggerOutside");
     assert_eq!(serde_json::from_value::<Action>(v).unwrap(), a);
 
-    let old: Action = serde_json::from_value(json!({"type": "openOverlay", "dest": 7, "position": "bottomLeft"})).unwrap();
+    let old: Action = serde_json::from_value(json!({"kind": "openOverlay", "dest": 7, "position": "bottomLeft"})).unwrap();
     assert!(matches!(old, Action::OpenOverlay { anchor: OverlayAnchor::Screen, .. }));
     assert!(serde_json::to_value(&old).unwrap().get("anchor").is_none());
 }

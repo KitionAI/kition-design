@@ -45,9 +45,9 @@ fn conditions_on_a_collections_mode_follow_set_variable_mode() {
     // If Theme is in Dark, set label to its Light value; else switch Theme to Dark.
     s.execute(
         "proto.action.add",
-        &json!({"id": btn, "index": 0, "action": {"type": "conditional", "blocks": [
-            {"expression": "mode(Theme) == \"Dark\"", "actions": [{"type": "setVariable", "variable": "label", "expression": "label[Light] + \"!\""}]},
-            {"actions": [{"type": "setVariableMode", "collection": "Theme", "mode": "Dark"}]},
+        &json!({"id": btn, "index": 0, "action": {"kind": "conditional", "blocks": [
+            {"expression": "mode(Theme) == \"Dark\"", "actions": [{"kind": "setVariable", "variable": "label", "expression": "label[Light] + \"!\""}]},
+            {"actions": [{"kind": "setVariableMode", "collection": "Theme", "mode": "Dark"}]},
         ]}}),
     )
     .unwrap();
@@ -74,7 +74,7 @@ fn json_lookups_by_name_are_stored_by_id_and_checked() {
     let (theme, light, _, label) = ids(&s);
     let r = s.execute(
         "proto.action.add",
-        &json!({"id": btn, "index": 0, "action": {"type": "conditional", "blocks": [
+        &json!({"id": btn, "index": 0, "action": {"kind": "conditional", "blocks": [
             {"condition": {"op": {"op": "notEqual", "args": [{"inMode": {"variable": "label", "mode": "Light"}}, {"mode": {"collection": "Theme"}}]}}, "actions": []},
         ]}}),
     );
@@ -97,7 +97,7 @@ fn json_lookups_by_name_are_stored_by_id_and_checked() {
         assert!(err.contains(why), "{expression}: {err}");
     }
     let err = s
-        .execute("proto.action.add", &json!({"id": btn, "index": 0, "action": {"type": "setVariable", "variable": "label", "value": null, "expr": {"inMode": {"variable": "label", "mode": "Sepia"}}}}))
+        .execute("proto.action.add", &json!({"id": btn, "index": 0, "action": {"kind": "setVariable", "variable": "label", "value": null, "expr": {"inMode": {"variable": "label", "mode": "Sepia"}}}}))
         .unwrap_err()
         .to_string();
     assert!(err.contains("Theme has no mode `Sepia`"), "{err}");
@@ -107,8 +107,8 @@ fn json_lookups_by_name_are_stored_by_id_and_checked() {
 fn overlays_from_commands_close_on_a_click_outside_by_default() {
     let (mut s, _, btn) = setup();
     let menu = id_of(&s.execute("frame.add", &json!({"x": 400, "y": 0, "width": 80, "height": 60, "name": "Menu"})).unwrap()["id"]).unwrap();
-    for (extra, closes) in [(json!({}), true), (json!({"closeOnOutside": false}), false), (json!({"close_on_outside": false}), false)] {
-        let mut action = json!({"type": "openOverlay", "dest": menu});
+    for (extra, closes) in [(json!({}), true), (json!({"closeOnOutside": false}), false), (json!({"closeOnOutside": false}), false)] {
+        let mut action = json!({"kind": "openOverlay", "dest": menu});
         if let (Some(o), Value::Object(x)) = (action.as_object_mut(), extra) {
             o.extend(x);
         }

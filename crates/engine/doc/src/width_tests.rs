@@ -97,7 +97,7 @@ fn older_strokes_load_and_uniform_strokes_save_as_before() {
     assert!(old.width_profile.is_none());
     assert_eq!(old.max_weight(), 3.0);
     let json = serde_json::to_string(&StrokeProps::default()).unwrap();
-    assert!(!json.contains("width_profile"), "{json}");
+    assert!(!json.contains("widthProfile"), "{json}");
     let s = StrokeProps { weight: 2.0, width_profile: WidthPreset::Taper.profile(), ..Default::default() };
     let back: StrokeProps = serde_json::from_str(&serde_json::to_string(&s).unwrap()).unwrap();
     assert_eq!(back, s);

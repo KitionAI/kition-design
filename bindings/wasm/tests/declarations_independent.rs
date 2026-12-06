@@ -1037,8 +1037,8 @@ const ROWS: &[Row] = &[
         "",
         &[
             ("$G", "kind,opacity,frame.transform,~hierarchy", true),
-            ("$G1", "frame.transform,props.bool_op", true),
-            ("$G2", "frame.transform,props.bool_op", true),
+            ("$G1", "frame.transform,props.boolOp", true),
+            ("$G2", "frame.transform,props.boolOp", true),
         ],
     ),
     // object.removeFrame: the same handler on a frame: $A and $T go to the page at $F's index with world places kept (normalize fixes their auto-layout sizing), $F removed
@@ -1049,8 +1049,8 @@ const ROWS: &[Row] = &[
         "",
         &[
             ("$F", "kind,opacity,frame.transform,~hierarchy", true),
-            ("$A", "frame.transform,childLayout,props.bool_op", true),
-            ("$T", "frame.transform,childLayout,props.bool_op", true),
+            ("$A", "frame.transform,childLayout,props.boolOp", true),
+            ("$T", "frame.transform,childLayout,props.boolOp", true),
         ],
     ),
     // object.resizeToFit on an auto layout frame: sets hug both ways, then the re-flow sizes $F from its children
@@ -1068,13 +1068,13 @@ const ROWS: &[Row] = &[
     // object.resizeToFit on a plain frame: $D's box becomes its visible children's box ($LI), and the children move back by the offset
     r("object.resizeToFit", r##"{"ids": ["$D"]}"##, &[], "", &[("$D", "kind,layout,frame,~hierarchy", false), ("$LI", "frame,visible", true)]),
     // object.mask on one layer: toggles its mask flag (read and replaced)
-    r("object.mask", r##"{"ids": ["$E"]}"##, &[], "", &[("$E", "props.is_mask", false)]),
+    r("object.mask", r##"{"ids": ["$E"]}"##, &[], "", &[("$E", "props.isMask", false)]),
     // object.mask on several: groups them as arrange.group does ("Mask group"), and the bottom child ($E) becomes the mask
-    r("object.mask", r##"{"ids": ["$E", "$V"]}"##, &[], "", &[("$E", "frame,props.is_mask", true), ("$V", "frame", true)]),
+    r("object.mask", r##"{"ids": ["$E", "$V"]}"##, &[], "", &[("$E", "frame,props.isMask", true), ("$V", "frame", true)]),
     // object.releaseMask: sets the mask flag off (replaced, not read)
-    r("object.releaseMask", r##"{"ids": ["$E"]}"##, &[], "", &[("$E", "props.is_mask", false)]),
+    r("object.releaseMask", r##"{"ids": ["$E"]}"##, &[], "", &[("$E", "props.isMask", false)]),
     // UNSURE: object.setThumbnail: scans every layer's plugin_data to remove the old thumbnail marker, then marks $X; the other layers' plugin_data is read but cannot be listed by role
-    r("object.setThumbnail", r##"{"id": "$X"}"##, &[], "", &[("$X", "props.plugin_data", false), ("design", "nodes", false)]),
+    r("object.setThumbnail", r##"{"id": "$X"}"##, &[], "", &[("$X", "props.pluginData", false), ("design", "nodes", false)]),
     // object.flipH: mirrors about the centre of the targets' world box: reads world boxes and transforms
     r("object.flipH", r##"{"ids": ["$E"]}"##, &[], "", &[("$E", "frame", true)]),
     // object.flipH on several: about the centre of their combined world box
@@ -1628,7 +1628,7 @@ const ROWS: &[Row] = &[
         &[
             (
                 "$KT",
-                "kind,text,frame.width,frame.height,childLayout.sizing_h,childLayout.sizing_v,bindings.bound,bindings.styles,instance.prop_refs",
+                "kind,text,frame.width,frame.height,childLayout.sizing_h,childLayout.sizing_v,bindings.bound,bindings.styles,instance.propRefs",
                 false,
             ),
             ("$K", "layout,props", false),
@@ -2492,7 +2492,7 @@ const ROWS: &[Row] = &[
         &[
             (
                 "$KT",
-                "kind,text,frame.width,frame.height,childLayout.sizing_h,childLayout.sizing_v,bindings.bound,bindings.styles,instance.prop_refs",
+                "kind,text,frame.width,frame.height,childLayout.sizing_h,childLayout.sizing_v,bindings.bound,bindings.styles,instance.propRefs",
                 false,
             ),
             ("$K", "layout,props", false),
@@ -2742,7 +2742,7 @@ const ROWS: &[Row] = &[
         r##"{"ids": ["$S1"]}"##,
         &[],
         "",
-        &[("$S1", "kind,name", false), ("$R", "props.bool_op", false), ("$E", "props.bool_op", false)],
+        &[("$S1", "kind,name", false), ("$R", "props.boolOp", false), ("$E", "props.boolOp", false)],
     ),
     // bool.flatten: same code as vector.flatten: one vector from both outlines at the top one's place, styled like the bottom one ($R); both removed, $R's comment re-anchored
     r(
@@ -3250,7 +3250,7 @@ const ROWS: &[Row] = &[
         r##"{"ids": ["$I"], "component": "$VS"}"##,
         &[],
         "",
-        &[("$I", "kind,instance,bindings.var_modes", false), ("$IT", "name,mirrors,instance", true), ("$VS", "*", false)],
+        &[("$I", "kind,instance,bindings.varModes", false), ("$IT", "name,mirrors,instance", true), ("$VS", "*", false)],
     ),
     // instance.swap: a set gives its default variant (variants' transforms)
     // review: sync.rs:199 preserves modes used to resolve the new main.
@@ -3260,7 +3260,7 @@ const ROWS: &[Row] = &[
         &[],
         "",
         &[
-            ("$I", "kind,instance,bindings.var_modes", false),
+            ("$I", "kind,instance,bindings.varModes", false),
             ("$IT", "name,mirrors,instance", true),
             ("$Set", "kind", false),
             ("$VS", "*", true),
@@ -3279,7 +3279,7 @@ const ROWS: &[Row] = &[
             ("picks", SWAP_PICKS, false),
             // sync_instance_depth preserves the instance's explicit variable modes before
             // applying the new main; the point/mode matrix demonstrates this dependency.
-            ("$I", "kind,instance,frame,visible,locked,bindings.var_modes", false),
+            ("$I", "kind,instance,frame,visible,locked,bindings.varModes", false),
             ("$IT", "kind,text,name,mirrors,instance", true),
             ("$Set", "name", false),
             ("$VS", "*", true),
@@ -3516,7 +3516,7 @@ const ROWS: &[Row] = &[
             ("design", "libraryCopies", false),
             ("$LK", "*", true),
             ("picks", SWAP_PICKS, false),
-            ("$I", "kind,instance,frame,visible,locked,bindings.var_modes", false),
+            ("$I", "kind,instance,frame,visible,locked,bindings.varModes", false),
             ("$IT", "kind,text,name,mirrors,instance", true),
         ],
     ),
@@ -3720,7 +3720,7 @@ const ROWS: &[Row] = &[
     // stroke.brush null: only clears stroke.brush
     r("stroke.brush", r##"{"ids": ["$V"], "preset": null}"##, &[], "", &[("$V", "stroke", false)]),
     // effect.add: pushes the effect (type default or given) onto $X's effects
-    r("effect.add", r##"{"ids": ["$X"], "type": "layerBlur"}"##, &[], "", &[("$X", "effects,bindings.styles,bindings.bound", false)]),
+    r("effect.add", r##"{"ids": ["$X"], "kind": "layerBlur"}"##, &[], "", &[("$X", "effects,bindings.styles,bindings.bound", false)]),
     // effect.remove: removes effect 0 and its effects/0/* bindings (later ones shift)
     s(
         r##"[["effect.add", {"ids": ["$X"]}]]"##,
@@ -3734,7 +3734,7 @@ const ROWS: &[Row] = &[
     s(
         r##"[["effect.add", {"ids": ["$X"]}]]"##,
         "effect.set",
-        r##"{"ids": ["$X"], "index": 0, "effect": {"type": "layerBlur", "radius": 8}}"##,
+        r##"{"ids": ["$X"], "index": 0, "effect": {"kind": "layerBlur", "radius": 8}}"##,
         &[],
         "",
         &[("$X", "effects,bindings.styles,bindings.bound", false)],
@@ -3794,7 +3794,7 @@ const ROWS: &[Row] = &[
     ),
     // effect.move: reorders $X's effects
     s(
-        r##"[["effect.add", {"ids": ["$X"]}], ["effect.add", {"ids": ["$X"], "type": "layerBlur"}]]"##,
+        r##"[["effect.add", {"ids": ["$X"]}], ["effect.add", {"ids": ["$X"], "kind": "layerBlur"}]]"##,
         "effect.move",
         r##"{"ids": ["$X"], "from": 0, "to": 1}"##,
         &[],
@@ -3849,10 +3849,10 @@ const ROWS: &[Row] = &[
         &[],
         "",
         &[
-            ("$E", "fills,bindings.styles,bindings.bound,bindings.var_modes", true),
+            ("$E", "fills,bindings.styles,bindings.bound,bindings.varModes", true),
             ("$Primary", "collection,values", false),
             ("$Colors", "modes", false),
-            ("$P1", "bindings.var_modes", false),
+            ("$P1", "bindings.varModes", false),
         ],
     ),
     // select.bindColorVariable by variable name
@@ -3862,10 +3862,10 @@ const ROWS: &[Row] = &[
         &[],
         "",
         &[
-            ("$E", "fills,bindings.styles,bindings.bound,bindings.var_modes", true),
+            ("$E", "fills,bindings.styles,bindings.bound,bindings.varModes", true),
             ("$Primary", "name,collection,values", false),
             ("$Colors", "modes", false),
-            ("$P1", "bindings.var_modes", false),
+            ("$P1", "bindings.varModes", false),
         ],
     ),
     // select.detachColor on $R's fill 0: unbinds fills/0/color, moves the colour's alpha into the paint opacity, clears fill style link
@@ -3942,8 +3942,8 @@ const ROWS: &[Row] = &[
             ("$Brand", "value,props.bound", false),
             ("$Primary", "collection,values", false),
             ("$Colors", "modes", false),
-            ("$E", "fills,bindings.styles,bindings.bound,bindings.var_modes", true),
-            ("$P1", "bindings.var_modes", false),
+            ("$E", "fills,bindings.styles,bindings.bound,bindings.varModes", true),
+            ("$P1", "bindings.varModes", false),
         ],
     ),
     // style.duplicate: a copy of $Brand (all of it) inserted right after it in the style list
@@ -4013,8 +4013,8 @@ const ROWS: &[Row] = &[
         &[
             ("$Primary", "type,collection,values", false),
             ("$Colors", "modes", false),
-            ("$R", "fills,bindings.bound,bindings.var_modes", true),
-            ("$P1", "bindings.var_modes", false),
+            ("$R", "fills,bindings.bound,bindings.varModes", true),
+            ("$P1", "bindings.varModes", false),
         ],
     ),
     // variable.set by names in mode "Dark": no layer shows Dark, nothing else written
@@ -4048,10 +4048,10 @@ const ROWS: &[Row] = &[
         &[],
         "",
         &[
-            ("$X", "fills,bindings.styles,bindings.bound,bindings.var_modes", true),
+            ("$X", "fills,bindings.styles,bindings.bound,bindings.varModes", true),
             ("$Primary", "collection,values", false),
             ("$Colors", "modes", false),
-            ("$P1", "bindings.var_modes", false),
+            ("$P1", "bindings.varModes", false),
         ],
     ),
     // variable.bind to the alias $Accent by name: the value resolves through $Accent to $Primary
@@ -4061,11 +4061,11 @@ const ROWS: &[Row] = &[
         &[],
         "",
         &[
-            ("$X", "fills,bindings.styles,bindings.bound,bindings.var_modes", true),
+            ("$X", "fills,bindings.styles,bindings.bound,bindings.varModes", true),
             ("$Accent", "name,collection,values", false),
             ("$Primary", "collection,values", false),
             ("$Colors", "modes", false),
-            ("$P1", "bindings.var_modes", false),
+            ("$P1", "bindings.varModes", false),
         ],
     ),
     // variable.bind null: unbinds the field (the colour's alpha moves back into the opacity)
@@ -4083,7 +4083,7 @@ const ROWS: &[Row] = &[
         r##"{"ids": ["$X"], "collection": "$Colors", "mode": "$Dark"}"##,
         &[],
         "",
-        &[("$X", "bindings.var_modes", false), ("$Colors", "-", false)],
+        &[("$X", "bindings.varModes", false), ("$Colors", "-", false)],
     ),
     // variable.setMode without ids: no selection -> the current page; every bound layer on it re-resolves ($R's fill takes $Primary's Dark value)
     r(
@@ -4092,9 +4092,9 @@ const ROWS: &[Row] = &[
         &[],
         "selection,part",
         &[
-            ("$P1", "bindings.var_modes", false),
+            ("$P1", "bindings.varModes", false),
             ("$Colors", "name,modes", false),
-            ("$R", "fills,bindings.bound,bindings.var_modes", true),
+            ("$R", "fills,bindings.bound,bindings.varModes", true),
             ("$Primary", "collection,values", false),
         ],
     ),
@@ -4105,7 +4105,7 @@ const ROWS: &[Row] = &[
         r##"{"ids": ["$X"], "collection": "$Colors", "mode": null}"##,
         &[],
         "",
-        &[("$X", "bindings.var_modes", false), ("$Colors", "-", false)],
+        &[("$X", "bindings.varModes", false), ("$Colors", "-", false)],
     ),
     // image.adjust preset: preset looked up among the file's saved presets first, then built-ins; every image paint of $A's fills adjusted; fill style cleared
     // Reviewed after behavior tests: image::find_preset reads only the record named vivid;
@@ -4190,8 +4190,8 @@ const ROWS: &[Row] = &[
             ("$Colors", "modes", false),
             ("$Primary", "collection,values", false),
             ("$Accent", "collection,values", false),
-            ("$R", "fills,bindings.bound,bindings.var_modes", true),
-            ("$P1", "bindings.var_modes", false),
+            ("$R", "fills,bindings.bound,bindings.varModes", true),
+            ("$P1", "bindings.varModes", false),
         ],
     ),
     // variable.moveMode $Dark to 0: becomes the default mode; bound $R (on Auto) re-resolves in it
@@ -4203,8 +4203,8 @@ const ROWS: &[Row] = &[
         &[
             ("$Colors", "modes", false),
             ("$Primary", "collection,values", false),
-            ("$R", "fills,bindings.bound,bindings.var_modes", true),
-            ("$P1", "bindings.var_modes", false),
+            ("$R", "fills,bindings.bound,bindings.varModes", true),
+            ("$P1", "bindings.varModes", false),
         ],
     ),
     // variable.renameCollection: replaces $Colors' name (uniqueness only refuses)
@@ -4238,8 +4238,8 @@ const ROWS: &[Row] = &[
         &[
             ("$Colors", "name,modes,props.extends", false),
             ("$Primary", "name,collection,type,values", false),
-            ("$R", "fills,bindings.bound,bindings.var_modes", true),
-            ("$P1", "bindings.var_modes", false),
+            ("$R", "fills,bindings.bound,bindings.varModes", true),
+            ("$P1", "bindings.varModes", false),
         ],
     ),
     // variable.import of a new collection: added (free name only made unique)
@@ -4296,7 +4296,7 @@ const ROWS: &[Row] = &[
         &[],
         "",
         &[
-            ("design", "settings.color_profile,settings.document_colors", false),
+            ("design", "settings.color_profile,settings.documentColors", false),
             ("$P1", "kind", false),
             ("$P2", "kind", false),
             ("$D", "fills,strokes,effects,props.grids,prototype.interactions", false),
@@ -4326,7 +4326,7 @@ const ROWS: &[Row] = &[
         ],
     ),
     // file.colorProfile: convert false: only the profile changes (values kept and reinterpreted); the current profile decides whether anything changes
-    r("file.colorProfile", r##"{"profile": "displayP3", "convert": false}"##, &[], "", &[("design", "settings.color_profile", false)]),
+    r("file.colorProfile", r##"{"profile": "displayP3", "convert": false}"##, &[], "", &[("design", "settings.colorProfile", false)]),
     // dev.resolveChange: a ready-for-dev frame changed since marked goes back to Ready for dev: reads and writes its dev status/changed flag/note
     // Reviewed after behavior tests: resolving blesses the current subtree and drops its
     // comparison snapshot (derived::mark_dev_changes); a newly changed descendant must refuse it.
@@ -4417,7 +4417,7 @@ const ROWS: &[Row] = &[
     // id, not its ordinal or the other modes; collection/name and this mode/name are its inputs.
     r(
         "proto.interaction.add",
-        r##"{"id": "$E", "trigger": {"type": "onClick"}, "action": {"type": "setVariableMode", "collection": "Colors", "mode": "Dark"}}"##,
+        r##"{"id": "$E", "trigger": {"kind": "onClick"}, "action": {"kind": "setVariableMode", "collection": "Colors", "mode": "Dark"}}"##,
         &[],
         "",
         &[("$E", "prototype.interactions", false), ("$Colors", "name", false), ("$Dark", "name", false)],
@@ -4433,7 +4433,7 @@ const ROWS: &[Row] = &[
     // proto.interaction.set: `interaction` replaces interaction 0 whole (the current one is read only for being there); its navigate to $X must exist
     r(
         "proto.interaction.set",
-        r##"{"id": "$R", "index": 0, "interaction": {"trigger": {"type": "onClick"}, "actions": [{"type": "navigate", "dest": "$X"}], "transition": {"type": "dissolve"}, "durationMs": 200}}"##,
+        r##"{"id": "$R", "index": 0, "interaction": {"trigger": {"kind": "onClick"}, "actions": [{"kind": "navigate", "dest": "$X"}], "transition": {"kind": "dissolve"}, "durationMs": 200}}"##,
         &[],
         "",
         &[("$R", "prototype.interactions", false), ("$X", "-", false)],
@@ -4449,18 +4449,18 @@ const ROWS: &[Row] = &[
     // proto.settings: the current page's prototype settings, merged with the given fields
     r("proto.settings", r##"{"device": "Custom size", "width": 400, "height": 800}"##, &[], "part", &[("$P1", "kind", false)]),
     // proto.action.add: appends an action to interaction 0's actions
-    r("proto.action.add", r##"{"id": "$R", "index": 0, "action": {"type": "back"}}"##, &[], "", &[("$R", "prototype.interactions", false)]),
+    r("proto.action.add", r##"{"id": "$R", "index": 0, "action": {"kind": "back"}}"##, &[], "", &[("$R", "prototype.interactions", false)]),
     // proto.action.set: replaces action [0] with a navigate to $F (which must exist)
     r(
         "proto.action.set",
-        r##"{"id": "$R", "index": 0, "path": [0], "action": {"type": "navigate", "dest": "$F"}}"##,
+        r##"{"id": "$R", "index": 0, "path": [0], "action": {"kind": "navigate", "dest": "$F"}}"##,
         &[],
         "",
         &[("$R", "prototype.interactions", false), ("$F", "-", false)],
     ),
     // proto.action.remove: removes action [1] of interaction 0
     s(
-        r##"[["proto.action.add", {"id": "$R", "index": 0, "action": {"type": "back"}}]]"##,
+        r##"[["proto.action.add", {"id": "$R", "index": 0, "action": {"kind": "back"}}]]"##,
         "proto.action.remove",
         r##"{"id": "$R", "index": 0, "path": [1]}"##,
         &[],
@@ -4469,7 +4469,7 @@ const ROWS: &[Row] = &[
     ),
     // proto.action.move: reorders action [1] to 0
     s(
-        r##"[["proto.action.add", {"id": "$R", "index": 0, "action": {"type": "back"}}]]"##,
+        r##"[["proto.action.add", {"id": "$R", "index": 0, "action": {"kind": "back"}}]]"##,
         "proto.action.move",
         r##"{"id": "$R", "index": 0, "path": [1], "to": 0}"##,
         &[],
@@ -4480,7 +4480,7 @@ const ROWS: &[Row] = &[
     // Reviewed after comparison: default_condition (proto_actions.rs:155-160) selects across
     // all variables; adding a boolean can change the answer without editing the listed variables.
     s(
-        r##"[["proto.action.add", {"id": "$R", "index": 0, "action": {"type": "conditional", "blocks": [{"expression": "true", "actions": []}]}}]]"##,
+        r##"[["proto.action.add", {"id": "$R", "index": 0, "action": {"kind": "conditional", "blocks": [{"expression": "true", "actions": []}]}}]]"##,
         "proto.conditional.addBlock",
         r##"{"id": "$R", "index": 0, "path": [1]}"##,
         &[],
@@ -4495,7 +4495,7 @@ const ROWS: &[Row] = &[
     ),
     // proto.conditional.addBlock: an else block: reads only the blocks
     s(
-        r##"[["proto.action.add", {"id": "$R", "index": 0, "action": {"type": "conditional", "blocks": [{"expression": "true", "actions": []}]}}]]"##,
+        r##"[["proto.action.add", {"id": "$R", "index": 0, "action": {"kind": "conditional", "blocks": [{"expression": "true", "actions": []}]}}]]"##,
         "proto.conditional.addBlock",
         r##"{"id": "$R", "index": 0, "path": [1], "else": true}"##,
         &[],
@@ -4504,7 +4504,7 @@ const ROWS: &[Row] = &[
     ),
     // proto.conditional.setCondition: replaces block 0's condition
     s(
-        r##"[["proto.action.add", {"id": "$R", "index": 0, "action": {"type": "conditional", "blocks": [{"expression": "true", "actions": []}]}}]]"##,
+        r##"[["proto.action.add", {"id": "$R", "index": 0, "action": {"kind": "conditional", "blocks": [{"expression": "true", "actions": []}]}}]]"##,
         "proto.conditional.setCondition",
         r##"{"id": "$R", "index": 0, "path": [1], "block": 0, "expression": "false"}"##,
         &[],
@@ -4513,7 +4513,7 @@ const ROWS: &[Row] = &[
     ),
     // proto.conditional.removeBlock: removes block 1 (an if stays, so the conditional stays)
     s(
-        r##"[["proto.action.add", {"id": "$R", "index": 0, "action": {"type": "conditional", "blocks": [{"expression": "true", "actions": []}, {"expression": "false", "actions": []}]}}]]"##,
+        r##"[["proto.action.add", {"id": "$R", "index": 0, "action": {"kind": "conditional", "blocks": [{"expression": "true", "actions": []}, {"expression": "false", "actions": []}]}}]]"##,
         "proto.conditional.removeBlock",
         r##"{"id": "$R", "index": 0, "path": [1], "block": 1}"##,
         &[],
@@ -4578,19 +4578,19 @@ const ROWS: &[Row] = &[
         &[("$Th", "comments", false)],
     ),
     // codeConnect.set: on the main component: its existing link for the language is kept where not given; default name from its name, default template from its property definitions (kind)
-    r("codeConnect.set", r##"{"id": "$K", "importPath": "@/ui"}"##, &[], "", &[("$K", "name,kind,dev.code_links", false)]),
+    r("codeConnect.set", r##"{"id": "$K", "importPath": "@/ui"}"##, &[], "", &[("$K", "name,kind,dev.codeLinks", false)]),
     // codeConnect.set: on an instance: the link goes on its main component
     r(
         "codeConnect.set",
         r##"{"id": "$I", "name": "Button", "template": "<Button />"}"##,
         &[],
         "",
-        &[("$I", "kind", false), ("$K", "name,kind,dev.code_links", false)],
+        &[("$I", "kind", false), ("$K", "name,kind,dev.codeLinks", false)],
     ),
     // codeConnect.set: on a variant: the link goes on its set; type name from the set's name, properties from every variant's name
-    r("codeConnect.set", r##"{"id": "$VS"}"##, &[], "", &[("$VS", "name,kind", true), ("$VL", "name", true), ("$Set", "name,dev.code_links", false)]),
+    r("codeConnect.set", r##"{"id": "$VS"}"##, &[], "", &[("$VS", "name,kind", true), ("$VL", "name", true), ("$Set", "name,dev.codeLinks", false)]),
     // codeConnect.set: without id: the selection
-    r("codeConnect.set", r##"{"name": "Button", "template": "<Button />"}"##, &["$K"], "selection", &[("$K", "name,kind,dev.code_links", false)]),
+    r("codeConnect.set", r##"{"name": "Button", "template": "<Button />"}"##, &["$K"], "selection", &[("$K", "name,kind,dev.codeLinks", false)]),
     // codeConnect.remove: removes the main component's links for the language
     s(
         r##"[["codeConnect.set", {"id": "$K", "name": "Button", "template": "<Button />"}]]"##,
@@ -4598,7 +4598,7 @@ const ROWS: &[Row] = &[
         r##"{"id": "$K", "language": "react"}"##,
         &[],
         "",
-        &[("$K", "dev.code_links", false)],
+        &[("$K", "dev.codeLinks", false)],
     ),
     // codeConnect.import: links every component or set NAMED "Button" (including library copies), replacing its link for the language; checked against its properties
     // Reviewed after comparison: code_connect.rs:663 enumerates owner identities/names, so a
@@ -4610,7 +4610,7 @@ const ROWS: &[Row] = &[
         &[],
         "",
         &[
-            ("$K", "name,kind,dev.code_links", false),
+            ("$K", "name,kind,dev.codeLinks", false),
             ("$Set", "name", false),
             ("$LK", "name", false),
             ("design", "~codeOwners.707eab0c23ecbf6e5382ba61a346bc76aefee81303280fc0e08e59df18afbf8a", false),
@@ -4624,7 +4624,7 @@ const ROWS: &[Row] = &[
         r##"{"id": "$R", "label": "Note", "category": "Development"}"##,
         &[],
         "",
-        &[("$R", "dev.annotations", false), ("design", "settings.annotation_categories", false)],
+        &[("$R", "dev.annotations", false), ("design", "settings.annotationCategories", false)],
     ),
     // annotation.add: without id: the first selected layer
     r("annotation.add", r##"{"properties": ["width"]}"##, &["$R"], "selection", &[("$R", "dev.annotations", false)]),
@@ -4647,9 +4647,9 @@ const ROWS: &[Row] = &[
         &[("$R", "dev.annotations", false)],
     ),
     // annotation.addCategory: the whole category list (defaults when unset) plus one, colour the first unused
-    r("annotation.addCategory", r##"{"name": "QA"}"##, &[], "", &[("design", "settings.annotation_categories", false)]),
+    r("annotation.addCategory", r##"{"name": "QA"}"##, &[], "", &[("design", "settings.annotationCategories", false)]),
     // annotation.editCategory: by name: rename in the whole list
-    r("annotation.editCategory", r##"{"id": "Development", "name": "Dev"}"##, &[], "", &[("design", "settings.annotation_categories", false)]),
+    r("annotation.editCategory", r##"{"id": "Development", "name": "Dev"}"##, &[], "", &[("design", "settings.annotationCategories", false)]),
     // annotation.removeCategory: the list without it; every layer's annotations in it lose their category (every layer's annotations are read to find them)
     s(
         r##"[["annotation.add", {"id": "$R", "label": "Note", "category": "Development"}]]"##,
@@ -4657,12 +4657,12 @@ const ROWS: &[Row] = &[
         r##"{"id": "Development"}"##,
         &[],
         "",
-        &[("design", "settings.annotation_categories", false), ("$R", "dev.annotations", false)],
+        &[("design", "settings.annotationCategories", false), ("$R", "dev.annotations", false)],
     ),
     // devResource.add: appends a link to the layer's own dev resources
-    r("devResource.add", r##"{"id": "$R", "url": "https://example.com/docs"}"##, &[], "", &[("$R", "dev.dev_resources", false)]),
+    r("devResource.add", r##"{"id": "$R", "url": "https://example.com/docs"}"##, &[], "", &[("$R", "dev.devResources", false)]),
     // devResource.add: without id: the first selected layer
-    r("devResource.add", r##"{"url": "https://example.com/docs", "name": "Docs"}"##, &["$R"], "selection", &[("$R", "dev.dev_resources", false)]),
+    r("devResource.add", r##"{"url": "https://example.com/docs", "name": "Docs"}"##, &["$R"], "selection", &[("$R", "dev.devResources", false)]),
     // devResource.edit: the resource at the index
     s(
         r##"[["devResource.add", {"id": "$R", "url": "https://example.com/docs"}]]"##,
@@ -4670,7 +4670,7 @@ const ROWS: &[Row] = &[
         r##"{"id": "$R", "index": 0, "name": "Docs"}"##,
         &[],
         "",
-        &[("$R", "dev.dev_resources", false)],
+        &[("$R", "dev.devResources", false)],
     ),
     // devResource.remove: every own resource of the layer
     s(
@@ -4679,7 +4679,7 @@ const ROWS: &[Row] = &[
         r##"{"id": "$R"}"##,
         &[],
         "",
-        &[("$R", "dev.dev_resources", false)],
+        &[("$R", "dev.devResources", false)],
     ),
     // devMode.addMeasurement: from $R to $E: appended to $R's measurements ($E must be on the same page: refusal only)
     r("devMode.addMeasurement", r##"{"from": "$R", "to": "$E"}"##, &[], "", &[("$R", "dev.measurements", false), ("$E", "-", false)]),
@@ -5031,8 +5031,8 @@ const ROWS: &[Row] = &[
         "selection",
         &[
             ("$G", "kind,opacity,frame.transform,~hierarchy", true),
-            ("$G1", "frame.transform,props.bool_op", true),
-            ("$G2", "frame.transform,props.bool_op", true),
+            ("$G1", "frame.transform,props.boolOp", true),
+            ("$G2", "frame.transform,props.boolOp", true),
         ],
     ),
     // object.removeFrame on the selection: $F's children go to the page at its index, $F removed
@@ -5043,18 +5043,18 @@ const ROWS: &[Row] = &[
         "selection",
         &[
             ("$F", "kind,opacity,frame.transform,~hierarchy", true),
-            ("$A", "frame.transform,childLayout,props.bool_op", true),
-            ("$T", "frame.transform,childLayout,props.bool_op", true),
+            ("$A", "frame.transform,childLayout,props.boolOp", true),
+            ("$T", "frame.transform,childLayout,props.boolOp", true),
         ],
     ),
     // object.resizeToFit on the selection: $D's box becomes the box of its visible children
     r("object.resizeToFit", r##"{}"##, &["$D"], "selection", &[("$D", "kind,layout,frame,~hierarchy", false), ("$LI", "frame,visible", true)]),
     // object.mask on the selection (one layer): toggles its mask flag
-    r("object.mask", r##"{}"##, &["$E"], "selection", &[("$E", "props.is_mask", false)]),
+    r("object.mask", r##"{}"##, &["$E"], "selection", &[("$E", "props.isMask", false)]),
     // object.releaseMask on the selection: mask flag off
-    r("object.releaseMask", r##"{}"##, &["$E"], "selection", &[("$E", "props.is_mask", false)]),
+    r("object.releaseMask", r##"{}"##, &["$E"], "selection", &[("$E", "props.isMask", false)]),
     // UNSURE: object.setThumbnail on the selection (first selected): scans every layer's plugin_data, marks $X
-    r("object.setThumbnail", r##"{}"##, &["$X"], "selection", &[("$X", "props.plugin_data", false), ("design", "nodes", false)]),
+    r("object.setThumbnail", r##"{}"##, &["$X"], "selection", &[("$X", "props.pluginData", false), ("design", "nodes", false)]),
     // object.flipH on the selection (no edit mode): mirrors about the centre of its world box
     r("object.flipH", r##"{}"##, &["$E"], "selection,mode", &[("$E", "frame", true)]),
     // object.flipV on the selection (no edit mode)
@@ -6129,7 +6129,7 @@ const ROWS: &[Row] = &[
         r##"{"component": "$VS"}"##,
         &["$I"],
         "selection",
-        &[("$I", "kind,instance,bindings.var_modes", false), ("$IT", "name,mirrors,instance", true), ("$VS", "*", false)],
+        &[("$I", "kind,instance,bindings.varModes", false), ("$IT", "name,mirrors,instance", true), ("$VS", "*", false)],
     ),
     // instance.setProperties: no ids: the selected instance's text property set; $KT's binding rebuilds $IT
     // Reviewed after behavior tests: the selected instance rebuild copies the whole main root
@@ -6228,7 +6228,7 @@ const ROWS: &[Row] = &[
     // stroke.brush without ids: the selection
     r("stroke.brush", r##"{"preset": "ink"}"##, &["$V"], "selection", &[("$V", "strokes,stroke,bindings.styles,bindings.bound", false)]),
     // effect.add without ids: the selection
-    r("effect.add", r##"{"type": "layerBlur"}"##, &["$X"], "selection", &[("$X", "effects,bindings.styles,bindings.bound", false)]),
+    r("effect.add", r##"{"kind": "layerBlur"}"##, &["$X"], "selection", &[("$X", "effects,bindings.styles,bindings.bound", false)]),
     // effect.remove without ids: the selection
     s(
         r##"[["effect.add", {"ids": ["$X"]}]]"##,
@@ -6242,7 +6242,7 @@ const ROWS: &[Row] = &[
     s(
         r##"[["effect.add", {"ids": ["$X"]}]]"##,
         "effect.set",
-        r##"{"index": 0, "effect": {"type": "layerBlur", "radius": 8}}"##,
+        r##"{"index": 0, "effect": {"kind": "layerBlur", "radius": 8}}"##,
         &["$X"],
         "selection",
         &[("$X", "effects,bindings.styles,bindings.bound", false)],
@@ -6300,7 +6300,7 @@ const ROWS: &[Row] = &[
     ),
     // effect.move without ids: the selection
     s(
-        r##"[["effect.add", {"ids": ["$X"]}], ["effect.add", {"ids": ["$X"], "type": "layerBlur"}]]"##,
+        r##"[["effect.add", {"ids": ["$X"]}], ["effect.add", {"ids": ["$X"], "kind": "layerBlur"}]]"##,
         "effect.move",
         r##"{"from": 0, "to": 1}"##,
         &["$X"],
@@ -6333,10 +6333,10 @@ const ROWS: &[Row] = &[
         &["$X"],
         "selection",
         &[
-            ("$X", "fills,bindings.styles,bindings.bound,bindings.var_modes", true),
+            ("$X", "fills,bindings.styles,bindings.bound,bindings.varModes", true),
             ("$Primary", "collection,values", false),
             ("$Colors", "modes", false),
-            ("$P1", "bindings.var_modes", false),
+            ("$P1", "bindings.varModes", false),
         ],
     ),
     // variable.setMode without ids, with a selection: the selected frame's mode (not the page)
@@ -6345,7 +6345,7 @@ const ROWS: &[Row] = &[
         r##"{"collection": "$Colors", "mode": "$Dark"}"##,
         &["$X"],
         "selection",
-        &[("$X", "bindings.var_modes", false), ("$Colors", "-", false)],
+        &[("$X", "bindings.varModes", false), ("$Colors", "-", false)],
     ),
     // image.adjust without ids: the selection's image paints
     r("image.adjust", r##"{"filters": {"exposure": 0.3}}"##, &["$A"], "selection", &[("$A", "fills,bindings.styles,bindings.bound", false)]),
@@ -6369,24 +6369,24 @@ const ROWS: &[Row] = &[
     // proto.interaction.set: without id: the selection's interaction at the index replaced whole (its navigate to $X must exist)
     r(
         "proto.interaction.set",
-        r##"{"index": 0, "interaction": {"trigger": {"type": "onClick"}, "actions": [{"type": "navigate", "dest": "$X"}], "transition": {"type": "dissolve"}, "durationMs": 200}}"##,
+        r##"{"index": 0, "interaction": {"trigger": {"kind": "onClick"}, "actions": [{"kind": "navigate", "dest": "$X"}], "transition": {"kind": "dissolve"}, "durationMs": 200}}"##,
         &["$R"],
         "selection",
         &[("$R", "prototype.interactions", false), ("$X", "-", false)],
     ),
     // proto.action.add: without id: appends to the selection's interaction 0
-    r("proto.action.add", r##"{"index": 0, "action": {"type": "back"}}"##, &["$R"], "selection", &[("$R", "prototype.interactions", false)]),
+    r("proto.action.add", r##"{"index": 0, "action": {"kind": "back"}}"##, &["$R"], "selection", &[("$R", "prototype.interactions", false)]),
     // proto.action.set: without id: the selection's action [0] becomes a navigate to $F
     r(
         "proto.action.set",
-        r##"{"index": 0, "path": [0], "action": {"type": "navigate", "dest": "$F"}}"##,
+        r##"{"index": 0, "path": [0], "action": {"kind": "navigate", "dest": "$F"}}"##,
         &["$R"],
         "selection",
         &[("$R", "prototype.interactions", false), ("$F", "-", false)],
     ),
     // proto.action.remove: without id: the selection's action [1]
     s(
-        r##"[["proto.action.add", {"id": "$R", "index": 0, "action": {"type": "back"}}]]"##,
+        r##"[["proto.action.add", {"id": "$R", "index": 0, "action": {"kind": "back"}}]]"##,
         "proto.action.remove",
         r##"{"index": 0, "path": [1]}"##,
         &["$R"],
@@ -6395,7 +6395,7 @@ const ROWS: &[Row] = &[
     ),
     // proto.action.move: without id: the selection's action [1] to 0
     s(
-        r##"[["proto.action.add", {"id": "$R", "index": 0, "action": {"type": "back"}}]]"##,
+        r##"[["proto.action.add", {"id": "$R", "index": 0, "action": {"kind": "back"}}]]"##,
         "proto.action.move",
         r##"{"index": 0, "path": [1], "to": 0}"##,
         &["$R"],
@@ -6404,7 +6404,7 @@ const ROWS: &[Row] = &[
     ),
     // proto.conditional.addBlock: without id: an else block on the selection's conditional
     s(
-        r##"[["proto.action.add", {"id": "$R", "index": 0, "action": {"type": "conditional", "blocks": [{"expression": "true", "actions": []}]}}]]"##,
+        r##"[["proto.action.add", {"id": "$R", "index": 0, "action": {"kind": "conditional", "blocks": [{"expression": "true", "actions": []}]}}]]"##,
         "proto.conditional.addBlock",
         r##"{"index": 0, "path": [1], "else": true}"##,
         &["$R"],
@@ -6413,7 +6413,7 @@ const ROWS: &[Row] = &[
     ),
     // proto.conditional.setCondition: without id: the selection's block 0 condition
     s(
-        r##"[["proto.action.add", {"id": "$R", "index": 0, "action": {"type": "conditional", "blocks": [{"expression": "true", "actions": []}]}}]]"##,
+        r##"[["proto.action.add", {"id": "$R", "index": 0, "action": {"kind": "conditional", "blocks": [{"expression": "true", "actions": []}]}}]]"##,
         "proto.conditional.setCondition",
         r##"{"index": 0, "path": [1], "block": 0, "expression": "false"}"##,
         &["$R"],
@@ -6422,7 +6422,7 @@ const ROWS: &[Row] = &[
     ),
     // proto.conditional.removeBlock: without id: the selection's block 1
     s(
-        r##"[["proto.action.add", {"id": "$R", "index": 0, "action": {"type": "conditional", "blocks": [{"expression": "true", "actions": []}, {"expression": "false", "actions": []}]}}]]"##,
+        r##"[["proto.action.add", {"id": "$R", "index": 0, "action": {"kind": "conditional", "blocks": [{"expression": "true", "actions": []}, {"expression": "false", "actions": []}]}}]]"##,
         "proto.conditional.removeBlock",
         r##"{"index": 0, "path": [1], "block": 1}"##,
         &["$R"],
@@ -6440,7 +6440,7 @@ const ROWS: &[Row] = &[
         r##"{}"##,
         &["$K"],
         "selection",
-        &[("$K", "dev.code_links", false)],
+        &[("$K", "dev.codeLinks", false)],
     ),
     // annotation.edit: without id: the first selected layer's annotation at the index
     s(
@@ -6467,7 +6467,7 @@ const ROWS: &[Row] = &[
         r##"{"index": 0, "url": "https://example.com/other"}"##,
         &["$R"],
         "selection",
-        &[("$R", "dev.dev_resources", false)],
+        &[("$R", "dev.devResources", false)],
     ),
     // devResource.remove: without id: the first selected layer's resource at the index
     s(
@@ -6476,7 +6476,7 @@ const ROWS: &[Row] = &[
         r##"{"index": 0}"##,
         &["$R"],
         "selection",
-        &[("$R", "dev.dev_resources", false)],
+        &[("$R", "dev.devResources", false)],
     ),
     // devMode.removeMeasurement: without from: the first selected layer's measurement at the index
     s(

@@ -35,7 +35,7 @@ impl BoolOp {
 
 /// A component property definition.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(tag = "type", rename_all = "camelCase")]
+#[serde(rename_all_fields = "camelCase", tag = "kind", rename_all = "camelCase")]
 pub enum PropDef {
     Boolean {
         default: bool,
@@ -64,7 +64,7 @@ pub enum PropDef {
 
 /// What a node is, with per-type data.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(tag = "type", rename_all = "camelCase")]
+#[serde(rename_all_fields = "camelCase", tag = "kind", rename_all = "camelCase")]
 pub enum NodeKind {
     Page {
         #[serde(default = "page_bg")]
@@ -200,6 +200,7 @@ impl DevStatus {
 /// A note for developers on a layer (a Dev Mode annotation): its text and the properties it pins,
 /// which Dev Mode shows with their current values.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Annotation {
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub label: String,
@@ -217,6 +218,7 @@ pub struct Annotation {
 /// language: Dev Mode shows the snippet its template makes instead of generated code
 /// (`kition_design_engine::code_connect`).
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct CodeLink {
     /// `react`, `swiftui` or `compose`.
     pub language: String,
@@ -232,6 +234,7 @@ pub struct CodeLink {
 /// A dev resource: a link for developers attached to a layer. The URL is data only: it is shown
 /// and opened when someone clicks it, never fetched.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct DevResource {
     pub url: String,
     pub name: String,
@@ -241,6 +244,7 @@ pub struct DevResource {
 /// layer (`to`), or across one of the layer's own sides (`side`). Dev Mode draws it from the layers'
 /// current bounds, so it follows them.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Measurement {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub to: Option<NodeId>,
@@ -251,6 +255,7 @@ pub struct Measurement {
 /// A kind of annotation (Development, Accessibility…): its stable id, name and the colour its
 /// callouts are drawn in.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct AnnotationCategory {
     pub id: String,
     pub name: String,
@@ -288,6 +293,7 @@ impl AnnotationCategory {
 
 /// A ruler guide on a page or frame.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Guide {
     /// `true` for a vertical guide (x position), `false` for horizontal (y).
     pub vertical: bool,
@@ -422,7 +428,7 @@ impl NodeKind {
 /// Its serde form is the derived one, with one fix on reading ([`Node`]'s `Deserialize`): a page's
 /// ruler guides and a frame's are both the key `guides`.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(remote = "Self")]
+#[serde(rename_all = "camelCase", remote = "Self")]
 pub struct Node {
     pub id: NodeId,
     pub name: String,

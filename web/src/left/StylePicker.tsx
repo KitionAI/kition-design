@@ -36,7 +36,7 @@ export function openStylePicker(request: StylePickerRequest) {
 
 type Measure = { unit?: string; value?: number } | string | number | null | undefined
 type TextDef = { fontFamily?: string; fontStyle?: string; fontSize?: number; lineHeight?: Measure; letterSpacing?: Measure } & Record<string, unknown>
-type StyleJson = { id: string; name: string; description?: string; type: 'paint' | 'text' | 'effect' | 'grid'; paints?: unknown[]; effects?: Array<{ type?: string }>; grids?: Array<{ kind?: string; pattern?: string; size?: number; count?: number }>; bound?: Record<string, string> }
+type StyleJson = { id: string; name: string; description?: string; kind: 'paint' | 'text' | 'effect' | 'grid'; paints?: unknown[]; effects?: Array<{ kind?: string }>; grids?: Array<{ kind?: string; pattern?: string; size?: number; count?: number }>; bound?: Record<string, string> }
 type TextStyleJson = { id: string; style: TextDef }
 /** A library's published style as `styles.libraries` answers it (text styles carry their properties). */
 type LibraryStyleJson = StyleJson & { text?: TextDef }
@@ -47,7 +47,7 @@ const W = 240
 const TITLES: Record<StyleSlot, string> = { fill: 'Color styles', stroke: 'Color styles', effect: 'Effect styles', grid: 'Grid styles', text: 'Text styles' }
 const CREATE: Record<StyleSlot, string> = { fill: 'paint', stroke: 'stroke', effect: 'effect', grid: 'grid', text: 'text' }
 const BASE: Record<StyleSlot, string> = { fill: 'Color', stroke: 'Color', effect: 'Effect', grid: 'Grid', text: 'Text' }
-const HOLDS: Record<StyleSlot, StyleJson['type']> = { fill: 'paint', stroke: 'paint', effect: 'effect', grid: 'grid', text: 'text' }
+const HOLDS: Record<StyleSlot, StyleJson['kind']> = { fill: 'paint', stroke: 'paint', effect: 'effect', grid: 'grid', text: 'text' }
 const ICON: Record<StyleSlot, IconComponent> = { fill: SparkleIcon, stroke: SparkleIcon, effect: SparkleIcon, grid: Grid3x3Icon, text: TypeIcon }
 
 /** A style kind's icon. */
@@ -244,7 +244,7 @@ export function StylePicker({ request, onClose }: { request: StylePickerRequest;
   }
 
   const q = query.trim().toLowerCase()
-  const fits = (s: StyleJson) => s.type === HOLDS[slot] && (q === '' || s.name.toLowerCase().includes(q))
+  const fits = (s: StyleJson) => s.kind === HOLDS[slot] && (q === '' || s.name.toLowerCase().includes(q))
   // This file's own styles: its linked library copies show under their library.
   const offered = styles.filter((s) => !copies[s.id] && fits(s))
   const libraries = (libraryAnswer?.libraries ?? []).map((l) => ({ ...l, styles: l.styles.filter(fits) })).filter((l) => l.styles.length > 0)
@@ -315,7 +315,7 @@ export function StylePicker({ request, onClose }: { request: StylePickerRequest;
           </>
         ) : (
           <>
-            {s.type === 'paint' ? <span className="design-left-swatch design-style-row-lead" style={{ background: paintCss(s.paints?.[s.paints.length - 1]) }} /> : <span className="design-style-row-lead"><SlotIcon slot={slot} size={14} /></span>}
+            {s.kind === 'paint' ? <span className="design-left-swatch design-style-row-lead" style={{ background: paintCss(s.paints?.[s.paints.length - 1]) }} /> : <span className="design-style-row-lead"><SlotIcon slot={slot} size={14} /></span>}
             <span className="design-style-row-name">{leafOf(s.name)}</span>
           </>
         )}
@@ -461,7 +461,7 @@ export function StylePicker({ request, onClose }: { request: StylePickerRequest;
         <div className="design-dark-popover-scroll" style={{ maxHeight: 320 }}>
           {offered.length === 0 && libraries.length === 0 ? (
             <div className="design-dark-caption">
-              {styles.some((s) => s.type === HOLDS[slot]) || (libraryAnswer?.libraries ?? []).some((l) => l.styles.length > 0)
+              {styles.some((s) => s.kind === HOLDS[slot]) || (libraryAnswer?.libraries ?? []).some((l) => l.styles.length > 0)
                 ? t('No matching styles')
                 : slot === 'text'
                   ? t('No text styles yet. Click + to create one from the selected text.')
@@ -594,7 +594,7 @@ function StyleEditor({ style, def, name, description, focus, onName, onDescripti
     )
   }
   let properties: ReactNode = null
-  if (style.type === 'paint') {
+  if (style.kind === 'paint') {
     const list = readPaints(style.paints ?? [])
     properties = list.length ? (
       list
@@ -609,10 +609,10 @@ function StyleEditor({ style, def, name, description, focus, onName, onDescripti
     ) : (
       <div className="design-dark-caption">{t('No paints')}</div>
     )
-  } else if (style.type === 'effect') {
+  } else if (style.kind === 'effect') {
     properties = (style.effects ?? [])
       .map((fx, i) => {
-        const kind = fx.type ?? ''
+        const kind = fx.kind ?? ''
         const field = /shadow/i.test(kind) ? `effects/${i}/color` : /blur/i.test(kind) ? `effects/${i}/radius` : null
         return (
           <div key={i} className="design-style-prop">
@@ -623,7 +623,7 @@ function StyleEditor({ style, def, name, description, focus, onName, onDescripti
         )
       })
       .reverse()
-  } else if (style.type === 'grid') {
+  } else if (style.kind === 'grid') {
     properties = (style.grids ?? []).map((g, i) => {
       const kind = (g.pattern ?? g.kind ?? 'grid').toLowerCase()
       const label = kind.startsWith('col') ? t('Columns {count}', { count: g.count ?? 0 }) : kind.startsWith('row') ? t('Rows {count}', { count: g.count ?? 0 }) : t('Grid {size}', { size: g.size ?? 0 })
@@ -796,7 +796,7 @@ export function LocalStyles() {
   return (
     <div className="design-local-styles" data-testid="design-local-styles">
       {LOCAL_GROUPS.map(([slot, title]) => {
-        const list = styles.filter((s) => s.type === HOLDS[slot])
+        const list = styles.filter((s) => s.kind === HOLDS[slot])
         return list.length ? <LocalStyleGroup key={slot} slot={slot} title={title} list={list} defs={defs} /> : null
       })}
     </div>

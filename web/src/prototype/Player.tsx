@@ -54,7 +54,7 @@ export type PlayerTransition = {
   from: number
   to: number
   overlay: number | null
-  transition: { type: string; direction?: string }
+  transition: { kind: string; direction?: string }
   smartAnimate: boolean
   duration: number
   durationMs: number
@@ -374,7 +374,7 @@ export function Player({ start, width, height, hotspotHints, deviceFrame, scaleM
     (tr: PlayerTransition, before: PlayerState | null) => {
       const ms = tr.durationMs
       const previous = anim.current
-      if (!(ms > 0) || (tr.transition.type === 'instant' && tr.kind !== 'scroll')) {
+      if (!(ms > 0) || (tr.transition.kind === 'instant' && tr.kind !== 'scroll')) {
         anim.current = null
         void draw()
         return
@@ -413,7 +413,7 @@ export function Player({ start, width, height, hotspotHints, deviceFrame, scaleM
         await frame(p)
         requestAnimationFrame(() => void step())
       }
-      const composited = !NO_COMPOSITE.has(tr.kind) && !tr.smartAnimate && tr.transition.type !== 'smartAnimate'
+      const composited = !NO_COMPOSITE.has(tr.kind) && !tr.smartAnimate && tr.transition.kind !== 'smartAnimate'
       const s = latest.current
       const p = placeRef.current
       if (!composited || !s?.screen || !p) {

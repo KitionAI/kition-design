@@ -104,7 +104,7 @@ fn property_changes_read_like_inspect() {
     assert_eq!(c.changes.iter().find(|l| l.id == sc.button).map(|l| l.depth), Some(1));
     // Auto layout and effects.
     ex(&mut s, "layout.add", json!({"ids": [sc.frame]}));
-    ex(&mut s, "node.set", json!({"id": sc.dot, "props": {"effects": [{"type": "dropShadow"}]}}));
+    ex(&mut s, "node.set", json!({"id": sc.dot, "props": {"effects": [{"kind": "dropShadow"}]}}));
     let c = compare(s.doc().unwrap(), sc.frame);
     assert!(texts(&c, sc.frame).iter().any(|t| t.starts_with("auto layout none → ")), "{:?}", texts(&c, sc.frame));
     assert!(texts(&c, sc.dot).iter().any(|t| t.starts_with("drop shadow none → ")), "{:?}", texts(&c, sc.dot));
@@ -204,7 +204,7 @@ fn snapshots_are_saved_and_old_files_open() {
     let mut s = Session::new();
     let sc = screen(&mut s);
     let plain = kition_design_format::to_json(s.doc().unwrap()).unwrap();
-    assert!(plain.get("devSnapshots").is_none() && plain.get("dev_snapshots").is_none(), "nothing written without a change");
+    assert!(plain.get("devSnapshots").is_none() && plain.get("devSnapshots").is_none(), "nothing written without a change");
     ex(&mut s, "node.set", json!({"id": sc.button, "props": {"width": 136}}));
     let bytes = kition_design_format::save_bytes(s.doc().unwrap()).unwrap();
     let (back, issues) = kition_design_format::load_bytes(&bytes).unwrap();

@@ -90,6 +90,28 @@ container refuses, the kit refuses a file of its earlier layout as `damaged` (`k
 image bytes under `images/` or `library/images/`, the library as `library/document.json`) and never
 writes such an entry.
 
+### Stored values
+
+Every value the file holds (a register, a paint or effect, a text mark, the library's entries)
+follows `KitModel` M28: member names and words are lower camel case (`scaleMode`, `"easeOut"`);
+a value that is one of several shapes names its shape by `kind` (a node kind
+`{"kind":"frame"}`, a paint `{"kind":"gradient","shape":"linear",…}`, an effect, a trigger, a
+transition, an easing `{"kind":"customBezier","x1":…}`, an action, an expression, a variable's
+value `{"kind":"color","color":{…}}`, a line height `{"kind":"percent","percent":150}`, an export
+size `{"kind":"width","value":64}`); a member that is not set is left out, never `null`.
+
+- **Units.** Lengths and positions are pixels, the canvas's own unit (a design has no physical
+  size until it is exported); angles are degrees, clockwise; opacity, gradient stop positions and
+  image adjustments are fractions (1 is 100 %); a line height or letter spacing in percent is a
+  percentage of the font size; durations and delays are whole milliseconds (`durationMs`,
+  `delayMs`, an `afterDelay` trigger's `ms`).
+- **Images.** An `Image` object is the image's `key` (the id paints name it by: an image paint's
+  `image` member; the SHA-256 of the bytes when the engine had them), its `asset`, the shared asset
+  reference `{"asset":"kition-asset:<sha256>","mime":"image/png","size":<bytes>}` (M30), and its
+  pixel `width` and `height`.
+- **Kept entries.** `library/manifest.json` and `library/content.json` (above) are the only
+  entries the kit gives meaning to beyond the three of the shared container.
+
 ## The editor
 
 `web/` draws the kit's own editor on `@kition/sdk/editor`: the toolbar, the Layers and Assets

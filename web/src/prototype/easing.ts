@@ -5,7 +5,7 @@
  */
 
 /** An easing as the engine writes it: `"easeOut"`, or `{ customBezier: {…} }` / `{ customSpring: {…} }`. */
-export type EasingJson = string | { customBezier?: { x1: number; y1: number; x2: number; y2: number }; customSpring?: { mass: number; stiffness: number; damping: number } } | null | undefined
+export type EasingJson = { kind: string; x1?: number; y1?: number; x2?: number; y2?: number; mass?: number; stiffness?: number; damping?: number } | null | undefined
 
 const SPRINGS: Record<string, [number, number, number]> = {
   gentle: [1, 100, 15],
@@ -68,18 +68,9 @@ function spring(mass: number, stiffness: number, damping: number, t: number) {
 export function ease(easing: EasingJson, raw: number): number {
   const t = Number.isFinite(raw) ? Math.min(1, Math.max(0, raw)) : 1
   const back = 1.70158
-  if (easing && typeof easing === 'object') {
-    if (easing.customBezier) {
-      const { x1, y1, x2, y2 } = easing.customBezier
-      return cubicBezier(t, x1, y1, x2, y2)
-    }
-    if (easing.customSpring) {
-      const { mass, stiffness, damping } = easing.customSpring
-      return spring(mass, stiffness, damping, t)
-    }
-    return t
-  }
-  switch (easing ?? 'easeOut') {
+  if (easing?.kind === 'customBezier') return cubicBezier(t, easing.x1 ?? 0, easing.y1 ?? 0, easing.x2 ?? 1, easing.y2 ?? 1)
+  if (easing?.kind === 'customSpring') return spring(easing.mass ?? 1, easing.stiffness ?? 100, easing.damping ?? 15, t)
+  switch (easing?.kind ?? 'easeOut') {
     case 'linear':
       return t
     case 'easeIn':
@@ -97,7 +88,7 @@ export function ease(easing: EasingJson, raw: number): number {
       return t < 0.5 ? ((2 * t) ** 2 * ((c2 + 1) * 2 * t - c2)) / 2 : ((2 * t - 2) ** 2 * ((c2 + 1) * (t * 2 - 2) + c2) + 2) / 2
     }
     default: {
-      const s = SPRINGS[easing as string]
+      const s = SPRINGS[easing?.kind ?? '']
       return s ? spring(s[0], s[1], s[2], t) : t
     }
   }
@@ -109,11 +100,11 @@ export type Placement = { fromOff: [number, number]; fromAlpha: number; toOff: [
 const DIRECTIONS: Record<string, [number, number]> = { left: [-1, 0], right: [1, 0], top: [0, -1], bottom: [0, 1] }
 
 /** The engine's `transition_frames` at eased progress `t`. */
-export function placement(transition: { type: string; direction?: string }, t: number): Placement {
+export function placement(transition: { kind: string; direction?: string }, t: number): Placement {
   const base: Placement = { fromOff: [0, 0], fromAlpha: 1, toOff: [0, 0], toAlpha: 1, fromOnTop: false }
   const d = DIRECTIONS[transition.direction ?? 'left'] ?? DIRECTIONS.left
   const mul = (k: number): [number, number] => [d[0] * k, d[1] * k]
-  switch (transition.type) {
+  switch (transition.kind) {
     case 'instant':
       return { ...base, fromAlpha: 0 }
     case 'dissolve':

@@ -241,7 +241,7 @@ forward, 33 inverse), with no skipped sources, give-ups or `receipt-differs` dis
 resampled candidates are creates refused by the kit: SDK `generate::build(Create)` copies only
 scalar/text fields and omits the required JSON `Node.kind`. Minimal reproduction: batch `create
 Node` in `root.nodes` with `fields: {name: "Sampled"}` fails `invalid-value (op 0): field kind of
-Node is required`; adding `kind: {type: "frame"}` succeeds. The test
+Node is required`; adding `kind: {kind: "frame"}` succeeds. The test
 `bindings/wasm/tests/environment_description.rs` keeps this reproduction. This needs a sampler fix in the SDK;
 making `Node.kind` optional would misstate the model. All 100 generated tasks earn reward 1 in
 `kit-env trace`; no model is called.

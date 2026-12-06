@@ -272,7 +272,7 @@ fn into_containers(tx: &mut Tx<'_>, field: &str, entries: &[kition_kit::kdm::Tre
 fn is_page(tx: &Tx<'_>, object: &ObjectId) -> bool {
     let Ok(kind) = tx.get(object, "kind") else { return false };
     // Most layers are not pages: their tag says so without reading the rest.
-    kind.get("type").and_then(Value::as_str) == Some("page")
+    kind.get("kind").and_then(Value::as_str) == Some("page")
         && serde_json::from_value::<NodeKind>(kind).is_ok_and(|k| matches!(k, NodeKind::Page { .. }))
 }
 

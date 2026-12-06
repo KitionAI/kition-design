@@ -35,7 +35,7 @@ impl FileKind {
 
 /// What a board object is.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(tag = "type", rename_all = "camelCase")]
+#[serde(rename_all_fields = "camelCase", tag = "kind", rename_all = "camelCase")]
 pub enum BoardItem {
     /// A sticky note: a frame whose first text layer is the note (its size shrinks as the note
     /// grows) and, below it, who wrote it.
@@ -420,7 +420,7 @@ impl Side {
 
 /// One end of a connector: attached to a layer, or a free point on the page.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(untagged)]
+#[serde(tag = "kind", rename_all = "camelCase")]
 pub enum End {
     Node {
         node: NodeId,
@@ -444,6 +444,7 @@ impl End {
 
 /// What a connector joins and how it runs (its arrowheads are its stroke's caps).
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Connector {
     pub from: End,
     pub to: End,

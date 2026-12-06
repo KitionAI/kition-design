@@ -387,7 +387,7 @@ fn key_name(key: &str) -> String {
 }
 
 fn trigger_type(t: &Trigger) -> Value {
-    serde_json::to_value(t).ok().and_then(|v| v.get("type").cloned()).unwrap_or(Value::Null)
+    serde_json::to_value(t).ok().and_then(|v| v.get("kind").cloned()).unwrap_or(Value::Null)
 }
 
 impl Player {

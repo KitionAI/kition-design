@@ -21,11 +21,11 @@ fn edit_and_replace_interactions_on_several_layers() {
         assert_eq!(s.doc().unwrap().node(i).unwrap().interactions[0].duration_ms, 450);
     }
     // Mixed: replace both with one new interaction in one step.
-    s.execute("proto.interaction.add", &json!({"ids": [a], "action": {"type": "back"}})).unwrap();
+    s.execute("proto.interaction.add", &json!({"ids": [a], "action": {"kind": "back"}})).unwrap();
     assert_eq!((count(&s, a), count(&s, b)), (2, 1));
     let steps = json!([
         {"command": "proto.interaction.clear", "params": {"ids": [a, b]}},
-        {"command": "proto.interaction.add", "params": {"ids": [a, b], "trigger": {"type": "onClick"}, "action": {"type": "back"}}},
+        {"command": "proto.interaction.add", "params": {"ids": [a, b], "trigger": {"kind": "onClick"}, "action": {"kind": "back"}}},
     ]);
     s.execute("command.batch", &json!({"label": "Replace interactions", "commands": steps})).unwrap();
     assert_eq!((count(&s, a), count(&s, b)), (1, 1));
