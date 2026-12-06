@@ -13,7 +13,7 @@
 | `features.yaml`, `cases/` | The feature catalogue and its gating tests ([quality.md](quality.md)) |
 | `README.md`, `CHANGELOG.md` | Overview and release notes |
 | `docs/` | This guide, [architecture](architecture.md), [gaps](gaps.md), [roadmap](roadmap.md), [quality](quality.md), [attribution](attribution.md), [writing format](writing-format.md); target-app parity in `parity/`, feature notes in `features/` |
-| `examples/` | Sample `.kdesign` documents (the binding tests open some of them) |
+| `examples/` | The starter templates as `.kdesign` files, written by `bindings/wasm/examples/designs.rs` (the binding tests open some of them) |
 | `tools/` | Repository tooling: `xtask` (`cargo xtask …`) |
 | `LICENSE`, `NOTICE` | Apache-2.0 and third-party notices |
 | `Cargo.toml`, `Cargo.lock` | The Cargo workspace |

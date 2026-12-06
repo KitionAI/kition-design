@@ -381,9 +381,10 @@ impl KitAdapter for DesignKit {
         d.save_file(None).map(Some)
     }
 
-    /// The largest example design, as a person opens it.
+    /// An example design with many layers (the dashboard template, `examples/dashboard.kdesign`), as a
+    /// person opens it.
     fn large(&self) -> Result<Option<DesignDocument>> {
-        let bytes = include_bytes!("../../../../examples/ridgeline-studio-dashboard.kdesign");
+        let bytes = include_bytes!("../../../../examples/dashboard.kdesign");
         DesignDocument::open(NAME, bytes).map(Some)
     }
 

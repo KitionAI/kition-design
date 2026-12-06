@@ -34,8 +34,8 @@ fn keeps_the_kit_contract() {
 
 #[test]
 fn keeps_the_contract_on_a_real_example_file() {
-    let bytes = include_bytes!("../../../examples/glass-and-vectors.kdesign");
-    check_contract::<DesignDocument>(bytes, "glass-and-vectors.kdesign", |doc| {
+    let bytes = include_bytes!("../../../examples/mobile-app.kdesign");
+    check_contract::<DesignDocument>(bytes, "mobile-app.kdesign", |doc| {
         // A rectangle at the frame's top-left content corner, where the page shows.
         let area = doc.area();
         doc.execute(

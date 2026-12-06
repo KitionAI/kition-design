@@ -29,7 +29,7 @@ lacks is added to Tessera, not drawn in this repository.
 
 | Path | Author | Source | License | Notes |
 |---|---|---|---|---|
-| `examples/*.kdesign` | upstream contributors (see NOTICE) | Synthetic demo documents built through the engine's command API; invented copy, shapes and vectors drawn from scratch, no images or embedded fonts | MIT (see NOTICE) | Text uses Inter (OFL, from kition-fonts or the system); no third-party artwork |
+| `examples/*.kdesign`, `web/public/sample/Sample.kdesign` | The Kition authors | Synthetic designs written by `bindings/wasm/examples/designs.rs` with the kit's engine from its starter templates: invented copy and figures, shapes and icons drawn in code, no images or embedded fonts | Apache-2.0 | Text uses Inter (OFL, from kition-fonts); no third-party artwork |
 | `web/public/sample/libraries/Design System.kdesign`, `web/tests/fixtures/Design System v2.kdesign` | The Kition authors | Synthetic library files written by `bindings/wasm/examples/sample_library.rs` with the kit's engine: invented components, styles and variables, no images or embedded fonts | Apache-2.0 | Text uses Inter (OFL, from kition-fonts or the system); no third-party artwork |
 | `assets/readme/hero.png`, `assets/readme/see-1.png`, `assets/readme/see-2.png`, `assets/readme/see-3.png`, `assets/readme/see-4.png` | The Kition authors | Screenshot of Kition Design's editor on the showcase sample sales-analytics-dashboard, taken by `web/scripts/readme-shots.mjs` | Apache-2.0 | Invented names and figures; no third-party artwork |
 | `assets/readme/made-1.png` | The Kition authors | Rendered by Kition Design from the showcase sample saas-landing-page | Apache-2.0 | kition-showcase `design/saas-landing-page/thumb.png` |

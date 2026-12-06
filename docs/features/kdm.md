@@ -570,8 +570,8 @@ holds describe it. `LibraryCopy` is read-only and declares none.
 
 The ordered editing tests drive two and three replicas, including concurrent commands, late joins and byte-identical cold reopens. `bindings/wasm/tests/perf.rs` measures
 the collaboration budgets through kition-sdk's `kition-convergence` performance mode
-(`KitAdapter`, `bindings/wasm/tests/common/mod.rs`) on the largest example design
-(`examples/ridgeline-studio-dashboard.kdesign`), a keystroke being one edit and the repaint of a
+(`KitAdapter`, `bindings/wasm/tests/common/mod.rs`) on an example design with many layers
+(`examples/dashboard.kdesign`, the dashboard template), a keystroke being one edit and the repaint of a
 1440 × 900 view.
 
 Measured on an Apple M-series machine (release build, other builds running):
@@ -580,7 +580,7 @@ Measured on an Apple M-series machine (release build, other builds running):
 | --- | --- | --- | --- | --- |
 | 285, 160 KB | 9.2 ms (budget 50) | 2.4 s (budget 10 s) | 4.4 / 6.0 ms (budget p95 50) | 3.4 MB (budget 16) |
 
-(Measured on the CRDT model, before the plain model.)
+(Measured on the CRDT model, before the plain model, on the earlier hand-made example dashboard.)
 
 ## 9. Decisions taken
 

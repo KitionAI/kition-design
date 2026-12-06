@@ -36,8 +36,8 @@ fn deleting_a_parent_records_its_children_without_resetting_the_replica() {
 fn command_receipts_equal_the_saved_files_difference_on_fixtures() {
     use kition_kit::kdm::reread::diff_paired;
     let fixtures: &[(&str, &[u8])] = &[
-        ("glass-and-vectors.kdesign", include_bytes!("../../../examples/glass-and-vectors.kdesign")),
-        ("ridgeline-studio-dashboard.kdesign", include_bytes!("../../../examples/ridgeline-studio-dashboard.kdesign")),
+        ("mobile-app.kdesign", include_bytes!("../../../examples/mobile-app.kdesign")),
+        ("dashboard.kdesign", include_bytes!("../../../examples/dashboard.kdesign")),
         ("screen.kdesign", include_bytes!("../../../cases/design.agent.act/auto-layout/input/screen.kdesign")),
     ];
     let mut tested = 0;
