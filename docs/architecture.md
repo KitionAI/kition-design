@@ -75,7 +75,9 @@ by kition-sdk's `kition-container` (`crates/formats/format/src/container.rs`): a
 (`application/vnd.kition.design+zip`) first, then `meta.json` (`format` `kition.design`, `kit`
 `kit.design`) and `content.json`, the `kit.design` replica's content. It holds no image bytes (an
 image is an asset reference, M30), no history and no thumbnail. Errors are `not-a-design`,
-`damaged` and `newer-version`.
+`damaged` and `newer-version`. The same document saved again has the same entries, in the same
+order, with the same compression methods and the same uncompressed bytes; the compressed bytes
+depend on the DEFLATE implementation of the build that wrote them.
 
 Two more entries are this kit's own, written when the document is published as a library and kept
 in their place after the three above:
@@ -99,6 +101,9 @@ a value that is one of several shapes names its shape by `kind` (a node kind
 transition, an easing `{"kind":"customBezier","x1":…}`, an action, an expression, a variable's
 value `{"kind":"color","color":{…}}`, a line height `{"kind":"percent","percent":150}`, an export
 size `{"kind":"width","value":64}`); a member that is not set is left out, never `null`.
+Command answers are descriptions, not stored values: `inspect`, the `layers` query and `node.get`
+also give a layer's `type` in upper case (`FRAME`, `BOOLEAN_OPERATION`), the node type plugins
+see, beside the stored kind (`frame`, `booleanOp`).
 
 - **Units.** Lengths and positions are pixels, the canvas's own unit (a design has no physical
   size until it is exported); angles are degrees, clockwise; opacity, gradient stop positions and

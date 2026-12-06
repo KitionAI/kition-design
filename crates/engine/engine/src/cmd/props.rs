@@ -73,7 +73,7 @@ fn refuse_ignored_effect_keys(cmd: &str, at: &str, given: &Value, parse: impl Fn
     if ignored.is_empty() {
         return Ok(());
     }
-    let takes = parsed.and_then(|e| serde_json::to_value(e).ok()).map(crate::inspect::camel).unwrap_or_default();
+    let takes = parsed.and_then(|e| serde_json::to_value(e).ok()).unwrap_or_default();
     let kind = takes.get("kind").and_then(Value::as_str).unwrap_or("effect").to_string();
     let names: Vec<&str> = takes.as_object().into_iter().flatten().map(|(k, _)| k.as_str()).collect();
     Err(bad(cmd, format!("{at}: unknown properties: {} (a {kind} takes {})", ignored.join(", "), names.join(", "))))

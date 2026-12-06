@@ -316,7 +316,7 @@ impl<'a> Checker<'a> {
             for (index, paint) in list.iter().enumerate() {
                 if let PaintKind::Image(image) = &paint.kind
                     && !image.image.is_empty()
-                    && !self.doc.images.contains_key(&image.image)
+                    && self.doc.images.get(&image.image).is_none_or(|held| held.bytes.is_empty())
                 {
                     self.found.push(
                         Diagnostic::new(

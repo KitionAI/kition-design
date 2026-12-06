@@ -115,8 +115,8 @@ fn eval(s: &mut Session, text: &str, at: NodeId) -> Value {
 #[test]
 fn mode_lookups_read_a_given_mode_or_the_layers_current_one() {
     let (mut s, button, inner, _) = modes_session();
-    let num = |n: f64| json!({"type": "number", "value": n});
-    let text = |t: &str| json!({"type": "string", "value": t});
+    let num = |n: f64| json!({"kind": "number", "number": n});
+    let text = |t: &str| json!({"kind": "string", "string": t});
     // (expression, layer, value, derivation)
     let cases = [
         ("size", button, num(10.0), "a plain reference reads the mode where the interaction runs: the screen is on the default"),
@@ -126,7 +126,12 @@ fn mode_lookups_read_a_given_mode_or_the_layers_current_one() {
         ("mode(Theme)", inner, text("Dark"), "the current mode by name"),
         ("size[Dark] - size", button, num(10.0), "lookups mix with operators"),
         ("label + \" mode\"", inner, text("dark mode"), "text joins with +"),
-        ("size * 2 >= 40 and not (mode(Theme) == \"Light\")", inner, json!({"type": "boolean", "value": true}), "comparisons and boolean operators"),
+        (
+            "size * 2 >= 40 and not (mode(Theme) == \"Light\")",
+            inner,
+            json!({"kind": "boolean", "boolean": true}),
+            "comparisons and boolean operators",
+        ),
         ("size / 4", button, num(2.5), "division gives fractions"),
         ("-size[Dark]", button, num(-20.0), "negation"),
     ];

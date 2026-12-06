@@ -47,7 +47,7 @@ fn a_new_collection_needs_no_lease_and_changing_it_leases_it() {
 fn a_document_setting_is_leased_by_its_key() {
     let doc = design();
     let profile = on_design(&scopes(&doc, "file.colorProfile", json!({ "profile": "displayP3", "convert": false })));
-    assert!(profile.iter().any(|id| id == "settings/color_profile"), "the colour profile is a setting: {profile:?}");
+    assert!(profile.iter().any(|id| id == "settings/colorProfile"), "the colour profile is a setting: {profile:?}");
 }
 
 #[test]

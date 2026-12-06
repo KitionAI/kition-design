@@ -272,7 +272,7 @@ fn literal_modes(params: &Value) -> Option<Vec<LiteralMode<'_>>> {
                         return false;
                     };
                     found.push(LiteralMode { collection, mode });
-                    fields.iter().filter(|(key, _)| !matches!(key.as_str(), "type" | "collection" | "mode")).all(|(key, value)| {
+                    fields.iter().filter(|(key, _)| !matches!(key.as_str(), "kind" | "collection" | "mode")).all(|(key, value)| {
                         !matches!(key.as_str(), "expression" | "expr" | "condition" | "variable" | "alias") && visit(value, found, depth + 1)
                     })
                 } else {
@@ -381,7 +381,7 @@ fn stored_inputs(doc: &Document, under: &mut Under, binding: bool) {
         if let Some(variable) = doc.variables.get(&key) {
             let need = Premise::on(variable.id.clone());
             under.premises.push(if binding {
-                need.fields(["type", "collection", "values", "props.extends"]).positions(Vec::<String>::new())
+                need.fields(["resolvedType", "collection", "values", "props.extends"]).positions(Vec::<String>::new())
             } else {
                 need
             });
@@ -845,7 +845,7 @@ pub(super) fn inputs(design: &DesignDocument, command: &str, params: &Value) -> 
             }
         }
         // Validation of metadata also reads the variable type and inheritance status.
-        fields.extend(["type".into(), "props.extends".into()]);
+        fields.extend(["resolvedType".into(), "props.extends".into()]);
         return Ok(Some(Under {
             premises: vec![Premise::on(variable.id.clone()).fields(fields).positions(Vec::<String>::new())],
             ..Under::default()
@@ -1175,9 +1175,9 @@ pub(super) fn inputs(design: &DesignDocument, command: &str, params: &Value) -> 
         "annotation.addCategory" | "annotation.editCategory" | "annotation.removeCategory" => {
             let fields = if command == "annotation.editCategory" && doc.annotation_categories.is_some() {
                 let key = params.get("id").cloned().unwrap_or(Value::Null);
-                let mut fields = vec![format!("settings.annotation_categories[id={key}]"), format!("settings.annotation_categories[name={key}]")];
+                let mut fields = vec![format!("settings.annotationCategories[id={key}]"), format!("settings.annotationCategories[name={key}]")];
                 if let Some(name) = params.get("name") {
-                    fields.push(format!("settings.annotation_categories[name={name}]"));
+                    fields.push(format!("settings.annotationCategories[name={name}]"));
                 }
                 fields
             } else {
@@ -1189,7 +1189,7 @@ pub(super) fn inputs(design: &DesignDocument, command: &str, params: &Value) -> 
             if let Some(key) = params.get("category").filter(|key| key.as_str().is_some_and(|s| !s.trim().is_empty())) {
                 under.premises.push(
                     Premise::on("design")
-                        .fields([format!("settings.annotation_categories[id={key}]"), format!("settings.annotation_categories[name={key}]")])
+                        .fields([format!("settings.annotationCategories[id={key}]"), format!("settings.annotationCategories[name={key}]")])
                         .positions(Vec::<String>::new()),
                 );
             }
@@ -1207,7 +1207,7 @@ pub(super) fn inputs(design: &DesignDocument, command: &str, params: &Value) -> 
                 })
             };
             if let Some(key) = key {
-                under.premises.push(Premise::on("design").fields([format!("settings.image_presets[name={key}]")]).positions(Vec::<String>::new()));
+                under.premises.push(Premise::on("design").fields([format!("settings.imagePresets[name={key}]")]).positions(Vec::<String>::new()));
                 // Appending checks MAX_PRESETS (cmd/image.rs); replacing an existing
                 // record does not. Other records' contents remain independent.
                 if command == "image.savePreset" && !doc.image_presets.iter().any(|preset| Some(preset.name.as_str()) == key.as_str()) {
@@ -1570,7 +1570,7 @@ fn covered_references(
             if let Some(collection) = ask.before.get("collection").and_then(Value::as_str) {
                 v.collection = collection.into();
             }
-            if let Some(kind) = ask.before.get("type") {
+            if let Some(kind) = ask.before.get("resolvedType") {
                 v.kind = serde_json::from_value(kind.clone()).map_err(crate::engine_error)?;
             }
         }

@@ -50,7 +50,7 @@ pub fn styles(doc: &DesignDocument, params: &Value) -> Result<Value, String> {
                     .map(|s| {
                         let mut row = serde_json::to_value(s).unwrap_or(Value::Null);
                         if let kition_design_doc::StyleKind::Text { style } = &s.kind {
-                            row["text"] = kition_design_engine::inspect::camel(serde_json::to_value(style).unwrap_or(Value::Null));
+                            row["text"] = serde_json::to_value(style).unwrap_or(Value::Null);
                         }
                         row
                     })

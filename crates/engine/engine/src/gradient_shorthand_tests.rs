@@ -76,8 +76,8 @@ fn shorthand_defaults_match_the_mcp_server() {
     let pos: Vec<f64> = v["stops"].as_array().unwrap().iter().map(|s| s["position"].as_f64().unwrap()).collect();
     assert_eq!(pos, vec![0.0, 0.5, 1.0]);
     for kind in ["angular", "diamond"] {
-        let p = paint_of(&json!({"type": format!("{kind}Gradient"), "stops": ["#000000", "#ffffff"]})).unwrap();
-        assert_eq!(serde_json::to_value(&p).unwrap()["kind"], kind);
+        let p = paint_of(&json!({"kind": format!("{kind}Gradient"), "stops": ["#000000", "#ffffff"]})).unwrap();
+        assert_eq!(serde_json::to_value(&p).unwrap()["shape"], kind);
     }
     // A CSS colour inside a solid paint or a positioned stop is read too.
     assert_eq!(paint_of(&json!({"kind": "solid", "color": "#00ff00"})), paint_of(&json!("#00ff00")));
@@ -92,7 +92,7 @@ fn junk_is_still_refused() {
     for junk in [
         json!({"kind": "linearGradient", "stops": "red"}),
         json!({"kind": "linearGradient", "stops": [42]}),
-        json!({"type": "fooGradient", "stops": ["#ff0000"]}),
+        json!({"kind": "fooGradient", "stops": ["#ff0000"]}),
         json!({"kind": "linearGradient", "stops": ["#ff0000"], "from": "left"}),
     ] {
         let e = s.execute("node.set", &json!({"ids": [r], "fills": [junk.clone()]})).unwrap_err().to_string();

@@ -408,13 +408,13 @@ fn custom_easings() {
             assert!(e.eval(f64::from(i) / 20.0).is_finite());
         }
     }
-    // Serde: presets stay strings, custom curves are objects.
-    assert_eq!(serde_json::to_value(Easing::Gentle).unwrap(), serde_json::json!("gentle"));
+    // Serde: every easing is an object named by `kind`; custom curves add their members.
+    assert_eq!(serde_json::to_value(Easing::Gentle).unwrap(), serde_json::json!({"kind": "gentle"}));
     let v = serde_json::to_value(Easing::CUSTOM_BEZIER).unwrap();
-    assert_eq!(v["customBezier"]["x1"], serde_json::json!(0.42));
-    let back: Easing = serde_json::from_value(serde_json::json!({"customSpring": {"mass": 2, "stiffness": 50, "damping": 5}})).unwrap();
+    assert_eq!((&v["kind"], &v["x1"]), (&serde_json::json!("customBezier"), &serde_json::json!(0.42)));
+    let back: Easing = serde_json::from_value(serde_json::json!({"kind": "customSpring", "mass": 2, "stiffness": 50, "damping": 5})).unwrap();
     assert_eq!(back, Easing::CustomSpring { mass: 2.0, stiffness: 50.0, damping: 5.0 });
-    assert_eq!(serde_json::from_value::<Easing>(serde_json::json!("easeInOut")).unwrap(), Easing::EaseInOut);
+    assert_eq!(serde_json::from_value::<Easing>(serde_json::json!({"kind": "easeInOut"})).unwrap(), Easing::EaseInOut);
 }
 
 #[test]

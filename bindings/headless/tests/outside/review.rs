@@ -408,7 +408,7 @@ async fn stored_resources_and_nested_setters_hold_their_inputs() {
                 "folder" => ("style.renameFolder", json!({"folder":"Folder","name":"Moved"})),
                 "nested-action" => (
                     "node.set",
-                    json!({"id":f.a,"props":{"interactions":[{"trigger":{"kind":"onClick"},"actions":[{"kind":"setVariable","variable":setup["dest"],"value":0,"expr":{"value":{"type":"alias","value":"count"}}}]}]}}),
+                    json!({"id":f.a,"props":{"interactions":[{"trigger":{"kind":"onClick"},"actions":[{"kind":"setVariable","variable":setup["dest"],"value":0,"expr":{"kind":"value","value":{"kind":"alias","variable":"count"}}}]}]}}),
                 ),
                 _ => ("node.set", json!({"id":f.frame,"props":{"width":900}})),
             };

@@ -171,7 +171,7 @@ fn interactive_button() -> (Session, NodeId, NodeId, NodeId, NodeId) {
     let set = idv(&ex(&mut s, "component.combineVariants", json!({"ids": variants.clone()})));
     let (default, pressed) = (variants[0], variants[1]);
     for trigger in ["onClick", "onPress"] {
-        ex(&mut s, "proto.interaction.add", json!({"id": default, "trigger": {"type": trigger}, "action": {"kind": "changeTo", "dest": pressed}}));
+        ex(&mut s, "proto.interaction.add", json!({"id": default, "trigger": {"kind": trigger}, "action": {"kind": "changeTo", "dest": pressed}}));
     }
     ex(&mut s, "proto.interaction.add", json!({"id": pressed, "trigger": {"kind": "onClick"}, "action": {"kind": "changeTo", "dest": default}}));
     let screen = idv(&ex(&mut s, "frame.add", json!({"x": 0, "y": 500, "width": 300, "height": 300, "name": "Screen"})));

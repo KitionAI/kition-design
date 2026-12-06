@@ -706,10 +706,7 @@ pub fn code_links(doc: &DesignDocument, params: &Value) -> Result<Value, String>
         return Err(format!("not-found: no layer {id}"));
     }
     let owner = kition_design_engine::code_connect::owner(d, id);
-    let links = owner
-        .and_then(|o| d.node(o))
-        .map(|n| kition_design_engine::inspect::camel(serde_json::to_value(&n.code_links).unwrap_or(Value::Null)))
-        .unwrap_or_else(|| json!([]));
+    let links = owner.and_then(|o| d.node(o)).map(|n| serde_json::to_value(&n.code_links).unwrap_or(Value::Null)).unwrap_or_else(|| json!([]));
     Ok(json!({ "id": id, "owner": owner, "links": links }))
 }
 

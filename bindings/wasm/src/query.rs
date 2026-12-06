@@ -306,7 +306,7 @@ fn text_runs(session: &Session, d: &Document, ids: &[NodeId]) -> Value {
         .spans()
         .into_iter()
         .filter(|(a, b, _)| range.is_none_or(|(s, e)| if s == e { *a <= s && s <= *b } else { *a < e && *b > s }))
-        .map(|(a, b, style)| json!({ "start": a, "end": b, "style": kition_design_engine::inspect::camel(serde_json::to_value(style).unwrap_or(Value::Null)) }))
+        .map(|(a, b, style)| json!({ "start": a, "end": b, "style": serde_json::to_value(style).unwrap_or(Value::Null) }))
         .collect();
     json!({ "id": id, "range": range.map(|(a, b)| json!([a, b])), "runs": runs })
 }
@@ -434,7 +434,7 @@ fn text_styles(doc: &DesignDocument, params: &Value) -> Result<Value, String> {
                 "folder": folder,
                 "label": label,
                 "description": s.description,
-                "style": kition_design_engine::inspect::camel(serde_json::to_value(style).unwrap_or(Value::Null)),
+                "style": serde_json::to_value(style).unwrap_or(Value::Null),
             })
         })
         .collect();

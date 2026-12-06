@@ -883,7 +883,7 @@ fn variable(h: &mut Hold<'_, '_>, verb: &str, params: &Value, targets: &[NodeId]
         // resolves it in that mode.
         "set" => {
             let Some(v) = var else { return };
-            h.resource(vgiven, &v.id, &["type", "collection", "values"]);
+            h.resource(vgiven, &v.id, &["resolvedType", "collection", "values"]);
             let Some(c) = coll else { return };
             h.need(json!(c.id), &["modes"], false);
             let mode = match text(params, "mode") {
@@ -894,7 +894,7 @@ fn variable(h: &mut Hold<'_, '_>, verb: &str, params: &Value, targets: &[NodeId]
                 && let Some(target) = doc.variables.get(alias)
             {
                 let key = target.id.clone();
-                h.resource(Some(alias), &key, &["type", "values"]);
+                h.resource(Some(alias), &key, &["resolvedType", "values"]);
                 let mut pending: Vec<String> = aliases(target).collect();
                 let mut seen = BTreeSet::from([key]);
                 while let Some(next) = pending.pop() {
@@ -1121,7 +1121,7 @@ fn import(h: &mut Hold<'_, '_>, params: &Value) {
         }
         for v in src.variables.iter().filter(|v| v.collection == c.id) {
             if let Some(local) = doc.variables.variables.iter().find(|x| x.collection == same.id && x.name == v.name) {
-                h.need(json!(local.id), &["name", "collection", "type", "values"], false);
+                h.need(json!(local.id), &["name", "collection", "resolvedType", "values"], false);
                 if local.kind == v.kind {
                     joined.insert(local.id.clone());
                 }

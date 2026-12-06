@@ -62,11 +62,11 @@ pub fn node_json(doc: &Document, id: NodeId, depth: usize) -> Value {
                 o.insert("widthProfile".into(), json!({"preset": p.preset().map(|x| x.id()), "points": points}));
             }
             if let Some(b) = &n.stroke.brush {
-                o.insert("brush".into(), camel(serde_json::to_value(b).unwrap_or(Value::Null)));
+                o.insert("brush".into(), serde_json::to_value(b).unwrap_or(Value::Null));
             }
         }
         if !n.effects.is_empty() {
-            o.insert("effects".into(), camel(serde_json::to_value(&n.effects).unwrap_or(Value::Null)));
+            o.insert("effects".into(), serde_json::to_value(&n.effects).unwrap_or(Value::Null));
         }
         if n.corners.radii.iter().any(|r| *r > 0.0) {
             o.insert(
@@ -81,7 +81,7 @@ pub fn node_json(doc: &Document, id: NodeId, depth: usize) -> Value {
             }
         }
         if let Some(l) = &n.layout {
-            o.insert("layout".into(), camel(serde_json::to_value(l).unwrap_or(Value::Null)));
+            o.insert("layout".into(), serde_json::to_value(l).unwrap_or(Value::Null));
         }
         let parent_al = n.parent.and_then(|p| doc.node(p)).is_some_and(|p| p.layout.is_some());
         if n.layout.is_some() || parent_al || matches!(n.kind, NodeKind::Text(_)) {
@@ -130,7 +130,7 @@ pub fn node_json(doc: &Document, id: NodeId, depth: usize) -> Value {
             o.insert("maskType".into(), json!(n.mask_type.id()));
         }
         if !n.grids.is_empty() {
-            o.insert("grids".into(), camel(serde_json::to_value(&n.grids).unwrap_or(Value::Null)));
+            o.insert("grids".into(), serde_json::to_value(&n.grids).unwrap_or(Value::Null));
         }
         if !n.exports.is_empty() {
             o.insert("exports".into(), serde_json::to_value(&n.exports).unwrap_or(Value::Null));
@@ -142,7 +142,7 @@ pub fn node_json(doc: &Document, id: NodeId, depth: usize) -> Value {
             o.insert("annotations".into(), serde_json::to_value(&n.annotations).unwrap_or(Value::Null));
         }
         if !n.code_links.is_empty() {
-            o.insert("codeLinks".into(), camel(serde_json::to_value(&n.code_links).unwrap_or(Value::Null)));
+            o.insert("codeLinks".into(), serde_json::to_value(&n.code_links).unwrap_or(Value::Null));
         }
         if !n.measurements.is_empty() {
             o.insert("measurements".into(), serde_json::to_value(&n.measurements).unwrap_or(Value::Null));
@@ -152,7 +152,7 @@ pub fn node_json(doc: &Document, id: NodeId, depth: usize) -> Value {
             o.insert("devResources".into(), dev);
         }
         if !n.interactions.is_empty() {
-            o.insert("interactions".into(), camel(serde_json::to_value(&n.interactions).unwrap_or(Value::Null)));
+            o.insert("interactions".into(), serde_json::to_value(&n.interactions).unwrap_or(Value::Null));
         }
         if !n.styles.is_empty() {
             o.insert("styles".into(), serde_json::to_value(&n.styles).unwrap_or(Value::Null));
@@ -374,31 +374,4 @@ pub fn document(s: &Session, depth: usize, all_pages: bool) -> Value {
         "textEdit": ds.text_edit,
         "history": {"undo": s.undo_labels(20), "redo": s.undo_depth().1},
     })
-}
-
-/// snake_case object keys → camelCase (inspect output matches the keys `node.set` accepts).
-pub fn camel(v: Value) -> Value {
-    match v {
-        Value::Object(m) => Value::Object(
-            m.into_iter()
-                .map(|(k, v)| {
-                    let mut out = String::new();
-                    let mut up = false;
-                    for c in k.chars() {
-                        if c == '_' {
-                            up = true;
-                        } else if up {
-                            out.extend(c.to_uppercase());
-                            up = false;
-                        } else {
-                            out.push(c);
-                        }
-                    }
-                    (out, camel(v))
-                })
-                .collect(),
-        ),
-        Value::Array(a) => Value::Array(a.into_iter().map(camel).collect()),
-        other => other,
-    }
 }

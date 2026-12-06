@@ -302,7 +302,7 @@ fn the_pickers_list_library_styles_and_collections_and_their_copies() {
         "{styles}"
     );
     let brand = &section["styles"][0];
-    assert_eq!((brand["name"].as_str(), brand["type"].as_str()), (Some("Brand"), Some("paint")), "{styles}");
+    assert_eq!((brand["name"].as_str(), brand["kind"].as_str()), (Some("Brand"), Some("paint")), "{styles}");
     assert!(brand["paints"].is_array(), "a paint style carries its paints: {brand}");
     assert!(doc.query("styles.libraries", &json!({ "type": "text" })).unwrap()["libraries"][0]["styles"].as_array().unwrap().is_empty());
     assert_eq!(styles["copies"], json!({}));

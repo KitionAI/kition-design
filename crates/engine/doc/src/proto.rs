@@ -594,6 +594,8 @@ pub enum Action {
     },
     SetVariable {
         variable: String,
+        /// The value to set; left out (null in memory) when `expr` computes it.
+        #[serde(default, skip_serializing_if = "serde_json::Value::is_null")]
         value: serde_json::Value,
         /// Computed when the action runs, in place of `value` (`count + 1`, `not open`).
         #[serde(default, skip_serializing_if = "Option::is_none")]

@@ -180,7 +180,7 @@ fn collab_diff_shows_the_last_edit() {
     s.execute("shape.rectangle", &json!({"x": 0, "y": 0, "width": 10, "height": 10})).unwrap();
     let r = s.execute("collab.diff", &json!({})).unwrap();
     assert_eq!(r["count"], 1);
-    assert!(r["changes"][0]["create"]["kind"]["type"] == "rectangle", "{r}");
+    assert!(r["changes"][0]["create"]["kind"]["kind"] == "rectangle", "{r}");
     assert!(r["bytes"].as_u64().unwrap() > 0);
     let saved = s.execute("collab.diff", &json!({"against": "saved"})).unwrap();
     assert!(saved["count"].as_u64().unwrap() >= 1);

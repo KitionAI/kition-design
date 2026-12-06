@@ -75,7 +75,7 @@ fn json_lookups_by_name_are_stored_by_id_and_checked() {
     let r = s.execute(
         "proto.action.add",
         &json!({"id": btn, "index": 0, "action": {"kind": "conditional", "blocks": [
-            {"condition": {"op": {"op": "notEqual", "args": [{"inMode": {"variable": "label", "mode": "Light"}}, {"mode": {"collection": "Theme"}}]}}, "actions": []},
+            {"condition": {"kind": "op", "op": "notEqual", "args": [{"kind": "inMode", "variable": "label", "mode": "Light"}, {"kind": "mode", "collection": "Theme"}]}, "actions": []},
         ]}}),
     );
     assert!(r.is_ok(), "{r:?}");
@@ -97,7 +97,7 @@ fn json_lookups_by_name_are_stored_by_id_and_checked() {
         assert!(err.contains(why), "{expression}: {err}");
     }
     let err = s
-        .execute("proto.action.add", &json!({"id": btn, "index": 0, "action": {"kind": "setVariable", "variable": "label", "value": null, "expr": {"inMode": {"variable": "label", "mode": "Sepia"}}}}))
+        .execute("proto.action.add", &json!({"id": btn, "index": 0, "action": {"kind": "setVariable", "variable": "label", "value": null, "expr": {"kind": "inMode", "variable": "label", "mode": "Sepia"}}}))
         .unwrap_err()
         .to_string();
     assert!(err.contains("Theme has no mode `Sepia`"), "{err}");

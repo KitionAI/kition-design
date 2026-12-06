@@ -859,7 +859,7 @@ const DROP_PICKS: &str = "visible,locked,kind,layout,childLayout,frame,instance,
 // review: effects never participate in hit testing; painted ~bounds is excess.
 // Reviewed against doc/geometry.rs: hit_test reads shape/stroke coverage, clipping and masks,
 // then swap_target follows the hit's ancestors. Other props and child sizing are not inputs.
-const SWAP_PICKS: &str = "visible,locked,kind,frame,corners,fills,strokes,stroke,props.clip,props.is_mask,~hierarchy";
+const SWAP_PICKS: &str = "visible,locked,kind,frame,corners,fills,strokes,stroke,props.clip,props.isMask,~hierarchy";
 // review: frame_at uses local_rect and world_bounds, neither includes effects.
 // Reviewed against cmd/create.rs: frame_at uses board identity and slot metadata, then geometry;
 // the tool does not hit-test paint. The selected parent's own layout is held separately.
@@ -1235,7 +1235,7 @@ const ROWS: &[Row] = &[
         r##"{"commands": [{"command": "node.get", "params": {"id": "$E"}}, {"command": "node.set", "params": {"id": "$R", "props": {"width": {"$step": 0, "field": "width"}}}}]}"##,
         &[],
         "",
-        &[("$E", "frame.width", false), ("$R", "frame,childLayout,props.constrain_proportions,~hierarchy", false)],
+        &[("$E", "frame.width", false), ("$R", "frame,childLayout,props.constrainProportions,~hierarchy", false)],
     ),
     // edit.repeat: re-runs the last history command with its stored params (object.flipH {} on the selection $E)
     s(r##"[["select.set", {"ids": ["$E"]}], ["object.flipH", {}]]"##, "edit.repeat", r##"{}"##, &[], "selection,mode", &[("$E", "frame", true)]),
@@ -1456,7 +1456,7 @@ const ROWS: &[Row] = &[
         &[],
         "",
         &[
-            ("$F", "frame,layout,childLayout,props.constrain_proportions,~hierarchy", false),
+            ("$F", "frame,layout,childLayout,props.constrainProportions,~hierarchy", false),
             ("$A", "frame,visible,childLayout,constraints", true),
             ("$T", "frame,visible,childLayout,constraints,kind,text", true),
         ],
@@ -1628,7 +1628,7 @@ const ROWS: &[Row] = &[
         &[
             (
                 "$KT",
-                "kind,text,frame.width,frame.height,childLayout.sizing_h,childLayout.sizing_v,bindings.bound,bindings.styles,instance.propRefs",
+                "kind,text,frame.width,frame.height,childLayout.sizingH,childLayout.sizingV,bindings.bound,bindings.styles,instance.propRefs",
                 false,
             ),
             ("$K", "layout,props", false),
@@ -1806,7 +1806,7 @@ const ROWS: &[Row] = &[
         r##"{"ids": ["$T"]}"##,
         &[],
         "",
-        &[("$T", "kind,text,frame.width,frame.height,childLayout.sizing_h,childLayout.sizing_v,bindings.styles", false)],
+        &[("$T", "kind,text,frame.width,frame.height,childLayout.sizingH,childLayout.sizingV,bindings.styles", false)],
     ),
     // format.alignLeft: edit session: the whole edited layer (ids ignored)
     // review: unchanged fixture text does not schedule reflow (derived.rs:148).
@@ -1816,7 +1816,7 @@ const ROWS: &[Row] = &[
         r##"{}"##,
         &[],
         "mode",
-        &[("$T", "kind,text,frame.width,frame.height,childLayout.sizing_h,childLayout.sizing_v,bindings.styles", false)],
+        &[("$T", "kind,text,frame.width,frame.height,childLayout.sizingH,childLayout.sizingV,bindings.styles", false)],
     ),
     // format.alignCenter: ids names $T (and texts in its subtree); writes align_h; normalize reflow
     r(
@@ -2100,7 +2100,7 @@ const ROWS: &[Row] = &[
         r##"{"ids": ["$T"]}"##,
         &[],
         "",
-        &[("$T", "kind,text,frame.width,frame.height,childLayout.sizing_h,childLayout.sizing_v,bindings.bound,bindings.styles", false)],
+        &[("$T", "kind,text,frame.width,frame.height,childLayout.sizingH,childLayout.sizingV,bindings.bound,bindings.styles", false)],
     ),
     // text.caseOriginal: edit session: chars 0..2 of the edited layer (sets case)
     // review: unchanged fixture text does not schedule reflow (derived.rs:148).
@@ -2110,7 +2110,7 @@ const ROWS: &[Row] = &[
         r##"{}"##,
         &[],
         "mode",
-        &[("$T", "kind,text,frame.width,frame.height,childLayout.sizing_h,childLayout.sizing_v,bindings.bound,bindings.styles", false)],
+        &[("$T", "kind,text,frame.width,frame.height,childLayout.sizingH,childLayout.sizingV,bindings.bound,bindings.styles", false)],
     ),
     // text.caseUpper: ids names $T; sets case; detaches changed bindings; auto-size + $F reflow
     r(
@@ -2260,7 +2260,7 @@ const ROWS: &[Row] = &[
         r##"{"start": 0.5, "flip": true, "ids": ["$T"]}"##,
         &[],
         "",
-        &[("$T", "kind,text,frame.width,frame.height,childLayout.sizing_h,childLayout.sizing_v,bindings.styles", false)],
+        &[("$T", "kind,text,frame.width,frame.height,childLayout.sizingH,childLayout.sizingV,bindings.styles", false)],
     ),
     // text.removeFromPath: path taken off, auto_resize -> width and height; auto-size writes $T's size
     s(
@@ -2269,7 +2269,7 @@ const ROWS: &[Row] = &[
         r##"{"ids": ["$T"]}"##,
         &[],
         "",
-        &[("$T", "kind,text,frame.width,frame.height,childLayout.sizing_h,childLayout.sizing_v,bindings.styles", false)],
+        &[("$T", "kind,text,frame.width,frame.height,childLayout.sizingH,childLayout.sizingV,bindings.styles", false)],
     ),
     // text.caseSmallCaps: ids names $T; sets case small caps
     r(
@@ -2492,7 +2492,7 @@ const ROWS: &[Row] = &[
         &[
             (
                 "$KT",
-                "kind,text,frame.width,frame.height,childLayout.sizing_h,childLayout.sizing_v,bindings.bound,bindings.styles,instance.propRefs",
+                "kind,text,frame.width,frame.height,childLayout.sizingH,childLayout.sizingV,bindings.bound,bindings.styles,instance.propRefs",
                 false,
             ),
             ("$K", "layout,props", false),
@@ -2647,7 +2647,7 @@ const ROWS: &[Row] = &[
         r##"{"ids": ["$T"], "maxLines": 1, "minSize": 4}"##,
         &[],
         "",
-        &[("$T", "kind,text,frame.width,frame.height,childLayout.sizing_h,childLayout.sizing_v,bindings.bound,bindings.styles", false)],
+        &[("$T", "kind,text,frame.width,frame.height,childLayout.sizingH,childLayout.sizingV,bindings.bound,bindings.styles", false)],
     ),
     // ---- Reading 4 ----
     // vector.flatten: one rectangle named by id; reads its outline (kind, size, corners) and look (name, fills, strokes, stroke, effects, opacity, blend), inserts a vector at its place and removes it; the comment thread pinned to it is re-anchored
@@ -2700,7 +2700,7 @@ const ROWS: &[Row] = &[
         r##"{"ids": ["$R", "$E"]}"##,
         &[],
         "",
-        &[("$R", "frame,props.bool_op,~hierarchy", true), ("$E", "frame,fills,strokes,stroke,effects,props.bool_op,~hierarchy", true)],
+        &[("$R", "frame,props.boolOp,~hierarchy", true), ("$E", "frame,fills,strokes,stroke,effects,props.boolOp,~hierarchy", true)],
     ),
     // bool.subtract: as union, but the group looks like the bottom layer ($R)
     r(
@@ -2708,7 +2708,7 @@ const ROWS: &[Row] = &[
         r##"{"ids": ["$R", "$E"]}"##,
         &[],
         "",
-        &[("$R", "frame,fills,strokes,stroke,effects,props.bool_op,~hierarchy", true), ("$E", "frame,props.bool_op,~hierarchy", true)],
+        &[("$R", "frame,fills,strokes,stroke,effects,props.boolOp,~hierarchy", true), ("$E", "frame,props.boolOp,~hierarchy", true)],
     ),
     // bool.subtract on an operand of the boolean group $S1 (made by the before step): reads the group's operation (its kind) and the operand's place in it, sets the operand's own bool_op
     s(
@@ -2717,7 +2717,7 @@ const ROWS: &[Row] = &[
         r##"{"ids": ["$R"]}"##,
         &[],
         "",
-        &[("$S1", "kind", false), ("$R", "props.bool_op,~hierarchy", true)],
+        &[("$S1", "kind", false), ("$R", "props.boolOp,~hierarchy", true)],
     ),
     // bool.intersect: wrap path, looks like the top layer ($E)
     r(
@@ -2725,7 +2725,7 @@ const ROWS: &[Row] = &[
         r##"{"ids": ["$R", "$E"]}"##,
         &[],
         "",
-        &[("$R", "frame,props.bool_op,~hierarchy", true), ("$E", "frame,fills,strokes,stroke,effects,props.bool_op,~hierarchy", true)],
+        &[("$R", "frame,props.boolOp,~hierarchy", true), ("$E", "frame,fills,strokes,stroke,effects,props.boolOp,~hierarchy", true)],
     ),
     // bool.exclude: wrap path, looks like the top layer ($E)
     r(
@@ -2733,7 +2733,7 @@ const ROWS: &[Row] = &[
         r##"{"ids": ["$R", "$E"]}"##,
         &[],
         "",
-        &[("$R", "frame,props.bool_op,~hierarchy", true), ("$E", "frame,fills,strokes,stroke,effects,props.bool_op,~hierarchy", true)],
+        &[("$R", "frame,props.boolOp,~hierarchy", true), ("$E", "frame,fills,strokes,stroke,effects,props.boolOp,~hierarchy", true)],
     ),
     // bool.exclude on one boolean group $S1 (named by ids): sets its operation (kind) and its default name (name read: renamed only if an operation label), clears its operands' bool_op
     s(
@@ -3570,7 +3570,7 @@ const ROWS: &[Row] = &[
         &[
             ("$Lib", "name,path", false),
             ("design", "libraryCopies,collections,variables", false),
-            ("$S1", "type,collection,values", false),
+            ("$S1", "resolvedType,collection,values", false),
             ("$Colors", "modes", false),
         ],
     ),
@@ -3720,7 +3720,7 @@ const ROWS: &[Row] = &[
     // stroke.brush null: only clears stroke.brush
     r("stroke.brush", r##"{"ids": ["$V"], "preset": null}"##, &[], "", &[("$V", "stroke", false)]),
     // effect.add: pushes the effect (type default or given) onto $X's effects
-    r("effect.add", r##"{"ids": ["$X"], "kind": "layerBlur"}"##, &[], "", &[("$X", "effects,bindings.styles,bindings.bound", false)]),
+    r("effect.add", r##"{"ids": ["$X"], "type": "layerBlur"}"##, &[], "", &[("$X", "effects,bindings.styles,bindings.bound", false)]),
     // effect.remove: removes effect 0 and its effects/0/* bindings (later ones shift)
     s(
         r##"[["effect.add", {"ids": ["$X"]}]]"##,
@@ -3794,7 +3794,7 @@ const ROWS: &[Row] = &[
     ),
     // effect.move: reorders $X's effects
     s(
-        r##"[["effect.add", {"ids": ["$X"]}], ["effect.add", {"ids": ["$X"], "kind": "layerBlur"}]]"##,
+        r##"[["effect.add", {"ids": ["$X"]}], ["effect.add", {"ids": ["$X"], "type": "layerBlur"}]]"##,
         "effect.move",
         r##"{"ids": ["$X"], "from": 0, "to": 1}"##,
         &[],
@@ -4002,7 +4002,7 @@ const ROWS: &[Row] = &[
         r##"{"collection": "$Colors", "name": "link", "type": "color", "values": {"Light": {"alias": "primary"}, "Dark": "#000000"}}"##,
         &[],
         "",
-        &[("$Colors", "modes", false), ("$Primary", "name,type", false), ("picks", "name,type,collection", false)],
+        &[("$Colors", "modes", false), ("$Primary", "name,resolvedType", false), ("picks", "name,resolvedType,collection", false)],
     ),
     // variable.set default mode: $Primary's value in $Colors' first mode replaced; normalize writes it into bound $R's fill (resolved in $R's modes)
     r(
@@ -4011,7 +4011,7 @@ const ROWS: &[Row] = &[
         &[],
         "",
         &[
-            ("$Primary", "type,collection,values", false),
+            ("$Primary", "resolvedType,collection,values", false),
             ("$Colors", "modes", false),
             ("$R", "fills,bindings.bound,bindings.varModes", true),
             ("$P1", "bindings.varModes", false),
@@ -4023,7 +4023,7 @@ const ROWS: &[Row] = &[
         r##"{"variable": "primary", "mode": "Dark", "value": "#000000"}"##,
         &[],
         "",
-        &[("$Primary", "name,type,collection,values", false), ("$Colors", "modes", false)],
+        &[("$Primary", "name,resolvedType,collection,values", false), ("$Colors", "modes", false)],
     ),
     // variable.set alias: $Accent's default value becomes an alias of $Primary (type and loop check walk $Primary's values)
     r(
@@ -4031,7 +4031,7 @@ const ROWS: &[Row] = &[
         r##"{"variable": "$Accent", "value": {"alias": "$Primary"}}"##,
         &[],
         "",
-        &[("$Accent", "type,collection,values", false), ("$Colors", "modes", false), ("$Primary", "type,values", false)],
+        &[("$Accent", "resolvedType,collection,values", false), ("$Colors", "modes", false), ("$Primary", "resolvedType,values", false)],
     ),
     // variable.delete: removes $Primary; $Accent (aliasing it) takes its values; $R loses its binding and keeps its value (alpha moved into opacity)
     r(
@@ -4115,7 +4115,7 @@ const ROWS: &[Row] = &[
         r##"{"ids": ["$A"], "preset": "vivid"}"##,
         &[],
         "",
-        &[("$A", "fills,bindings.styles,bindings.bound", false), ("design", "settings.image_presets[name=\"vivid\"]", false)],
+        &[("$A", "fills,bindings.styles,bindings.bound", false), ("design", "settings.imagePresets[name=\"vivid\"]", false)],
     ),
     // image.adjust filters only: applied over each image paint's current adjustments
     r(
@@ -4133,7 +4133,7 @@ const ROWS: &[Row] = &[
         r##"{"name": "Mine", "filters": {"exposure": 0.2}}"##,
         &[],
         "",
-        &[("design", "settings.image_presets[name=\"Mine\"],~imagePresetCount", false)],
+        &[("design", "settings.imagePresets[name=\"Mine\"],~imagePresetCount", false)],
     ),
     // image.savePreset from $A's first image paint
     // Reviewed after behavior tests: the source fills and the destination record Mine are inputs.
@@ -4143,7 +4143,7 @@ const ROWS: &[Row] = &[
         r##"{"name": "Mine", "ids": ["$A"]}"##,
         &[],
         "",
-        &[("$A", "fills", false), ("design", "settings.image_presets[name=\"Mine\"],~imagePresetCount", false)],
+        &[("$A", "fills", false), ("design", "settings.imagePresets[name=\"Mine\"],~imagePresetCount", false)],
     ),
     // image.deletePreset: removes presets of that name
     // Reviewed after behavior tests: deletePreset's retain predicate removes only Mine;
@@ -4154,7 +4154,7 @@ const ROWS: &[Row] = &[
         r##"{"name": "Mine"}"##,
         &[],
         "",
-        &[("design", "settings.image_presets[name=\"Mine\"]", false)],
+        &[("design", "settings.imagePresets[name=\"Mine\"]", false)],
     ),
     // variable.update description: replaces props.description (code syntax written back unchanged)
     r("variable.update", r##"{"variable": "$Primary", "description": "Main colour"}"##, &[], "", &[("$Primary", "props.description", false)]),
@@ -4237,7 +4237,7 @@ const ROWS: &[Row] = &[
         "",
         &[
             ("$Colors", "name,modes,props.extends", false),
-            ("$Primary", "name,collection,type,values", false),
+            ("$Primary", "name,collection,resolvedType,values", false),
             ("$R", "fills,bindings.bound,bindings.varModes", true),
             ("$P1", "bindings.varModes", false),
         ],
@@ -4296,7 +4296,7 @@ const ROWS: &[Row] = &[
         &[],
         "",
         &[
-            ("design", "settings.color_profile,settings.documentColors", false),
+            ("design", "settings.colorProfile,settings.documentColors", false),
             ("$P1", "kind", false),
             ("$P2", "kind", false),
             ("$D", "fills,strokes,effects,props.grids,prototype.interactions", false),
@@ -4487,8 +4487,8 @@ const ROWS: &[Row] = &[
         "",
         &[
             ("$R", "prototype.interactions", false),
-            ("$Primary", "type,values", false),
-            ("$Accent", "type", false),
+            ("$Primary", "resolvedType,values", false),
+            ("$Accent", "resolvedType", false),
             ("$Colors", "modes", false),
             ("design", "~defaultCondition", false),
         ],
@@ -5468,7 +5468,7 @@ const ROWS: &[Row] = &[
         r##"{}"##,
         &[],
         "selection",
-        &[("$T", "kind,text,frame.width,frame.height,childLayout.sizing_h,childLayout.sizing_v,bindings.bound,bindings.styles", false)],
+        &[("$T", "kind,text,frame.width,frame.height,childLayout.sizingH,childLayout.sizingV,bindings.bound,bindings.styles", false)],
     ),
     // text.caseUpper: no ids -> the selection ($T, and the texts in its subtree); same reads as the ids path; detaches changed bindings; auto-size + $F reflow
     s(
@@ -5582,7 +5582,7 @@ const ROWS: &[Row] = &[
         r##"{}"##,
         &[],
         "selection",
-        &[("$T", "kind,text,frame.width,frame.height,childLayout.sizing_h,childLayout.sizing_v,bindings.styles", false)],
+        &[("$T", "kind,text,frame.width,frame.height,childLayout.sizingH,childLayout.sizingV,bindings.styles", false)],
     ),
     // format.alignCenter: no ids -> the selection ($T and its subtree); writes align
     s(
@@ -5722,7 +5722,7 @@ const ROWS: &[Row] = &[
         r##"{"start": 0.5, "flip": true}"##,
         &[],
         "selection",
-        &[("$T", "kind,text,frame.width,frame.height,childLayout.sizing_h,childLayout.sizing_v,bindings.styles", false)],
+        &[("$T", "kind,text,frame.width,frame.height,childLayout.sizingH,childLayout.sizingV,bindings.styles", false)],
     ),
     // text.pathOptions: edit session on the text on a path: the edited layer
     // Reviewed after comparison: the edited-range path also normalizes its text-style link.
@@ -5732,7 +5732,7 @@ const ROWS: &[Row] = &[
         r##"{"start": 0.5}"##,
         &[],
         "mode",
-        &[("$T", "kind,text,frame.width,frame.height,childLayout.sizing_h,childLayout.sizing_v,bindings.styles", false)],
+        &[("$T", "kind,text,frame.width,frame.height,childLayout.sizingH,childLayout.sizingV,bindings.styles", false)],
     ),
     // text.removeFromPath: no ids -> the selected text on a path; auto-width, auto-size writes its size
     s(
@@ -5741,7 +5741,7 @@ const ROWS: &[Row] = &[
         r##"{}"##,
         &[],
         "selection",
-        &[("$T", "kind,text,frame.width,frame.height,childLayout.sizing_h,childLayout.sizing_v,bindings.styles", false)],
+        &[("$T", "kind,text,frame.width,frame.height,childLayout.sizingH,childLayout.sizingV,bindings.styles", false)],
     ),
     // text.removeFromPath: edit session on the text on a path: the edited layer
     s(
@@ -5750,7 +5750,7 @@ const ROWS: &[Row] = &[
         r##"{}"##,
         &[],
         "mode",
-        &[("$T", "kind,text,frame.width,frame.height,childLayout.sizing_h,childLayout.sizing_v,bindings.styles", false)],
+        &[("$T", "kind,text,frame.width,frame.height,childLayout.sizingH,childLayout.sizingV,bindings.styles", false)],
     ),
     // text.style: no id -> the selection ($T); restyles chars start..end
     s(
@@ -5786,7 +5786,7 @@ const ROWS: &[Row] = &[
         r##"{"maxLines": 1, "minSize": 4}"##,
         &[],
         "selection",
-        &[("$T", "kind,text,frame.width,frame.height,childLayout.sizing_h,childLayout.sizing_v,bindings.bound,bindings.styles", false)],
+        &[("$T", "kind,text,frame.width,frame.height,childLayout.sizingH,childLayout.sizingV,bindings.bound,bindings.styles", false)],
     ),
     // text.refit: ids names container $F: re-measures the auto-sizing texts in $F's subtree
     // Reviewed after behavior tests: fonts::refit uses text membership only; already-fitting
@@ -5835,7 +5835,7 @@ const ROWS: &[Row] = &[
         r##"{}"##,
         &[],
         "selection",
-        &[("$R", "frame,props.bool_op,~hierarchy", true), ("$E", "frame,fills,strokes,stroke,effects,props.bool_op,~hierarchy", true)],
+        &[("$R", "frame,props.boolOp,~hierarchy", true), ("$E", "frame,fills,strokes,stroke,effects,props.boolOp,~hierarchy", true)],
     ),
     // bool.subtract without ids: the selection wrapped, looking like the bottom one ($R)
     s(
@@ -5844,7 +5844,7 @@ const ROWS: &[Row] = &[
         r##"{}"##,
         &[],
         "selection",
-        &[("$R", "frame,fills,strokes,stroke,effects,props.bool_op,~hierarchy", true), ("$E", "frame,props.bool_op,~hierarchy", true)],
+        &[("$R", "frame,fills,strokes,stroke,effects,props.boolOp,~hierarchy", true), ("$E", "frame,props.boolOp,~hierarchy", true)],
     ),
     // bool.intersect without ids: the selection wrapped, looking like the top one ($E)
     s(
@@ -5853,7 +5853,7 @@ const ROWS: &[Row] = &[
         r##"{}"##,
         &[],
         "selection",
-        &[("$R", "frame,props.bool_op,~hierarchy", true), ("$E", "frame,fills,strokes,stroke,effects,props.bool_op,~hierarchy", true)],
+        &[("$R", "frame,props.boolOp,~hierarchy", true), ("$E", "frame,fills,strokes,stroke,effects,props.boolOp,~hierarchy", true)],
     ),
     // bool.exclude without ids: the selection wrapped, looking like the top one ($E)
     s(
@@ -5862,7 +5862,7 @@ const ROWS: &[Row] = &[
         r##"{}"##,
         &[],
         "selection",
-        &[("$R", "frame,props.bool_op,~hierarchy", true), ("$E", "frame,fills,strokes,stroke,effects,props.bool_op,~hierarchy", true)],
+        &[("$R", "frame,props.boolOp,~hierarchy", true), ("$E", "frame,fills,strokes,stroke,effects,props.boolOp,~hierarchy", true)],
     ),
     // bool.flatten without ids: the selection flattened into one vector styled like the bottom one ($R)
     s(
@@ -6228,7 +6228,7 @@ const ROWS: &[Row] = &[
     // stroke.brush without ids: the selection
     r("stroke.brush", r##"{"preset": "ink"}"##, &["$V"], "selection", &[("$V", "strokes,stroke,bindings.styles,bindings.bound", false)]),
     // effect.add without ids: the selection
-    r("effect.add", r##"{"kind": "layerBlur"}"##, &["$X"], "selection", &[("$X", "effects,bindings.styles,bindings.bound", false)]),
+    r("effect.add", r##"{"type": "layerBlur"}"##, &["$X"], "selection", &[("$X", "effects,bindings.styles,bindings.bound", false)]),
     // effect.remove without ids: the selection
     s(
         r##"[["effect.add", {"ids": ["$X"]}]]"##,
@@ -6300,7 +6300,7 @@ const ROWS: &[Row] = &[
     ),
     // effect.move without ids: the selection
     s(
-        r##"[["effect.add", {"ids": ["$X"]}], ["effect.add", {"ids": ["$X"], "kind": "layerBlur"}]]"##,
+        r##"[["effect.add", {"ids": ["$X"]}], ["effect.add", {"ids": ["$X"], "type": "layerBlur"}]]"##,
         "effect.move",
         r##"{"from": 0, "to": 1}"##,
         &["$X"],
@@ -6357,7 +6357,7 @@ const ROWS: &[Row] = &[
         r##"{"name": "Mine"}"##,
         &["$A"],
         "selection",
-        &[("$A", "fills", false), ("design", "settings.image_presets[name=\"Mine\"],~imagePresetCount", false)],
+        &[("$A", "fills", false), ("design", "settings.imagePresets[name=\"Mine\"],~imagePresetCount", false)],
     ),
     // ---- Reading 7: the fallback paths ----
     // page.delete: without id: the current page and everything on it go; the canvas moves to the first page left

@@ -438,7 +438,7 @@ fn a_repaired_style_key_or_comment_id_never_takes_a_live_one() {
         // Styles "x" twice, and one with the key V3 used to give the second.
         let style = |key: &str, name: &str| {
             let s: kition_design_doc::Style =
-                serde_json::from_value(serde_json::json!({ "id": key, "name": name, "type": "effect", "effects": [] })).unwrap();
+                serde_json::from_value(serde_json::json!({ "id": key, "name": name, "kind": "effect", "effects": [] })).unwrap();
             let mut f: serde_json::Map<String, serde_json::Value> =
                 crate::fields::style_fields(&s).unwrap().into_iter().filter(|(_, v)| !v.is_null()).map(|(k, v)| (k.to_owned(), v)).collect();
             f.insert("key".into(), serde_json::json!(key));

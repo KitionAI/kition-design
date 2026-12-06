@@ -24,7 +24,7 @@ fn delays_belong_to_mouse_triggers() {
         s.execute("proto.interaction.clear", &json!({"ids": [a]})).unwrap();
         s.execute(
             "proto.interaction.add",
-            &json!({"id": a, "trigger": {"type": trigger}, "action": {"kind": "navigate", "dest": b}, "delayMs": delay}),
+            &json!({"id": a, "trigger": {"kind": trigger}, "action": {"kind": "navigate", "dest": b}, "delayMs": delay}),
         )
         .unwrap();
         first(s, a).delay_ms

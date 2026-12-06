@@ -205,7 +205,7 @@ pub struct Variable {
     pub kind: VariableType,
     /// Value per mode id.
     pub values: BTreeMap<ModeId, VariableValue>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "String::is_empty")]
     pub description: String,
     /// Properties pickers offer the variable for (scope ids from [`scopes_for`]); None = every
     /// supported property, empty = none (hidden from pickers).

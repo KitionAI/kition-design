@@ -144,10 +144,10 @@ fn interaction_commands_take_conditional_actions() {
     let (mut s, a, b, _, _) = setup();
     let count = var_id(s.doc().unwrap(), "count");
     let conditional = json!({"kind": "conditional", "blocks": [
-        {"condition": {"op": {"op": "greaterOrEqual", "args": [{"value": {"type": "alias", "value": count}}, {"value": {"type": "number", "value": 2}}]}},
+        {"condition": {"kind": "op", "op": "greaterOrEqual", "args": [{"kind": "value", "value": {"kind": "alias", "variable": count}}, {"kind": "value", "value": {"kind": "number", "number": 2}}]},
          "actions": [{"kind": "navigate", "dest": b}]},
         {"actions": [{"kind": "setVariable", "variable": count, "value": null,
-                      "expr": {"op": {"op": "add", "args": [{"value": {"type": "alias", "value": count}}, {"value": {"type": "number", "value": 1}}]}}}]}
+                      "expr": {"kind": "op", "op": "add", "args": [{"kind": "value", "value": {"kind": "alias", "variable": count}}, {"kind": "value", "value": {"kind": "number", "number": 1}}]}}]}
     ]});
     s.execute("proto.interaction.add", &json!({"ids": [a], "trigger": {"kind": "onClick"}, "actions": [conditional, {"kind": "setVariableMode", "collection": "Theme", "mode": "Dark"}]}))
         .unwrap();
@@ -176,9 +176,9 @@ fn junk_conditional_actions_never_panic() {
         [
             json!({"kind": "conditional", "blocks": j}),
             json!({"kind": "conditional", "blocks": [{"condition": j, "actions": [{"kind": "navigate", "dest": b}]}]}),
-            json!({"kind": "conditional", "blocks": [{"condition": {"op": {"op": "add", "args": [j, j]}}, "actions": j}]}),
+            json!({"kind": "conditional", "blocks": [{"condition": {"kind": "op", "op": "add", "args": [j, j]}, "actions": j}]}),
             json!({"kind": "setVariable", "variable": "count", "value": j, "expr": j}),
-            json!({"kind": "setVariable", "variable": "count", "value": null, "expr": {"op": {"op": "divide", "args": [{"value": {"type": "number", "value": 1}}, j]}}}),
+            json!({"kind": "setVariable", "variable": "count", "value": null, "expr": {"kind": "op", "op": "divide", "args": [{"kind": "value", "value": {"kind": "number", "number": 1}}, j]}}),
             json!({"kind": "setVariableMode", "collection": j, "mode": j}),
         ]
     };

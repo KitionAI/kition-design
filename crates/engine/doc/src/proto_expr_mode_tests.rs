@@ -83,8 +83,8 @@ fn reads_mode_lookups_and_writes_them_back() {
         let json = serde_json::to_value(&e).unwrap();
         assert_eq!(serde_json::from_value::<Expr>(json).unwrap(), e);
     }
-    assert_eq!(serde_json::to_value(in_mode("n", "dark")).unwrap(), serde_json::json!({"inMode": {"variable": "n", "mode": "dark"}}));
-    assert_eq!(serde_json::to_value(mode_of("c")).unwrap(), serde_json::json!({"mode": {"collection": "c"}}));
+    assert_eq!(serde_json::to_value(in_mode("n", "dark")).unwrap(), serde_json::json!({"kind": "inMode", "variable": "n", "mode": "dark"}));
+    assert_eq!(serde_json::to_value(mode_of("c")).unwrap(), serde_json::json!({"kind": "mode", "collection": "c"}));
 }
 
 #[test]

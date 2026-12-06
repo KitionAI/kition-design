@@ -197,7 +197,7 @@ impl<'a> Rest<'a> {
                 continue;
             }
             if let Some(variable) = self.doc.variables.get(&key) {
-                self.need(json!(variable.id), &["type", "values", "props.extends", "props.overrides"], false);
+                self.need(json!(variable.id), &["resolvedType", "values", "props.extends", "props.overrides"], false);
                 if let Some(collection) = self.doc.variables.collection(&variable.collection) {
                     self.need(json!(collection.id), &["modes"], false);
                 }

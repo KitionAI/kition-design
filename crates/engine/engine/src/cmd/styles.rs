@@ -105,12 +105,9 @@ pub fn specs() -> Vec<CommandSpec> {
                     .styles
                     .iter()
                     .filter(|st| t.as_deref().is_none_or(|t| st.kind.type_name() == t))
-                    .map(|st| {
-                        // A text style's properties with the keys node.set and text.add take
-                        // (fontFamily, fontSize); paints keep the editor's keys.
-                        let v = serde_json::to_value(st).unwrap_or(Value::Null);
-                        if matches!(st.kind, kition_design_doc::StyleKind::Text { .. }) { crate::inspect::camel(v) } else { v }
-                    })
+                    // A style as stored: a text style's properties have the keys node.set and
+                    // text.add take (fontFamily, fontSize).
+                    .map(|st| serde_json::to_value(st).unwrap_or(Value::Null))
                     .collect(),
             ))
         }),

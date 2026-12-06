@@ -905,7 +905,7 @@ fn library(rest: &mut Rest<'_>) {
             rest.root(&["libraryCopies", "collections", "variables"]);
             let variable = rest.params.get("variable").and_then(Value::as_str).and_then(|key| doc.variables.get(key)).cloned();
             if let Some(variable) = variable {
-                rest.only(json!(variable.id), &["type", "collection", "values"], false);
+                rest.only(json!(variable.id), &["resolvedType", "collection", "values"], false);
                 if let Some(collection) = doc.variables.collection(&variable.collection) {
                     rest.need(json!(collection.id), &["modes"], false);
                 }
@@ -1081,7 +1081,7 @@ fn proto(rest: &mut Rest<'_>) {
                 continue;
             }
             let Some(variable) = vars.get(&key) else { continue };
-            rest.need(json!(variable.id), &["type", "values"], false);
+            rest.need(json!(variable.id), &["resolvedType", "values"], false);
             if let Some(collection) = vars.collection(&variable.collection) {
                 rest.need(json!(collection.id), &["modes"], false);
             }

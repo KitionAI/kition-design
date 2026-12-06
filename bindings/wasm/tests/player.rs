@@ -91,7 +91,7 @@ fn a_click_navigates_back_returns_and_the_document_never_changes() {
     assert_eq!((t["kind"].as_str(), &t["from"], &t["to"]), (Some("navigate"), &a, &b));
     assert_eq!(t["transition"], json!({ "kind": "push", "direction": "left" }));
     assert_eq!(t["durationMs"], 400.0);
-    assert_eq!(t["easing"], "linear");
+    assert_eq!(t["easing"], json!({ "kind": "linear" }));
 
     let back = doc.player("back", &json!({})).unwrap();
     assert_eq!(back["state"]["current"], a);

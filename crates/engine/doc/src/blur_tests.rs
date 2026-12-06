@@ -14,10 +14,9 @@ fn old_blur_files_open_as_uniform() {
 
 #[test]
 fn progressive_fields_round_trip() {
-    let e: Effect = serde_json::from_str(
-        r#"{"kind":"layerBlur","radius":20,"blurType":"progressive","startRadius":2,"start":[0.1,0.2],"end":[0.9,0.8]}"#,
-    )
-    .unwrap();
+    let e: Effect =
+        serde_json::from_str(r#"{"kind":"layerBlur","radius":20,"blurType":"progressive","startRadius":2,"start":[0.1,0.2],"end":[0.9,0.8]}"#)
+            .unwrap();
     let b = e.blur().unwrap();
     assert_eq!((b.blur_type, b.radius, b.start_radius, b.start, b.end), (BlurType::Progressive, 20.0, 2.0, (0.1, 0.2), (0.9, 0.8)));
     let back: Effect = serde_json::from_str(&serde_json::to_string(&e).unwrap()).unwrap();

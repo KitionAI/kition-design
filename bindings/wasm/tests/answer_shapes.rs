@@ -58,7 +58,7 @@ fn issue_2_answers_use_the_inputs_keys() {
     run(
         &mut doc,
         "proto.interaction.add",
-        json!({ "id": a, "trigger": { "type": "onClick" }, "action": { "type": "navigate", "dest": b }, "transition": { "type": "dissolve" }, "durationMs": 300 }),
+        json!({ "id": a, "trigger": { "kind": "onClick" }, "action": { "kind": "navigate", "dest": b }, "transition": { "kind": "dissolve" }, "durationMs": 300 }),
     );
     let node = run(&mut doc, "node.get", json!({ "id": a })).to_string();
     assert!(node.contains("durationMs") && !node.contains("duration_ms"), "{node}");

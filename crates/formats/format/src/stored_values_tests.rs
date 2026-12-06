@@ -111,7 +111,15 @@ fn every_kind() -> (Document, Made) {
         d.create(set, NodeKind::Component { description: "Primary".into(), props: props.clone() }, "State=Primary", 0.0, 0.0, 100.0, 40.0).unwrap();
     d.create(set, NodeKind::Component { description: String::new(), props }, "State=Secondary", 150.0, 0.0, 100.0, 40.0).unwrap();
     let button = d
-        .create(page, NodeKind::Instance { component: primary, props: BTreeMap::from([("Label".to_owned(), json!("Go"))]) }, "Go", 400.0, 1000.0, 100.0, 40.0)
+        .create(
+            page,
+            NodeKind::Instance { component: primary, props: BTreeMap::from([("Label".to_owned(), json!("Go"))]) },
+            "Go",
+            400.0,
+            1000.0,
+            100.0,
+            40.0,
+        )
         .unwrap();
 
     // Variables of every type, one an alias, in a collection with two modes.
@@ -177,7 +185,11 @@ fn every_kind() -> (Document, Made) {
         Transition::SlideIn { direction: proto::Direction::Bottom },
         Transition::SlideOut { direction: proto::Direction::Left },
     ];
-    let easings = [Easing::EaseOut, Easing::CustomBezier { x1: 0.4, y1: 0.0, x2: 0.2, y2: 1.0 }, Easing::CustomSpring { mass: 1.0, stiffness: 100.0, damping: 15.0 }];
+    let easings = [
+        Easing::EaseOut,
+        Easing::CustomBezier { x1: 0.4, y1: 0.0, x2: 0.2, y2: 1.0 },
+        Easing::CustomSpring { mass: 1.0, stiffness: 100.0, damping: 15.0 },
+    ];
     let actions = vec![
         Action::Navigate { dest: other, preserve_scroll: true },
         Action::Back,
@@ -195,8 +207,16 @@ fn every_kind() -> (Document, Made) {
         Action::OpenUrl { url: "https://kition.ai".into() },
         Action::ChangeTo { dest: other },
         Action::SetVariable { variable: "count".into(), value: json!(2), expr: Some(expr.clone()) },
+        // Computed only: its value is not set and left out.
+        Action::SetVariable {
+            variable: "count".into(),
+            value: Value::Null,
+            expr: Some(Expr::InMode { variable: "count".into(), mode: "dark".into() }),
+        },
         Action::SetVariableMode { collection: "theme".into(), mode: "dark".into() },
-        Action::Conditional { blocks: vec![proto::ConditionalBlock { condition: Some(Expr::Mode { collection: "theme".into() }), actions: vec![Action::Back] }] },
+        Action::Conditional {
+            blocks: vec![proto::ConditionalBlock { condition: Some(Expr::Mode { collection: "theme".into() }), actions: vec![Action::Back] }],
+        },
     ];
     let mut all: Vec<Interaction> = triggers
         .into_iter()
@@ -208,7 +228,15 @@ fn every_kind() -> (Document, Made) {
     d.get_mut(button).unwrap().interactions = all;
 
     // A comment thread with a reply.
-    let message = |id: u64, text: &str| Message { id, author: "ada".into(), name: "Ada".into(), text: text.into(), created: 1_700_000_000, edited: 0, reactions: Vec::new() };
+    let message = |id: u64, text: &str| Message {
+        id,
+        author: "ada".into(),
+        name: "Ada".into(),
+        text: text.into(),
+        created: 1_700_000_000,
+        edited: 0,
+        reactions: Vec::new(),
+    };
     d.comments.push(Comment {
         id: 1,
         page,
@@ -231,7 +259,14 @@ fn every_kind() -> (Document, Made) {
         components: vec![LibraryAsset { id: set, name: "Button".into(), set: true, version: 1, published: true }],
         styles: vec![LibraryStyle { id: "fill".into(), name: "fill".into(), kind: "paint".into(), version: 1, published: true }],
         collections: vec![LibraryCollection { id: "theme".into(), name: "Theme".into(), version: 1, published: true }],
-        variables: vec![LibraryVariable { id: "accent".into(), name: "accent".into(), collection: "theme".into(), kind: "color".into(), version: 1, published: true }],
+        variables: vec![LibraryVariable {
+            id: "accent".into(),
+            name: "accent".into(),
+            collection: "theme".into(),
+            kind: "color".into(),
+            version: 1,
+            published: true,
+        }],
     };
     d.published = Some(Arc::new(PublishedLibrary::new(manifest, Arc::new(d.clone()))));
     (d, Made { auto, text, pictured, button, other, hash })
@@ -239,8 +274,33 @@ fn every_kind() -> (Document, Made) {
 
 /// Words that are data, not words of a fixed set: names people type and ids.
 const DATA_MEMBERS: &[&str] = &[
-    "name", "characters", "insert", "description", "fontFamily", "fontStyle", "author", "body", "key", "id", "url", "label", "mime", "asset",
-    "device", "docId", "kit", "emoji", "text", "default", "options", "variable", "collection", "mode", "string", "suffix", "preset",
+    "name",
+    "characters",
+    "insert",
+    "description",
+    "fontFamily",
+    "fontStyle",
+    "author",
+    "body",
+    "key",
+    "id",
+    "url",
+    "label",
+    "mime",
+    "asset",
+    "device",
+    "docId",
+    "kit",
+    "emoji",
+    "text",
+    "default",
+    "options",
+    "variable",
+    "collection",
+    "mode",
+    "string",
+    "suffix",
+    "preset",
 ];
 
 /// Every place below `value` that breaks M28, by path. `data` is set below a member whose value
@@ -260,7 +320,11 @@ fn breaks(value: &Value, path: &str, data_keys: bool, out: &mut Vec<String>) {
                         out.push(format!("{at}: a shape is named by `kind`"));
                     }
                 }
+                // A string directly in a map keyed by data is data too (an instance's text and
+                // variant values, a variable id a field is bound to), except in the settings.
+                let data_value = data_keys && !path.ends_with(".settings");
                 if !DATA_MEMBERS.contains(&key.as_str())
+                    && !data_value
                     && !key.starts_with('$')
                     && let Some(word) = member.as_str()
                     && !word.contains(' ')
@@ -273,8 +337,20 @@ fn breaks(value: &Value, path: &str, data_keys: bool, out: &mut Vec<String>) {
                 }
                 // Maps keyed by data: a component's properties, an instance's values, variables'
                 // values by mode, mode overrides by collection, bindings by field, the settings.
-                let keyed_by_data =
-                    matches!(key.as_str(), "props" if path.ends_with(".kind")) || matches!(key.as_str(), "values" | "varModes" | "bound" | "settings" | "variations" | "features" | "codeSyntax" | "pluginData" | "propRefs" | "objects");
+                let keyed_by_data = matches!(key.as_str(), "props" if path.ends_with(".kind"))
+                    || matches!(
+                        key.as_str(),
+                        "values"
+                            | "varModes"
+                            | "bound"
+                            | "settings"
+                            | "variations"
+                            | "features"
+                            | "codeSyntax"
+                            | "pluginData"
+                            | "propRefs"
+                            | "objects"
+                    );
                 breaks(member, &at, keyed_by_data, out);
             }
         }
@@ -317,14 +393,31 @@ fn every_stored_value_has_the_value_form() {
     let content = entry(&parts, kition_design_kdm::file::CONTENT);
     let kinds: std::collections::BTreeSet<String> =
         objects(&content, "Node").iter().filter_map(|n| n["kind"]["kind"].as_str().map(str::to_owned)).collect();
-    for kind in
-        ["page", "frame", "group", "section", "rectangle", "ellipse", "polygon", "star", "line", "vector", "text", "booleanOp", "component", "componentSet", "instance", "slice"]
-    {
+    for kind in [
+        "page",
+        "frame",
+        "group",
+        "section",
+        "rectangle",
+        "ellipse",
+        "polygon",
+        "star",
+        "line",
+        "vector",
+        "text",
+        "booleanOp",
+        "component",
+        "componentSet",
+        "instance",
+        "slice",
+    ] {
         assert!(kinds.contains(kind), "no {kind} node in {kinds:?}");
     }
-    let paints: std::collections::BTreeSet<String> = objects(&content, "Paint").iter().filter_map(|p| p["paint"]["kind"].as_str().map(str::to_owned)).collect();
+    let paints: std::collections::BTreeSet<String> =
+        objects(&content, "Paint").iter().filter_map(|p| p["paint"]["kind"].as_str().map(str::to_owned)).collect();
     assert_eq!(paints, ["gradient", "image", "pattern", "solid"].map(str::to_owned).into_iter().collect());
-    let effects: std::collections::BTreeSet<String> = objects(&content, "Effect").iter().filter_map(|e| e["effect"]["kind"].as_str().map(str::to_owned)).collect();
+    let effects: std::collections::BTreeSet<String> =
+        objects(&content, "Effect").iter().filter_map(|e| e["effect"]["kind"].as_str().map(str::to_owned)).collect();
     assert_eq!(
         effects,
         ["backgroundBlur", "dropShadow", "glass", "innerShadow", "layerBlur", "noise", "texture"].map(str::to_owned).into_iter().collect()
@@ -332,7 +425,8 @@ fn every_stored_value_has_the_value_form() {
 }
 
 /// A frame with auto layout, a text node, an image paint with its image, a prototype interaction
-/// and a variable, as the file holds them.
+/// and a variable, as the file holds them (a whole number is written as an integer, content
+/// encoding rule C6).
 #[test]
 fn values_are_written_as_the_format_says() {
     let (d, made) = every_kind();
@@ -343,7 +437,7 @@ fn values_are_written_as_the_format_says() {
     assert_eq!(
         frame["layout"],
         json!({
-            "mode": "vertical", "wrap": false, "gap": 8.0, "crossGap": 10.0, "padding": [16.0, 16.0, 16.0, 16.0], "mainAlign": "min",
+            "mode": "vertical", "wrap": false, "gap": 8, "crossGap": 10, "padding": [16, 16, 16, 16], "mainAlign": "min",
             "crossAlign": "min", "contentAlign": "auto", "gridColumns": 2, "gridRows": 2, "columnTracks": [], "rowTracks": [],
             "strokesIncluded": true, "reverseZ": false
         }),
@@ -355,8 +449,8 @@ fn values_are_written_as_the_format_says() {
         text["kind"],
         json!({
             "kind": "text",
-            "style": { "fontFamily": TextStyle::default().font_family, "fontStyle": "Regular", "fontSize": 12.0, "lineHeight": { "kind": "auto" },
-                "letterSpacing": { "kind": "percent", "percent": 0.0 }, "decoration": "none", "case": "original" }
+            "style": { "fontFamily": TextStyle::default().font_family, "fontStyle": "Regular", "fontSize": 12, "lineHeight": { "kind": "auto" },
+                "letterSpacing": { "kind": "percent", "percent": 0 }, "decoration": "none", "case": "original" }
         }),
         "{}",
         text["kind"]
@@ -368,9 +462,9 @@ fn values_are_written_as_the_format_says() {
     let first = &content["objects"][picture["fills"][0].as_str().unwrap()];
     assert_eq!(
         first["paint"],
-        json!({ "kind": "image", "image": made.hash, "scaleMode": "crop", "scale": 1.0, "rotation": 0, "filters": {
-            "exposure": 0.0, "contrast": 0.25, "saturation": 0.0, "temperature": 0.0, "tint": 0.0, "highlights": 0.0, "shadows": 0.0 },
-            "opacity": 1.0, "visible": true, "blend": "normal" }),
+        json!({ "kind": "image", "image": made.hash, "scaleMode": "crop", "scale": 1, "rotation": 0, "filters": {
+            "exposure": 0, "contrast": 0.25, "saturation": 0, "temperature": 0, "tint": 0, "highlights": 0, "shadows": 0 },
+            "opacity": 1, "visible": true, "blend": "normal" }),
         "{}",
         first["paint"]
     );
@@ -396,8 +490,8 @@ fn values_are_written_as_the_format_says() {
     assert_eq!(
         accent,
         json!({ "key": "accent", "name": "accent", "collection": "theme", "resolvedType": "color", "values": {
-            "light": { "kind": "color", "color": { "r": 0.0, "g": 0.0, "b": 0.0, "a": 1.0 } },
-            "dark": { "kind": "color", "color": { "r": 1.0, "g": 1.0, "b": 1.0, "a": 1.0 } } } }),
+            "light": { "kind": "color", "color": { "r": 0, "g": 0, "b": 0, "a": 1 } },
+            "dark": { "kind": "color", "color": { "r": 1, "g": 1, "b": 1, "a": 1 } } } }),
         "{accent}"
     );
 }
