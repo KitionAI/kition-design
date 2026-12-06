@@ -1,7 +1,7 @@
 /** A paint as the engine serializes it (`kition_design_color::Paint`), drawn as a CSS background for swatches. */
 
 type Color = { r: number; g: number; b: number; a?: number }
-type Paint = { type?: string; color?: Color; opacity?: number; stops?: Array<{ position: number; color: Color }> }
+type Paint = { kind?: string; color?: Color; opacity?: number; stops?: Array<{ position: number; color: Color }> }
 
 const channel = (v: number) => Math.round(Math.min(Math.max(v, 0), 1) * 255)
 
@@ -15,7 +15,7 @@ export function colorCss(c: Color | undefined, opacity = 1): string {
 export function paintCss(value: unknown): string {
   const paint = (value ?? {}) as Paint
   const opacity = typeof paint.opacity === 'number' ? paint.opacity : 1
-  if (paint.type === 'solid') return colorCss(paint.color, opacity)
+  if (paint.kind === 'solid') return colorCss(paint.color, opacity)
   if (Array.isArray(paint.stops) && paint.stops.length) {
     const stops = paint.stops.map((s) => `${colorCss(s.color, opacity)} ${Math.round(s.position * 100)}%`).join(', ')
     return `linear-gradient(90deg, ${stops})`

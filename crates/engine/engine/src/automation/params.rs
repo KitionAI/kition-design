@@ -184,7 +184,7 @@ pub fn color(p: &Value, key: &str) -> Option<Color> {
 
 /// Read the friendlier paint/effect JSON that the docs and MCP tools describe as the engine's own
 /// form: any `"color"` given as a CSS string ("#RRGGBB[AA]", "rgb(…)") becomes {r,g,b,a},
-/// `{"type":"linearGradient"}` becomes `{"type":"gradient","kind":"linear"}`, gradients get default
+/// `{"kind":"linearGradient"}` becomes `{"kind":"gradient","shape":"linear"}`, gradients get default
 /// handles (top to bottom) when `from`/`to`/`width` are missing, and stops given as plain colours
 /// are spread evenly. Anything else is left for serde to refuse.
 pub fn normalize_paint(v: &mut Value) {
@@ -205,18 +205,18 @@ fn normalize_paintish(v: &mut Value, depth: usize) {
             if let Some(c) = o.get("color").filter(|c| c.is_string()).and_then(color_of) {
                 o.insert("color".into(), serde_json::to_value(c).unwrap_or(Value::Null));
             }
-            let is_gradient = o.get("type").and_then(Value::as_str).is_some_and(|t| t.to_ascii_lowercase().contains("gradient"));
+            let is_gradient = o.get("kind").and_then(Value::as_str).is_some_and(|t| t.to_ascii_lowercase().contains("gradient"));
             if is_gradient {
-                // Accept {"type":"linearGradient"} as well as {"type":"gradient","kind":"linear"}.
-                if let Some(t) = o.get("type").and_then(Value::as_str).map(str::to_ascii_lowercase)
+                // Accept {"kind":"linearGradient"} as well as {"kind":"gradient","shape":"linear"}.
+                if let Some(t) = o.get("kind").and_then(Value::as_str).map(str::to_ascii_lowercase)
                     && t != "gradient"
                 {
-                    let kind = t.trim_end_matches("gradient").to_string();
-                    o.insert("type".into(), json!("gradient"));
-                    o.entry("kind").or_insert(json!(if kind.is_empty() { "linear".to_string() } else { kind }));
+                    let shape = t.trim_end_matches("gradient").to_string();
+                    o.insert("kind".into(), json!("gradient"));
+                    o.entry("shape").or_insert(json!(if shape.is_empty() { "linear".to_string() } else { shape }));
                 }
-                o.entry("kind").or_insert(json!("linear"));
-                let linear = o.get("kind").and_then(Value::as_str) == Some("linear");
+                o.entry("shape").or_insert(json!("linear"));
+                let linear = o.get("shape").and_then(Value::as_str) == Some("linear");
                 let (from, to, width) = if linear { ([0.5, 0.0], [0.5, 1.0], [-0.5, 0.0]) } else { ([0.5, 0.5], [0.5, 1.0], [1.0, 0.5]) };
                 o.entry("from").or_insert(json!(from));
                 o.entry("to").or_insert(json!(to));

@@ -451,7 +451,7 @@ async fn saved_presets_and_category_names_are_inputs_not_literals() {
         for necessary in [true, false] {
             let f = Fixture::new(Guard::Premise);
             rewrite(&f, |d| {
-                d.execute("fill.add", json!({"ids":[f.a],"paint":{"type":"image","image":"synthetic"}})).unwrap();
+                d.execute("fill.add", json!({"ids":[f.a],"paint":{"kind":"image","image":"synthetic"}})).unwrap();
                 d.execute("image.savePreset", json!({"name":"Review","filters":{"contrast":0.2}})).unwrap();
                 d.execute("annotation.addCategory", json!({"name":"Review","color":"#f00"})).unwrap()
             });

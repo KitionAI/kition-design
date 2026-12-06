@@ -22,6 +22,7 @@ pub use profile::{ColorProfile, ProfileConversion};
 /// A non-premultiplied sRGB colour with alpha, components in `0..=1`. Deserializes from
 /// `{r, g, b, a}`, `[r, g, b(, a)]`, or a CSS/hex string (`"#0D99FF"`, `"rgba(…)"`).
 #[derive(Clone, Copy, Debug, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Color {
     pub r: f32,
     pub g: f32,
@@ -291,6 +292,7 @@ fn parse_alpha(a: &str) -> Option<f32> {
 
 /// One colour stop of a gradient.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct ColorStop {
     /// Position along the gradient, 0..=1.
     pub position: f32,
@@ -312,7 +314,10 @@ pub enum GradientKind {
 /// is the start (centre for radial/angular/diamond), `to` the end of the main axis, `width` the end
 /// of the secondary axis (ellipse width for radial).
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Gradient {
+    /// Stored as `shape`: a paint's `kind` names the paint's shape (`gradient`).
+    #[serde(rename = "shape")]
     pub kind: GradientKind,
     pub stops: Vec<ColorStop>,
     pub from: (f64, f64),
@@ -398,7 +403,7 @@ pub enum ImageScaleMode {
 
 /// Image adjustments (all `-1..=1`, 0 = unchanged).
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize, Default)]
-#[serde(default)]
+#[serde(rename_all = "camelCase", default)]
 pub struct ImageFilters {
     pub exposure: f32,
     pub contrast: f32,
@@ -451,8 +456,11 @@ impl ImageFilters {
     }
 }
 
-/// An image paint: the image is referenced by its content hash in the document's image store.
+/// An image paint: `image` names the image by its key in the document's images (the `Image`
+/// object's tool id, the same name commands and `inspect` use; the SHA-256 of its bytes when the
+/// engine had them). The bytes are named once, by the image's asset reference.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct ImagePaint {
     pub image: String,
     #[serde(default)]
@@ -464,7 +472,7 @@ pub struct ImagePaint {
     #[serde(default)]
     pub rotation: i32,
     /// Crop transform (Crop mode): the unit-box → image-uv mapping as a 2×3 matrix.
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub crop: Option<[f64; 6]>,
     #[serde(default)]
     pub filters: ImageFilters,
@@ -538,6 +546,7 @@ pub enum PatternAlign {
 
 /// A pattern paint: a layer of the document (`source`, a node id) drawn as a tile, repeated.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct PatternPaint {
     pub source: u64,
     #[serde(default)]
@@ -600,7 +609,7 @@ impl PatternPaint {
 
 /// What a paint paints with.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(tag = "type", rename_all = "camelCase")]
+#[serde(rename_all_fields = "camelCase", tag = "kind", rename_all = "camelCase")]
 pub enum PaintKind {
     Solid { color: Color },
     Gradient(Gradient),
@@ -610,6 +619,7 @@ pub enum PaintKind {
 
 /// One fill or stroke paint.
 #[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Paint {
     #[serde(flatten)]
     pub kind: PaintKind,
@@ -622,7 +632,7 @@ pub struct Paint {
     /// The part of the opacity that is the alpha of a typed solid colour (see [`Paint::solid`]),
     /// the rest being an opacity set on its own: a colour variable bound to the paint replaces
     /// this part only. 1: all of it is the paint's own.
-    #[serde(default = "one", rename = "colorAlpha", skip_serializing_if = "is_one")]
+    #[serde(default = "one", skip_serializing_if = "is_one")]
     pub color_alpha: f32,
 }
 

@@ -345,7 +345,7 @@ fn prototype_connections_run_from_layers_to_frames() {
 fn paint_and_blur_handles_map_the_unit_box_to_document_pixels() {
     let (mut doc, _, rect) = design();
     assert_eq!(doc.query("paintHandles", &json!({ "id": rect, "index": 0 })).unwrap()["kind"], "none", "a solid has no handles");
-    let gradient = json!({ "type": "gradient", "kind": "linear",
+    let gradient = json!({ "kind": "gradient", "shape": "linear",
         "stops": [{ "position": 0, "color": "#ff0000" }, { "position": 1, "color": "#0000ff" }],
         "from": [0, 0.5], "to": [1, 0.5], "width": [0, 1] });
     doc.execute("fill.set", json!({ "ids": [rect], "index": 0, "paint": gradient })).unwrap();

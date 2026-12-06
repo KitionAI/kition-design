@@ -157,7 +157,7 @@ fn paint_opacity_edits_keep_the_colour_binding() {
     assert_eq!(fill_hex(&s, r), ["0000FF"], "the colour still follows the variable");
     assert_eq!(s.doc().unwrap().node(r).unwrap().fills[0].opacity, 0.5);
     // The same colour with another opacity, through node.set, keeps it too.
-    ex(&mut s, "node.set", json!({"ids": [r], "props": {"fills": [{"type": "solid", "color": "#0000FF", "opacity": 0.25}]}}));
+    ex(&mut s, "node.set", json!({"ids": [r], "props": {"fills": [{"kind": "solid", "color": "#0000FF", "opacity": 0.25}]}}));
     assert_eq!(bound(&s, r).len(), 1);
     assert_eq!(s.doc().unwrap().node(r).unwrap().fills[0].opacity, 0.25);
 }

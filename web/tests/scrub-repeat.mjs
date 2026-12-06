@@ -68,8 +68,8 @@ try {
   })
 
   // The paint test's state of the Save frame before its scrub: weight 3, outside, dashed, a top side.
-  await designKit(([a, b]) => window.designKit.run('node.set', { ids: [a], props: { strokes: [{ type: 'solid', color: '#FFFFFF', opacity: 0.35 }], strokeAlign: 'outside', dashes: [12, 12], strokeSides: [3, 0, 0, 0] } }), [SAVE, OTHER])
-  await designKit((id) => window.designKit.run('node.set', { ids: [id], props: { strokes: [{ type: 'solid', color: '#FFFFFF', opacity: 0.35 }] } }), OTHER)
+  await designKit(([a, b]) => window.designKit.run('node.set', { ids: [a], props: { strokes: [{ kind: 'solid', color: '#FFFFFF', opacity: 0.35 }], strokeAlign: 'outside', dashes: [12, 12], strokeSides: [3, 0, 0, 0] } }), [SAVE, OTHER])
+  await designKit((id) => window.designKit.run('node.set', { ids: [id], props: { strokes: [{ kind: 'solid', color: '#FFFFFF', opacity: 0.35 }] } }), OTHER)
 
   for (const zoom of [null, 16.6]) {
     if (zoom !== null) {

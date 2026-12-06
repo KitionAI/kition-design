@@ -136,7 +136,7 @@ fn binding_keeps_an_opacity_set_on_the_paint() {
     let mut s = Session::new();
     ex(&mut s, "variable.addCollection", json!({"name": "Tokens", "modes": ["Light"]}));
     ex(&mut s, "variable.add", json!({"collection": "Tokens", "name": "red", "type": "color", "value": "#FF0000"}));
-    let props = json!({"fills": [{"type": "solid", "color": "#000000", "opacity": 0.15}]});
+    let props = json!({"fills": [{"kind": "solid", "color": "#000000", "opacity": 0.15}]});
     let r = s.execute("node.add", &json!({"type": "rectangle", "x": 0, "y": 0, "width": 10, "height": 10, "props": props})).unwrap();
     let r = NodeId(r["id"].as_u64().unwrap());
     ex(&mut s, "variable.bind", json!({"ids": [r.0], "field": "fill", "variable": "red"}));

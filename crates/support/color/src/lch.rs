@@ -10,6 +10,7 @@ use serde::{Deserialize, Serialize};
 
 /// CIE LCH: lightness 0..100, chroma 0.. (about 0..150 for real colours), hue 0..360.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Lch {
     pub l: f32,
     pub c: f32,
@@ -18,6 +19,7 @@ pub struct Lch {
 
 /// OKLCH: lightness 0..1, chroma 0.. (about 0..0.4 for real colours), hue 0..360.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Oklch {
     pub l: f32,
     pub c: f32,

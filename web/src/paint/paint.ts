@@ -19,7 +19,7 @@ export type Paint = {
   /** A solid paint's colour (alpha 1 unless the document says otherwise). */
   color: Color
   gradient: Gradient | null
-  /** An image paint's own keys (`image`, `scale_mode`, `scale`, `rotation`, `crop`, `filters`). */
+  /** An image paint's own keys (`image`, `scaleMode`, `scale`, `rotation`, `crop`, `filters`). */
   image: Record<string, unknown> | null
   /** A pattern paint's own keys (`source`, `tile`, `scale`, `spacing`, `align`). */
   pattern: Record<string, unknown> | null
@@ -28,13 +28,13 @@ export type Paint = {
 const num = (v: unknown, fallback: number) => (typeof v === 'number' && Number.isFinite(v) ? v : fallback)
 const point = (v: unknown, fallback: Point): Point => (Array.isArray(v) && v.length >= 2 ? [num(v[0], fallback[0]), num(v[1], fallback[1])] : fallback)
 
-const COMMON = new Set(['type', 'opacity', 'visible', 'blend', 'colorAlpha', 'color'])
+const COMMON = new Set(['kind', 'opacity', 'visible', 'blend', 'colorAlpha', 'color'])
 
 /** Reads one paint of the engine's JSON; null when it is not one. */
 export function readPaint(raw: unknown): Paint | null {
   if (!raw || typeof raw !== 'object') return null
   const v = raw as Record<string, unknown>
-  const type = v.type
+  const type = v.kind
   const base = { opacity: num(v.opacity, 1), visible: v.visible !== false, blend: typeof v.blend === 'string' ? v.blend : 'normal' }
   if (type === 'solid') {
     const c = readColor(v.color) ?? BLACK
@@ -44,7 +44,7 @@ export function readPaint(raw: unknown): Paint | null {
     const stops = Array.isArray(v.stops)
       ? v.stops.map((s) => ({ position: num((s as Record<string, unknown>)?.position, 0), color: readColor((s as Record<string, unknown>)?.color) ?? BLACK }))
       : []
-    const kind = (['linear', 'radial', 'angular', 'diamond'].includes(String(v.kind)) ? v.kind : 'linear') as GradientKind
+    const kind = (['linear', 'radial', 'angular', 'diamond'].includes(String(v.shape)) ? v.shape : 'linear') as GradientKind
     const gradient: Gradient = { kind, stops, from: point(v.from, [0.5, 0]), to: point(v.to, [0.5, 1]), width: point(v.width, [0, 0]) }
     return { ...base, type: 'gradient', color: stops[0]?.color ?? BLACK, gradient, image: null, pattern: null }
   }
@@ -67,15 +67,15 @@ export function paintJson(p: Paint): Record<string, unknown> {
   const base = { opacity: p.opacity, visible: p.visible, blend: p.blend }
   switch (p.type) {
     case 'solid':
-      return { type: 'solid', color: toCssHex(withAlpha(p.color, p.color.a)), ...base }
+      return { kind: 'solid', color: toCssHex(withAlpha(p.color, p.color.a)), ...base }
     case 'gradient': {
       const g = p.gradient ?? defaultGradient('linear', p.color)
-      return { type: 'gradient', kind: g.kind, stops: g.stops.map((s) => ({ position: s.position, color: colorJson(s.color) })), from: g.from, to: g.to, width: g.width, ...base }
+      return { kind: 'gradient', shape: g.kind, stops: g.stops.map((s) => ({ position: s.position, color: colorJson(s.color) })), from: g.from, to: g.to, width: g.width, ...base }
     }
     case 'image':
-      return { type: 'image', ...(p.image ?? {}), ...base }
+      return { kind: 'image', ...(p.image ?? {}), ...base }
     case 'pattern':
-      return { type: 'pattern', ...(p.pattern ?? {}), ...base }
+      return { kind: 'pattern', ...(p.pattern ?? {}), ...base }
   }
 }
 

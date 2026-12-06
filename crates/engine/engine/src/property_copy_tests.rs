@@ -32,7 +32,7 @@ fn a_copied_fill_replaces_a_fill_row_or_adds_one() {
     let red = Paint::solid(Color::from_hex("#FF0000").unwrap());
     ex(&mut s, "fill.add", json!({"ids": [a], "paint": red}));
     let copied = ex(&mut s, "fill.copy", json!({"id": a, "index": 1}));
-    assert_eq!(copied["type"], "solid", "the copy reports the paint it took");
+    assert_eq!(copied["kind"], "solid", "the copy reports the paint it took");
     // Onto b's fill row: it replaces that paint.
     ex(&mut s, "fill.paste", json!({"ids": [b], "index": 0}));
     assert_eq!(node(&s, b).fills, vec![red.clone()]);

@@ -331,7 +331,7 @@ pub(super) fn shadow() -> Value {
 /// A top-to-bottom gradient fill.
 pub(super) fn gradient(top: &str, bottom: &str) -> Value {
     let stop = |position: f64, hex: &str| json!({"position": position, "color": Color::parse_css(hex).unwrap_or(Color::BLACK)});
-    json!([{"type": "gradient", "kind": "linear", "stops": [stop(0.0, top), stop(1.0, bottom)], "from": [0.5, 0.0], "to": [0.5, 1.0], "width": [-0.5, 0.0]}])
+    json!([{"kind": "gradient", "shape": "linear", "stops": [stop(0.0, top), stop(1.0, bottom)], "from": [0.5, 0.0], "to": [0.5, 1.0], "width": [-0.5, 0.0]}])
 }
 
 impl Kit {

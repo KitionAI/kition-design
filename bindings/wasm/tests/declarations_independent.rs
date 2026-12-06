@@ -73,7 +73,7 @@ fn library_bytes() -> &'static [u8] {
         let mut ex = |c: &str, p: Value| lib.execute(c, p.clone()).unwrap_or_else(|e| panic!("library {c} {p}: {e}"));
         let f = ex("frame.add", json!({ "x": 0, "y": 0, "width": 80, "height": 32, "name": "Primary" }))["id"].clone();
         ex("component.add", json!({ "ids": [f] }));
-        ex("style.add", json!({ "type": "paint", "name": "Lib Blue", "value": [{ "type": "solid", "color": "#0000ff" }] }));
+        ex("style.add", json!({ "type": "paint", "name": "Lib Blue", "value": [{ "kind": "solid", "color": "#0000ff" }] }));
         let col = ex("variable.addCollection", json!({ "name": "Lib Tokens", "modes": ["Base"] }))["id"].clone();
         ex("variable.add", json!({ "collection": col, "name": "space", "type": "number", "value": 8 }));
         ex("library.publish", json!({}));
@@ -96,7 +96,7 @@ fn other_bytes() -> &'static [u8] {
         let mut ex = |c: &str, p: Value| lib.execute(c, p.clone()).unwrap_or_else(|e| panic!("other library {c} {p}: {e}"));
         let f = ex("frame.add", json!({ "x": 0, "y": 0, "width": 120, "height": 32, "name": "Primary" }))["id"].clone();
         ex("component.add", json!({ "ids": [f] }));
-        ex("style.add", json!({ "type": "paint", "name": "Lib Blue", "value": [{ "type": "solid", "color": "#0000aa" }] }));
+        ex("style.add", json!({ "type": "paint", "name": "Lib Blue", "value": [{ "kind": "solid", "color": "#0000aa" }] }));
         ex("library.publish", json!({}));
         lib.save_file(None).unwrap()
     })
@@ -165,7 +165,7 @@ fn build() -> Fixture {
     ex("component.add", json!({ "ids": [vs] }));
     ex("component.add", json!({ "ids": [vl] }));
     let set = id(&ex("component.combineVariants", json!({ "ids": [vs, vl] })));
-    let brand = id(&ex("style.add", json!({ "type": "paint", "name": "Brand", "value": [{ "type": "solid", "color": "#ff0000" }] })));
+    let brand = id(&ex("style.add", json!({ "type": "paint", "name": "Brand", "value": [{ "kind": "solid", "color": "#ff0000" }] })));
     ex("style.apply", json!({ "ids": [e], "style": brand }));
     let colors = id(&ex("variable.addCollection", json!({ "name": "Colors", "modes": ["Light", "Dark"] })));
     let primary = id(&ex("variable.add", json!({ "collection": colors, "name": "primary", "type": "color", "value": "#00ff00" })));

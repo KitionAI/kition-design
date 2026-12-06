@@ -88,7 +88,7 @@ fn color_profile_survives_save_and_load() {
 
 fn image_rect(s: &mut Session) -> kition_design_doc::NodeId {
     let r = red_rect(s);
-    s.execute("fill.add", &json!({"ids": [r], "paint": {"type": "image", "image": "img"}})).unwrap();
+    s.execute("fill.add", &json!({"ids": [r], "paint": {"kind": "image", "image": "img"}})).unwrap();
     r
 }
 

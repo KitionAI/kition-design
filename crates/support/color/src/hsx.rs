@@ -6,6 +6,7 @@ use serde::{Deserialize, Serialize};
 
 /// Hue 0..360, saturation and brightness 0..1.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Hsb {
     pub h: f32,
     pub s: f32,
@@ -14,6 +15,7 @@ pub struct Hsb {
 
 /// Hue 0..360, saturation and lightness 0..1.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Hsl {
     pub h: f32,
     pub s: f32,

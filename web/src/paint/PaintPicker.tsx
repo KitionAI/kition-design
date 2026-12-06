@@ -272,7 +272,7 @@ export function TargetColorPicker() {
         onImagePreset={imagePreset}
         imageProfile={imageProfile}
       />
-      {target.kind === 'paint' && target.ids.length === 1 && (current.type === 'gradient' || (current.type === 'image' && current.image?.scale_mode === 'crop')) ? (
+      {target.kind === 'paint' && target.ids.length === 1 && (current.type === 'gradient' || (current.type === 'image' && current.image?.scaleMode === 'crop')) ? (
         <PaintHandles
           id={target.ids[0]}
           index={target.index}

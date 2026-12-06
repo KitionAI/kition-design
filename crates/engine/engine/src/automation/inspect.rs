@@ -335,7 +335,7 @@ fn paints(p: &[kition_design_color::Paint]) -> Value {
         p.iter()
             .map(|x| match &x.kind {
                 kition_design_color::PaintKind::Solid { color } => {
-                    let mut v = json!({"type": "solid", "color": color.to_css_hex()});
+                    let mut v = json!({"kind": "solid", "color": color.to_css_hex()});
                     if x.opacity < 1.0 {
                         v["opacity"] = json!(x.opacity);
                     }

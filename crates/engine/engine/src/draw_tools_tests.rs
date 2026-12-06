@@ -357,7 +357,7 @@ fn a_pattern_of_itself_draws_nothing_instead_of_recursing() {
     let mut s = Session::new();
     let r = id(s.execute("shape.rectangle", &json!({"x": 0, "y": 0, "width": 40, "height": 40})).unwrap());
     // Hand-written (the command refuses this): the layer tiles itself.
-    s.execute("fill.set", &json!({"ids": [r], "paint": {"type": "pattern", "source": r.0, "scale": 0.25}})).unwrap();
+    s.execute("fill.set", &json!({"ids": [r], "paint": {"kind": "pattern", "source": r.0, "scale": 0.25}})).unwrap();
     let doc = s.doc().unwrap();
     assert!(kition_design_render::render_node(doc, r, 1.0).is_some());
     assert!(kition_design_svg::export_svg(doc, &[r], &kition_design_svg::SvgOptions::default()).is_some());

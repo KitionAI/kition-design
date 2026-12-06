@@ -79,11 +79,11 @@ fn text_in_a_frame_is_readable_on_the_frame() {
         f
     };
     let light = frame(&mut s, 0, None, None);
-    let dark = frame(&mut s, 300, None, Some(json!([{"type": "solid", "color": "#202020"}])));
+    let dark = frame(&mut s, 300, None, Some(json!([{"kind": "solid", "color": "#202020"}])));
     let bare = frame(&mut s, 600, None, Some(json!([])));
     let inner = frame(&mut s, 0, Some(light), Some(json!([])));
-    let faint = frame(&mut s, 900, None, Some(json!([{"type": "solid", "color": "#FFFFFF", "opacity": 0.2}])));
-    let stacked = frame(&mut s, 1200, None, Some(json!([{"type": "solid", "color": "#202020"}, {"type": "solid", "color": "#FFFFFF"}])));
+    let faint = frame(&mut s, 900, None, Some(json!([{"kind": "solid", "color": "#FFFFFF", "opacity": 0.2}])));
+    let stacked = frame(&mut s, 1200, None, Some(json!([{"kind": "solid", "color": "#202020"}, {"kind": "solid", "color": "#FFFFFF"}])));
     let cases = [
         (light, &black, "a white frame on a dark page: black text"),
         (dark, &white, "a dark frame: white"),

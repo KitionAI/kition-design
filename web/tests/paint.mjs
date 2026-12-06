@@ -145,7 +145,7 @@ try {
   await kit.getByTestId('design-color-picker-model-Hex').click()
 
   await kit.getByTestId('design-color-picker-kind-linear').click()
-  await until(async () => (await node(SAVE)).fills[0].type === 'gradient')
+  await until(async () => (await node(SAVE)).fills[0].kind === 'gradient')
   step('Linear turns the paint into a gradient', (await node(SAVE)).fills[0].kind === 'linear')
   step('the gradient stop bar shows its stops', await until(async () => (await kit.getByTestId('design-color-picker-stop-1').count()) === 1))
   step('the canvas shows the gradient handles (paintHandles)', await until(async () => (await kit.getByTestId('design-gradient-handles').count()) === 1))
@@ -176,8 +176,8 @@ try {
   step('Remove stop takes it away', (await node(SAVE)).fills[0].stops.length === 2)
 
   await kit.getByTestId('design-color-picker-kind-solid').click()
-  await until(async () => (await node(SAVE)).fills[0].type === 'solid')
-  step('Solid turns it back into a colour', (await node(SAVE)).fills[0].type === 'solid')
+  await until(async () => (await node(SAVE)).fills[0].kind === 'solid')
+  step('Solid turns it back into a colour', (await node(SAVE)).fills[0].kind === 'solid')
 
   // The eyedropper samples the canvas (`samplePixel`).
   const sampled = (await node(SAVE)).fills[0].color
@@ -195,9 +195,9 @@ try {
     window.devHost.scriptHostPick('dots.png')
   }, PNG.toString('base64'))
   await kit.getByTestId('design-color-picker-kind-image').click()
-  await until(async () => (await node(SAVE)).fills[0].type === 'image')
+  await until(async () => (await node(SAVE)).fills[0].kind === 'image')
   const imaged = (await node(SAVE)).fills
-  step('a chosen image replaces the fill in place', imaged[0].type === 'image' && imaged.length === fillsBefore.length, `${fillsBefore.map((f) => f.type)} → ${imaged.map((f) => f.type)}`)
+  step('a chosen image replaces the fill in place', imaged[0].kind === 'image' && imaged.length === fillsBefore.length, `${fillsBefore.map((f) => f.kind)} → ${imaged.map((f) => f.kind)}`)
   step('the image settings show its colour profile (image.info)', await until(async () => ((await kit.locator('.design-cp-profile').textContent().catch(() => '')) ?? '').includes('Unknown — treated as sRGB')))
   await undo()
   step('one undo takes the image back', await until(async () => JSON.stringify((await node(SAVE)).fills) === JSON.stringify(fillsBefore)))
@@ -231,8 +231,8 @@ try {
   // step (review #25d): a pattern fill's scale.
   if (await picker.count()) await page.keyboard.press('Escape')
   await until(async () => (await picker.count()) === 0)
-  await designKit(([id, source]) => window.designKit.run('node.set', { ids: [id], props: { fills: [{ type: 'pattern', source, scale: 1, spacing: [0, 0] }] } }), [SAVE, TITLE])
-  await until(async () => (await node(SAVE)).fills[0]?.type === 'pattern')
+  await designKit(([id, source]) => window.designKit.run('node.set', { ids: [id], props: { fills: [{ kind: 'pattern', source, scale: 1, spacing: [0, 0] }] } }), [SAVE, TITLE])
+  await until(async () => (await node(SAVE)).fills[0]?.kind === 'pattern')
   await page.waitForTimeout(300)
   await kit.getByTestId('design-fill-0-swatch').click()
   const scaleLead = kit.getByTestId('design-color-picker').locator('[data-tip="Pattern scale"]')
@@ -255,7 +255,7 @@ try {
   await until(async () => (await picker.count()) === 0)
   while ((await history()).length > historyBefore) await designKit(() => window.designKit.run('edit.undo'))
   await designKit(() => window.designKit.run('edit.undo'))
-  await until(async () => (await node(SAVE)).fills[0]?.type !== 'pattern')
+  await until(async () => (await node(SAVE)).fills[0]?.kind !== 'pattern')
 
   // ---- Stroke ----
   const weight = kit.getByTestId('design-stroke-weight').locator('input')
@@ -291,7 +291,7 @@ try {
   // started.
   // A frame given SAVE's stroke at another weight.
   const OTHER = 68
-  await designKit((id) => window.designKit.run('node.set', { ids: [id], props: { strokes: [{ type: 'solid', color: '#FFFFFF', opacity: 0.35 }], strokeWeight: 7 } }), OTHER)
+  await designKit((id) => window.designKit.run('node.set', { ids: [id], props: { strokes: [{ kind: 'solid', color: '#FFFFFF', opacity: 0.35 }], strokeWeight: 7 } }), OTHER)
   await select([SAVE, OTHER])
   const weights = async () => [(await node(SAVE)).strokeWeight, (await node(OTHER)).strokeWeight]
   const weightField = kit.getByTestId('design-stroke-weight')

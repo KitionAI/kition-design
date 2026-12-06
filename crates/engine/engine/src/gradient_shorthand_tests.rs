@@ -1,4 +1,4 @@
-//! The documented gradient shorthand (`{"type":"linearGradient","stops":["#hex",…]}`) works
+//! The documented gradient shorthand (`{"kind":"linearGradient","stops":["#hex",…]}`) works
 //! through every route into the engine: every caller sends params straight to
 //! `Session::execute`.
 
@@ -11,12 +11,12 @@ use crate::params::{id_of, paint_of};
 
 /// The red→blue left-to-right gradient as written in the docs.
 fn short() -> Value {
-    json!({"type": "linearGradient", "stops": ["#ff0000", "#0000ff"], "from": [0, 0.5], "to": [1, 0.5]})
+    json!({"kind": "linearGradient", "stops": ["#ff0000", "#0000ff"], "from": [0, 0.5], "to": [1, 0.5]})
 }
 
 /// The same gradient in the engine's own form.
 fn long() -> Value {
-    json!({"type": "gradient", "kind": "linear",
+    json!({"kind": "gradient", "shape": "linear",
         "stops": [{"position": 0, "color": {"r": 1, "g": 0, "b": 0, "a": 1}},
                   {"position": 1, "color": {"r": 0, "g": 0, "b": 1, "a": 1}}],
         "from": [0, 0.5], "to": [1, 0.5], "width": [0, 1.5]})
@@ -63,16 +63,16 @@ fn node_create_fill_add_and_fill_set_take_the_shorthand() {
 #[test]
 fn shorthand_defaults_match_the_mcp_server() {
     // No handles: top to bottom, with a square width handle.
-    let p = paint_of(&json!({"type": "linearGradient", "stops": ["#000000", "#ffffff"]})).unwrap();
+    let p = paint_of(&json!({"kind": "linearGradient", "stops": ["#000000", "#ffffff"]})).unwrap();
     let v = serde_json::to_value(&p).unwrap();
     assert_eq!(
-        (v["kind"].clone(), v["from"].clone(), v["to"].clone(), v["width"].clone()),
+        (v["shape"].clone(), v["from"].clone(), v["to"].clone(), v["width"].clone()),
         (json!("linear"), json!([0.5, 0.0]), json!([0.5, 1.0]), json!([-0.5, 0.0]))
     );
     // Plain colour stops are spread evenly.
-    let p = paint_of(&json!({"type": "radialGradient", "stops": ["#000000", "#808080", "#ffffff"]})).unwrap();
+    let p = paint_of(&json!({"kind": "radialGradient", "stops": ["#000000", "#808080", "#ffffff"]})).unwrap();
     let v = serde_json::to_value(&p).unwrap();
-    assert_eq!(v["kind"], "radial");
+    assert_eq!(v["shape"], "radial");
     let pos: Vec<f64> = v["stops"].as_array().unwrap().iter().map(|s| s["position"].as_f64().unwrap()).collect();
     assert_eq!(pos, vec![0.0, 0.5, 1.0]);
     for kind in ["angular", "diamond"] {
@@ -80,8 +80,8 @@ fn shorthand_defaults_match_the_mcp_server() {
         assert_eq!(serde_json::to_value(&p).unwrap()["kind"], kind);
     }
     // A CSS colour inside a solid paint or a positioned stop is read too.
-    assert_eq!(paint_of(&json!({"type": "solid", "color": "#00ff00"})), paint_of(&json!("#00ff00")));
-    let p = paint_of(&json!({"type": "gradient", "stops": [{"position": 0, "color": "#ff0000"}, {"position": 1, "color": "#0000ff"}], "from": [0, 0.5], "to": [1, 0.5]})).unwrap();
+    assert_eq!(paint_of(&json!({"kind": "solid", "color": "#00ff00"})), paint_of(&json!("#00ff00")));
+    let p = paint_of(&json!({"kind": "gradient", "stops": [{"position": 0, "color": "#ff0000"}, {"position": 1, "color": "#0000ff"}], "from": [0, 0.5], "to": [1, 0.5]})).unwrap();
     assert_eq!(p, paint_of(&long()).unwrap());
 }
 
@@ -90,10 +90,10 @@ fn junk_is_still_refused() {
     let mut s = Session::new();
     let r = rect(&mut s);
     for junk in [
-        json!({"type": "linearGradient", "stops": "red"}),
-        json!({"type": "linearGradient", "stops": [42]}),
+        json!({"kind": "linearGradient", "stops": "red"}),
+        json!({"kind": "linearGradient", "stops": [42]}),
         json!({"type": "fooGradient", "stops": ["#ff0000"]}),
-        json!({"type": "linearGradient", "stops": ["#ff0000"], "from": "left"}),
+        json!({"kind": "linearGradient", "stops": ["#ff0000"], "from": "left"}),
     ] {
         let e = s.execute("node.set", &json!({"ids": [r], "fills": [junk.clone()]})).unwrap_err().to_string();
         assert!(e.contains("`fills` must be paints or colours"), "{junk}: {e}");
@@ -101,7 +101,7 @@ fn junk_is_still_refused() {
     // Deep nesting doesn't overflow the stack.
     let mut deep = json!("#ff0000");
     for _ in 0..200 {
-        deep = json!({"type": "linearGradient", "stops": [{"position": 0, "color": deep}]});
+        deep = json!({"kind": "linearGradient", "stops": [{"position": 0, "color": deep}]});
     }
     assert!(paint_of(&deep).is_none());
 }

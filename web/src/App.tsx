@@ -79,7 +79,7 @@ export function App({ host, strings }: { host: HostConnection; strings: DesignSt
     const doc = session.doc
     return doc
       ? new DesignAssets(hostAssetStore(host), {
-          assets: async () => JSON.parse(await doc.invoke<string>('assets')) as Array<{ ref: string; mime: string }>,
+          assets: async () => JSON.parse(await doc.invoke<string>('assets')) as Array<{ asset: string; mime: string }>,
           bytes: (ref) => doc.invoke<Uint8Array>('assetBytes', ref),
           wanted: async () => JSON.parse(await doc.invoke<string>('wantedAssets')) as string[],
           give: (ref, bytes) => doc.invoke<boolean>('addAsset', ref, bytes),

@@ -37,6 +37,6 @@ fn cells_sanitise_their_values() {
     let c = p.cell(10.0, 10.0, 10.0, 10.0).unwrap();
     assert_eq!((c.scale, c.size.0), (PatternPaint::SCALE_RANGE.1, 1000.0 + PatternPaint::MAX_SPACING));
     // Old files and hand-written paints: only the source is required.
-    let p: crate::Paint = serde_json::from_str(r#"{"type":"pattern","source":3}"#).unwrap();
+    let p: crate::Paint = serde_json::from_str(r#"{"kind":"pattern","source":3}"#).unwrap();
     assert_eq!(p.kind, crate::PaintKind::Pattern(PatternPaint::new(3)));
 }

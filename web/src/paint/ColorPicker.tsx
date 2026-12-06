@@ -689,7 +689,7 @@ function ImageControls({ paint, onChange, presets, onPreset, profile, testId }: 
   const { t } = useDesignKit()
   const img = paint.image!
   const filters = (img.filters ?? {}) as Record<string, number>
-  const mode = String(img.scale_mode ?? 'fill')
+  const mode = String(img.scaleMode ?? 'fill')
   const setImage = (next: Record<string, unknown>, phase: ChangePhase = 'done') => onChange({ ...paint, image: { ...img, ...next } }, phase)
   const identity = FILTERS.every((f) => Math.abs(filters[filterKey(f)] ?? 0) < 1e-6)
   const current =
@@ -725,7 +725,7 @@ function ImageControls({ paint, onChange, presets, onPreset, profile, testId }: 
             { value: 'tile', label: t('Tile') },
           ]}
           width={100}
-          onChange={(m) => setImage({ scale_mode: m })}
+          onChange={(m) => setImage({ scaleMode: m })}
           testId={`${testId}-scale-mode`}
           label={t('Scale')}
         />

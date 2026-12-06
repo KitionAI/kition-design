@@ -44,8 +44,8 @@ export function StatusSection() {
   if (!nodes.length || answer.hasStatus !== true) return null
   const sections = nodes.every((n) => n.type === 'SECTION')
   const fill = common(nodes, (n) => {
-    const first = n.fills?.[0] as { type?: string; color?: string } | undefined
-    return first?.type === 'solid' && typeof first.color === 'string' ? first.color.replace('#', '').slice(0, 6).toUpperCase() : null
+    const first = n.fills?.[0] as { kind?: string; color?: string } | undefined
+    return first?.kind === 'solid' && typeof first.color === 'string' ? first.color.replace('#', '').slice(0, 6).toUpperCase() : null
   })
   const hidden = nodes.every((n) => n.sectionContentsHidden === true)
   const status = common(nodes, (n) => `${n.devStatus ?? 'none'}${n.devStatus === 'readyForDev' && n.devChanged ? ':changed' : ''}`)

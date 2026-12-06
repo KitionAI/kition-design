@@ -63,10 +63,10 @@ fn gradient_sampling() {
 fn paint_serde_shape() {
     let p = Paint::solid(Color::from_hex("FF0000").unwrap());
     let j = serde_json::to_value(&p).unwrap();
-    assert_eq!(j["type"], "solid");
+    assert_eq!(j["kind"], "solid");
     let back: Paint = serde_json::from_value(j).unwrap();
     assert_eq!(back, p);
-    let g: Paint = serde_json::from_str(r#"{"type":"gradient","kind":"radial","stops":[],"from":[0.5,0.5],"to":[1,0.5],"width":[0.5,1]}"#).unwrap();
+    let g: Paint = serde_json::from_str(r#"{"kind":"gradient","shape":"radial","stops":[],"from":[0.5,0.5],"to":[1,0.5],"width":[0.5,1]}"#).unwrap();
     assert!(matches!(g.kind, PaintKind::Gradient(_)));
 }
 

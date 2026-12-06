@@ -18,11 +18,11 @@ import { readPaint } from '../paint/paint'
 import { MousePointer2Icon, StylesIcon, UnlinkIcon } from '@kition/tessera/icons/react'
 import { fieldDone } from '../kit/focus'
 
-type Paint = { type: string; color?: Rgba; opacity?: number; [key: string]: unknown }
+type Paint = { kind: string; color?: Rgba; opacity?: number; [key: string]: unknown }
 type Group = { paint: Paint; style: string | null; variable: string | null; targets: unknown[] }
 type Style = { id: string; name: string; type: string }
 
-const paintName = (paint: Paint) => (paint.type === 'image' ? 'Image' : paint.type === 'gradient' ? 'Gradient' : paint.type === 'pattern' ? 'Pattern' : 'Solid')
+const paintName = (paint: Paint) => (paint.kind === 'image' ? 'Image' : paint.kind === 'gradient' ? 'Gradient' : paint.kind === 'pattern' ? 'Pattern' : 'Solid')
 
 /**
  * Asks the colour picker (the paints package) to open for `targets`: UI request `picker.open`
@@ -125,7 +125,7 @@ function ColorRow({ group, index }: { group: Group; index: number }) {
       <span className="design-d-color-value" style={{ width }}>
         {linked ? (
           <ActionField label={linked} width="100%" onClick={() => openPicker(targets, paint, swatch.current, ids)} />
-        ) : paint.type === 'solid' && paint.color ? (
+        ) : paint.kind === 'solid' && paint.color ? (
           <TextInput
             size="2xs"
             value={hexOf(paint.color)}

@@ -195,7 +195,7 @@ fn unbound_color(doc: &mut DesignDocument) -> Result<(), String> {
 
 fn unused_style(doc: &mut DesignDocument) -> Result<(), String> {
     rectangle(doc, 40.0, 40.0, 120.0, 80.0, "#5645D4")?;
-    run(doc, "style.add", json!({ "type": "paint", "name": "Brand/Unused", "value": [{ "type": "solid", "color": "#0E9F6E" }] }))?;
+    run(doc, "style.add", json!({ "type": "paint", "name": "Brand/Unused", "value": [{ "kind": "solid", "color": "#0E9F6E" }] }))?;
     Ok(())
 }
 
