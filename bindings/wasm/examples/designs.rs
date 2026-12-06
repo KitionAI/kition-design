@@ -1,15 +1,8 @@
-//! Writes the kit's example designs and the development host's sample, each built with the kit's
-//! own code (synthetic content: invented names and figures, shapes and icons drawn in code, no
-//! images or embedded fonts):
-//!
-//! - `examples/<template>.kdesign`: each starter template (`template.list`, the engine's
-//!   `templates` module) as a file: mobile-app, landing-page, dashboard, design-system,
-//!   wireframe-kit, social-posts, slides and icon-set;
-//! - `web/public/sample/Sample.kdesign`, the design `dev.html` opens: the mobile-app template (four
-//!   screens built with auto layout from a button, a trail card and a tab bar component set, linked
-//!   into a prototype flow, with colour and text styles and variables) on a dark page, with a
-//!   frame "Shapes" beside the screens holding the basic layers: a rectangle, an ellipse, a polygon,
-//!   a star, a line, an arrow, a vector path and a text.
+//! Writes the kit's example designs, each built with the kit's own code (synthetic content:
+//! invented names and figures, shapes and icons drawn in code, no images or embedded fonts):
+//! `examples/<template>.kdesign` for each starter template (`template.list`, the engine's
+//! `templates` module): mobile-app, landing-page, dashboard, design-system, wireframe-kit,
+//! social-posts, slides and icon-set.
 //!
 //! Text is measured with the embedded fonts only, as the editor on the web measures it, so a build
 //! writes the same layers on every machine. Each file is in the form the kit saves after opening it
@@ -18,16 +11,20 @@
 //! bytes.
 //!
 //! `KITION_REPRODUCIBLE_IDS=1794182400 SOURCE_DATE_EPOCH=1794182400 cargo run -p kition-design-kit --example designs -- <repository>`
+//!
+//! With `--settle`, it writes the file the kit saves for a design given as a folder holding its
+//! `meta.json` and `content.json` (or as a `.kdesign` file): the design opened with the kit's code
+//! and saved, then opened and saved again until the bytes no longer change. A value the kit does not
+//! read is not kept. This is how the development host's sample (`web/public/sample/Sample.kdesign`)
+//! is written.
+//!
+//! `KITION_REPRODUCIBLE_IDS=1794182400 SOURCE_DATE_EPOCH=1794182400 cargo run -p kition-design-kit --example designs -- --settle <folder or .kdesign> <file>`
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
-use kition_design_color::Color;
-use kition_design_engine::Session;
-use kition_design_engine::templates::{TEMPLATES, find};
-use serde_json::{Value, json};
+use std::path::Path;
 
-/// The sample's frame of basic layers, to the right of the template's four screens (390 wide, 80
-/// apart).
-const SHAPES_X: f64 = 4.0 * (390.0 + 80.0);
+use kition_design_color::Color;
+use kition_design_engine::templates::TEMPLATES;
 
 /// The files, by their path from the repository root, and the bytes the kit saves for each.
 pub fn files() -> Result<Vec<(String, Vec<u8>)>, String> {
@@ -37,54 +34,27 @@ pub fn files() -> Result<Vec<(String, Vec<u8>)>, String> {
         let doc = template.build(Color::DEFAULT_PAGE).map_err(|error| format!("{}: {error}", template.id))?;
         files.push((format!("examples/{}.kdesign", template.id), saved(&doc)?));
     }
-    files.push(("web/public/sample/Sample.kdesign".to_owned(), sample()?));
     Ok(files)
 }
 
-fn run(session: &mut Session, command: &str, params: Value) -> Result<Value, String> {
-    session.execute(command, &params).map_err(|error| format!("{command}: {error}"))
-}
-
-fn id(answer: &Value) -> Result<u64, String> {
-    answer["id"].as_u64().or_else(|| answer["result"]["id"].as_u64()).ok_or_else(|| format!("no id in {answer}"))
-}
-
-/// The sample: the mobile-app template on the dark page, named Sample, with the frame Shapes.
-fn sample() -> Result<Vec<u8>, String> {
-    let template = find("mobile-app").ok_or("no mobile-app template")?;
-    let mut doc = template.build(Color::DARK_PAGE).map_err(|error| format!("mobile-app: {error}"))?;
-    doc.name = "Sample".to_owned();
-    let page = doc.first_page().ok_or("no page")?.0;
-    let mut session = Session::with_document(doc);
-    let frame = id(&run(
-        &mut session,
-        "frame.add",
-        json!({ "x": SHAPES_X, "y": 0, "width": 600, "height": 844, "parent": page, "name": "Shapes", "props": { "fills": ["#FFFFFF"], "cornerRadius": 24 } }),
-    )?)?;
-    run(&mut session, "text.add", json!({ "text": "Shapes", "x": 40, "y": 40, "parent": frame, "props": { "fontSize": 32, "fills": ["#1B2A24"] } }))?;
-    let shapes = [
-        ("shape.rectangle", json!({ "x": 40, "y": 120, "width": 240, "height": 160, "props": { "fills": ["#2F6B55"], "cornerRadius": 16 } })),
-        ("shape.ellipse", json!({ "x": 320, "y": 120, "width": 160, "height": 160, "props": { "fills": ["#E0A458"] } })),
-        ("shape.polygon", json!({ "x": 40, "y": 320, "width": 160, "height": 160, "props": { "fills": ["#5B8DB8"], "pointCount": 6 } })),
-        (
-            "shape.star",
-            json!({ "x": 240, "y": 320, "width": 160, "height": 160, "props": { "fills": ["#D96C4F"], "pointCount": 5, "innerRadius": 0.45 } }),
-        ),
-        ("shape.line", json!({ "x": 40, "y": 540, "width": 240 })),
-        ("shape.arrow", json!({ "x": 320, "y": 540, "width": 200 })),
-    ];
-    for (command, mut params) in shapes {
-        params["parent"] = json!(frame);
-        run(&mut session, command, params)?;
+/// The bytes the kit saves for the design at `from`: a folder holding its `meta.json` and
+/// `content.json`, or a `.kdesign` file. The design is read with the kit's code (what it does not
+/// read is not kept) and saved in the form opening and saving keeps ([`saved`]).
+pub fn settle(from: &Path) -> Result<Vec<u8>, String> {
+    kition_design_text::opt_out_of_system_fonts();
+    let bytes = if from.is_dir() {
+        let read = |name: &str| std::fs::read(from.join(name)).map_err(|error| format!("{name}: {error}"));
+        let meta = serde_json::from_slice(&read(kition_design_kdm::file::META)?).map_err(|error| format!("meta.json: {error}"))?;
+        let container = kition_design_format::container::Container { meta, content: read(kition_design_kdm::file::CONTENT)?, extra: Vec::new() };
+        kition_design_format::container::write(&container).map_err(|error| error.to_string())?
+    } else {
+        std::fs::read(from).map_err(|error| format!("{}: {error}", from.display()))?
+    };
+    let loaded = kition_design_format::load_with_replica(&bytes).map_err(|error| error.to_string())?;
+    for issue in &loaded.issues {
+        eprintln!("on opening: {issue}");
     }
-    let ridge = "M 0 160 L 80 60 L 130 110 L 210 20 L 320 160 Z";
-    run(
-        &mut session,
-        "vector.add",
-        json!({ "path": ridge, "x": 40, "y": 600, "parent": frame, "props": { "name": "Ridge", "fills": ["#7FA38F"] } }),
-    )?;
-    run(&mut session, "edit.deselectAll", json!({}))?;
-    saved(session.doc().map_err(|error| error.to_string())?)
+    saved(&loaded.doc)
 }
 
 /// The bytes the kit saves for `doc`, in the form opening and saving them again keeps: what the
@@ -103,7 +73,7 @@ fn saved(doc: &kition_design_doc::Document) -> Result<Vec<u8>, String> {
 
 /// The file the kit saves for `bytes` after opening them: their content written by the KDM (which
 /// keeps the document id), with the published library the file holds.
-fn resaved(bytes: &[u8]) -> Result<Vec<u8>, String> {
+pub fn resaved(bytes: &[u8]) -> Result<Vec<u8>, String> {
     let loaded = kition_design_format::load_with_replica(bytes).map_err(|error| error.to_string())?;
     let content = loaded
         .replica
@@ -116,7 +86,15 @@ fn resaved(bytes: &[u8]) -> Result<Vec<u8>, String> {
 }
 
 fn main() -> Result<(), String> {
-    let repo = std::path::PathBuf::from(std::env::args().nth(1).ok_or("usage: designs <repository>")?);
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    if let [flag, from, to] = &args[..]
+        && flag == "--settle"
+    {
+        std::fs::write(to, settle(Path::new(from))?).map_err(|error| format!("{to}: {error}"))?;
+        println!("wrote {to}");
+        return Ok(());
+    }
+    let repo = std::path::PathBuf::from(args.first().ok_or("usage: designs <repository> | designs --settle <folder or .kdesign> <file>")?);
     for (path, bytes) in files()? {
         let at = repo.join(&path);
         if let Some(folder) = at.parent() {
