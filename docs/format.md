@@ -370,6 +370,12 @@ tool id `` + `key`.
 | `description` | string |  | `""` |  |
 | `bound` | object of string |  |  | Variables bound to fields of the value, by the keys a layer's bindings use (`fills/0/color`, `fontSize`). |
 
+`Style.props.bound` members:
+
+| Member | Value | Unit | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `*` | string |  | required | The variable's `key`. |
+
 ### `Variable`
 
 tool id `` + `key`.
@@ -393,6 +399,12 @@ tool id `` + `key`.
 | `extends` | string |  |  | In an extended collection: the variable it inherits from. |
 | `overrides` | array of string |  |  | The modes whose value it overrides. |
 | `codeSyntax` | object of string |  |  | The name code uses for it, by platform (`WEB`, `iOS`, `ANDROID`). |
+
+`Variable.props.codeSyntax` members:
+
+| Member | Value | Unit | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `*` | string |  | required |  |
 
 `Variable.values` entries:
 
@@ -470,6 +482,18 @@ A layer's links to styles and variables.
 | `styles` | [`StyleRefs`](#stylerefs) |  |  | The shared styles the layer is linked to: each a `Style` object's `key`. |
 | `bound` | object of string |  |  | Variables bound to the layer's own fields, by field (`width`, `cornerRadius`, `characters`, ...); a paint's or effect's are its object's `bound`. |
 | `varModes` | object of string |  |  | The variable mode chosen on this layer, by collection `key`. |
+
+`Bindings.bound` members:
+
+| Member | Value | Unit | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `*` | string |  | required | The variable's `key`. |
+
+`Bindings.varModes` members:
+
+| Member | Value | Unit | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `*` | string |  | required | The mode id. |
 
 ### `BlendMode`
 
@@ -737,6 +761,30 @@ Also has every member of [`NodeKind`](#nodekind).
 | `runs` | array of [`StyleRun`](#stylerun) |  |  | A text layer's ranges whose style differs from its base style. |
 | `paragraphs` | array of [`ParaList`](#paralist) |  |  | A text layer's paragraphs' list settings, by paragraph. |
 
+`EngineNode.bound` members:
+
+| Member | Value | Unit | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `*` | string |  | required |  |
+
+`EngineNode.varModes` members:
+
+| Member | Value | Unit | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `*` | string |  | required |  |
+
+`EngineNode.propRefs` members:
+
+| Member | Value | Unit | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `*` | string |  | required |  |
+
+`EngineNode.pluginData` members:
+
+| Member | Value | Unit | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `*` | string |  | required |  |
+
 ### `ExportSetting`
 
 | Member | Value | Unit | Default | Meaning |
@@ -837,6 +885,12 @@ Instances and component properties.
 | `overrides` | array of string |  |  | Inside an instance: the property groups overridden here (`fills`, `characters`, ...; `slot`: the instance's own content). |
 | `propRefs` | object of string |  |  | Which component property controls this layer's `visible`, `characters` or `mainComponent`, or which slot property it is (`slot`). |
 
+`InstanceOverrides.propRefs` members:
+
+| Member | Value | Unit | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `*` | string |  | required | The property's name. |
+
 ### `Interaction`
 
 | Member | Value | Unit | Default | Meaning |
@@ -906,6 +960,18 @@ The record of a copy taken from a library: a component (with `root` and `ids`), 
 | `ids` | object of integer |  |  | Components: each library layer id's local layer. |
 | `merged` | object of integer |  |  | Components: layers of other copies merged into this one, by their former id. |
 
+`LibraryRecord.ids` members:
+
+| Member | Value | Unit | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `*` | integer |  | required | A layer: its `key`. |
+
+`LibraryRecord.merged` members:
+
+| Member | Value | Unit | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `*` | integer |  | required | A layer: its `key`. |
+
 ### `LineHeight`
 
 A line height, or a decoration's thickness or offset: `auto` (the font's own), in px, or in percent of the font size.
@@ -950,6 +1016,24 @@ Told apart by `kind`:
 - `instance`: `component`: integer; `props`: object of 
 - `slice`: no further members
 
+`NodeKind.features` members (variant `text`):
+
+| Member | Value | Unit | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `*` | boolean |  | required |  |
+
+`NodeKind.props` members (variant `component`):
+
+| Member | Value | Unit | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `*` | [`PropDef`](#propdef) |  | required |  |
+
+`NodeKind.props` members (variant `instance`):
+
+| Member | Value | Unit | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `*` |  |  | required | The value: a boolean, a text, a variant option, a main component's `key`. |
+
 ### `NodeProps`
 
 The layer's other values.
@@ -968,6 +1052,12 @@ The layer's other values.
 | `exposed` | boolean |  |  | A nested instance whose properties show on the main component's instances. |
 | `pluginData` | object of string |  |  | Free-form data of plugins and agents. |
 | `board` | [`BoardItem`](#boarditem) |  |  |  |
+
+`NodeProps.pluginData` members:
+
+| Member | Value | Unit | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `*` | string |  | required |  |
 
 ### `NodeRegisters`
 
@@ -1159,6 +1249,12 @@ Character formatting.
 | `link` | string |  |  | A hyperlink. |
 | `variations` | object of number |  |  | Variable font axis values in user space, by four-letter axis tag (`wght`: 550). |
 | `styleId` | string |  |  | The text style these characters are linked to: a `Style` object's `key`. |
+
+`TextStyle.variations` members:
+
+| Member | Value | Unit | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `*` | number |  | required |  |
 
 ### `Transition`
 
