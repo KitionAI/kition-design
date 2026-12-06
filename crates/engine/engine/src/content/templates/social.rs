@@ -45,7 +45,9 @@ fn post(k: &mut Kit, page: NodeId, name: &str, [w, h]: [f64; 2], [x, y]: [f64; 2
     k.sized_text(message, "Six Saturdays.\nSix summits.", [headline, headline * 1.08], "Bold", ON_BRAND, wrap.clone())?;
     k.sized_text(message, "Guided walks for every pace, starting 14 June.", [u * 0.6, u * 0.9], "Regular", "#CFE6DE", wrap)?;
     let action = k.stack(words, "Action", H, u * 0.6, json!(0), json!({"crossAlign": "center"}))?;
-    let button = k.stack(action, "Button", H, 0.0, json!([u * 0.4, u * 0.8, u * 0.4, u * 0.8]), json!({"fill": ACCENT, "cornerRadius": 999}))?;
+    // Tenths of the whole unit as `u * 4 / 10` (11.2), not `u * 0.4` (11.200000000000001).
+    let (pad_v, pad_h) = (u * 4.0 / 10.0, u * 8.0 / 10.0);
+    let button = k.stack(action, "Button", H, 0.0, json!([pad_v, pad_h, pad_v, pad_h]), json!({"fill": ACCENT, "cornerRadius": 999}))?;
     k.sized_text(button, "Join the first walk", [u * 0.55, u * 0.8], "Semi Bold", INK, json!({}))?;
     k.sized_text(action, "ridgeline.example", [u * 0.5, u * 0.8], "Medium", "#CFE6DE", json!({}))?;
     // The picture takes the rest: the right-hand side of a wide post, the bottom of a tall one.

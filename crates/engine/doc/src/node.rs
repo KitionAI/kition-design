@@ -83,10 +83,11 @@ pub enum NodeKind {
         contents_hidden: bool,
     },
     Rectangle,
+    /// `start` and `sweep` are radians here and degrees in a file ([`crate::stored`]).
     Ellipse {
-        #[serde(default)]
+        #[serde(default, serialize_with = "crate::stored::ser_degrees", deserialize_with = "crate::stored::de_degrees")]
         start: f64,
-        #[serde(default = "tau")]
+        #[serde(default = "tau", serialize_with = "crate::stored::ser_degrees", deserialize_with = "crate::stored::de_degrees")]
         sweep: f64,
         #[serde(default)]
         inner: f64,

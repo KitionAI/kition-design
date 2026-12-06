@@ -450,7 +450,7 @@ fn values_are_written_as_the_format_says() {
         json!({
             "kind": "text",
             "style": { "fontFamily": TextStyle::default().font_family, "fontStyle": "Regular", "fontSize": 12, "lineHeight": { "kind": "auto" },
-                "letterSpacing": { "kind": "percent", "percent": 0 }, "decoration": "none", "case": "original" }
+                "letterSpacing": { "kind": "ratio", "ratio": 0 }, "decoration": "none", "case": "original" }
         }),
         "{}",
         text["kind"]
@@ -793,16 +793,13 @@ fn replica_of(bytes: &[u8]) -> kition_design_kdm::kition_kit::kdm::Replica {
     Replica::load(kition_design_kdm::schema().unwrap(), bytes, ActorId::random()).unwrap()
 }
 
-/// The values the schema leaves undescribed: a comment thread's `anchor`, which keeps the reserved
-/// definition `kition_kdm::comment::COMMENT_THREAD_TYPE_JSON` gives it (`{"kind": "json"}`).
-const UNDESCRIBED: &[&str] = &["CommentThread.anchor"];
-
 /// What the conformance check reports of `replica`, and whether it is clean: the schema describes
-/// every value but [`UNDESCRIBED`], every type it names resolves, and the content holds what it
-/// describes (`KitModel` M31).
+/// every value (a comment thread's `anchor` too: the shared `kdm.CommentAnchor`,
+/// `kition_kdm::comment::COMMENT_THREAD_TYPE_DESCRIBED_JSON`), every type it names resolves, and
+/// the content holds what it describes (`KitModel` M31).
 fn conforms(replica: &kition_design_kdm::kition_kit::kdm::Replica) -> (bool, String) {
     let report = kition_design_kdm::kition_kit::kdm::testing::conformance(replica).unwrap();
-    let clean = report.undescribed == UNDESCRIBED && report.unresolved.is_empty() && report.violations.is_empty();
+    let clean = report.undescribed.is_empty() && report.unresolved.is_empty() && report.violations.is_empty();
     (clean, report.to_string())
 }
 

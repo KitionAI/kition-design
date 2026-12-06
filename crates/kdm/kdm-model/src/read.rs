@@ -482,6 +482,8 @@ fn read_comments(replica: &Replica, ids: &mut Ids) -> KdmResult<Vec<Comment>> {
     let mut out = Vec::new();
     for object in replica.objects_of_type("CommentThread") {
         let anchor = replica.get(&object, "anchor")?;
+        let props = replica.get(&object, "props")?;
+        let Some(key) = replica.get(&object, "key")?.as_u64() else { continue };
         let resolved = replica.get(&object, "resolved")?.as_bool().unwrap_or(false);
         let mut messages = Vec::new();
         let mut objects = Vec::new();
@@ -491,7 +493,8 @@ fn read_comments(replica: &Replica, ids: &mut Ids) -> KdmResult<Vec<Comment>> {
             messages.push(fields::message_from(&regs, body));
             objects.push(m);
         }
-        let Some(comment) = fields::comment_from(&anchor, resolved, messages) else { continue };
+        let layer_of = |o: &str| ids.node_of(&ObjectId::from_string(o));
+        let Some(comment) = fields::comment_from(key, &anchor, &props, layer_of, resolved, messages) else { continue };
         if ids.threads.contains_key(&comment.id) {
             continue;
         }

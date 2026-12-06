@@ -253,10 +253,16 @@
       "batchOps": { "*": { "direct": true } },
       "toolId": { "field": "key" },
       "fields": {
-        "key": { "kind": "integer", "readOnly": true },
-        "anchor": { "kind": "json" },
+        "key": { "kind": "integer", "optional": true, "readOnly": true, "description": "The thread's id (the engine's comment id); a thread without one is not read." },
+        "anchor": { "kind": "json", "type": "kdm.CommentAnchor" },
         "resolved": { "kind": "boolean", "optional": true, "label": "resolved" },
-        "comments": { "kind": "list", "of": "Comment" }
+        "comments": { "kind": "list", "of": "Comment" },
+        "props": {
+          "kind": "json",
+          "optional": true,
+          "members": { "node": { "kind": "integer", "description": "The anchor layer's `key`, when the content holds no object for it." } },
+          "description": "What the shared anchor cannot name: the anchor layer, when `ids` names the page because the layer has no object."
+        }
       }
     },
     "Comment": {
@@ -889,9 +895,9 @@
       "tag": "kind",
       "variants": {
         "pixels": { "members": { "pixels": { "kind": "number", "unit": "px" } } },
-        "percent": { "members": { "percent": { "kind": "number", "description": "Percent of the font size." } } }
+        "ratio": { "members": { "ratio": { "kind": "number", "unit": "ratio", "description": "Of the font size (0.02: 2%)." } } }
       },
-      "description": "A letter spacing: in px, or in percent of the font size."
+      "description": "A letter spacing: in px, or as a ratio of the font size."
     },
     "LibrariesSetting": {
       "members": {
@@ -934,9 +940,9 @@
       "variants": {
         "auto": { "members": {} },
         "pixels": { "members": { "pixels": { "kind": "number", "unit": "px" } } },
-        "percent": { "members": { "percent": { "kind": "number", "description": "Percent of the font size (150: one and a half times)." } } }
+        "ratio": { "members": { "ratio": { "kind": "number", "unit": "ratio", "description": "Of the font size (1.5: one and a half times, 150%)." } } }
       },
-      "description": "A line height, or a decoration's thickness or offset: `auto` (the font's own), in px, or in percent of the font size."
+      "description": "A line height, or a decoration's thickness or offset: `auto` (the font's own), in px, or as a ratio of the font size."
     },
     "Measurement": {
       "members": {
@@ -961,8 +967,8 @@
         "rectangle": { "members": {} },
         "ellipse": {
           "members": {
-            "start": { "kind": "number", "description": "Where the arc starts, in radians clockwise from the right." },
-            "sweep": { "kind": "number", "description": "How far the arc runs, in radians (2π: the whole ellipse)." },
+            "start": { "kind": "number", "unit": "deg", "description": "Where the arc starts, clockwise from the right." },
+            "sweep": { "kind": "number", "unit": "deg", "description": "How far the arc runs, clockwise (negative: counter-clockwise; 360: the whole ellipse)." },
             "inner": { "kind": "number", "unit": "ratio", "description": "The hole, as a fraction of the radius." }
           }
         },

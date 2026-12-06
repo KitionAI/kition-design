@@ -589,7 +589,7 @@ fn unique_libraries(tx: &mut Tx<'_>) -> KdmResult<bool> {
 fn unique_threads(tx: &mut Tx<'_>) -> KdmResult<bool> {
     let mut by_key: BTreeMap<u64, Vec<ObjectId>> = BTreeMap::new();
     for object in tx.objects_of_type("CommentThread") {
-        if let Some(k) = tx.get(&object, "anchor").ok().and_then(|v| v.get("id").and_then(Value::as_u64)) {
+        if let Some(k) = tx.get(&object, "key").ok().and_then(|v| v.as_u64()) {
             by_key.entry(k).or_default().push(object);
         }
     }
@@ -599,18 +599,9 @@ fn unique_threads(tx: &mut Tx<'_>) -> KdmResult<bool> {
     for (key, mut objects) in by_key {
         objects.sort();
         for (index, object) in objects.iter().enumerate() {
-            let mut anchor = tx.get(object, "anchor")?;
-            let id = if index > 0 || nodes.contains(&key) {
+            if index > 0 || nodes.contains(&key) {
                 let id = free_repair_key(&format!("comment/{key}"), |k| taken.contains(&k.0)).0;
                 taken.insert(id);
-                anchor["id"] = json!(id);
-                tx.set(object, "anchor", anchor)?;
-                wrote = true;
-                id
-            } else {
-                key
-            };
-            if tx.get(object, "key")?.as_u64() != Some(id) {
                 tx.set(object, "key", json!(id))?;
                 wrote = true;
             }

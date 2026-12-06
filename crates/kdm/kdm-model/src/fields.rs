@@ -389,17 +389,23 @@ pub fn unix_time(text: &str) -> u64 {
     chrono::DateTime::parse_from_rfc3339(text).ok().and_then(|t| u64::try_from(t.timestamp()).ok()).unwrap_or(0)
 }
 
-/// A comment thread's anchor (KitModel M23, KitCommon CM-C3): `ids`, the object it is on (the
-/// anchor layer's, else the page's), `page` (the page's id, as a string) and `point` (the pin, in the
-/// anchor layer's space, else the page's), with design's own keys: the thread's `id` and the
-/// anchor layer (`node`). Who has read a thread is each person's own (`Comment.read_by`): never
-/// replicated ([`crate::read`] keeps the view's).
+/// A comment thread's anchor (KitModel M23, KitCommon CM-C3), holding only the shared keys: `ids`,
+/// the object it is on (the anchor layer's, else the page's), `page` (the page's id, as a string)
+/// and `point` (the pin, in the anchor layer's space, else the page's). The thread's id is its
+/// `key` register, and the anchor layer is the layer `ids` names. Who has read a thread is each
+/// person's own (`Comment.read_by`): never replicated ([`crate::read`] keeps the view's).
 pub fn thread_anchor(c: &Comment, object: &str) -> Value {
-    let mut anchor = json!({ "ids": [object], "page": c.page.0.to_string(), "point": { "x": c.x, "y": c.y }, "id": c.id });
-    if let Some(a) = c.anchor {
-        anchor["node"] = json!(a.0);
+    json!({ "ids": [object], "page": c.page.0.to_string(), "point": { "x": c.x, "y": c.y } })
+}
+
+/// A thread's `props`: the anchor layer's id when the replica holds no object for it (`layer`: the
+/// object of the anchor layer, if any), so the anchor `ids` names the page and the layer is kept
+/// beside it; else unset.
+pub fn thread_props(c: &Comment, layer: Option<&str>) -> Value {
+    match c.anchor {
+        Some(a) if layer.is_none() => json!({ "node": a.0 }),
+        _ => Value::Null,
     }
-    anchor
 }
 
 /// One message's registers (without `body`, a text field).
@@ -431,21 +437,31 @@ pub fn message_from(registers: &BTreeMap<&str, Value>, body: String) -> Message 
     }
 }
 
-/// A thread from its anchor, resolved flag and messages (the first one, then the replies). Its
+/// A thread from its `key`, anchor, `props`, resolved flag and messages (the first one, then the
+/// replies). `layer_of` answers the layer key an object holds (the thread's page is no anchor layer). Its
 /// read state is unknown here (`None`): the reader takes it from the view.
-pub fn comment_from(anchor: &Value, resolved: bool, mut messages: Vec<Message>) -> Option<Comment> {
+pub fn comment_from(
+    key: u64,
+    anchor: &Value,
+    props: &Value,
+    layer_of: impl Fn(&str) -> Option<NodeId>,
+    resolved: bool,
+    mut messages: Vec<Message>,
+) -> Option<Comment> {
     if messages.is_empty() {
         return None;
     }
     let first = messages.remove(0);
     let point = anchor.get("point");
     let num = |key: &str| point.and_then(|p| p.get(key)).and_then(Value::as_f64).unwrap_or(0.0);
+    let page = NodeId(anchor.get("page").and_then(Value::as_str).and_then(|p| p.parse().ok())?);
+    let on = anchor.get("ids").and_then(|ids| ids.get(0)).and_then(Value::as_str).and_then(&layer_of).filter(|l| *l != page);
     Some(Comment {
-        id: anchor.get("id").and_then(Value::as_u64)?,
-        page: NodeId(anchor.get("page").and_then(Value::as_str).and_then(|p| p.parse().ok())?),
+        id: key,
+        page,
         x: num("x"),
         y: num("y"),
-        anchor: anchor.get("node").and_then(Value::as_u64).map(NodeId),
+        anchor: props.get("node").and_then(Value::as_u64).map(NodeId).or(on),
         first,
         resolved,
         replies: messages,

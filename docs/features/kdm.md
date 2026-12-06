@@ -43,7 +43,7 @@ open (no migration).
 | `Library` | `key` (string: the library's id), `name`, `path` (string), `version` (integer; all but `key` optional) | `LibraryLink` (`Libraries.enabled`) |
 | `LibraryCopy` | `kind` (string: `component`, `style`, `collection` or `variable`), `local` (string: the copy's root layer id or local id), `record` (json: the engine's record) | `ImportedComponent`, `ImportedRecord` (`Libraries.components`, `styles`, `collections`, `variables`) |
 | `Image` | `key` (string: the image's id, which paints name; the SHA-256 of its bytes when the engine had them), `asset` (blob: the shared asset reference `{"asset":"kition-asset:<sha256>","mime","size"}`, M30), `width` and `height` (integers: its pixel size) | `ImageData` |
-| `CommentThread`, `Comment` | exactly `kition_kdm::comment`'s types (M23); `Comment` adds the optional registers `edited` (integer) and `reactions` (json) | `Comment`, `Message` |
+| `CommentThread`, `Comment` | `kition_kdm::comment`'s types (M23), the thread's `anchor` described as `kdm.CommentAnchor` (`COMMENT_THREAD_TYPE_DESCRIBED_JSON`); `CommentThread` adds the optional registers `key` (integer: the engine's comment id) and `props` (json: an anchor layer with no object), `Comment` the optional registers `edited` (integer) and `reactions` (json) | `Comment`, `Message` |
 
 All container fields are declared on their types (M5: a container field cannot be added to an
 existing type later).
@@ -100,7 +100,7 @@ existing type later).
 
 - Every object has a KDM id the KDM generates (UUID v7, M8); the root is `design`.
 - **The engine's ids are stored as data** (`Node.key`, `Style.key`, `Collection.key`,
-  `Mode.key`, `Variable.key`, the comment id in a thread's anchor): every replica reads the same
+  `Mode.key`, `Variable.key`, `CommentThread.key`): every replica reads the same
   `NodeId`, `StyleId`, `VariableId`, `CollectionId` and `ModeId` for the same object. So every
   reference inside a register (a prototype link's destination, an instance's main component, an
   instance swap property's default and preferred components, a measurement's other layer, a
@@ -119,8 +119,8 @@ existing type later).
   and its commands take (`12`), in query and batch answers, receipts, `others` and `conflicts`. Only
   the kit writes it; a layer a model batch creates gets one from the repair (V3).
 - **Resource tool ids:** `Style`, `Collection`, `Mode`, `Variable`, `Library`
-  and `Image` expose their string `key`; `CommentThread` exposes its integer `key` (also held
-  in its anchor). Keys are read-only. Command reference declarations name the resolved type;
+  and `Image` expose their string `key`; `CommentThread` exposes its integer `key` (the engine's
+  comment id). Keys are read-only. Command reference declarations name the resolved type;
   raw integer parameters are not implicitly object ids. Thread/node number collisions are
   repaired deterministically before a first import and during replica validation. Individual
   messages remain nested in thread bodies; category/preset records are held by settings selectors.
@@ -298,8 +298,10 @@ making `Node.kind` optional would misstate the model. All 100 generated tasks ea
   the root holds the threads, so a commenter's change touches only comment objects; they read in the
   order they were started in, by object id) whose `anchor` is KitCommon's
   anchor (`ids`, the anchor layer's or else the page's object; `page`, the page's id as a string;
-  `point`, the pin's `x` and `y` in the anchor layer's space, else the page's) with design's keys
-  (`id`, the thread's, and `node`, the anchor layer's); its first message and replies are
+  `point`, the pin's `x` and `y` in the anchor layer's space, else the page's) and nothing else
+  (`kdm.CommentAnchor`): the thread's id is its `key`, the anchor layer the layer whose object
+  `ids` names, and an anchor layer with no object (none in the content) is kept in the thread's
+  optional `props.node` while `ids` names the page; its first message and replies are
   `Comment`s (`author` and `name` as the host gives them, `body`, `created` as ISO 8601 UTC, and
   design's `edited` and `reactions`). Concurrent replies to one thread are both kept. A message
   keeps its `Comment` object by identity, its author and `created` time (among messages of one

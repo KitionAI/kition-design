@@ -99,16 +99,17 @@ follows `KitModel` M28: member names and words are lower camel case (`scaleMode`
 a value that is one of several shapes names its shape by `kind` (a node kind
 `{"kind":"frame"}`, a paint `{"kind":"gradient","shape":"linear",…}`, an effect, a trigger, a
 transition, an easing `{"kind":"customBezier","x1":…}`, an action, an expression, a variable's
-value `{"kind":"color","color":{…}}`, a line height `{"kind":"percent","percent":150}`, an export
+value `{"kind":"color","color":{…}}`, a line height `{"kind":"ratio","ratio":1.5}`, an export
 size `{"kind":"width","value":64}`); a member that is not set is left out, never `null`.
 Command answers are descriptions, not stored values: `inspect`, the `layers` query and `node.get`
 also give a layer's `type` in upper case (`FRAME`, `BOOLEAN_OPERATION`), the node type plugins
 see, beside the stored kind (`frame`, `booleanOp`).
 
 - **Units.** Lengths and positions are pixels, the canvas's own unit (a design has no physical
-  size until it is exported); angles are degrees, clockwise; opacity, gradient stop positions and
-  image adjustments are fractions (1 is 100 %); a line height or letter spacing in percent is a
-  percentage of the font size; durations and delays are whole milliseconds (`durationMs`,
+  size until it is exported); angles are degrees, clockwise (an ellipse's arc too: the engine
+  holds radians and converts when it stores); opacity, gradient stop positions, image adjustments
+  and a line height or letter spacing given as a share of the font size are fractions (1 is
+  100 %; the engine holds the share as a percentage); durations and delays are whole milliseconds (`durationMs`,
   `delayMs`, an `afterDelay` trigger's `ms`).
 - **Images.** An `Image` object is the image's `key` (the id paints name it by: an image paint's
   `image` member; the SHA-256 of the bytes when the engine had them), its `asset`, the shared asset

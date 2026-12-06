@@ -17,7 +17,7 @@ import { committed, fieldProps, menuRows, useDropdownButton, type FieldDrag, typ
 import { ColorPicker } from '../paint/ColorPicker'
 import { usePaintWriter } from '../paint/PaintPicker'
 import { paintJson, readPaints, type Paint } from '../paint/paint'
-import { parseLetterSpacing, parseLineHeight, trimNum } from '../paint/spacing'
+import { parseLetterSpacing, parseLineHeight, spacingLabel, trimNum } from '../paint/spacing'
 import { SpacingField } from '../paint/Typography'
 import { devRefuses } from './dev'
 import { RenameInput } from './fields'
@@ -34,7 +34,7 @@ export function openStylePicker(request: StylePickerRequest) {
   dispatchUiRequests([{ kind: 'stylePicker.open', data: request }])
 }
 
-type Measure = { unit?: string; value?: number } | string | number | null | undefined
+type Measure = { kind?: string; pixels?: number; ratio?: number } | string | number | null | undefined
 type TextDef = { fontFamily?: string; fontStyle?: string; fontSize?: number; lineHeight?: Measure; letterSpacing?: Measure } & Record<string, unknown>
 type StyleJson = { id: string; name: string; description?: string; kind: 'paint' | 'text' | 'effect' | 'grid'; paints?: unknown[]; effects?: Array<{ kind?: string }>; grids?: Array<{ kind?: string; pattern?: string; size?: number; count?: number }>; bound?: Record<string, string> }
 type TextStyleJson = { id: string; style: TextDef }
@@ -67,14 +67,9 @@ const folderOf = (name: string) => {
 }
 const leafOf = (name: string) => name.slice(name.lastIndexOf('/') + 1).trim()
 
-/** A line height or letter spacing as upstream labels it ("Auto", "140%", "24"). */
+/** A line height or letter spacing as upstream labels it ("Auto", "140%", "24"): its stored form read by `spacingLabel`. */
 export function measureLabel(m: Measure): string {
-  if (m == null) return 'Auto'
-  if (typeof m === 'string') return m.toLowerCase() === 'auto' ? 'Auto' : m
-  if (typeof m === 'number') return String(Math.round(m * 100) / 100)
-  if (m.unit === 'auto' || m.value == null) return 'Auto'
-  const v = Math.round(m.value * 100) / 100
-  return m.unit === 'percent' ? `${v}%` : String(v)
+  return spacingLabel(m) ?? 'Auto'
 }
 
 /** A window point under element `el` (where a picker opened from it goes). */

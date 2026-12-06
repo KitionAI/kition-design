@@ -20,6 +20,7 @@ pub mod node;
 pub mod pmap;
 pub mod props;
 pub mod proto;
+pub mod stored;
 pub mod styles;
 pub mod text;
 pub mod vector;
@@ -1344,6 +1345,8 @@ mod proto_expr_parse_tests;
 mod proto_expr_tests;
 #[cfg(test)]
 mod proto_overlay_anchor_tests;
+#[cfg(test)]
+mod stored_tests;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]

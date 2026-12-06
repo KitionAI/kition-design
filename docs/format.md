@@ -80,7 +80,7 @@ ones):
 
 ```json
 [{ "insert": "Hello", "attributes": { "fontFamily": "Inter", "fontStyle": "Bold", "fontSize": 12, "lineHeight": { "kind": "auto" },
-                                      "letterSpacing": { "kind": "percent", "percent": 0 }, "decoration": "none", "case": "original" } },
+                                      "letterSpacing": { "kind": "ratio", "ratio": 0 }, "decoration": "none", "case": "original" } },
  { "insert": "\n", "attributes": { "list": { "list": "numbered", "indent": 0 } } }]
 ```
 
@@ -96,11 +96,13 @@ transition, a duration and an easing, each told apart by `kind`
 device are in its `kind`.
 
 **Comments.** A thread is a `CommentThread` object and each of its messages a `Comment` object
-(`KitModel` M23), free-standing beside the layers. The thread's `anchor` names the layer it is on
-(`ids`, its object id), its page (`page`, the page's `key` as a string) and the pin (`point`, in the anchored
-layer's space, else the page's), with two members of the kit's own: `id`, the thread's id in the
-engine, and `node`, the anchored layer's `key`. Who has read a thread is each person's own and is
-not stored.
+(`KitModel` M23), free-standing beside the layers. The thread's `anchor` is the shared
+`kdm.CommentAnchor` and holds only its keys: the layer it is on (`ids`, the layer's object id, or
+the page's for a thread on the page itself), its page (`page`, the page's `key` as a string) and
+the pin (`point`, in the anchored layer's space, else the page's). The thread's id in the engine is
+its `key`. When the layer a thread is anchored to has no object in the content, `ids` names the
+page and the thread's `props.node` keeps the layer's `key`. Who has read a thread is each person's
+own and is not stored.
 
 **Document settings** are one entry each of `Design.settings` (the file's name, its kind, document
 colours, colour profile, image presets, annotation categories, a board's timer and vote, the
@@ -117,10 +119,14 @@ copy's record).
   radius, a font size, the `e` and `f` of a transform). An `Image`'s `width` and `height` are the
   bitmap's pixels. A PDF export's `bleed` is in points, one point per pixel.
 - **Angles are degrees**, clockwise (a glass effect's `lightAngle`; an image paint's `rotation`,
-  a multiple of 90), except an ellipse's arc (below).
+  a multiple of 90; an ellipse's arc `start` and `sweep`, 360 being the whole ellipse, written as
+  the shortest decimal that reads back as the arc the design holds, so that a file saved again
+  holds the same number).
 - **Ratios are fractions**, 1 being 100%: opacity, a colour's components, gradient stop positions
   and handles (in the layer's unit box), image adjustments (-1 to 1), a star's `innerRatio`, an
-  arc's `inner`, corner smoothing, a tile or export scale, a width profile's positions and scales.
+  arc's `inner`, corner smoothing, a tile or export scale, a width profile's positions and scales,
+  and a line height, letter spacing, decoration thickness or offset given as a share of the font
+  size (`{"kind": "ratio", "ratio": 1.5}`: 150%, kept to 15 significant digits).
 - **Durations and delays are whole milliseconds** (`durationMs`, `delayMs`, an `afterDelay`
   trigger's `ms`, a paused timer's `left`); **dates are ISO 8601 UTC** (a comment's `created`, a
   running timer's `ends`, with milliseconds).
@@ -131,9 +137,6 @@ copy's record).
 
 Where the stored form departs from `KitModel` M29:
 
-- an ellipse's `start` and `sweep` are radians, clockwise from the right (2π: the whole ellipse);
-- a line height, letter spacing, decoration thickness or offset `{"kind": "percent", "percent":
-  150}` is a percentage of the font size, not a fraction;
 - a `Comment`'s `edited` is Unix seconds (an integer field; `created` is the date).
 
 ## Kept members
@@ -233,10 +236,17 @@ tool id `` + `key`.
 
 | Field | Kind | Value | Notes |
 | --- | --- | --- | --- |
-| `anchor` | json | **not described** |  |
+| `anchor` | json | [`kdm.CommentAnchor`](https://github.com/KitionAI/kition-sdk/blob/main/docs/platform/shared-types.md#kdmcommentanchor) |  |
 | `comments` | list | `Comment` |  |
-| `key` | integer |  | read-only |
+| `key` | integer |  | optional, read-only, The thread's id (the engine's comment id); a thread without one is not read. |
+| `props` | json | members `node` | optional, What the shared anchor cannot name: the anchor layer, when `ids` names the page because the layer has no object. |
 | `resolved` | boolean |  | optional, "resolved" |
+
+`CommentThread.props` members:
+
+| Member | Value | Unit | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `node` | integer |  | required | The anchor layer's `key`, when the content holds no object for it. |
 
 ### `Effect`
 
@@ -917,14 +927,14 @@ Instances and component properties.
 
 ### `LetterSpacing`
 
-A letter spacing: in px, or in percent of the font size.
+A letter spacing: in px, or as a ratio of the font size.
 
-Value: object tagged by `kind`: `pixels`, `percent`.
+Value: object tagged by `kind`: `pixels`, `ratio`.
 
 Told apart by `kind`:
 
 - `pixels`: `pixels`: number
-- `percent`: `percent`: number
+- `ratio`: `ratio`: number
 
 ### `LibrariesSetting`
 
@@ -974,15 +984,15 @@ The record of a copy taken from a library: a component (with `root` and `ids`), 
 
 ### `LineHeight`
 
-A line height, or a decoration's thickness or offset: `auto` (the font's own), in px, or in percent of the font size.
+A line height, or a decoration's thickness or offset: `auto` (the font's own), in px, or as a ratio of the font size.
 
-Value: object tagged by `kind`: `auto`, `pixels`, `percent`.
+Value: object tagged by `kind`: `auto`, `pixels`, `ratio`.
 
 Told apart by `kind`:
 
 - `auto`: no further members
 - `pixels`: `pixels`: number
-- `percent`: `percent`: number
+- `ratio`: `ratio`: number
 
 ### `Measurement`
 
@@ -1362,13 +1372,13 @@ Told apart by `kind`:
 
 ## Shared types
 
-This format stores no shared type.
+The shared types this format stores, defined in kition-sdk:
+
+- [`kdm.CommentAnchor`](https://github.com/KitionAI/kition-sdk/blob/main/docs/platform/shared-types.md#kdmcommentanchor)
 
 ## Not yet described
 
-The schema does not yet describe 1 values (KitModel M31); their shape is the kit's code:
-
-- `CommentThread.anchor`
+The schema describes every value.
 
 <!-- kition-format:end -->
 
@@ -1416,13 +1426,13 @@ word is bold:
       "key": 3,
       "name": "Title",
       "kind": { "kind": "text", "style": { "fontFamily": "Inter", "fontStyle": "Regular", "fontSize": 12, "lineHeight": { "kind": "auto" },
-                "letterSpacing": { "kind": "percent", "percent": 0 }, "decoration": "none", "case": "original" } },
+                "letterSpacing": { "kind": "ratio", "ratio": 0 }, "decoration": "none", "case": "original" } },
       "frame": { "transform": [1, 0, 0, 1, 16, 16], "width": 120, "height": 15 },
       "text": [
         { "insert": "Hello ", "attributes": { "fontFamily": "Inter", "fontStyle": "Regular", "fontSize": 12, "lineHeight": { "kind": "auto" },
-            "letterSpacing": { "kind": "percent", "percent": 0 }, "decoration": "none", "case": "original" } },
+            "letterSpacing": { "kind": "ratio", "ratio": 0 }, "decoration": "none", "case": "original" } },
         { "insert": "world", "attributes": { "fontFamily": "Inter", "fontStyle": "Bold", "fontSize": 12, "lineHeight": { "kind": "auto" },
-            "letterSpacing": { "kind": "percent", "percent": 0 }, "decoration": "none", "case": "original" } },
+            "letterSpacing": { "kind": "ratio", "ratio": 0 }, "decoration": "none", "case": "original" } },
         { "insert": "\n" }
       ]
     }

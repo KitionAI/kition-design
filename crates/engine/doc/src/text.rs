@@ -3,8 +3,9 @@
 use kition_design_color::{Color, Paint};
 use serde::{Deserialize, Serialize};
 
-/// A line height: `{"kind":"auto"}`, `{"kind":"pixels","pixels":24}` or
-/// `{"kind":"percent","percent":150}` (of the font size).
+/// A line height: `Auto`, pixels, or a percentage of the font size. Stored as `{"kind":"auto"}`,
+/// `{"kind":"pixels","pixels":24}` or `{"kind":"ratio","ratio":1.5}` (150%: a ratio of the font
+/// size, `KitModel` M29; [`crate::stored::ratio`]).
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(into = "LineHeightForm", from = "LineHeightForm")]
 #[derive(Default)]
@@ -33,8 +34,8 @@ impl LineHeight {
     }
 }
 
-/// A letter spacing: `{"kind":"pixels","pixels":1.5}` or `{"kind":"percent","percent":2}` (of
-/// the font size).
+/// A letter spacing: pixels or a percentage of the font size. Stored as
+/// `{"kind":"pixels","pixels":1.5}` or `{"kind":"ratio","ratio":0.02}` (2%).
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(into = "LetterSpacingForm", from = "LetterSpacingForm")]
 pub enum LetterSpacing {
@@ -42,13 +43,13 @@ pub enum LetterSpacing {
     Percent(f64),
 }
 
-/// [`LineHeight`]'s stored form: a `kind` and a member named after it.
+/// [`LineHeight`]'s stored form: a `kind` and a member named after it; a percentage is a ratio.
 #[derive(Clone, Copy, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "camelCase")]
 enum LineHeightForm {
     Auto,
     Pixels { pixels: f64 },
-    Percent { percent: f64 },
+    Ratio { ratio: f64 },
 }
 
 impl From<LineHeight> for LineHeightForm {
@@ -56,7 +57,7 @@ impl From<LineHeight> for LineHeightForm {
         match v {
             LineHeight::Auto => Self::Auto,
             LineHeight::Pixels(pixels) => Self::Pixels { pixels },
-            LineHeight::Percent(percent) => Self::Percent { percent },
+            LineHeight::Percent(percent) => Self::Ratio { ratio: crate::stored::ratio(percent) },
         }
     }
 }
@@ -66,24 +67,24 @@ impl From<LineHeightForm> for LineHeight {
         match v {
             LineHeightForm::Auto => Self::Auto,
             LineHeightForm::Pixels { pixels } => Self::Pixels(pixels),
-            LineHeightForm::Percent { percent } => Self::Percent(percent),
+            LineHeightForm::Ratio { ratio } => Self::Percent(crate::stored::percent(ratio)),
         }
     }
 }
 
-/// [`LetterSpacing`]'s stored form: a `kind` and a member named after it.
+/// [`LetterSpacing`]'s stored form: a `kind` and a member named after it; a percentage is a ratio.
 #[derive(Clone, Copy, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "camelCase")]
 enum LetterSpacingForm {
     Pixels { pixels: f64 },
-    Percent { percent: f64 },
+    Ratio { ratio: f64 },
 }
 
 impl From<LetterSpacing> for LetterSpacingForm {
     fn from(v: LetterSpacing) -> Self {
         match v {
             LetterSpacing::Pixels(pixels) => Self::Pixels { pixels },
-            LetterSpacing::Percent(percent) => Self::Percent { percent },
+            LetterSpacing::Percent(percent) => Self::Ratio { ratio: crate::stored::ratio(percent) },
         }
     }
 }
@@ -92,7 +93,7 @@ impl From<LetterSpacingForm> for LetterSpacing {
     fn from(v: LetterSpacingForm) -> Self {
         match v {
             LetterSpacingForm::Pixels { pixels } => Self::Pixels(pixels),
-            LetterSpacingForm::Percent { percent } => Self::Percent(percent),
+            LetterSpacingForm::Ratio { ratio } => Self::Percent(crate::stored::percent(ratio)),
         }
     }
 }

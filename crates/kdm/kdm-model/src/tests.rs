@@ -27,6 +27,31 @@ fn the_schema_parses() {
     assert_eq!(schema.root, "Design");
 }
 
+/// The comment types are the reserved ones (KitModel M23): `CommentThread` with its `anchor` typed
+/// `kdm.CommentAnchor` (`COMMENT_THREAD_TYPE_DESCRIBED_JSON`) and `Comment`, every field the kit
+/// adds optional.
+#[test]
+fn the_schema_declares_the_reserved_comment_types() {
+    use kition_kit::kdm::comment::{COMMENT_THREAD_TYPE_DESCRIBED_JSON, COMMENT_TYPE_JSON};
+    let ours: serde_json::Value = serde_json::from_str(crate::SCHEMA_JSON).unwrap();
+    for (ty, reserved) in [("CommentThread", COMMENT_THREAD_TYPE_DESCRIBED_JSON), ("Comment", COMMENT_TYPE_JSON)] {
+        let reserved: serde_json::Value = serde_json::from_str(reserved).unwrap();
+        let fields = &ours["types"][ty]["fields"];
+        for (field, def) in reserved["fields"].as_object().unwrap() {
+            let mine = &fields[field];
+            // The kit's own description and label are no change to the definition.
+            let mut mine = mine.as_object().unwrap().clone();
+            mine.retain(|k, _| k != "description" && k != "label" && k != "sample");
+            assert_eq!(&serde_json::Value::Object(mine), def, "{ty}.{field} is the reserved definition");
+        }
+        for (field, def) in fields.as_object().unwrap() {
+            if reserved["fields"].get(field).is_none() {
+                assert_eq!(def["optional"], serde_json::json!(true), "{ty}.{field}, the kit's own, is optional");
+            }
+        }
+    }
+}
+
 #[test]
 fn a_document_round_trips_through_a_replica() {
     let doc = Arc::new(sample());
@@ -250,6 +275,49 @@ fn deleting_a_reply_keeps_the_next_one_by_identity() {
     assert_eq!(replies, vec![("cy", "Second reply, edited", 400)]);
 }
 
+/// A thread's anchor holds only KitCommon's keys (`ids`, `page`, `point`): the thread's id is its
+/// `key`, the anchor layer the object `ids` names, and an anchor layer the content has no object
+/// for is the thread's `props.node` (its `ids` name the page). All three read back as written.
+#[test]
+fn a_thread_anchor_holds_only_the_shared_keys() {
+    let mut doc = sample();
+    let page = doc.first_page().unwrap();
+    let frame = doc.nodes().find(|n| n.name == "Frame 1").unwrap().id;
+    for (id, anchor) in [(7, Some(frame)), (1007, None), (1008, Some(NodeId(999_999)))] {
+        doc.comments.push(kition_design_doc::Comment {
+            id,
+            page,
+            x: 10.0,
+            y: 20.0,
+            anchor,
+            first: message(1, "ann", "Look here", 100),
+            resolved: false,
+            replies: Vec::new(),
+            read_by: None,
+        });
+    }
+    let doc = Arc::new(doc);
+    let s = DesignSession::create(&doc, &Origin::system("create")).unwrap();
+    let object = |id: NodeId| s.ids().node_object(id).unwrap().as_str().to_owned();
+    for (id, on, node) in [(7, object(frame), None), (1007, object(page), None), (1008, object(page), Some(999_999))] {
+        let thread = &s.ids().threads.get(&id).unwrap().object;
+        assert_eq!(s.replica().get(thread, "key").unwrap().as_u64(), Some(id));
+        let anchor = s.replica().get(thread, "anchor").unwrap();
+        let keys: Vec<&str> = anchor.as_object().unwrap().keys().map(String::as_str).collect();
+        assert_eq!(keys, ["ids", "page", "point"], "thread {id}: {anchor}");
+        assert_eq!(anchor["ids"], serde_json::json!([on]), "thread {id}");
+        assert_eq!(anchor["page"], serde_json::json!(page.0.to_string()), "thread {id}");
+        assert_eq!((anchor["point"]["x"].as_f64(), anchor["point"]["y"].as_f64()), (Some(10.0), Some(20.0)), "thread {id}");
+        let props = s.replica().get(thread, "props").unwrap();
+        assert_eq!(props.get("node").and_then(serde_json::Value::as_u64), node, "thread {id}: {props}");
+        assert!(node.is_some() || props.is_null(), "thread {id}: no props without a lost layer");
+    }
+    let (back, _) = read_document(s.replica(), s.blobs()).unwrap();
+    let mut anchors: Vec<(u64, Option<NodeId>)> = back.comments.iter().map(|c| (c.id, c.anchor)).collect();
+    anchors.sort();
+    assert_eq!(anchors, vec![(7, Some(frame)), (1007, None), (1008, Some(NodeId(999_999)))]);
+}
+
 /// Limit closed (F18): two replies by one author within one second keep their own
 /// objects by their message ids. A deletes the first, then B edits the second: the second keeps
 /// B's edit and the first is gone, on both replicas.
@@ -419,13 +487,10 @@ fn a_repaired_style_key_or_comment_id_never_takes_a_live_one() {
         for (id, key, text) in [("t-a", 1, "A"), ("t-b", 1, "B"), ("t-c", repair_key("t-b"), "C")] {
             let id = kition_kit::kdm::ObjectId::from_string(id);
             let mut fields = serde_json::Map::new();
-            // `key` is the thread's tool id: required and creation-only, so a writer gives it
-            // with the creation, as the anchor's id (`write.rs`).
+            // `key` is the thread's tool id and its id in the engine: creation-only, so a writer
+            // gives it with the creation (`write.rs`).
             fields.insert("key".into(), serde_json::json!(key));
-            fields.insert(
-                "anchor".into(),
-                serde_json::json!({ "ids": ["design"], "page": page.0.to_string(), "point": { "x": 0.0, "y": 0.0 }, "id": key }),
-            );
+            fields.insert("anchor".into(), serde_json::json!({ "ids": ["design"], "page": page.0.to_string(), "point": { "x": 0.0, "y": 0.0 } }));
             fields.insert("resolved".into(), serde_json::json!(false));
             tx.create_with_id("CommentThread", &id, fields)?;
             let mut m = serde_json::Map::new();

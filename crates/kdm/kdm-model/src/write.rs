@@ -806,12 +806,12 @@ impl Writer<'_, '_> {
         Ok(())
     }
 
-    /// The object a thread is anchored to: its anchor layer's, else its page's, else the root.
-    fn anchor_object(&self, c: &Comment) -> String {
-        c.anchor
-            .and_then(|a| self.ids.node_object(a))
-            .or_else(|| self.ids.node_object(c.page))
-            .map_or_else(|| root_id().as_str().to_owned(), |o| o.as_str().to_owned())
+    /// A thread's `anchor` and `props`: anchored to its anchor layer's object, else its page's, else
+    /// the root; an anchor layer without an object is kept in `props` ([`fields::thread_props`]).
+    fn place(&self, c: &Comment) -> (Value, Value) {
+        let layer = c.anchor.and_then(|a| self.ids.node_object(a));
+        let object = layer.or_else(|| self.ids.node_object(c.page)).map_or_else(|| root_id().as_str().to_owned(), |o| o.as_str().to_owned());
+        (fields::thread_anchor(c, &object), fields::thread_props(c, layer.map(ObjectId::as_str)))
     }
 
     fn message(&mut self, m: &Message) -> KdmResult<ObjectId> {
@@ -831,14 +831,19 @@ impl Writer<'_, '_> {
                 continue;
             }
             let prev = old.get(&c.id).copied();
-            let anchor = fields::thread_anchor(c, &self.anchor_object(c));
+            let (anchor, props) = self.place(c);
             let mut thread = match self.ids.threads.get(&c.id).cloned() {
                 Some(t) => {
                     if prev.is_none_or(|p| p == c) {
                         continue;
                     }
-                    if prev.map(|p| fields::thread_anchor(p, &self.anchor_object(p))) != Some(anchor.clone()) {
+                    let (was, was_props) = prev.map(|p| self.place(p)).unzip();
+                    if was != Some(anchor.clone()) {
                         self.tx.set(&t.object, "anchor", anchor)?;
+                        self.wrote = true;
+                    }
+                    if was_props != Some(props.clone()) {
+                        self.tx.set(&t.object, "props", props)?;
                         self.wrote = true;
                     }
                     if prev.is_none_or(|p| p.resolved != c.resolved) {
@@ -850,6 +855,9 @@ impl Writer<'_, '_> {
                 None => {
                     let mut fields = Map::new();
                     fields.insert("anchor".into(), anchor);
+                    if !props.is_null() {
+                        fields.insert("props".into(), props);
+                    }
                     fields.insert("key".into(), json!(c.id));
                     fields.insert("resolved".into(), json!(c.resolved));
                     let object = self.tx.create("CommentThread", fields)?;
