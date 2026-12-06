@@ -13,7 +13,8 @@
 //!   20).
 //!
 //! The cases name layers by their ids, so the commands run on the engine's session of the new
-//! design, without the replica a `DesignDocument` makes (whose session takes a random id space):
+//! design, without the replica a `DesignDocument` makes, and in a fixed id space (the created
+//! design comes with its session's random one):
 //! the screens' layers are 3, 4 and 5, the note's text is 3, and the app's are made in the id space
 //! [`APP_CLIENT`] (Box `0x1EF1E2_0000_0001`, Pricing `…0002`, Plan `…0003`, Pro `…0004`).
 //!
@@ -59,9 +60,9 @@ fn id(answer: &Value) -> Result<u64, String> {
 fn design(name: &str, client: Option<u32>, build: fn(&mut Session, u64) -> Result<(), String>) -> Result<Vec<u8>, String> {
     let created = DesignDocument::create(name, 400, 300)?;
     let mut doc = created.session().doc().map_err(|error| error.to_string())?.clone();
-    if let Some(client) = client {
-        doc.set_client_id(client);
-    }
+    // The created design already has its session's random id space; ids continue in the given
+    // one, or after the highest id (3, 4, …) in the plain space 0.
+    doc.set_client_id(client.unwrap_or(0));
     let page = doc.first_page().ok_or("no page")?;
     let frame = doc.node(page).ok_or("no page")?.children[0].0;
     let mut session = Session::with_document(doc);
