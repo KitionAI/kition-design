@@ -60,7 +60,7 @@ fn brand(doc: &mut DesignDocument) -> Result<String, String> {
 
 const LONG: &str = "Kition Design lays this sentence out in a narrow box, so it needs several lines to fit.";
 
-pub(crate) fn basic(doc: &mut DesignDocument) -> Result<(), String> {
+fn basic(doc: &mut DesignDocument) -> Result<(), String> {
     rectangle(doc, 40.0, 40.0, 160.0, 100.0, "#5645D4")?;
     let parent = frame(doc);
     run(doc, "shape.ellipse", json!({ "x": 240, "y": 60, "width": 120, "height": 120, "parent": parent, "props": { "fills": ["#F2A541"] } }))?;
@@ -130,7 +130,7 @@ fn broken_flow(doc: &mut DesignDocument) -> Result<(), String> {
     Ok(())
 }
 
-pub(crate) fn text_overflow(doc: &mut DesignDocument) -> Result<(), String> {
+fn text_overflow(doc: &mut DesignDocument) -> Result<(), String> {
     let id = text(doc, LONG, 40.0, 40.0, json!({ "fontSize": 16, "fills": ["#111111"] }))?;
     set(doc, id, json!({ "textAutoResize": "none", "width": 160, "height": 20 }))
 }
@@ -243,7 +243,7 @@ fn rewrite(bytes: &[u8], damage: Damage) -> Vec<u8> {
 /// The fixture `build` makes from a new design named `name` (400 × 300), saved, then damaged.
 /// The file holds no image bytes (they are the host's), so an image placed in it is missing when
 /// the file is opened on its own.
-pub(crate) fn fixture(name: &str, build: Build, damage: Option<Damage>) -> Result<Vec<u8>, String> {
+fn fixture(name: &str, build: Build, damage: Option<Damage>) -> Result<Vec<u8>, String> {
     let mut doc = DesignDocument::create(name, 400, 300)?;
     build(&mut doc)?;
     run(&mut doc, "edit.deselectAll", json!({}))?;

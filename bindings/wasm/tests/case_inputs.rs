@@ -105,6 +105,8 @@ fn eval_case_inputs_are_the_designs_their_cases_describe() {
         } else {
             let names: Vec<&str> = tree.iter().map(|layer| layer.1.as_str()).collect();
             assert_eq!(names, ["Page 1", "Frame 1", "Rectangle", "Ellipse", "Rectangle"], "{path}");
+            let keys: Vec<u64> = tree.iter().map(|layer| layer.0).collect();
+            assert_eq!(keys, [1, 2, 3, 4, 5], "{path}: the ids its case names");
             assert_eq!(codes(&doc), Vec::<String>::new(), "{path}");
         }
     }
