@@ -3,14 +3,13 @@
 //! diagnostics), `edit.json` (steps that change it), and one `check-<code>.kdesign` per catalogue code,
 //! on which the check reports that code. Each fixture is made with the engine's own commands from a
 //! new design; the broken references a file can hold but the commands never make (a main component,
-//! an image, a variable or a style the file lost) are made by editing the saved file, as a file
-//! damaged elsewhere would be.
+//! a variable or a style the file lost) are made by editing the saved file, as a file damaged
+//! elsewhere would be; an image is missing by itself, since the file holds no image bytes.
 //!
 //! `cargo run -p kition-design-kit --example conformance -- <repository> [fixture names]` (with names,
 //! only those are written).
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
-use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 
 use base64::Engine as _;
@@ -61,7 +60,7 @@ fn brand(doc: &mut DesignDocument) -> Result<String, String> {
 
 const LONG: &str = "Kition Design lays this sentence out in a narrow box, so it needs several lines to fit.";
 
-fn basic(doc: &mut DesignDocument) -> Result<(), String> {
+pub(crate) fn basic(doc: &mut DesignDocument) -> Result<(), String> {
     rectangle(doc, 40.0, 40.0, 160.0, 100.0, "#5645D4")?;
     let parent = frame(doc);
     run(doc, "shape.ellipse", json!({ "x": 240, "y": 60, "width": 120, "height": 120, "parent": parent, "props": { "fills": ["#F2A541"] } }))?;
@@ -131,7 +130,7 @@ fn broken_flow(doc: &mut DesignDocument) -> Result<(), String> {
     Ok(())
 }
 
-fn text_overflow(doc: &mut DesignDocument) -> Result<(), String> {
+pub(crate) fn text_overflow(doc: &mut DesignDocument) -> Result<(), String> {
     let id = text(doc, LONG, 40.0, 40.0, json!({ "fontSize": 16, "fills": ["#111111"] }))?;
     set(doc, id, json!({ "textAutoResize": "none", "width": 160, "height": 20 }))
 }
@@ -228,48 +227,30 @@ fn truncated(doc: &mut DesignDocument) -> Result<(), String> {
     Ok(())
 }
 
-/// Rewrites a `.kdesign` file: its document through `damage` (on the document's JSON, then saved
-/// as the same document, as another program's edit), members `keep` refuses dropped.
-fn rewrite(bytes: &[u8], damage: Option<Damage>, keep: fn(&str) -> bool) -> Vec<u8> {
-    let bytes = match damage {
-        Some(damage) => {
-            let mut file = kition_design_format::load_with_replica(bytes).unwrap();
-            let mut json = kition_design_format::to_json(&file.doc).unwrap();
-            damage(&mut json);
-            let (mut doc, _) = kition_design_format::from_json(&json.to_string()).unwrap();
-            doc.images = std::mem::take(&mut file.doc.images);
-            doc.published = file.doc.published.take();
-            file.doc = doc;
-            kition_design_format::save_edited(&file).unwrap()
-        }
-        None => bytes.to_vec(),
-    };
-    let mut archive = zip::ZipArchive::new(std::io::Cursor::new(&bytes)).unwrap();
-    let mut out = zip::ZipWriter::new(std::io::Cursor::new(Vec::new()));
-    let options = zip::write::SimpleFileOptions::default().compression_method(zip::CompressionMethod::Deflated);
-    for index in 0..archive.len() {
-        let mut member = archive.by_index(index).unwrap();
-        let name = member.name().to_owned();
-        if !keep(&name) {
-            continue;
-        }
-        let mut data = Vec::new();
-        member.read_to_end(&mut data).unwrap();
-        out.start_file(name, options).unwrap();
-        out.write_all(&data).unwrap();
-    }
-    out.finish().unwrap().into_inner()
+/// Rewrites a `.kdesign` file's document through `damage` (on the document's JSON, then saved as
+/// the same document, as another program's edit would).
+fn rewrite(bytes: &[u8], damage: Damage) -> Vec<u8> {
+    let mut file = kition_design_format::load_with_replica(bytes).unwrap();
+    let mut json = kition_design_format::to_json(&file.doc).unwrap();
+    damage(&mut json);
+    let (mut doc, _) = kition_design_format::from_json(&json.to_string()).unwrap();
+    doc.images = std::mem::take(&mut file.doc.images);
+    doc.published = file.doc.published.take();
+    file.doc = doc;
+    kition_design_format::save_edited(&file).unwrap()
 }
 
-fn fixture(name: &str, build: Build, damage: Option<Damage>, drop_images: bool) -> Result<Vec<u8>, String> {
+/// The fixture `build` makes from a new design named `name` (400 × 300), saved, then damaged.
+/// The file holds no image bytes (they are the host's), so an image placed in it is missing when
+/// the file is opened on its own.
+pub(crate) fn fixture(name: &str, build: Build, damage: Option<Damage>) -> Result<Vec<u8>, String> {
     let mut doc = DesignDocument::create(name, 400, 300)?;
     build(&mut doc)?;
     run(&mut doc, "edit.deselectAll", json!({}))?;
     let bytes = doc.save_file(None)?;
-    Ok(if damage.is_some() || drop_images {
-        rewrite(&bytes, damage, if drop_images { |name: &str| !name.starts_with("images/") } else { |_: &str| true })
-    } else {
-        bytes
+    Ok(match damage {
+        Some(damage) => rewrite(&bytes, damage),
+        None => bytes,
     })
 }
 
@@ -282,30 +263,30 @@ fn main() -> Result<(), String> {
     let catalogue = serde_json::to_string_pretty(&kition_design_kit::check::catalogue_json()).map_err(|e| e.to_string())? + "\n";
     std::fs::write(repo.join("agent/checks.json"), catalogue).map_err(|e| e.to_string())?;
 
-    let builds: Vec<(&str, Build, Option<Damage>, bool)> = vec![
-        ("missing-component", missing_component, Some(lose_component), false),
-        ("missing-image", missing_image, None, true),
-        ("broken-interaction", broken_interaction, Some(lose_destinations), false),
-        ("broken-flow", broken_flow, Some(lose_flow_starts), false),
-        ("text-overflow", text_overflow, None, false),
-        ("low-contrast", low_contrast, None, false),
-        ("missing-variable", missing_variable, Some(lose_variables), false),
-        ("missing-style", missing_style, Some(lose_styles), false),
-        ("outside-clip", outside_clip, None, false),
-        ("empty-component", empty_component, None, false),
-        ("font-substituted", font_substituted, None, false),
-        ("text-ellipsis", text_ellipsis, None, false),
-        ("unbound-color", unbound_color, None, false),
-        ("unused-style", unused_style, None, false),
-        ("off-pixel", off_pixel, None, false),
-        ("absolute-in-auto-layout", absolute_in_auto_layout, None, false),
-        ("empty-text", empty_text, None, false),
-        ("empty-frame", empty_frame, None, false),
-        ("truncated", truncated, None, false),
+    let builds: Vec<(&str, Build, Option<Damage>)> = vec![
+        ("missing-component", missing_component, Some(lose_component)),
+        ("missing-image", missing_image, None),
+        ("broken-interaction", broken_interaction, Some(lose_destinations)),
+        ("broken-flow", broken_flow, Some(lose_flow_starts)),
+        ("text-overflow", text_overflow, None),
+        ("low-contrast", low_contrast, None),
+        ("missing-variable", missing_variable, Some(lose_variables)),
+        ("missing-style", missing_style, Some(lose_styles)),
+        ("outside-clip", outside_clip, None),
+        ("empty-component", empty_component, None),
+        ("font-substituted", font_substituted, None),
+        ("text-ellipsis", text_ellipsis, None),
+        ("unbound-color", unbound_color, None),
+        ("unused-style", unused_style, None),
+        ("off-pixel", off_pixel, None),
+        ("absolute-in-auto-layout", absolute_in_auto_layout, None),
+        ("empty-text", empty_text, None),
+        ("empty-frame", empty_frame, None),
+        ("truncated", truncated, None),
     ];
-    let mut files: Vec<(String, Vec<u8>)> = vec![("basic.kdesign".to_owned(), fixture("Basic.kdesign", basic, None, false)?)];
-    for (code, build, damage, drop_images) in builds {
-        files.push((format!("check-{code}.kdesign"), fixture(&format!("{code}.kdesign"), build, damage, drop_images)?));
+    let mut files: Vec<(String, Vec<u8>)> = vec![("basic.kdesign".to_owned(), fixture("Basic.kdesign", basic, None)?)];
+    for (code, build, damage) in builds {
+        files.push((format!("check-{code}.kdesign"), fixture(&format!("{code}.kdesign"), build, damage)?));
     }
     files.push((
         "edit.json".to_owned(),
