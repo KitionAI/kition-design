@@ -138,12 +138,12 @@ const report = await takeShots({
       steps: async (page, { frame, kit: ui }) => {
         const kit = editor(page, frame)
         const { id: collection } = await kit.run('variable.addCollection', { name: 'Theme', modes: ['Light', 'Dark'] })
-        const variable = async (name, type, light, dark) => (await kit.run('variable.add', { collection, name, type, values: { Light: light, Dark: dark } })).id
-        const surface = await variable('Surface', 'color', '#FFFFFF', '#1E293B')
-        await variable('Canvas', 'color', '#F4F6FA', '#0F172A')
-        await variable('Text', 'color', '#0F172A', '#F8FAFC')
-        const accent = await variable('Accent', 'color', '#6366F1', '#818CF8')
-        await variable('Positive', 'color', '#DCFCE7', '#14532D')
+        const variable = async (name, kind, light, dark) => (await kit.run('variable.add', { collection, name, kind, values: { Light: light, Dark: dark } })).id
+        const surface = await variable('Surface', 'color', { rgb: '#FFFFFF' }, { rgb: '#1E293B' })
+        await variable('Canvas', 'color', { rgb: '#F4F6FA' }, { rgb: '#0F172A' })
+        await variable('Text', 'color', { rgb: '#0F172A' }, { rgb: '#F8FAFC' })
+        const accent = await variable('Accent', 'color', { rgb: '#6366F1' }, { rgb: '#818CF8' })
+        await variable('Positive', 'color', { rgb: '#DCFCE7' }, { rgb: '#14532D' })
         const radius = await variable('Card radius', 'number', 14, 14)
         const gap = await variable('Card gap', 'number', 20, 16)
         const kpis = await kit.find('KPIs')

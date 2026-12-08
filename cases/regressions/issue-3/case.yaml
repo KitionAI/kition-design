@@ -2,7 +2,7 @@ format: 1
 id: regressions/issue-3
 feature: design.agent.observe
 intent: >-
-  inspect has the current page's layer tree (id, name, type, children, top first, at most 500
+  inspect has the current page's layer tree (id, name, kind, children, top first, at most 500
   layers); node.get lists the node's children and every node with children counts them
   (childCount), so an answer never has children in one place and only a count in another.
 layer: gate

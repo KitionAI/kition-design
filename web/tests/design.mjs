@@ -338,7 +338,7 @@ try {
   await byTest('design-design-add-property-boolean').click()
   step('the create property menu adds a boolean property', await until(async () => (await props()) === count + 1))
   step('a component offers Add variant (canAddVariant)', (await byTest('design-design-add-variant').count()) === 1)
-  const added = (await designKit((id) => window.designKit.query('componentProperties', { id }), COMPONENT)).properties.find((p) => p.type === 'boolean' && !namesBefore.includes(p.name))?.name
+  const added = (await designKit((id) => window.designKit.query('componentProperties', { id }), COMPONENT)).properties.find((p) => p.kind === 'boolean' && !namesBefore.includes(p.name))?.name
 
   // A layer inside the component: bind its visibility to the new property (propRefs).
   await select([IN_COMPONENT])

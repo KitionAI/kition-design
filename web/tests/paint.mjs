@@ -93,14 +93,14 @@ try {
   await until(async () => (await picker.count()) === 1)
   step('the swatch opens the colour picker', (await picker.count()) === 1)
 
-  const before = (await node(SAVE)).fills[0].color
+  const before = JSON.stringify((await node(SAVE)).fills[0].color)
   const sv = await kit.getByTestId('design-color-picker-sv').boundingBox()
   await page.mouse.move(sv.x + 30, sv.y + 30)
   await page.mouse.down()
   for (let i = 1; i <= 6; i += 1) await page.mouse.move(sv.x + 30 + i * 20, sv.y + 30 + i * 15)
   await page.mouse.up()
-  await until(async () => (await node(SAVE)).fills[0].color !== before)
-  const dragged = (await node(SAVE)).fills[0].color
+  await until(async () => JSON.stringify((await node(SAVE)).fills[0].color) !== before)
+  const dragged = JSON.stringify((await node(SAVE)).fills[0].color)
   step('dragging in the square changes the colour', dragged !== before, `${before} → ${dragged}`)
   await until(async () => (await designKit(() => window.designKit.query('toolbar'))).interaction === null)
   step('the drag is one step named after its interaction (history)', await until(async () => (await history())[0] === 'Color'), JSON.stringify((await history()).slice(0, 2)))
@@ -108,8 +108,8 @@ try {
   step('On this page shows translucent colours with their alpha (documentColors css)', (await kit.getByTestId('design-color-picker-page').locator('[data-color="#FFFFFFD9"]').count()) === 1)
   await page.waitForTimeout(300)
   await undo()
-  await until(async () => (await node(SAVE)).fills[0].color === before)
-  step('one undo takes the whole colour drag back', (await node(SAVE)).fills[0].color === before, `${(await node(SAVE)).fills[0].color}`)
+  await until(async () => JSON.stringify((await node(SAVE)).fills[0].color) === before)
+  step('one undo takes the whole colour drag back', JSON.stringify((await node(SAVE)).fills[0].color) === before, `${JSON.stringify((await node(SAVE)).fills[0].color)}`)
 
   // Escape in the middle of a drag in the square cancels it (regressions/issue-color-drag-escape):
   // the colour goes back, no "Color" interaction is left open, no step is added, the picker stays.
@@ -117,13 +117,13 @@ try {
   await page.mouse.move(sv.x + 30, sv.y + 30)
   await page.mouse.down()
   for (let i = 1; i <= 6; i += 1) await page.mouse.move(sv.x + 30 + i * 20, sv.y + 30 + i * 15)
-  const draggedLive = await until(async () => (await node(SAVE)).fills[0].color !== before, 30)
+  const draggedLive = await until(async () => JSON.stringify((await node(SAVE)).fills[0].color) !== before, 30)
   await page.keyboard.press('Escape')
   await page.mouse.up()
   await until(async () => (await designKit(() => window.designKit.query('toolbar'))).interaction === null, 30)
   await page.waitForTimeout(300)
   const openInteraction = (await designKit(() => window.designKit.query('toolbar'))).interaction
-  step('Escape cancels a drag in the square: the colour goes back, no interaction stays open, no step', draggedLive && openInteraction === null && (await node(SAVE)).fills[0].color === before && (await history()).length === escapeSteps, `live ${draggedLive}, interaction ${JSON.stringify(openInteraction)}, colour ${(await node(SAVE)).fills[0].color} (was ${before}), steps ${escapeSteps} → ${(await history()).length}`)
+  step('Escape cancels a drag in the square: the colour goes back, no interaction stays open, no step', draggedLive && openInteraction === null && JSON.stringify((await node(SAVE)).fills[0].color) === before && (await history()).length === escapeSteps, `live ${draggedLive}, interaction ${JSON.stringify(openInteraction)}, colour ${JSON.stringify((await node(SAVE)).fills[0].color)} (was ${before}), steps ${escapeSteps} → ${(await history()).length}`)
   step('and the picker stays open', (await picker.count()) === 1)
 
   const hex = kit.getByTestId('design-color-picker-hex')
@@ -180,13 +180,13 @@ try {
   step('Solid turns it back into a colour', (await node(SAVE)).fills[0].kind === 'solid')
 
   // The eyedropper samples the canvas (`samplePixel`).
-  const sampled = (await node(SAVE)).fills[0].color
+  const sampled = JSON.stringify((await node(SAVE)).fills[0].color)
   await kit.getByTestId('design-color-picker-eyedropper').click()
   await until(async () => (await kit.getByTestId('design-eyedropper').count()) === 1)
   const canvas = await kit.getByTestId('kit-canvas-surface').boundingBox()
   await page.mouse.click(canvas.x + 20, canvas.y + 20)
-  await until(async () => (await node(SAVE)).fills[0].color !== sampled)
-  step('the eyedropper picks a colour off the canvas', (await node(SAVE)).fills[0].color !== sampled, `${sampled} → ${(await node(SAVE)).fills[0].color}`)
+  await until(async () => JSON.stringify((await node(SAVE)).fills[0].color) !== sampled)
+  step('the eyedropper picks a colour off the canvas', JSON.stringify((await node(SAVE)).fills[0].color) !== sampled, `${sampled} → ${JSON.stringify((await node(SAVE)).fills[0].color)}`)
 
   // Choose image: the file the host's picker gives becomes this fill in place, one step (image.place { index }).
   const fillsBefore = (await node(SAVE)).fills
@@ -318,7 +318,7 @@ try {
   const effects = (await node(SAVE)).effects.length
   await kit.getByTestId('design-effect-add').click()
   await until(async () => (await node(SAVE)).effects.length === effects + 1)
-  step('Add effect adds a drop shadow', (await node(SAVE)).effects[effects]?.type === 'dropShadow')
+  step('Add effect adds a drop shadow', (await node(SAVE)).effects[effects]?.kind === 'dropShadow')
   await kit.getByTestId(`design-effect-${effects}-settings`).click()
   const blur = kit.getByTestId(`design-effect-${effects}-radius`).locator('input')
   await blur.click()
@@ -340,8 +340,8 @@ try {
   step('one undo takes the scrub back', (await node(SAVE)).effects[effects].offset[0] === x0, `${x0} → ${(await node(SAVE)).effects[effects].offset[0]} (${(await inspect()).undo})`)
   await kit.getByTestId(`design-effect-${effects}-type`).click()
   await kit.getByTestId(`design-effect-${effects}-type-layerBlur`).click()
-  await until(async () => (await node(SAVE)).effects[effects].type === 'layerBlur')
-  step('the type dropdown turns it into a layer blur', (await node(SAVE)).effects[effects].type === 'layerBlur')
+  await until(async () => (await node(SAVE)).effects[effects].kind === 'layerBlur')
+  step('the type dropdown turns it into a layer blur', (await node(SAVE)).effects[effects].kind === 'layerBlur')
   await kit.getByTestId(`design-effect-${effects}-remove`).click()
   await until(async () => (await node(SAVE)).effects.length === effects)
   step('Remove takes the effect away', (await node(SAVE)).effects.length === effects)

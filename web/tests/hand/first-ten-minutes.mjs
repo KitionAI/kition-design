@@ -1064,7 +1064,7 @@ try {
     await until(async () => (await inspect()).layers > layers, 40)
     const [id] = await selection()
     const n = id !== undefined ? await node(id) : null
-    check('the chosen image is on the page', (await inspect()).layers === layers + 1 && n !== null && JSON.stringify(n.fills ?? []).includes('image'), JSON.stringify(n && [n.type, n.fills]))
+    check('the chosen image is on the page', (await inspect()).layers === layers + 1 && n !== null && JSON.stringify(n.fills ?? []).includes('image'), JSON.stringify(n && [n.kind, n.fills]))
   })
 
   // 36. Shift+Cmd+H hides, Shift+Cmd+L locks; the eye and the padlock in the row; a sweep down the

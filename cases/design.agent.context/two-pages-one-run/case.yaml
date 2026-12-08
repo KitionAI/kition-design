@@ -30,7 +30,7 @@ expected:
     compare: values
     value:
       objects:
-        any: { fields.key: 8710202266222595, fields.name: Plan, fields.fills.0.color.r: 1, fields.fills.0.color.g: 0, fields.fills.0.color.b: 0 }
+        any: { fields.key: 8710202266222595, fields.name: Plan, fields.fills.0.color.rgb: "#FF0000" }
   - actual: out:diagnostics
     compare: diagnostics
     value: { max_errors: 0 }

@@ -490,8 +490,8 @@ fn values_are_written_as_the_format_says() {
     assert_eq!(
         accent,
         json!({ "key": "accent", "name": "accent", "collection": "theme", "resolvedType": "color", "values": {
-            "light": { "kind": "color", "color": { "r": 0, "g": 0, "b": 0, "a": 1 } },
-            "dark": { "kind": "color", "color": { "r": 1, "g": 1, "b": 1, "a": 1 } } } }),
+            "light": { "kind": "color", "color": { "rgb": "#000000" } },
+            "dark": { "kind": "color", "color": { "rgb": "#FFFFFF" } } } }),
         "{accent}"
     );
 }

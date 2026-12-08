@@ -17,8 +17,8 @@ fn short() -> Value {
 /// The same gradient in the engine's own form.
 fn long() -> Value {
     json!({"kind": "gradient", "shape": "linear",
-        "stops": [{"position": 0, "color": {"r": 1, "g": 0, "b": 0, "a": 1}},
-                  {"position": 1, "color": {"r": 0, "g": 0, "b": 1, "a": 1}}],
+        "stops": [{"position": 0, "color": {"rgb": "#FF0000"}},
+                  {"position": 1, "color": {"rgb": "#0000FF"}}],
         "from": [0, 0.5], "to": [1, 0.5], "width": [0, 1.5]})
 }
 

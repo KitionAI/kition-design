@@ -4,8 +4,8 @@ feature: design.variable.bound
 intent: >-
   A colour bound with the documented field alias fill counts as bound for the check (no
   design.unbound-color for it); node.get shows the variable modes set on a layer (variableModes,
-  collection and mode names); variable.list gives every colour value its hex beside the editor's
-  rgba.
+  collection and mode names); variable.list gives every colour value as the shared colour object
+  (`{"rgb": "#RRGGBB"}`).
 layer: gate
 source:
   kind: issue
