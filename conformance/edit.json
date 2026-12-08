@@ -6,7 +6,9 @@
         "height": 60,
         "props": {
           "fills": [
-            "#0E9F6E"
+            {
+              "rgb": "#0E9F6E"
+            }
           ]
         },
         "width": 60,
