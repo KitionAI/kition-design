@@ -231,7 +231,7 @@ fn junk_params_never_panic() {
         json!({"id": btn, "index": 0, "path": [1, 0, 0], "action": {"kind": "conditional", "blocks": "no"}}),
         json!({"id": btn, "index": 0, "path": [1], "block": 0, "expression": "((((((((((((((((((((((((((((((((((((((((1"}),
         json!({"id": btn, "index": 0, "path": [1], "block": 0, "expression": 5}),
-        json!({"id": btn, "index": 0, "path": [1], "block": 0, "condition": {"kind": "op", "op": "and", "args": []}}),
+        json!({"id": btn, "index": 0, "path": [1], "block": 0, "condition": {"kind": "operation", "operation": "and", "args": []}}),
         json!({"id": btn, "index": 0, "path": [1, 0, 0], "action": {"kind": "setVariable", "variable": "count", "expression": "count + 🙂"}}),
         json!({"id": btn, "index": 0, "path": [1, 0, 0], "action": {"kind": "setVariable", "variable": "count", "value": 1, "expression": null}}),
         json!({"id": btn, "index": 0, "path": [null], "to": null}),

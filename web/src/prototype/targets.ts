@@ -53,7 +53,7 @@ export function valueJson(value: VariableValue): unknown {
 export function defaultCondition(vars: Variables | null): Expr {
   const v = vars?.variables.find((x) => x.resolvedType === 'boolean') ?? vars?.variables[0]
   if (!v || !vars) return { kind: 'value', value: lit('boolean', true) }
-  return { kind: 'op', op: 'equals', args: [{ kind: 'value', value: lit('alias', v.id) }, { kind: 'value', value: startValue(vars, v.id) }] }
+  return { kind: 'operation', operation: 'equals', args: [{ kind: 'value', value: lit('alias', v.id) }, { kind: 'value', value: startValue(vars, v.id) }] }
 }
 
 /** What `proto.destinations` answered for the kinds a default action needs (else the tree's guess). */

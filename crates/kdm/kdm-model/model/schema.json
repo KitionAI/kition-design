@@ -759,9 +759,9 @@
       "tag": "kind",
       "variants": {
         "value": { "members": { "value": { "type": "VariableValue", "description": "A literal, or a variable's value (`alias`)." } } },
-        "op": {
+        "operation": {
           "members": {
-            "op": {
+            "operation": {
               "values": [
                 "add",
                 "subtract",

@@ -27,7 +27,7 @@ export type Color = KdmColor
 /** A prototype expression (`Expr`): a literal or variable reference, an operator, a mode. */
 export type Expr =
   | { kind: 'value'; value: VariableValue }
-  | { kind: 'op'; op: string; args: Expr[] }
+  | { kind: 'operation'; operation: string; args: Expr[] }
   | { kind: 'mode'; collection: string }
   | { kind: 'inMode'; variable: string; mode: string }
 
@@ -305,11 +305,11 @@ export function exprDisplay(e: Expr, vars: Variables | null, depth = 0): string 
     const c = vars?.collections.find((x) => x.id === v?.collection)
     return `${v?.name ?? e.variable}[${c?.modes.find((m) => m.id === e.mode)?.name ?? e.mode}]`
   }
-  const { op, args } = e
+  const { operation: op, args } = e
   const sym = opSymbol(op)
   const inner = (a: Expr) => {
     const s = exprDisplay(a, vars, depth + 1)
-    return a.kind === 'op' && a.args.length > 1 ? `(${s})` : s
+    return a.kind === 'operation' && a.args.length > 1 ? `(${s})` : s
   }
   if (args.length === 1) return op === 'not' ? `not ${inner(args[0]!)}` : `${sym}${inner(args[0]!)}`
   return args.map(inner).join(` ${sym} `)

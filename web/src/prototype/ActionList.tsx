@@ -549,8 +549,8 @@ type Simple = { variable: string; op: string; rhs: { value: VariableValue } | { 
 
 /** The condition as the builder edits it (`simple`), or null when it needs the expression field. */
 function simple(e: Expr): Simple | null {
-  if (!(e.kind === 'op')) return null
-  const { op, args } = e
+  if (!(e.kind === 'operation')) return null
+  const { operation: op, args } = e
   const lhs = args[0]
   if (!lhs || !(lhs.kind === 'value') || lhs.value.kind !== 'alias') return null
   const variable = String(valueOf(lhs.value))
@@ -562,8 +562,8 @@ function simple(e: Expr): Simple | null {
 
 function simpleExpr(s: Simple): Expr {
   const lhs: Expr = { kind: 'value', value: lit('alias', s.variable) }
-  if (!s.rhs) return { kind: 'op', op: 'not', args: [lhs] }
-  return { kind: 'op', op: s.op, args: [lhs, 'variable' in s.rhs ? { kind: 'value', value: lit('alias', s.rhs.variable) } : { kind: 'value', value: s.rhs.value }] }
+  if (!s.rhs) return { kind: 'operation', operation: 'not', args: [lhs] }
+  return { kind: 'operation', operation: s.op, args: [lhs, 'variable' in s.rhs ? { kind: 'value', value: lit('alias', s.rhs.variable) } : { kind: 'value', value: s.rhs.value }] }
 }
 
 const opsFor = (kind: string | undefined) => (kind === 'number' ? ['equals', 'notEqual', 'less', 'lessOrEqual', 'greater', 'greaterOrEqual'] : kind === 'boolean' ? ['equals', 'notEqual', 'and', 'or', 'not'] : ['equals', 'notEqual'])

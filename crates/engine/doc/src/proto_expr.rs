@@ -14,7 +14,7 @@ pub const MAX_EXPR_DEPTH: usize = 32;
 const MAX_STRING: usize = 10_000;
 
 /// An expression over variables: `{"kind":"value","value":<VariableValue>}`,
-/// `{"kind":"op","op":"add","args":[…]}`, `{"kind":"mode","collection":…}` or
+/// `{"kind":"operation","operation":"add","args":[…]}`, `{"kind":"mode","collection":…}` or
 /// `{"kind":"inMode","variable":…,"mode":…}`.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(into = "ExprForm", from = "ExprForm")]
@@ -36,7 +36,7 @@ pub enum Expr {
 #[serde(tag = "kind", rename_all = "camelCase", rename_all_fields = "camelCase")]
 enum ExprForm {
     Value { value: VariableValue },
-    Op { op: ExprOp, args: Vec<Expr> },
+    Operation { operation: ExprOp, args: Vec<Expr> },
     Mode { collection: CollectionId },
     InMode { variable: String, mode: ModeId },
 }
@@ -45,7 +45,7 @@ impl From<Expr> for ExprForm {
     fn from(e: Expr) -> Self {
         match e {
             Expr::Value(value) => Self::Value { value },
-            Expr::Op { op, args } => Self::Op { op, args },
+            Expr::Op { op, args } => Self::Operation { operation: op, args },
             Expr::Mode { collection } => Self::Mode { collection },
             Expr::InMode { variable, mode } => Self::InMode { variable, mode },
         }
@@ -56,7 +56,7 @@ impl From<ExprForm> for Expr {
     fn from(e: ExprForm) -> Self {
         match e {
             ExprForm::Value { value } => Self::Value(value),
-            ExprForm::Op { op, args } => Self::Op { op, args },
+            ExprForm::Operation { operation, args } => Self::Op { op: operation, args },
             ExprForm::Mode { collection } => Self::Mode { collection },
             ExprForm::InMode { variable, mode } => Self::InMode { variable, mode },
         }

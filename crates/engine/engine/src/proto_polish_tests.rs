@@ -75,7 +75,7 @@ fn json_lookups_by_name_are_stored_by_id_and_checked() {
     let r = s.execute(
         "proto.action.add",
         &json!({"id": btn, "index": 0, "action": {"kind": "conditional", "blocks": [
-            {"condition": {"kind": "op", "op": "notEqual", "args": [{"kind": "inMode", "variable": "label", "mode": "Light"}, {"kind": "mode", "collection": "Theme"}]}, "actions": []},
+            {"condition": {"kind": "operation", "operation": "notEqual", "args": [{"kind": "inMode", "variable": "label", "mode": "Light"}, {"kind": "mode", "collection": "Theme"}]}, "actions": []},
         ]}}),
     );
     assert!(r.is_ok(), "{r:?}");
