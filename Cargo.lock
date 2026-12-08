@@ -905,6 +905,7 @@ dependencies = [
 name = "kition-design-color"
 version = "0.1.0"
 dependencies = [
+ "kition-kdm",
  "serde",
  "serde_json",
 ]

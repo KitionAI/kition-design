@@ -32,7 +32,6 @@ Themes, layouts and every other parameter that takes one of a fixed list of valu
 | `action` | `start`, `cast`, `retract`, `end`, `clear` | `board.vote` |
 | `action` | `add`, `set`, `remove` | `vector.edit.widthPoint` |
 | `align` | `start`, `center`, `end` | `fill.pattern` |
-| `anchor` | `tl`, `t`, `tr`, `l`, `c`, `r`, `bl`, `b`, `br` | `transform.resize`, `tool.scaleAnchor` |
 | `axis` | `columns`, `rows` | `layout.setTrack` |
 | `case` | `original`, `upper`, `lower`, `title`, `smallCaps` | `text.case` |
 | `colorFormat` | `hex`, `rgb`, `css`, `hsl`, `hsb` | `inspect.properties` |
@@ -49,12 +48,19 @@ Themes, layouts and every other parameter that takes one of a fixed list of valu
 | `format` | `json`, `css` | `variable.export` |
 | `fromSide` | `auto`, `top`, `right`, `bottom`, `left` | `board.connector` |
 | `key` | `Backspace`, `Delete`, `Left`, `Right`, `Up`, `Down`, `Home`, `End`, `Enter`, `Tab`, `Escape`, `SelectAll` | `text.edit.key` |
+| `kind` | `boolean`, `text`, `instanceSwap`, `variant`, `slot` | `component.addProperty` |
+| `kind` | `dropShadow`, `innerShadow`, `layerBlur`, `backgroundBlur`, `noise`, `texture`, `glass` | `effect.add` |
+| `kind` | `fixed`, `hug`, `fill` | `layout.setTrack` |
+| `kind` | `rectangle`, `ellipse`, `polygon`, `star`, `line`, `arrow`, `vector`, `text`, `frame`, `section`, `component`, `slice` | `node.add` |
+| `kind` | `paint`, `text`, `effect`, `grid` | `style.add`, `style.list` |
+| `kind` | `color`, `number`, `string`, `boolean` | `variable.add` |
 | `language` | `css`, `html`, `react`, `leptos`, `vue`, `tailwind`, `swiftui`, `compose`, `arkui` | `inspect.code` |
 | `language` | `react`, `leptos`, `vue`, `swiftui`, `compose`, `arkui` | `inspect.componentCode`, `codeConnect.set`, `codeConnect.remove` |
 | `mode` | `fill`, `fit`, `crop`, `tile` | `file.placeImage`, `image.place` |
 | `mode` | `merge`, `remove` | `shapeBuilder.mode` |
 | `mode` | `none`, `angle`, `angleAndLength` | `vector.edit.mirroring` |
 | `on` | `all`, `stickies`, `selection` | `board.vote` |
+| `origin` | `topLeft`, `top`, `topRight`, `left`, `center`, `right`, `bottomLeft`, `bottom`, `bottomRight` | `tool.scaleAnchor` |
 | `preset` | `uniform`, `wedge`, `taper`, `eye`, `rounded`, `pinch` | `stroke.widthProfile` |
 | `profile` | `srgb`, `displayP3` | `file.colorProfile` |
 | `rule` | `nonZero`, `evenOdd` | `vector.fillRule` |
@@ -64,7 +70,6 @@ Themes, layouts and every other parameter that takes one of a fixed list of valu
 | `side` | `auto`, `top`, `right`, `bottom`, `left` | `board.reattach` |
 | `side` | `top`, `right`, `bottom`, `left` | `devMode.addMeasurement` |
 | `side` | `left`, `right` | `vector.edit.widthPoint` |
-| `sizing` | `fixed`, `hug`, `fill` | `layout.setTrack` |
 | `sort` | `date`, `page` | `comment.next`, `comment.previous`, `comment.list` |
 | `stamp` | `thumbsUp`, `heart`, `plusOne`, `star`, `question`, `check` | `board.stamp` |
 | `status` | `readyForDev`, `changed`, `completed`, `any` | `inspect.readyForDev` |
@@ -76,11 +81,6 @@ Themes, layouts and every other parameter that takes one of a fixed list of valu
 | `tile` | `grid`, `horizontalHex`, `verticalHex` | `fill.pattern` |
 | `tool` | `move`, `pen`, `bend`, `paint`, `lasso`, `cut`, `eraser`, `width` | `vector.edit.tool` |
 | `toSide` | `auto`, `top`, `right`, `bottom`, `left` | `board.connector` |
-| `type` | `boolean`, `text`, `instanceSwap`, `variant`, `slot` | `component.addProperty` |
-| `type` | `dropShadow`, `innerShadow`, `layerBlur`, `backgroundBlur`, `noise`, `texture`, `glass` | `effect.add` |
-| `type` | `rectangle`, `ellipse`, `polygon`, `star`, `line`, `arrow`, `vector`, `text`, `frame`, `section`, `component`, `slice` | `node.add` |
-| `type` | `paint`, `text`, `effect`, `grid` | `style.add`, `style.list` |
-| `type` | `color`, `number`, `string`, `boolean` | `variable.add` |
 | `unit` | `px`, `rem` | `inspect.code` |
 | `vdCompat` | `bestEffort`, `exact`, `ignore` | `file.export` |
 | `view` | `fit`, `center`, `keep` | `comment.goto` |
@@ -138,8 +138,8 @@ Defaults the engine states in its schemas (other defaults are named in the param
 - `file.versionHistory` (reads): Opens the version history panel; the host keeps the saved versions. No parameters.
 - `file.export` (reads): Exports layers, frames by number or the whole file in one format (png, jpg, webp, svg, pdf, xml, fig), as one file or one per layer (perObject, optionally by each layer's export settings); answers the data.
   - `assets` boolean, Formats: png, jpg, webp, svg, pdf, xml. With perObject: the Inspect tab's assets in and under the layers (layers with export settings, icons as SVG, images as PNG) instead of the layers.
-  - `background` string, Formats: png, jpg, webp. A colour painted under the picture, or "transparent"; transparent when absent, and white for jpg.
-  - `bleed` number or string, Formats: pdf. The bleed in points, or a length with a unit ("3mm", "0.125in", "9pt"), up to 144 pt.
+  - `background` object or string, Formats: png, jpg, webp. A colour object painted under the picture ({"rgb": "#RRGGBB"}), or "transparent"; transparent when absent, and white for jpg.
+  - `bleed` number or string, Formats: pdf. The bleed in px (a PDF page has one point per px), or a length with a unit ("3mm", "0.125in", "9pt"), up to 144 px.
   - `bleedMarks` boolean, default `false`, Formats: pdf. Bleed marks.
   - `cmyk` boolean, default `false`, Formats: pdf. CMYK colour.
   - `contentsOnly` boolean, default `true`, Formats: png, jpg, webp, svg, pdf, xml. Only the layers themselves, or (false) everything that shows in their area.
@@ -373,8 +373,8 @@ Defaults the engine states in its schemas (other defaults are named in the param
   - `ids` array
   - `scale` number, default 2
 - `object.toggleVisible` (writes): Shows, hides or toggles the visibility of the selected or given layers.
+  - `hidden` boolean
   - `ids` array
-  - `visible` boolean
 - `object.toggleLock` (writes): Locks, unlocks or toggles the lock of the selected or given layers.
   - `ids` array
   - `locked` boolean
@@ -395,7 +395,7 @@ Defaults the engine states in its schemas (other defaults are named in the param
   - `name` string, pattern for the whole name
   - `regex` boolean
   - `replace` string
-  - `start` number, where $n starts and $N stops; default 1
+  - `start` json, where $n starts and $N stops; default 1
 - `object.moveToPage` (writes): Moves the selected or given layers to another page.
   - `ids` array
   - `page` integer
@@ -630,19 +630,19 @@ Defaults the engine states in its schemas (other defaults are named in the param
   - `text` string, read by the command beside its listed parameters
 - `tool.comment` (reads): Chooses the Comment tool in the editor; use comment.add to add a comment directly. No parameters.
 - `tool.shapeBuilder` (reads): Chooses the Shape builder tool in the editor; the design is unchanged. No parameters.
-- `node.add` (writes): Creates a layer of a type (rectangle, ellipse, polygon, star, line, arrow, vector, text, frame, section, component, slice) at x, y in a parent with properties; answers its id.
+- `node.add` (writes): Creates a layer of a kind (rectangle, ellipse, polygon, star, line, arrow, vector, text, frame, section, component, slice) at x, y in a parent with properties; answers its id.
   - `characters` string
   - `closed` boolean, vector points: a closed shape
   - `height` number
   - `index` integer, a position counted from 0 (the first is 0)
+  - `kind` string, one of `rectangle` | `ellipse` | `polygon` | `star` | `line` | `arrow` | `vector` | `text` | `frame` | `section` | `component` | `slice`
   - `name` string
   - `parent` integer or string, an id (a number, or its digits as text)
   - `path` string, SVG path data for vector
   - `points` array[], vector: instead of path
   - `props` object
   - `select` boolean
-  - `text` string, for text
-  - `type` string, one of `rectangle` | `ellipse` | `polygon` | `star` | `line` | `arrow` | `vector` | `text` | `frame` | `section` | `component` | `slice`
+  - `text` json, for text
   - `width` number
   - `x` number
   - `y` number, relative to the parent frame; groups don't count
@@ -695,7 +695,7 @@ Defaults the engine states in its schemas (other defaults are named in the param
 - `text.add` (writes): Creates a text layer at x, y in a parent with optional fixed width and text properties (font, size and more); answers its id.
   - `parent` integer or string, an id (a number, or its digits as text)
   - `props` object
-  - `text` string
+  - `text` json
   - `width` number, fixed width wraps
   - `x` number
   - `y` number
@@ -738,11 +738,9 @@ Defaults the engine states in its schemas (other defaults are named in the param
   - `ids` array
 - `select.remove` (reads): Removes the layers ids from the selection.
   - `ids` array
-- `select.layersAt` (reads): Answers every layer under a page point, front-most first, with its id, name, type and depth.
+- `select.layersAt` (reads): Answers every layer under a page point, front-most first, with its id, name, kind and depth.
   - `id` integer or string, read by the command beside its listed parameters
   - `ids` array, read by the command beside its listed parameters
-  - `item` string, read by the command beside its listed parameters
-  - `value` string, read by the command beside its listed parameters
   - `x` number
   - `y` number, page coordinates
 - `select.area` (reads): Selects the layers inside a marquee rectangle (adding or including nested layers as asked); answers the selection.
@@ -770,8 +768,8 @@ Defaults the engine states in its schemas (other defaults are named in the param
 - `node.set` (writes): Sets properties of a layer: name, visibility, lock, opacity, blend, position, size, rotation, fills, strokes, effects, corner radius, constraints, auto layout and text fields.
   - `id` integer, The layer to change (default the selection).
   - `ids` integer[], The layers to change (default the selection).
-  - `props` object, required, The properties to set: name, visible, locked, opacity (0-1), blend, x, y (relative to the parent frame; groups don't count), width, height, rotation (degrees), fills (paints or colours; gradients as {kind: linearGradient|radialGradient|angularGradient|diamondGradient, stops: ["#hex", ...], from?, to?} too), fill (colour, or "none"/null: no fill), strokes, stroke (colour, or "none"/null: no stroke), strokeWeight, strokeAlign (inside|center|outside), strokeSides [t,r,b,l], strokeTopWeight / strokeRightWeight / strokeBottomWeight / strokeLeftWeight (one side; turns on individual strokes), strokeCap / startCap / endCap, strokeJoin, miterAngle (degrees: sharper joins bevel; or miterLimit as a ratio), dashes [..], widthProfile (preset uniform|wedge|taper|eye|rounded|pinch, [[t, scale], ...] or null), brush (preset id, {preset, spacing, sizeJitter, rotationJitter, scatter, seed} or null), cornerRadius (n or [tl,tr,br,bl]), cornerSmoothing (0-1), effects, clip, isMask, layout (null|horizontal|vertical|grid|{...}), gap, crossGap, padding (n or [t,r,b,l]), paddingTop/Right/Bottom/Left, mainAlign (min|center|max, or the auto gaps spaceBetween|spaceAround|spaceEvenly), crossAlign (min|center|max|baseline: first text baselines, horizontal layouts), contentAlign (wrapped lines: auto = packed where crossAlign says | spaceBetween), wrap (rows of a horizontal layout, columns of a vertical one), strokesIncluded (the frame's inside stroke takes up space), reverseZ (canvas stacking: true = first on top), columnGap / rowGap (aliases of gap / crossGap), gridColumns, gridRows, columnTracks / rowTracks ([120 | "1fr" | "auto" | {sizing, value}]), gridColumn / gridRow (0-based cell anchor, null = auto), gridColumnSpan, gridRowSpan, gridAlignH / gridAlignV (a grid child's alignment in its cell: min|center|max, auto/null = the frame's), sizingH / sizingV (fixed|hug|fill), absolute (ignore auto layout; follows constraints), minWidth, maxWidth, minHeight, maxHeight (null removes), constraints {horizontal, vertical}, grids, exports, characters, fontFamily, fontStyle, fontSize, lineHeight (auto|px|"150%"), letterSpacing (px|"2%"), textAlign (left|center|right|justified), textAlignVertical, textAutoResize (widthAndHeight|height|none|truncate), textDecoration, textDecorationStyle (solid|dotted|wavy), textDecorationThickness / textDecorationOffset (auto|px|"10%" of the font size; the offset runs from the baseline down to an underline's top edge), textDecorationSkipInk (underlines break around descenders), textDecorationColor (colour, or auto/null: the text's), textCase (original|upper|lower|title|smallCaps), paragraphSpacing, paragraphIndent, listStyle (none|bulleted|numbered; with start/end: the paragraphs those chars touch), indentation (list nesting level 0-8, same range rule), listSpacing (px between list items, in place of paragraphSpacing), hangingPunctuation, hangingList (markers outside the box), leadingTrim (vertical trim: none|capHeight), maxLines, features ({tag: bool}, e.g. {"liga": false, "tnum": true}), fontVariations / variationSettings ({axis: number}, e.g. {"wght": 550, "wdth": 85}; null = none), path (a vector's SVG path data: replaces its geometry, keeping the layer, its paints, styles and bindings; width/height in the same call scale it as node.add does; its own box goes at the layer's x/y, or with x/y given, at x + its left edge and y + its top as node.add places it), pointCount, innerRadius, arcStart, arcSweep, arcInner, booleanOperation (a boolean group's operation, or an operand's own; null: the group's), operandOperation (a layer in a boolean group: how it combines with the operands below it; null: the group's), constrainProportions, description, interactions, overflow, pluginData {k: v}
-- `node.get` (reads): Answers one layer's properties by id: its type, geometry, paints, effects, layout and children.
+  - `props` object, required, The properties to set: name, hidden, locked, opacity (0-1), blend, x, y (relative to the parent frame; groups don't count), width, height, rotation (degrees, clockwise), fills (paints or colours; gradients as {kind: linearGradient|radialGradient|angularGradient|diamondGradient, stops: [colour, ...], from?, to?} too), fill (colour, or "none"/null: no fill), strokes, stroke (colour, or "none"/null: no stroke), strokeWeight, strokeAlign (inside|center|outside), strokeSides [t,r,b,l], strokeTopWeight / strokeRightWeight / strokeBottomWeight / strokeLeftWeight (one side; turns on individual strokes), strokeCap / startCap / endCap, strokeJoin, miterAngle (degrees: sharper joins bevel; or miterLimit as a ratio), dashes [..], widthProfile (preset uniform|wedge|taper|eye|rounded|pinch, [[t, scale], ...] or null), brush (preset id, {preset, spacing, sizeJitter, rotationJitter, scatter, seed} or null), cornerRadius (n or [tl,tr,br,bl]), cornerSmoothing (0-1), effects, clip, isMask, layout (null|horizontal|vertical|grid|{...}), gap, crossGap, padding (n or [t,r,b,l]), paddingTop/Right/Bottom/Left, mainAlign (min|center|max, or the auto gaps spaceBetween|spaceAround|spaceEvenly), crossAlign (min|center|max|baseline: first text baselines, horizontal layouts), contentAlign (wrapped lines: auto = packed where crossAlign says | spaceBetween), wrap (rows of a horizontal layout, columns of a vertical one), strokesIncluded (the frame's inside stroke takes up space), reverseZ (canvas stacking: true = first on top), columnGap / rowGap (aliases of gap / crossGap), gridColumns, gridRows, columnTracks / rowTracks ([120 | "1fr" | "auto" | {kind, value}]), gridColumn / gridRow (0-based cell anchor, null = auto), gridColumnSpan, gridRowSpan, gridAlignH / gridAlignV (a grid child's alignment in its cell: min|center|max, auto/null = the frame's), sizingH / sizingV (fixed|hug|fill), absolute (ignore auto layout; follows constraints), minWidth, maxWidth, minHeight, maxHeight (null removes), constraints {horizontal, vertical}, grids, exports, characters, fontFamily, fontStyle, fontSize, lineHeight ({kind: auto} | {kind: pixels, pixels} | {kind: ratio, ratio}, as node.get reads it, or auto|px|"150%"), letterSpacing ({kind: pixels, pixels} | {kind: ratio, ratio}, or px|"2%"), textAlign (left|center|right|justify), textAlignVertical (top|center|bottom), textAutoResize (widthAndHeight|height|none|truncate), textDecoration, textDecorationStyle (solid|dotted|wavy), textDecorationThickness / textDecorationOffset (auto|px|"10%" of the font size; the offset runs from the baseline down to an underline's top edge), textDecorationSkipInk (underlines break around descenders), textDecorationColor (colour, or auto/null: the text's), textCase (original|upper|lower|title|smallCaps), paragraphSpacing, paragraphIndent, listStyle (none|bulleted|numbered; with start/end: the paragraphs those chars touch), indentation (list nesting level 0-8, same range rule), listSpacing (px between list items, in place of paragraphSpacing), hangingPunctuation, hangingList (markers outside the box), leadingTrim (vertical trim: none|capHeight), maxLines, features ({tag: bool}, e.g. {"liga": false, "tnum": true}), fontVariations / variationSettings ({axis: number}, e.g. {"wght": 550, "wdth": 85}; null = none), path (a vector's SVG path data: replaces its geometry, keeping the layer, its paints, styles and bindings; width/height in the same call scale it as node.add does; its own box goes at the layer's x/y, or with x/y given, at x + its left edge and y + its top as node.add places it), pointCount, innerRadius, arcStart, arcSweep, arcInner, booleanOperation (a boolean group's operation, or an operand's own; null: the group's), operandOperation (a layer in a boolean group: how it combines with the operands below it; null: the group's), constrainProportions, description, interactions, overflow, pluginData {k: v}
+- `node.get` (reads): Answers one layer's properties by id: its kind, geometry, paints, effects, layout and children.
   - `id` integer or string, an id
 - `node.reparent` (writes): Moves layers into another parent at an index among its children.
   - `id` integer or string, read by the command beside its listed parameters
@@ -783,10 +781,10 @@ Defaults the engine states in its schemas (other defaults are named in the param
   - `index` integer, a position counted from 0 (the first is 0)
 - `fill.add` (writes): Adds a fill paint (default light grey, white for frames) on top of the selected or given layers' fills.
   - `ids` array
-  - `paint` string or object
+  - `paint` object, A colour object ({"rgb": "#RRGGBB"}, with "alpha" 0 to 1 when not opaque) for a solid paint, or a paint object (a solid colour, a gradient or an image).
 - `stroke.add` (writes): Adds a stroke paint (default black) to the selected or given layers.
   - `ids` array
-  - `paint` string or object
+  - `paint` object, A colour object ({"rgb": "#RRGGBB"}, with "alpha" 0 to 1 when not opaque) for a solid paint, or a paint object (a solid colour, a gradient or an image).
 - `fill.remove` (writes): Removes the fill at index from the selected or given layers.
   - `ids` array
   - `index` integer, a position counted from 0 (the first is 0)
@@ -795,20 +793,20 @@ Defaults the engine states in its schemas (other defaults are named in the param
   - `index` integer, a position counted from 0 (the first is 0)
 - `fill.set` (writes): Sets the fill at index (default the top one) of the selected or given layers to a paint or colour, with opacity, visibility and blend.
   - `blend` string
-  - `color` string, one of several alternative parameters
+  - `color` json, one of several alternative parameters
+  - `hidden` boolean
   - `ids` array
   - `index` integer, a position counted from 0 (the first is 0)
-  - `opacity` number
+  - `opacity` number, 0 to 1
   - `paint` json, one of several alternative parameters
-  - `visible` boolean
 - `stroke.set` (writes): Sets the stroke at index of the selected or given layers to a paint or colour, with opacity, visibility and blend.
   - `blend` string
-  - `color` string, one of several alternative parameters
+  - `color` json, one of several alternative parameters
+  - `hidden` boolean
   - `ids` array
   - `index` integer, a position counted from 0 (the first is 0)
   - `opacity` number
   - `paint` json, one of several alternative parameters
-  - `visible` boolean
 - `fill.copy` (reads): Copies one fill of a layer (default the top one) so fill.paste can apply it.
   - `id` integer or string, an id
   - `ids` array, the first layer
@@ -848,7 +846,7 @@ Defaults the engine states in its schemas (other defaults are named in the param
 - `effect.add` (writes): Adds an effect (drop shadow, inner shadow, layer or background blur, noise, texture, glass) to the selected or given layers.
   - `effect` object, read by the command beside its listed parameters
   - `ids` array
-  - `type` string, one of `dropShadow` | `innerShadow` | `layerBlur` | `backgroundBlur` | `noise` | `texture` | `glass`
+  - `kind` string, one of `dropShadow` | `innerShadow` | `layerBlur` | `backgroundBlur` | `noise` | `texture` | `glass`
 - `effect.remove` (writes): Removes the effect at index from the selected or given layers.
   - `ids` array
   - `index` integer, a position counted from 0 (the first is 0)
@@ -864,7 +862,7 @@ Defaults the engine states in its schemas (other defaults are named in the param
   - `ids` array
   - `index` integer, a position counted from 0 (the first is 0); replace the effect there; without: add one
 - `grid.add` (writes): Adds a layout grid (grid, columns or rows) to the selected or given frames.
-  - `grid` object
+  - `grid` object, {kind?: grid|columns|rows, size?: px, count?: u32, gutter?: px, offset?: px, align?: stretch|min|center|max, color? (a colour {rgb, alpha?}), hidden?: bool}; a colour {rgb, alpha?}
   - `ids` array
 - `grid.remove` (writes): Removes the layout grid at index from the selected or given frames.
   - `ids` array
@@ -882,7 +880,7 @@ Defaults the engine states in its schemas (other defaults are named in the param
   - `ids` array
   - `includeBoundingBox` boolean
   - `index` integer, a position counted from 0 (the first is 0)
-  - `size` number, 2x|512w|512h|{by, value}
+  - `size` json, 2x|512w|512h|{by, value}
   - `suffix` string
   - `svgIdAttribute` json
   - `svgOutlineText` string
@@ -920,7 +918,7 @@ Defaults the engine states in its schemas (other defaults are named in the param
   - `ids` array
   - `text` string, read by the command beside its listed parameters
 - `select.setPaint` (writes): Replaces the paint in given fill or stroke slots (from select.colors) with a new paint.
-  - `paint` string or object
+  - `paint` object, A colour object ({"rgb": "#RRGGBB"}, with "alpha" 0 to 1 when not opaque) for a solid paint, or a paint object (a solid colour, a gradient or an image).
   - `targets` object[], [{id, fills, index, range: [start,end] | null}]
 - `select.applyColorStyle` (writes): Applies a colour style to the given fill or stroke slots (from select.colors).
   - `style` string
@@ -975,11 +973,11 @@ Defaults the engine states in its schemas (other defaults are named in the param
   - `cy` number, pivot; default top-left
   - `factor` number
   - `ids` array
-- `transform.resize` (writes): Resizes the selected or given layers to a width and/or height, keeping an anchor point fixed.
-  - `anchor` string, one of `tl` | `t` | `tr` | `l` | `c` | `r` | `bl` | `b` | `br`
+- `transform.resize` (writes): Resizes the selected or given layers to a width and/or height, keeping an origin point fixed (one of nine positions).
   - `height` number
   - `id` integer or string, read by the command beside its listed parameters
   - `ids` array
+  - `origin` json, topLeft|top|topRight|left|center|right|bottomLeft|bottom|bottomRight; default topLeft
   - `width` number
 - `object.convertToGroup` (writes): Converts the selected or given frames into groups in place, dropping frame-only properties like auto layout and fills.
   - `ids` array
@@ -1018,11 +1016,11 @@ Defaults the engine states in its schemas (other defaults are named in the param
   - `direction` string, read by the command beside its listed parameters
   - `id` integer or string, read by the command beside its listed parameters
   - `ids` array, read by the command beside its listed parameters
-- `layout.setTrack` (writes): Sets the sizing (fixed, hug or fill) of one column or row track of a grid auto layout.
+- `layout.setTrack` (writes): Sets the kind (fixed, hug or fill) and value of one column or row track of a grid auto layout.
   - `axis` string, one of `columns` | `rows`
   - `ids` array
   - `index` integer, a position counted from 0 (the first is 0); 0-based
-  - `sizing` string, one of `fixed` | `hug` | `fill`
+  - `kind` string, one of `fixed` | `hug` | `fill`
   - `value` number
 - `file.inspect` (reads): Answers the whole file: its pages (the current one in depth), styles, variables, images, colour profile, selection and undo state. No parameters.
 - `file.properties` (writes): Answers the file's facts (pages, frames, layers, components, styles, variables, images, comments, colour profile) and its metadata (its name); with set, changes the metadata.
@@ -1033,7 +1031,7 @@ Defaults the engine states in its schemas (other defaults are named in the param
   - `id` string, an id
   - `name` string
   - `snapshot` json, base64
-  - `time` number, the host's checkpoint, shown in the banner
+  - `time` json, the host's checkpoint, shown in the banner
 - `version.exitPreview` (reads): Ends a version preview and shows the current document again. No parameters.
 - `page.add` (writes): Adds a page (a name starting with a hyphen adds a divider).
   - `name` string
@@ -1055,30 +1053,30 @@ Defaults the engine states in its schemas (other defaults are named in the param
   - `x` number, read by the command beside its listed parameters
   - `y` number, read by the command beside its listed parameters
 - `page.setBackground` (writes): Sets a page's canvas background colour.
-  - `color` string
+  - `color` json
   - `id` integer or string, an id
 - `page.list` (reads): Answers the file's pages with their ids, names and which is current. No parameters.
 - `guide.add` (writes): Adds a vertical or horizontal ruler guide at an offset on a frame or the page; answers its index.
-  - `frame` integer, one of several alternative parameters
+  - `frame` json, one of several alternative parameters
   - `offset` number
   - `page` integer, one of several alternative parameters
   - `vertical` boolean
 - `guide.move` (writes): Moves a ruler guide to a new offset.
-  - `frame` integer, one of several alternative parameters
+  - `frame` json, one of several alternative parameters
   - `id` integer or string, read by the command beside its listed parameters
   - `index` integer, a position counted from 0 (the first is 0)
   - `offset` number
   - `page` integer, one of several alternative parameters
 - `guide.remove` (writes): Removes a ruler guide (default the selected one).
-  - `frame` integer, one of several alternative parameters
+  - `frame` json, one of several alternative parameters
   - `index` integer, a position counted from 0 (the first is 0)
   - `page` integer, one of several alternative parameters
 - `guide.select` (reads): Selects a ruler guide so it can be deleted or nudged, deselecting layers.
-  - `frame` integer, one of several alternative parameters
+  - `frame` json, one of several alternative parameters
   - `index` integer, a position counted from 0 (the first is 0)
   - `page` integer, one of several alternative parameters
 - `guide.clear` (writes): Removes all ruler guides from a frame or the page.
-  - `frame` integer, one of several alternative parameters
+  - `frame` json, one of several alternative parameters
   - `id` integer or string, read by the command beside its listed parameters
   - `page` integer, one of several alternative parameters
 - `view.devMode` (reads): Switches the editor into or out of Dev Mode; the design is unchanged. No parameters.
@@ -1096,20 +1094,20 @@ Defaults the engine states in its schemas (other defaults are named in the param
   - `sizeJitter` number
   - `spacing` number
 - `tool.scaleAnchor` (reads): Sets (or answers) the point that stays put when the Scale tool scales.
-  - `anchor` string, one of `tl` | `t` | `tr` | `l` | `c` | `r` | `bl` | `b` | `br`
+  - `origin` string, one of `topLeft` | `top` | `topRight` | `left` | `center` | `right` | `bottomLeft` | `bottom` | `bottomRight`
 - `tool.textOnPath` (reads): Chooses the text-on-path tool: a click on a path puts new text on it. No parameters.
 - `text.onPath` (writes): Puts a text layer on a vector or shape path, starting at a fraction along it, optionally flipped.
   - `flip` boolean
   - `id` integer or string, read by the command beside its listed parameters
   - `ids` array, the text and the path layer, instead of the selection
   - `path` string, vector or shape layer; default: the selected text and other layer
-  - `start` number, 0..1 along the path
-  - `text` string, text layer
+  - `start` json, 0..1 along the path
+  - `text` json, text layer
 - `text.pathOptions` (writes): Sets where text on a path starts and whether it is flipped.
   - `flip` boolean
   - `id` integer or string, read by the command beside its listed parameters
   - `ids` array
-  - `start` number, 0..1 along the path
+  - `start` json, 0..1 along the path
   - `text` string, read by the command beside its listed parameters
 - `text.removeFromPath` (writes): Takes text off its path, back to a line of auto-width text.
   - `ids` array
@@ -1161,7 +1159,7 @@ Defaults the engine states in its schemas (other defaults are named in the param
   - `characters` string
   - `id` integer or string, an id
 - `text.style` (writes): Styles a character range of a text layer: font family, style, weight, size, line height, letter spacing, decoration, case, link and fills.
-  - `end` number
+  - `end` json
   - `fontFamily` string
   - `fontSize` number
   - `fontStyle` string
@@ -1170,7 +1168,7 @@ Defaults the engine states in its schemas (other defaults are named in the param
   - `id` integer or string, an id
   - `letterSpacing` number or object
   - `lineHeight` number or object
-  - `start` number
+  - `start` json
   - `textCase` string, one of `original` | `upper` | `lower` | `title` | `smallCaps`
   - `textDecoration` string, one of `none` | `underline` | `strikethrough`
   - `textFills` object[]
@@ -1181,7 +1179,7 @@ Defaults the engine states in its schemas (other defaults are named in the param
   - `index` number, read by the command beside its listed parameters
   - `text` string, read by the command beside its listed parameters
 - `text.edit.insert` (writes): Types text at the caret of the text being edited, replacing the selected range.
-  - `text` string
+  - `text` json
 - `text.edit.key` (writes): Presses an editing key (backspace, arrows, home, end, enter, tab and more) in the text being edited.
   - `alt` boolean
   - `cmd` boolean
@@ -1204,7 +1202,7 @@ Defaults the engine states in its schemas (other defaults are named in the param
   - `text` string, read by the command beside its listed parameters
 - `text.edit.preedit` (reads): Shows IME composition text at the caret (empty cancels); text.edit.insert commits it.
   - `cursor` integer
-  - `text` string, empty = cancel
+  - `text` json, empty = cancel
 - `text.edit.selection` (reads): Answers the caret and selected range of the text being edited. No parameters.
 - `text.edit.end` (reads): Stops editing text and commits what was typed, leaving the text layer selected.
   - `id` integer or string, read by the command beside its listed parameters
@@ -1227,19 +1225,19 @@ Defaults the engine states in its schemas (other defaults are named in the param
 - `style.add` (writes): Creates a paint, text, effect or grid style from a layer (default the first selected) or a value; answers its id.
   - `description` string
   - `from` integer or string, an id (a number, or its digits as text)
+  - `kind` string, one of `paint` | `text` | `effect` | `grid`
   - `name` string
-  - `type` string, one of `paint` | `text` | `effect` | `grid`
   - `value` json
 - `style.apply` (writes): Applies a style by id or name to the selected or given layers (fill or stroke for paint styles, a range for text styles).
-  - `end` number, text styles: these chars; while editing text, the selected chars
+  - `end` json, text styles: these chars; while editing text, the selected chars
   - `ids` array
-  - `start` number
+  - `start` json
   - `style` string, id or name
   - `target` string, one of `fill` | `stroke`
 - `style.detach` (writes): Detaches a style from the selected or given layers' fills, strokes, effects, grids or text, keeping their values.
-  - `end` number, text: these chars; while editing text, the selected chars
+  - `end` json, text: these chars; while editing text, the selected chars
   - `ids` array
-  - `start` number
+  - `start` json
   - `which` string, one of `fill` | `stroke` | `effect` | `grid` | `text`
 - `style.set` (writes): Edits a style's name, description or value, or redefines it from a layer.
   - `description` string
@@ -1266,8 +1264,8 @@ Defaults the engine states in its schemas (other defaults are named in the param
   - `name` string, "Brand/News"
 - `style.delete` (writes): Deletes a style; layers using it keep their values.
   - `style` string
-- `style.list` (reads): Answers the file's styles, optionally of one type, with their ids, names and values.
-  - `type` string, one of `paint` | `text` | `effect` | `grid`
+- `style.list` (reads): Answers the file's styles, optionally of one kind, with their ids, names and values.
+  - `kind` string, one of `paint` | `text` | `effect` | `grid`
 - `variable.addCollection` (writes): Creates a variable collection with mode names; answers its id.
   - `id` integer or string, read by the command beside its listed parameters
   - `modes` array, read by the command beside its listed parameters
@@ -1280,8 +1278,8 @@ Defaults the engine states in its schemas (other defaults are named in the param
 - `variable.add` (writes): Creates a colour, number, string or boolean variable in a collection with values per mode; answers its id.
   - `collection` integer or string, an id (a number, or its digits as text)
   - `description` string
+  - `kind` string, one of `color` | `number` | `string` | `boolean`
   - `name` string
-  - `type` string, one of `color` | `number` | `string` | `boolean`
   - `value` json
   - `values` object, instead of value: one per mode
 - `variable.set` (writes): Sets a variable's value (or an alias to another variable) in a mode.
@@ -1410,10 +1408,10 @@ Defaults the engine states in its schemas (other defaults are named in the param
 - `component.addProperty` (writes): Adds a boolean, text, instance-swap, variant or slot property to a component or set, optionally binding a layer.
   - `default` json
   - `id` integer or string, an id; component, set, or a layer inside a component: it gets bound
+  - `kind` string, one of `boolean` | `text` | `instanceSwap` | `variant` | `slot`
   - `layer` integer, node bound to it; a frame for slots
   - `name` string
   - `preferred` string[]
-  - `type` string, one of `boolean` | `text` | `instanceSwap` | `variant` | `slot`
 - `component.editProperty` (writes): Edits a component property: its name, default value, variant values or preferred components.
   - `default` json
   - `id` integer or string, an id; component or set
@@ -1432,9 +1430,9 @@ Defaults the engine states in its schemas (other defaults are named in the param
   - `ids` array, read by the command beside its listed parameters
   - `layer` integer
   - `property` string or null
-- `component.properties` (reads): Answers the properties of a component, set or instance with their types and values.
+- `component.properties` (reads): Answers the properties of a component, set or instance with their kinds and values.
   - `id` integer or string, an id; component, set or instance
-- `component.list` (reads): Answers the file's components with their type, page, instance count, Assets panel folder and library. No parameters.
+- `component.list` (reads): Answers the file's components with their kind, page, instance count, Assets panel folder and library. No parameters.
 - `library.publish` (writes): Publishes the file's components, sets, styles and variable collections as a library (all or exactly the given ones).
   - `description` string
   - `include` array, read by the command beside its listed parameters
@@ -1495,16 +1493,16 @@ Defaults the engine states in its schemas (other defaults are named in the param
   - `library` integer or string, an id (a number, or its digits as text)
   - `name` string, default "<name> (extended)"
 - `proto.interaction.add` (writes): Adds a prototype interaction to a layer: a trigger (click, hover, drag, key, delay and more), actions and a transition.
-  - `action` object, The action it runs: {kind, …} as the notes say: {id?, ids?, trigger? {kind: onClick|onHover|onPress|onDrag|mouseEnter|mouseLeave|mouseDown|mouseUp|afterDelay {ms}|keyPress {key (a key or a combination: Shift+K, Ctrl+Alt+Delete; or a controller button: Gamepad A|B|X|Y|LB|RB|LT|RT|View|Menu|LS|RS|Up|Down|Left|Right|Home)}}, action?: {kind: navigate {preserveScroll?}|back|scrollTo {offset? [x, y] (where the layer ends up from the top-left)}|openOverlay {position?, anchor? screen|triggerInside|triggerOutside (default screen; the trigger ones measure the position preset on the layer that opens the overlay: outside puts top presets above it and bottom presets below it, edges lined up), offset? [x, y] (position manual: the overlay's top-left from the top-left of the layer that opens it; without it, right below that layer), closeOnOutside? (default true), background?}|swapOverlay|closeOverlay|openUrl {url}|changeTo|setVariable {variable, value | expression (text, e.g. "count + 1")}|setVariableMode {collection, mode}|conditional {blocks [{condition? | expression? (text, e.g. "count >= 3"), actions}]}, dest?}, actions? [..], transition? {kind: instant|dissolve|smartAnimate|moveIn|moveOut|push|slideIn|slideOut, direction?: left|right|top|bottom}, durationMs?, easing? linear|easeIn|easeOut|easeInOut|easeInBack|easeOutBack|easeInOutBack|gentle|quick|bouncy|slow|{kind: customBezier, x1, y1, x2, y2}|{kind: customSpring, mass, stiffness, damping}}, delayMs? (mouse enter, leave, down and up: how long after the gesture the actions run, up to 600000), dest? (a frame id: with id alone, a click that navigates there)} — or {id, dest} for a click-navigate. Returns {index}
+  - `action` object, The action it runs: {kind, …} as the notes say: {id?, ids?, trigger? {kind: onClick|onHover|onPress|onDrag|mouseEnter|mouseLeave|mouseDown|mouseUp|afterDelay {delay (ms)}|keyPress {key (a key or a combination: Shift+K, Ctrl+Alt+Delete; or a controller button: Gamepad A|B|X|Y|LB|RB|LT|RT|View|Menu|LS|RS|Up|Down|Left|Right|Home)}}, action?: {kind: navigate {preserveScroll?}|back|scrollTo {offset? [x, y] (where the layer ends up from the top-left)}|openOverlay {position?, anchor? screen|triggerInside|triggerOutside (default screen; the trigger ones measure the position preset on the layer that opens the overlay: outside puts top presets above it and bottom presets below it, edges lined up), offset? [x, y] (position manual: the overlay's top-left from the top-left of the layer that opens it; without it, right below that layer), closeOnOutside? (default true), background?}|swapOverlay|closeOverlay|openUrl {url}|changeTo|setVariable {variable, value | expression (text, e.g. "count + 1")}|setVariableMode {collection, mode}|conditional {blocks [{condition? | expression? (text, e.g. "count >= 3"), actions}]}, dest?}, actions? [..], transition? {kind: instant|dissolve|smartAnimate|moveIn|moveOut|push|slideIn|slideOut, direction?: left|right|top|bottom}, duration? (ms), easing? linear|easeIn|easeOut|easeInOut|easeInBack|easeOutBack|easeInOutBack|gentle|quick|bouncy|slow|{kind: customBezier, x1, y1, x2, y2}|{kind: customSpring, mass, stiffness, damping}}, delay? (ms; mouse enter, leave, down and up: how long after the gesture the actions run, up to 600000), dest? (a frame id: with id alone, a click that navigates there)} — or {id, dest} for a click-navigate. Returns {index}
   - `actions` object[], Several actions, in order (instead of action).
-  - `delayMs` number, Mouse enter, leave, down and up: how long after the gesture the actions run, up to 600000.
+  - `delay` number, Mouse enter, leave, down and up: how long after the gesture the actions run, up to 600000.
   - `dest` integer, A frame id: with id alone, a click that navigates there.
-  - `durationMs` number
+  - `duration` number
   - `easing` string or object, A named easing (its word, or {kind: <word>}), or {kind: customBezier, x1, y1, x2, y2} or {kind: customSpring, mass, stiffness, damping}.
   - `id` integer, The layer the interaction is on (default the selection).
   - `ids` integer[], The layers it goes on, each its own interaction (instead of id; default the selection).
   - `transition` object, {kind: instant|dissolve|smartAnimate|moveIn|moveOut|push|slideIn|slideOut, direction?: left|right|top|bottom}.
-  - `trigger` object, What starts it: {kind: onClick|onHover|onPress|onDrag|mouseEnter|mouseLeave|mouseDown|mouseUp|afterDelay {ms}|keyPress {key}} (default onClick).
+  - `trigger` object, What starts it: {kind: onClick|onHover|onPress|onDrag|mouseEnter|mouseLeave|mouseDown|mouseUp|afterDelay {delay (ms)}|keyPress {key}} (default onClick).
 - `proto.interaction.clear` (writes): Removes every prototype interaction from the selected or given layers.
   - `id` integer or string, read by the command beside its listed parameters
   - `ids` array
@@ -1515,8 +1513,8 @@ Defaults the engine states in its schemas (other defaults are named in the param
 - `proto.interaction.set` (writes): Replaces or patches the prototype interaction at index: trigger, actions, transition, duration, easing and delay.
   - `action` object, read by the command beside its listed parameters
   - `actions` array, read by the command beside its listed parameters
-  - `delayMs` number, read by the command beside its listed parameters
-  - `durationMs` number, read by the command beside its listed parameters
+  - `delay` number, read by the command beside its listed parameters
+  - `duration` number, read by the command beside its listed parameters
   - `easing` string or object, read by the command beside its listed parameters
   - `id` integer or string, an id
   - `ids` array
@@ -1526,28 +1524,28 @@ Defaults the engine states in its schemas (other defaults are named in the param
   - `trigger` object, read by the command beside its listed parameters
 - `proto.flow.add` (writes): Adds a prototype flow starting at a top-level frame (default the selection).
   - `name` string
-  - `start` number, top-level frame id; default selection
+  - `start` json, top-level frame id; default selection
 - `proto.flow.rename` (writes): Renames a prototype flow and sets its description.
   - `description` string
   - `id` integer or string, read by the command beside its listed parameters
   - `name` string
-  - `start` number
+  - `start` json
 - `proto.flow.remove` (writes): Removes a prototype flow starting point.
-  - `start` number
-- `proto.settings` (writes): Sets the prototype's device, background, rotation, device colour and custom size.
-  - `background` string
-  - `color` string, one of the device's colours by name
+  - `start` json
+- `proto.settings` (writes): Sets the prototype's device, background, rotation, device finish and custom size.
+  - `background` object, A colour: {"rgb": "#RRGGBB"}, with "alpha" 0 to 1 when not opaque ({"rgbFloat": [r, g, b]} between the 8-bit steps).
   - `device` string
-  - `height` number, the custom size's screen, 1–10000 points; picks "Custom size"
+  - `finish` json, one of the device's finishes by name: the colour of its body
+  - `height` number, the custom size's screen, 1–10000 px; picks "Custom size"
   - `responsive` boolean, frames resize to the screen and their constraints and auto layout respond
   - `rotation` string or integer
   - `width` number
 - `proto.present` (reads): Opens the prototype presenter from a frame (default the selected frame or first flow).
   - `id` integer or string, read by the command beside its listed parameters
-  - `start` number, frame id; default: the selected frame, else the first flow, else the first frame
+  - `start` json, frame id; default: the selected frame, else the first flow, else the first frame
 - `proto.preview` (reads): Opens a floating live prototype preview over the canvas from a frame.
   - `id` integer or string, read by the command beside its listed parameters
-  - `start` number, frame id; default as proto.present
+  - `start` json, frame id; default as proto.present
 - `proto.closePreview` (reads): Closes the floating prototype preview.
   - `force` boolean, read by the command beside its listed parameters
   - `id` integer or string, read by the command beside its listed parameters
@@ -1667,7 +1665,7 @@ Defaults the engine states in its schemas (other defaults are named in the param
 - `comment.next` (reads): Opens the next comment thread in the filtered list.
   - `author` string
   - `filter` string, one of `all` | `open` | `resolved` | `mine` | `unread`
-  - `frame` integer
+  - `frame` json
   - `id` integer or string, an id; the thread to step from; omitted: the first
   - `page` integer
   - `query` string
@@ -1675,7 +1673,7 @@ Defaults the engine states in its schemas (other defaults are named in the param
 - `comment.previous` (reads): Opens the previous comment thread in the filtered list.
   - `author` string
   - `filter` string, one of `all` | `open` | `resolved` | `mine` | `unread`
-  - `frame` integer
+  - `frame` json
   - `id` integer or string, an id; the thread to step from; omitted: the last
   - `page` integer
   - `query` string
@@ -1688,7 +1686,7 @@ Defaults the engine states in its schemas (other defaults are named in the param
 - `comment.list` (reads): Answers the comment threads of the current page or every page, filtered, sorted and searched, with their anchors and comments.
   - `author` string
   - `filter` string, one of `all` | `open` | `resolved` | `mine` | `unread`
-  - `frame` integer, a top-level frame id
+  - `frame` json, a top-level frame id
   - `page` integer, default: current; "all" for every page
   - `query` string
   - `resolved` boolean
@@ -1727,7 +1725,7 @@ Defaults the engine states in its schemas (other defaults are named in the param
 - `vector.edit.setHandle` (writes): Places one handle of a segment at local x, y, optionally breaking its mirroring.
   - `independent` boolean
   - `segment` integer
-  - `start` number, bool
+  - `start` json, bool
   - `x` number
   - `y` number, local
 - `vector.edit.moveHandles` (writes): Moves the selected (or given) handles by dx, dy page units.
@@ -1806,7 +1804,7 @@ Defaults the engine states in its schemas (other defaults are named in the param
   - `index` number, read by the command beside its listed parameters
   - `width` number
 - `vector.edit.rotate` (writes): Rotates the selected points by an angle about a page pivot (default their box centre).
-  - `angle` number, degrees, counter-clockwise
+  - `angle` number, degrees, clockwise
   - `cx` number
   - `cy` number, page pivot; default the box centre
 - `vector.edit.transform` (writes): Transforms points (default the selected ones) by a page-space affine matrix.
@@ -1892,11 +1890,11 @@ Defaults the engine states in its schemas (other defaults are named in the param
   - `server` string, read by the command beside its listed parameters
 - `annotation.categories` (reads): Answers the annotation categories with their colours and use counts. No parameters.
 - `annotation.addCategory` (writes): Adds an annotation category with a name and colour; answers its id.
-  - `color` string, default the first unused colour
+  - `color` json, default the first unused colour
   - `name` string
 - `annotation.editCategory` (writes): Renames or recolours an annotation category.
   - `assets` boolean, read by the command beside its listed parameters
-  - `color` string
+  - `color` json
   - `id` integer or string, an id; id or name
   - `name` string
   - `page` string, read by the command beside its listed parameters
@@ -1964,15 +1962,13 @@ Defaults the engine states in its schemas (other defaults are named in the param
 - `widget.list` (reads): Answers the widgets in the file with their plugin, state, targets, fields and menu.
   - `id` integer or string, read by the command beside its listed parameters
   - `ids` array, read by the command beside its listed parameters
-  - `item` string, read by the command beside its listed parameters
-  - `value` string, read by the command beside its listed parameters
 - `data.fill` (writes): Repeats a frame once per data row, filling named text layers, fills and visibility from each row.
   - `dir` string, one of `right` | `down`
   - `format` object
   - `formats` object
   - `gap` number
   - `id` integer or string, an id; the frame to repeat
-  - `rows` object[], #rrggbb; true or text.fit's {maxLines?, minSize?, orphans?}: size the text to its box; the copy's name; every layer with that name in the copy; up to 500 rows
+  - `rows` object[], a colour, {"rgb": "#RRGGBB"}; true or text.fit's {maxLines?, minSize?, orphans?}: size the text to its box; the copy's name; every layer with that name in the copy; up to 500 rows
   - `scale` number, png, jpg, webp; default 1
 - `text.fit` (writes): Shrinks the font of text layers so their text fits the box, within a minimum size and line limit.
   - `ids` array, text layers; default the selection
@@ -1981,10 +1977,10 @@ Defaults the engine states in its schemas (other defaults are named in the param
   - `orphans` boolean
 - `board.sticky` (writes): Adds a sticky note with text and colour on a board; answers its id.
   - `author` string or boolean
-  - `color` string, yellow|orange|red|pink|violet|blue|green|gray or hex; default the sticky tool's
+  - `color` json, a board colour {"preset": yellow|orange|red|pink|violet|blue|green|gray}, or a colour object {"rgb": "#RRGGBB"}; default the sticky tool's
   - `id` integer or string, read by the command beside its listed parameters
   - `parent` integer or string, an id (a number, or its digits as text)
-  - `text` string
+  - `text` json
   - `x` number
   - `y` number, its top-left, in the parent
 - `board.nextSticky` (writes): Adds a sticky of the same colour beside another (right, below, left or above).
@@ -1992,12 +1988,12 @@ Defaults the engine states in its schemas (other defaults are named in the param
   - `id` integer or string, an id; a sticky; default the selected or edited one
   - `side` string, one of `right` | `below` | `left` | `above`, default right
 - `board.shape` (writes): Adds a shape with text (rectangle, ellipse, diamond, speech bubble and more) on a board.
-  - `color` string
+  - `color` json
   - `height` number, default 160
   - `id` integer or string, read by the command beside its listed parameters
   - `parent` integer or string, an id (a number, or its digits as text)
   - `shape` string, one of `rectangle` | `roundedRectangle` | `ellipse` | `diamond` | `triangle` | `speechBubble` | `chevron`
-  - `text` string
+  - `text` json
   - `width` number
   - `x` number
   - `y` number
@@ -2020,20 +2016,20 @@ Defaults the engine states in its schemas (other defaults are named in the param
 - `board.label` (writes): Sets (or removes) a connector's label text.
   - `id` integer or string, an id; a connector; default the selection
   - `ids` array, read by the command beside its listed parameters
-  - `text` string, empty removes it
+  - `text` json, empty removes it
 - `board.stamp` (writes): Places a stamp badge (thumbs up, heart, +1, star, question, check) on a board.
   - `id` integer or string, read by the command beside its listed parameters
   - `stamp` string, one of `thumbsUp` | `heart` | `plusOne` | `star` | `question` | `check`
   - `x` number
   - `y` number, its centre on the page
 - `board.ink` (writes): Draws a marker or highlighter stroke from SVG path data or points on a board.
-  - `color` string
+  - `color` json
   - `highlighter` boolean
   - `path` string
   - `points` array[], instead of path
   - `select` boolean
 - `board.setColor` (writes): Sets the board colour of stickies, shapes, connectors and ink.
-  - `color` string, a board colour name or hex
+  - `color` json, a board colour {"preset": "<name>"}, or a colour object {"rgb": "#RRGGBB"}
   - `ids` array
 - `board.setStyle` (writes): Sets board styles: shape kind and font size of shapes, connector style and caps.
   - `endCap` string
@@ -2045,25 +2041,22 @@ Defaults the engine states in its schemas (other defaults are named in the param
   - `style` string, one of `straight` | `elbow` | `curved`
   - `text` string, read by the command beside its listed parameters
 - `tool.sticky` (reads): Chooses the sticky note tool; use board.sticky to add one directly.
-  - `color` string
+  - `color` json
   - `id` integer or string, read by the command beside its listed parameters
-  - `target` string, read by the command beside its listed parameters
 - `tool.shape` (reads): Chooses the board shape tool; use board.shape to add one directly.
   - `id` integer or string, read by the command beside its listed parameters
   - `shape` string
-  - `target` string, read by the command beside its listed parameters
   - `text` string, read by the command beside its listed parameters
 - `tool.connector` (reads): Chooses the connector tool; use board.connector to connect directly.
   - `style` string, one of `straight` | `elbow` | `curved`
 - `tool.marker` (reads): Chooses the marker tool; use board.ink to draw directly.
-  - `color` string
+  - `color` json
 - `tool.highlighter` (reads): Chooses the highlighter tool; use board.ink with highlighter to draw directly.
-  - `color` string
+  - `color` json
 - `tool.eraser` (reads): Chooses the board eraser that removes marker and highlighter strokes. No parameters.
 - `tool.stamp` (reads): Chooses the stamp tool; use board.stamp to place one directly.
   - `id` integer or string, read by the command beside its listed parameters
   - `stamp` string
-  - `target` string, read by the command beside its listed parameters
 - `board.timer` (writes): Starts, pauses, resumes, extends or stops the board's countdown timer; answers its state.
   - `action` string, one of `start` | `pause` | `resume` | `add` | `stop`
   - `minutes` number
@@ -2100,7 +2093,7 @@ Defaults the engine states in its schemas (other defaults are named in the param
 - `page.go` (reads): Makes a page the current one, by its id or its index, as clicking it in the Pages list does; answers its id, index and name. Agents name the page a step acts on with `at.part` instead, which goes there for that step only.
   - `id` integer or string, The page to go to, by its id (inspect's `pages[].id`), which stays the same when pages are added, moved or renamed.
   - `index` integer, The page to go to, counted from 0 (its `index` in inspect's `pages`).
-- `page.inspect` (reads): Lists the layers of any page (by id or index), or one layer and the layers in it (by its id), without going to that page: each with its id, name, type, `index` (its place among its siblings, 0 the first child: the bottom unless its frame stacks the first on top) and `z` (its place in paint order, 0 at the bottom), topmost first as the Layers panel shows them.
+- `page.inspect` (reads): Lists the layers of any page (by id or index), or one layer and the layers in it (by its id), without going to that page: each with its id, name, kind, `index` (its place among its siblings, 0 the first child: the bottom unless its frame stacks the first on top) and `z` (its place in paint order, 0 at the bottom), topmost first as the Layers panel shows them.
   - `id` integer or string, A page's id (inspect's `pages[].id`): that page's layers; or a layer's id: that layer and the layers in it.
   - `index` integer, The page to list, counted from 0 (its `index` in inspect's `pages`).
 - `file.render` (reads): Draws a view of the design as a PNG preview, a function of the design and the call alone: a page by id or number, a layer, a frame or an area of a page, framed to it; without a target the first page. Never the current page, the selection or the view, and never a change. Use it to look at the result of an edit.
@@ -2123,8 +2116,8 @@ then its label:
 
 ```json
 design_run {"path": "app.kdesign", "basis": "qx7a", "steps": [
-  {"command": "node.add", "params": {"type": "frame", "parent": 2, "x": 40, "y": 280, "width": 160, "height": 44,
-    "name": "Button", "props": {"fill": "#5645D4", "cornerRadius": 8}}}
+  {"command": "node.add", "params": {"kind": "frame", "parent": 2, "x": 40, "y": 280, "width": 160, "height": 44,
+    "name": "Button", "props": {"fill": {"rgb": "#5645D4"}, "cornerRadius": 8}}}
 ]}
 ```
 
@@ -2134,7 +2127,7 @@ Then, by its id:
 ```json
 design_run {"path": "app.kdesign", "basis": "r2kd", "steps": [
   {"command": "text.add", "params": {"text": "Get started", "x": 0, "y": 0, "parent": 6368281153765377,
-    "props": {"fontSize": 16, "fill": "#FFFFFF"}}},
+    "props": {"fontSize": 16, "fill": {"rgb": "#FFFFFF"}}}},
   {"command": "layout.add", "on": [6368281153765377], "params": {"direction": "horizontal"}},
   {"command": "node.set", "on": [6368281153765377],
     "params": {"props": {"paddingLeft": 24, "paddingRight": 24, "paddingTop": 12, "paddingBottom": 12}}}
@@ -2152,8 +2145,8 @@ to it, and rename the rectangle `Box` (id 3) on `Home`:
 
 ```json
 design_run {"path": "app.kdesign", "basis": "m4c1", "target": {"pageId": 7}, "steps": [
-  {"command": "node.set", "on": [9], "params": {"props": {"fill": "#FF0000"}}},
-  {"command": "node.add", "params": {"type": "ellipse", "parent": 9, "x": 280, "y": 8, "width": 24, "height": 24, "name": "Badge"}},
+  {"command": "node.set", "on": [9], "params": {"props": {"fill": {"rgb": "#FF0000"}}}},
+  {"command": "node.add", "params": {"kind": "ellipse", "parent": 9, "x": 280, "y": 8, "width": 24, "height": 24, "name": "Badge"}},
   {"command": "arrange.roundToPixels"},
   {"command": "node.set", "at": {"part": {"pageId": 1}}, "params": {"ids": [3], "props": {"name": "Hero"}}}
 ]}
@@ -2176,7 +2169,7 @@ It answers a note: `"Rectangle" is at 40.5, 40.25 and 120 x 80.5, not on whole p
 ```json
 design_run {"path": "icons.kdesign", "steps": [
   {"command": "arrange.roundToPixels", "params": {"ids": [3]}},
-  {"command": "node.set", "params": {"ids": [3], "props": {"fill": "#5645D4", "cornerRadius": 12}}}
+  {"command": "node.set", "params": {"ids": [3], "props": {"fill": {"rgb": "#5645D4"}, "cornerRadius": 12}}}
 ]}
 design_check {"path": "icons.kdesign"}
 design_export {"path": "icons.kdesign", "to": "icons.png", "format": "png"}

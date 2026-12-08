@@ -190,7 +190,7 @@ Generated from the kit's `model/schema.json` (`kit.design`, schema version 1). T
 | --- | --- | --- | --- | --- |
 | `name` | string |  | required | The file's name. |
 | `kind` | one of `design`, `board` |  |  | What the file is for (left out: `design`). |
-| `documentColors` | array of [`Color`](#color) |  | required | The colours saved in "Document colors". |
+| `documentColors` | array of [`kdm.Color`](https://github.com/KitionAI/kition-sdk/blob/main/docs/platform/shared-types.md#kdmcolor) |  | required | The colours saved in "Document colors". |
 | `libraries` | [`LibrariesSetting`](#librariessetting) |  |  | Where the library store is: `store`, its root's key (the links and the copies' records are objects of their own). |
 | `colorProfile` | one of `srgb`, `displayP3` |  | `"srgb"` | The colour space colour values are in. |
 | `imagePresets` | array of [`ImagePreset`](#imagepreset) |  |  | Image adjustment presets saved in the file. |
@@ -267,9 +267,9 @@ tool id `` + `key`.
 | Field | Kind | Value | Notes |
 | --- | --- | --- | --- |
 | `asset` | blob | [`kdm.AssetRef`](https://github.com/KitionAI/kition-sdk/blob/main/docs/platform/shared-types.md#kdmassetref) | optional |
-| `height` | integer |  | optional, The bitmap's height in pixels. |
 | `key` | string |  | read-only |
-| `width` | integer |  | optional, The bitmap's width in pixels. |
+| `pixelHeight` | integer | pixels | optional, The bitmap's height in pixels. |
+| `pixelWidth` | integer | pixels | optional, The bitmap's width in pixels. |
 
 ### `Library`
 
@@ -323,7 +323,7 @@ tool id `` + `key`.
 | `locked` | boolean |  | optional, "locked" |
 | `mirrors` | integer |  | optional, Inside an instance: the main component's layer this one mirrors (its `key`). |
 | `name` | string |  | optional |
-| `opacity` | number |  | optional, ≥ 0, ≤ 1 |
+| `opacity` | number | fraction | optional, ≥ 0, ≤ 1 |
 | `props` | json | [`NodeProps`](#nodeprops) | optional, Its other values. |
 | `prototype` | json | [`Prototype`](#prototype) | optional, Its prototype interactions and scrolling. |
 | `stroke` | json | [`StrokeProps`](#strokeprops) | optional, The stroke geometry its stroke paints share. |
@@ -436,7 +436,7 @@ Told apart by `kind`:
 - `navigate`: `dest`: integer; `preserveScroll`: boolean (optional)
 - `back`: no further members
 - `scrollTo`: `dest`: integer; `offset`: [number, number] (optional)
-- `openOverlay`: `dest`: integer; `position`: one of `center`, `topLeft`, `topCenter`, `topRight`, `bottomLeft`, `bottomCenter`, `bottomRight`, `manual`; `closeOnOutside`: boolean; `background`: [`Color`](#color) (optional); `offset`: [number, number] (optional); `anchor`: one of `screen`, `triggerInside`, `triggerOutside` (optional)
+- `openOverlay`: `dest`: integer; `position`: one of `center`, `topLeft`, `topCenter`, `topRight`, `bottomLeft`, `bottomCenter`, `bottomRight`, `manual`; `closeOnOutside`: boolean; `background`: [`kdm.Color`](https://github.com/KitionAI/kition-sdk/blob/main/docs/platform/shared-types.md#kdmcolor) (optional); `offset`: [number, number] (optional); `anchor`: one of `screen`, `triggerInside`, `triggerOutside` (optional)
 - `swapOverlay`: `dest`: integer
 - `closeOverlay`: no further members
 - `openUrl`: `url`: string
@@ -459,7 +459,7 @@ Told apart by `kind`:
 | --- | --- | --- | --- | --- |
 | `id` | string |  | required |  |
 | `name` | string |  | required |  |
-| `color` | [`Color`](#color) |  | required |  |
+| `color` | [`kdm.Color`](https://github.com/KitionAI/kition-sdk/blob/main/docs/platform/shared-types.md#kdmcolor) |  | required |  |
 
 ### `AutoLayout`
 
@@ -584,23 +584,12 @@ How a layer sizes itself in its auto layout parent, and its size limits.
 | `name` | string |  | required | The code component's name. |
 | `template` | string |  | required | The snippet, with `{property}` placeholders. |
 
-### `Color`
-
-A colour: non-premultiplied components from 0 to 1, in the colour space the `colorProfile` setting names (sRGB unless it says otherwise).
-
-| Member | Value | Unit | Default | Meaning |
-| --- | --- | --- | --- | --- |
-| `r` | number | fraction | required | Red, 0 to 1. |
-| `g` | number | fraction | required | Green, 0 to 1. |
-| `b` | number | fraction | required | Blue, 0 to 1. |
-| `a` | number | fraction | required | Alpha, 0 to 1. |
-
 ### `ColorStop`
 
 | Member | Value | Unit | Default | Meaning |
 | --- | --- | --- | --- | --- |
 | `position` | number | fraction | required | Along the gradient, 0 to 1. |
-| `color` | [`Color`](#color) |  | required |  |
+| `color` | [`kdm.Color`](https://github.com/KitionAI/kition-sdk/blob/main/docs/platform/shared-types.md#kdmcolor) |  | required |  |
 
 ### `ConditionalBlock`
 
@@ -633,7 +622,7 @@ How an underline or strikethrough is drawn.
 | `thickness` | [`LineHeight`](#lineheight) |  | required |  |
 | `offset` | [`LineHeight`](#lineheight) |  | required | Underlines: from the baseline down to the line's top edge. |
 | `skipInk` | boolean |  | required | Underlines break where descenders cross them. |
-| `color` | [`Color`](#color) |  |  | Left out: the text's fills. |
+| `color` | [`kdm.Color`](https://github.com/KitionAI/kition-sdk/blob/main/docs/platform/shared-types.md#kdmcolor) |  |  | Left out: the text's fills. |
 
 ### `Dev`
 
@@ -668,9 +657,9 @@ Handoff: status, annotations, code links, dev resources and measurements.
 | Member | Value | Unit | Default | Meaning |
 | --- | --- | --- | --- | --- |
 | `device` | string |  | required | The device a prototype is shown on (empty: none). |
-| `background` | [`Color`](#color) |  | required |  |
+| `background` | [`kdm.Color`](https://github.com/KitionAI/kition-sdk/blob/main/docs/platform/shared-types.md#kdmcolor) |  | required |  |
 | `rotation` | one of `portrait`, `landscape` |  | required |  |
-| `color` | string |  |  | The device's colour, by name. |
+| `finish` | string |  |  | The device's finish (the colour of its body), by name. |
 | `customSize` | [number, number] |  |  | A custom device's screen. |
 | `responsive` | boolean |  |  | The presented frame is resized to the screen. |
 
@@ -704,11 +693,11 @@ One effect of a layer, told apart by `kind`.
 
 Told apart by `kind`:
 
-- `dropShadow`: `color`: [`Color`](#color); `offset`: [number, number]; `radius`: number; `spread`: number; `blend`: [`BlendMode`](#blendmode); `showBehind`: boolean
-- `innerShadow`: `color`: [`Color`](#color); `offset`: [number, number]; `radius`: number; `spread`: number; `blend`: [`BlendMode`](#blendmode); `showBehind`: boolean
+- `dropShadow`: `color`: [`kdm.Color`](https://github.com/KitionAI/kition-sdk/blob/main/docs/platform/shared-types.md#kdmcolor); `offset`: [number, number]; `radius`: number; `spread`: number; `blend`: [`BlendMode`](#blendmode); `showBehind`: boolean
+- `innerShadow`: `color`: [`kdm.Color`](https://github.com/KitionAI/kition-sdk/blob/main/docs/platform/shared-types.md#kdmcolor); `offset`: [number, number]; `radius`: number; `spread`: number; `blend`: [`BlendMode`](#blendmode); `showBehind`: boolean
 - `layerBlur`: `radius`: number; `blurType`: one of `uniform`, `progressive`; `startRadius`: number; `start`: [`UnitPoint`](#unitpoint); `end`: [`UnitPoint`](#unitpoint)
 - `backgroundBlur`: `radius`: number; `blurType`: one of `uniform`, `progressive`; `startRadius`: number; `start`: [`UnitPoint`](#unitpoint); `end`: [`UnitPoint`](#unitpoint)
-- `noise`: `mode`: one of `mono`, `duo`, `multi`; `size`: number; `sizeY`: number (optional); `density`: number; `color`: [`Color`](#color); `secondary`: [`Color`](#color); `opacity`: number; `blend`: [`BlendMode`](#blendmode)
+- `noise`: `mode`: one of `mono`, `duo`, `multi`; `size`: number; `sizeY`: number (optional); `density`: number; `color`: [`kdm.Color`](https://github.com/KitionAI/kition-sdk/blob/main/docs/platform/shared-types.md#kdmcolor); `secondary`: [`kdm.Color`](https://github.com/KitionAI/kition-sdk/blob/main/docs/platform/shared-types.md#kdmcolor); `opacity`: number; `blend`: [`BlendMode`](#blendmode)
 - `texture`: `size`: number; `sizeY`: number (optional); `radius`: number; `clipToShape`: boolean
 - `glass`: `lightAngle`: number; `lightIntensity`: number; `refraction`: number; `depth`: number; `dispersion`: number; `frost`: number; `splay`: number
 
@@ -823,12 +812,12 @@ Told apart by `kind`:
 
 An expression a prototype evaluates when an action runs.
 
-Value: object tagged by `kind`: `value`, `op`, `mode`, `inMode`.
+Value: object tagged by `kind`: `value`, `operation`, `mode`, `inMode`.
 
 Told apart by `kind`:
 
 - `value`: `value`: [`VariableValue`](#variablevalue)
-- `op`: `op`: one of `add`, `subtract`, `multiply`, `divide`, `equals`, `notEqual`, `less`, `lessOrEqual`, `greater`, `greaterOrEqual`, `and`, `or` and 2 more; `args`: array of [`Expr`](#expr)
+- `operation`: `operation`: one of `add`, `subtract`, `multiply`, `divide`, `equals`, `notEqual`, `less`, `lessOrEqual`, `greater`, `greaterOrEqual`, `and`, `or` and 2 more; `args`: array of [`Expr`](#expr)
 - `mode`: `collection`: string
 - `inMode`: `variable`: string; `mode`: string
 
@@ -852,10 +841,13 @@ Where the layer is and its size, one value so two edits never pair one person's 
 
 ### `GridTrack`
 
-| Member | Value | Unit | Default | Meaning |
-| --- | --- | --- | --- | --- |
-| `sizing` | one of `fixed`, `hug`, `fill` |  | required |  |
-| `value` | number |  | required | Fixed: the size in px. Fill: its share of the free space (fractional units). Hug: unused. |
+Value: object tagged by `kind`: `fixed`, `hug`, `fill`.
+
+Told apart by `kind`:
+
+- `fixed`: `value`: number
+- `hug`: no further members
+- `fill`: `value`: number (optional)
 
 ### `Guide`
 
@@ -921,7 +913,7 @@ Instances and component properties.
 | `gutter` | number | pixels | required |  |
 | `offset` | number | pixels | required |  |
 | `align` | one of `stretch`, `min`, `center`, `max` |  | required |  |
-| `color` | [`Color`](#color) |  | required |  |
+| `color` | [`kdm.Color`](https://github.com/KitionAI/kition-sdk/blob/main/docs/platform/shared-types.md#kdmcolor) |  | required |  |
 | `hidden` | boolean |  |  |  |
 
 ### `LetterSpacing`
@@ -1008,7 +1000,7 @@ Value: object tagged by `kind`: `page`, `frame`, `group`, `section`, `rectangle`
 
 Told apart by `kind`:
 
-- `page`: `background`: [`Color`](#color); `flows`: array of [`Flow`](#flow); `prototype`: [`DeviceSettings`](#devicesettings); `guides`: array of [`Guide`](#guide)
+- `page`: `background`: [`kdm.Color`](https://github.com/KitionAI/kition-sdk/blob/main/docs/platform/shared-types.md#kdmcolor); `flows`: array of [`Flow`](#flow); `prototype`: [`DeviceSettings`](#devicesettings); `guides`: array of [`Guide`](#guide)
 - `frame`: no further members
 - `group`: no further members
 - `section`: `contentsHidden`: boolean
@@ -1105,7 +1097,7 @@ One fill or stroke paint, told apart by `kind`.
 
 Told apart by `kind`:
 
-- `solid`: `color`: [`Color`](#color)
+- `solid`: `color`: [`kdm.Color`](https://github.com/KitionAI/kition-sdk/blob/main/docs/platform/shared-types.md#kdmcolor)
 - `gradient`: `shape`: one of `linear`, `radial`, `angular`, `diamond`; `stops`: array of [`ColorStop`](#colorstop); `from`: [`UnitPoint`](#unitpoint); `to`: [`UnitPoint`](#unitpoint); `width`: [`UnitPoint`](#unitpoint)
 - `image`: `image`: string; `scaleMode`: one of `fill`, `fit`, `crop`, `tile`; `scale`: number; `rotation`: integer; `crop`: [number, number, number, number, number, number] (optional); `filters`: [`ImageFilters`](#imagefilters)
 - `pattern`: `source`: integer; `tile`: one of `grid`, `horizontalHex`, `verticalHex`; `scale`: number; `spacing`: [number, number]; `align`: one of `start`, `center`, `end`
@@ -1311,7 +1303,7 @@ Value: object tagged by `kind`: `color`, `number`, `string`, `boolean`, `alias`.
 
 Told apart by `kind`:
 
-- `color`: `color`: [`Color`](#color)
+- `color`: `color`: [`kdm.Color`](https://github.com/KitionAI/kition-sdk/blob/main/docs/platform/shared-types.md#kdmcolor)
 - `number`: `number`: number
 - `string`: `string`: string
 - `boolean`: `boolean`: boolean
@@ -1373,6 +1365,7 @@ Told apart by `kind`:
 
 The shared types this format stores, defined in kition-sdk:
 
+- [`kdm.Color`](https://github.com/KitionAI/kition-sdk/blob/main/docs/platform/shared-types.md#kdmcolor)
 - [`kdm.CommentAnchor`](https://github.com/KitionAI/kition-sdk/blob/main/docs/platform/shared-types.md#kdmcommentanchor)
 
 ## Not yet described
