@@ -729,10 +729,13 @@ pub fn callouts(doc: &DesignDocument, params: &Value) -> Result<Value, String> {
     for id in kition_design_engine::annotations::on_page(d, page) {
         let Some(n) = d.node(id) else { continue };
         let visible = n.visible && d.ancestors(id).iter().all(|a| d.node(*a).is_none_or(|x| x.visible));
-        let bounds = d.world_bounds(id).map(|b| area.rect_json(b));
+        let place = d.world_bounds(id).map(|b| area.rect_json(b));
         for (index, a) in n.annotations.iter().enumerate() {
             let mut v = kition_design_engine::annotations::annotation_json(d, id, index, a);
-            v["bounds"] = bounds.clone().unwrap_or(Value::Null);
+            // The layer's area on the page (read only; left out when it has none).
+            if let Some(place) = &place {
+                v["area"] = place.clone();
+            }
             v["hidden"] = json!(!visible);
             out.push(v);
         }

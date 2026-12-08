@@ -139,14 +139,14 @@ function useHoverDistances(root: React.RefObject<HTMLDivElement | null>, view: K
 /** Annotation cards beside their layers, stacked so they never overlap (upstream `dev_mode::draw`). */
 function Callouts({ view, selection }: { view: KitCanvasView; selection: number[] }) {
   const dev = useDev()
-  // The page's annotations with their layers' bounds in document pixels (`annotation.callouts`).
-  const answer = useQuery<{ callouts: Array<Annotation & { bounds: Rect | null; hidden: boolean }> }>('annotation.callouts', {})
+  // The page's annotations with their layers' areas in document pixels (`annotation.callouts`).
+  const answer = useQuery<{ callouts: Array<Annotation & { area?: Rect; hidden: boolean }> }>('annotation.callouts', {})
   const annotations = useMemo(() => {
-    const all = (answer?.callouts ?? []).filter((a) => !a.hidden && a.bounds)
+    const all = (answer?.callouts ?? []).filter((a) => !a.hidden && a.area)
     return all.filter((a) => (dev.categories === 'all' ? true : dev.categories === 'none' ? !a.category : a.category?.id === dev.categories))
   }, [answer, dev.categories])
   const ids = useMemo(() => [...new Set(annotations.map((a) => a.id))], [annotations])
-  const bounds = useMemo(() => new Map(annotations.map((a) => [a.id, a.bounds!] as const)), [annotations])
+  const bounds = useMemo(() => new Map(annotations.map((a) => [a.id, a.area!] as const)), [annotations])
   // Cards and their heights: measured after the first paint, estimated before.
   const cards = useRef<Map<string, HTMLDivElement>>(new Map())
   const [heights, setHeights] = useState<Map<string, number>>(new Map())

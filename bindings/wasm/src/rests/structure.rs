@@ -935,7 +935,7 @@ fn point(rest: &mut Rest<'_>) {
     let placing = command.ends_with(".place");
     if let Some(covers) = &mut rest.under.covers {
         let fields: &[&str] = if placing {
-            &["frame", "kind", "hidden", "locked", "layout", "childLayout", "instance", "mirrors", "~bounds", "~hierarchy"]
+            &["frame", "kind", "hidden", "locked", "layout", "childLayout", "instance", "mirrors", "~area", "~hierarchy"]
         } else {
             &[
                 "frame",
@@ -949,7 +949,7 @@ fn point(rest: &mut Rest<'_>) {
                 "stroke",
                 "corners",
                 "layout",
-                "~bounds",
+                "~area",
                 "~hierarchy",
             ]
         };

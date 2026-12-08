@@ -52,9 +52,9 @@ fn a_stroked_open_path_splits_the_regions_it_crosses() {
         regions
             .iter()
             .find(|g| {
-                let b = &g["bounds"];
-                let (x0, y0) = (b[0].as_f64().unwrap(), b[1].as_f64().unwrap());
-                x >= x0 && y >= y0 && x <= x0 + b[2].as_f64().unwrap() && y <= y0 + b[3].as_f64().unwrap()
+                let b = &g["area"];
+                let (x0, y0) = (b["x"].as_f64().unwrap(), b["y"].as_f64().unwrap());
+                x >= x0 && y >= y0 && x <= x0 + b["width"].as_f64().unwrap() && y <= y0 + b["height"].as_f64().unwrap()
             })
             .map(|g| g["parts"].clone())
             .unwrap_or(Value::Null)

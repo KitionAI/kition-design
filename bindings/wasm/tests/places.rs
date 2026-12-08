@@ -75,9 +75,9 @@ fn local_derived_bounds_do_not_change_when_an_ancestor_moves() {
     let mut doc = DesignDocument::create("Bounds.kdesign", 320, 240).unwrap();
     let frame = doc.inspect().unwrap()["tree"][0]["id"].clone();
     let child = doc.execute("node.add", json!({"kind":"rectangle","parent":frame,"width":10,"height":10})).unwrap()["id"].clone();
-    let before = doc.derived(std::slice::from_ref(&child), &["bounds".into()]).unwrap();
+    let before = doc.derived(std::slice::from_ref(&child), &["area".into()]).unwrap();
     doc.execute("transform.move", json!({"ids":[frame],"dx":20,"dy":30})).unwrap();
-    assert_eq!(doc.derived(&[child], &["bounds".into()]).unwrap(), before);
+    assert_eq!(doc.derived(&[child], &["area".into()]).unwrap(), before);
 }
 
 #[test]

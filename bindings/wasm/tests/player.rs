@@ -369,7 +369,7 @@ fn inspect_reads_the_layer_under_the_pointer_from_the_players_copy() {
     start(&mut doc, &a);
     let hit = doc.player("inspect", &json!({ "x": 50, "y": 50 })).unwrap();
     assert_eq!(hit["id"], button, "{hit}");
-    assert_eq!(hit["bounds"]["x"], 20.0);
+    assert_eq!(hit["area"]["x"], 20.0);
     assert_eq!(width(&hit["sections"]), "120");
     let frame = doc.player("inspect", &json!({ "x": 300, "y": 250 })).unwrap();
     assert_eq!(frame["id"], a, "outside the button: the frame");
@@ -377,7 +377,7 @@ fn inspect_reads_the_layer_under_the_pointer_from_the_players_copy() {
     event(&mut doc, json!({ "type": "click", "x": 50, "y": 50 }));
     let after = doc.player("inspect", &json!({ "id": button })).unwrap();
     assert_eq!(width(&after["sections"]), "200", "{after}");
-    assert_eq!(after["bounds"]["width"], 200.0);
+    assert_eq!(after["area"]["width"], 200.0);
     let file = doc.query("devInspect", &json!({ "id": button })).unwrap();
     assert_eq!(width(&file["sections"]), "120");
     // Off the screen nothing is hit and an id elsewhere is not on it.

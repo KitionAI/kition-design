@@ -63,7 +63,7 @@
       "batchOps": { "*": { "direct": true } },
       "label": "name",
       "derived": {
-        "bounds": { "description": "Local painted bounds before ancestor transforms, including stroke and effects." },
+        "area": { "description": "Local painted area {x, y, width, height} before ancestor transforms, including stroke and effects." },
         "boundVariables": { "description": "Variable bindings with a stable empty value, independent of style links and mode overrides." },
         "styleLinks": { "description": "Style links with stable empty values, independent of variable bindings and mode overrides." },
         "hierarchy": { "description": "Parent id, sibling index and child count, derived from the document tree." },
@@ -79,7 +79,7 @@
         "name": { "kind": "string", "optional": true },
         "hidden": { "kind": "boolean", "optional": true, "label": "hidden" },
         "locked": { "kind": "boolean", "optional": true, "label": "locked" },
-        "opacity": { "kind": "number", "optional": true, "minimum": 0, "maximum": 1 },
+        "opacity": { "kind": "number", "unit": "ratio", "optional": true, "minimum": 0, "maximum": 1 },
         "kind": { "kind": "json", "sample": false, "type": "NodeKind", "description": "What the layer is, and what that kind of layer holds." },
         "frame": { "kind": "json", "optional": true, "position": true, "type": "Frame", "description": "Where the layer is and its size." },
         "text": {
@@ -245,8 +245,8 @@
       "fields": {
         "key": { "kind": "string", "readOnly": true },
         "asset": { "kind": "blob", "optional": true },
-        "width": { "kind": "integer", "optional": true, "description": "The bitmap's width in pixels." },
-        "height": { "kind": "integer", "optional": true, "description": "The bitmap's height in pixels." }
+        "width": { "kind": "integer", "unit": "px", "optional": true, "description": "The bitmap's width in pixels." },
+        "height": { "kind": "integer", "unit": "px", "optional": true, "description": "The bitmap's height in pixels." }
       }
     },
     "CommentThread": {
@@ -1091,7 +1091,7 @@
             },
             "scaleMode": { "values": ["fill", "fit", "crop", "tile"] },
             "scale": { "kind": "number", "unit": "ratio", "description": "Tile mode: the tile's scale, 1 being the image's own size." },
-            "rotation": { "kind": "integer", "description": "Clockwise, in degrees, a multiple of 90." },
+            "rotation": { "kind": "integer", "unit": "deg", "description": "Clockwise, in degrees, a multiple of 90." },
             "crop": {
               "tuple": [{ "kind": "number" }, { "kind": "number" }, { "kind": "number" }, { "kind": "number" }, { "kind": "number" }, { "kind": "number" }],
               "description": "Crop mode: the affine transform `[a, b, c, d, e, f]` from the layer's unit box to the image's unit box (`x' = a·x + c·y + e`, `y' = b·x + d·y + f`).",

@@ -332,7 +332,7 @@ pub fn specs() -> Vec<CommandSpec> {
         spec!(
             "grid.add",
             "Add layout grid",
-            "{ids?, grid?: {kind?: grid|columns|rows, size?: px, count?: u32, gutter?: px, offset?: px, align?: stretch|min|center|max, color?: {r: f64, g: f64, b: f64, a?: f64}, hidden?: bool}}",
+            "{ids?, grid?: {kind?: grid|columns|rows, size?: px, count?: u32, gutter?: px, offset?: px, align?: stretch|min|center|max, color? (a colour {rgb, alpha?}), hidden?: bool}}",
             true,
             |s, p| {
                 let g: LayoutGrid = parse("grid.add", p, "grid")?.unwrap_or_default();

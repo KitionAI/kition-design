@@ -3,7 +3,7 @@
 //! references and dependency graphs; each family specifies the fields and positions its handler
 //! consumes. One file per family of commands; the vocabulary is here.
 //!
-//! A premise holds an object's fields (its registers, `props.<key>`, derived `~bounds` and
+//! A premise holds an object's fields (its registers, `props.<key>`, derived `~area` and
 //! `~hierarchy`) and its positions: `frame` (where and how large it is: a position field, held
 //! only as a position) and `nodes`/`libraryStore` (its place in the layer tree). An object the
 //! call names that no premise lists keeps every field and every position.

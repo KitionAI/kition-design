@@ -401,7 +401,7 @@ pub fn specs() -> Vec<CommandSpec> {
         spec!(
             "shapeBuilder.regions",
             "Shape builder regions",
-            "{ids?} → {sources (bottom to top), regions: [{index, path (SVG, page), sources (top-most first), parts: [{id, stroke}] (the fills and outlined strokes covering it, top-most first), bounds [x, y, w, h], point [x, y] inside}]} — visible strokes take part as their outlined areas, so stroked lines and open paths split regions",
+            "{ids?} → {sources (bottom to top), regions: [{index, path (SVG, page), sources (top-most first), parts: [{id, stroke}] (the fills and outlined strokes covering it, top-most first), area {x, y, width, height} (read only), point [x, y] inside}]} — visible strokes take part as their outlined areas, so stroked lines and open paths split regions",
             false,
             |s, p| {
                 let ids = targets(s, p);
@@ -416,7 +416,7 @@ pub fn specs() -> Vec<CommandSpec> {
                             "path": r.path.to_svg(),
                             "sources": r.sources,
                             "parts": r.parts,
-                            "bounds": [r.bounds.x0, r.bounds.y0, r.bounds.width(), r.bounds.height()],
+                            "area": {"x": r.bounds.x0, "y": r.bounds.y0, "width": r.bounds.width(), "height": r.bounds.height()},
                             "point": r.point.map(|q| [q.x, q.y]),
                         })
                     })

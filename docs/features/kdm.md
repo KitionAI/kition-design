@@ -124,7 +124,7 @@ existing type later).
   raw integer parameters are not implicitly object ids. Thread/node number collisions are
   repaired deterministically before a first import and during replica validation. Individual
   messages remain nested in thread bodies; category/preset records are held by settings selectors.
-- **Premises:** `Node.frame` is positional. `~bounds` and `~hierarchy` are derived facts,
+- **Premises:** `Node.frame` is positional. `~area` and `~hierarchy` are derived facts,
   computed from the same document/picker as the engine. The binding's `place.rs` narrows
   property, transform, index, connector, component and point-swap calls; unhandled families
   retain SDK defaults. The current limits and exact families are in `agent/guide.md`.

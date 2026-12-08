@@ -21,7 +21,7 @@
 //! the command's target parameter), the editor state it reads (`selection`, `part`, `mode`), and
 //! for each object what the write rests on: its fields (`*` every field, `-` none: only that it is
 //! there; registers `name`, `fills`, `frame`, `layout`, `childLayout`, `kind`, `bindings.bound`,
-//! `props.<key>`..., derived `~bounds`, `~hierarchy`; the root `design`'s `settings.<key>`, lists and
+//! `props.<key>`..., derived `~area`, `~hierarchy`; the root `design`'s `settings.<key>`, lists and
 //! derived values) and whether its place in the layer tree matters. Besides objects:
 //! `slot:$F` (a place among `$F`'s children that an index names) and `picks` (what is under a
 //! point, told by asking the kit). What the guard holds is computed as it does ([`held`]): the
@@ -852,11 +852,11 @@ const DIFFERING_FLOOR: usize = 12;
 /// regressions exercise limits that leave the old box unchanged but clamp the next reflow.
 const TEXT_FLOW_PARENT: &str = "layout,frame,childLayout";
 
-// review: geometric world_bounds is not painted ~bounds (doc/src/lib.rs:721).
+// review: geometric world_bounds is not painted ~area (doc/src/lib.rs:721).
 // Reviewed after comparison against canvas/drop.rs: drop_parent walks geometry/hierarchy and
 // instance-slot metadata; auto_layout_slot reads each child's absolute flag. No paints or props.
 const DROP_PICKS: &str = "hidden,locked,kind,layout,childLayout,frame,instance,mirrors,~hierarchy";
-// review: effects never participate in hit testing; painted ~bounds is excess.
+// review: effects never participate in hit testing; painted ~area is excess.
 // Reviewed against doc/geometry.rs: hit_test reads shape/stroke coverage, clipping and masks,
 // then swap_target follows the hit's ancestors. Other props and child sizing are not inputs.
 const SWAP_PICKS: &str = "hidden,locked,kind,frame,corners,fills,strokes,stroke,props.clip,props.isMask,~hierarchy";

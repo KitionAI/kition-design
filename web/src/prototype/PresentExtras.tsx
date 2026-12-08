@@ -19,7 +19,7 @@ import type { PlayerState } from './Player'
 
 type Box = { x: number; y: number; width: number; height: number }
 /** The player's `inspect` answer (screen units). */
-export type Inspected = { id: number | null; name?: string; bounds?: Box | null; clip?: Box; sections?: Section[] }
+export type Inspected = { id: number | null; name?: string; area?: Box | null; clip?: Box; sections?: Section[] }
 
 /**
  * Inspecting (upstream `inspect_hover`): `onPointer` takes the pointer over the screen and the
@@ -42,7 +42,7 @@ export function usePresentInspect(on: boolean, s: PlayerState | null) {
         setInspected(answer)
       } else if (!q) {
         // The inspected layer left the screen: no outline; its properties stay.
-        setInspected((prev) => (prev ? { ...prev, bounds: null } : prev))
+        setInspected((prev) => (prev ? { ...prev, area: null } : prev))
       }
     },
     [dev.colorFormat, invoke],
@@ -63,7 +63,7 @@ export function usePresentInspect(on: boolean, s: PlayerState | null) {
     setInspected(null)
   }, [on])
   const outline = (scale: number) => {
-    const b = on ? inspected?.bounds : null
+    const b = on ? inspected?.area : null
     const clip = inspected?.clip
     if (!b || !clip) return null
     return (

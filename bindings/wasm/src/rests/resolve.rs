@@ -11,7 +11,7 @@ use sha2::{Digest, Sha256};
 use crate::DesignDocument;
 
 const COVERS: &[&str] =
-    &["frame", "kind", "hidden", "locked", "props", "fills", "strokes", "stroke", "corners", "layout", "childLayout", "~bounds", "~hierarchy"];
+    &["frame", "kind", "hidden", "locked", "props", "fills", "strokes", "stroke", "corners", "layout", "childLayout", "~area", "~hierarchy"];
 const REFERENCES: &[&str] = &["name", "resolvedType", "collection"];
 
 fn tool_place_area(
@@ -892,7 +892,7 @@ pub(super) fn inputs(design: &DesignDocument, command: &str, params: &Value) -> 
                 holds.fields(node, &["hidden", "locked", "~hierarchy"], true);
             }
             under.covers = Some(kition_kit::Covers {
-                fields: ["frame", "kind", "hidden", "locked", "props.board", "instance", "mirrors", "~bounds", "~hierarchy"]
+                fields: ["frame", "kind", "hidden", "locked", "props.board", "instance", "mirrors", "~area", "~hierarchy"]
                     .iter()
                     .map(|field| (*field).into())
                     .collect(),
@@ -1081,7 +1081,7 @@ pub(super) fn inputs(design: &DesignDocument, command: &str, params: &Value) -> 
             }) {
                 let need = Premise::on(json!(node.0));
                 under.premises.push(if node == target || Some(node) == component {
-                    need.fields(kition_design_kdm::fields::NODE_FIELDS.iter().copied().chain(["~bounds"])).positions(["frame"])
+                    need.fields(kition_design_kdm::fields::NODE_FIELDS.iter().copied().chain(["~area"])).positions(["frame"])
                 } else {
                     need
                 });
@@ -1486,10 +1486,8 @@ pub(crate) fn covered(
         let Some(parent) = hierarchy.get("parent").and_then(id) else {
             return Ok(None);
         };
-        let Some(bounds) = ask.before.get("~bounds").and_then(Value::as_array).filter(|a| a.len() == 4) else {
-            return Ok(None);
-        };
-        let coordinates: Option<Vec<_>> = bounds.iter().map(Value::as_f64).collect();
+        let area = &ask.before["~area"];
+        let coordinates: Option<Vec<_>> = ["x", "y", "width", "height"].iter().map(|k| area.get(*k).and_then(Value::as_f64)).collect();
         let Some(coordinates) = coordinates else {
             return Ok(None);
         };
@@ -1497,7 +1495,7 @@ pub(crate) fn covered(
         let Some(local) = transform.and_then(|v| serde_json::from_value::<kition_design_geom::Affine>(v).ok()) else {
             return Ok(None);
         };
-        let rect = kition_design_geom::Rect::new(coordinates[0], coordinates[1], coordinates[2], coordinates[3]);
+        let rect = kition_design_geom::Rect::new(coordinates[0], coordinates[1], coordinates[0] + coordinates[2], coordinates[1] + coordinates[3]);
         let world = before.world_transform(parent) * local;
         let view = &design.ds()?.view;
         let mut at = kition_design_geom::Point::new(
@@ -1638,8 +1636,8 @@ pub(crate) fn derived(design: &DesignDocument, ids: &[Value], names: &[String]) 
             let n = doc.node(node)?;
             let bounds = n.own_paint_bounds(kition_design_geom::Affine::IDENTITY);
             let mut values = serde_json::Map::new();
-            if names.is_empty() || names.iter().any(|s| s == "bounds") {
-                values.insert("bounds".into(), json!([bounds.x0, bounds.y0, bounds.x1, bounds.y1]));
+            if names.is_empty() || names.iter().any(|s| s == "area") {
+                values.insert("area".into(), json!({"x": bounds.x0, "y": bounds.y0, "width": bounds.width(), "height": bounds.height()}));
             }
             if names.is_empty() || names.iter().any(|s| s == "width") {
                 values.insert("width".into(), json!(n.width));

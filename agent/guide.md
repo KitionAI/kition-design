@@ -170,7 +170,7 @@ successful write as proof that the entire document stayed unchanged.
 | Tool switches | While pen or vector editing is active, switches declare writes and hold the layers consumed by cleanup. An inactive switch only changes the tool. |
 | `variable.update`, `variable.bind`, dev resources, `text.refit` | Variable metadata holds written fields and validation inputs. Binding holds evaluated values/alias definitions and the destination field/modes. Dev resources hold the link list and instance-validity inputs. A refit without `ids` holds text across the document, rather than the selection. |
 
-`~bounds` is derived local painted geometry, including stroke/effects but before ancestor
+`~area` is derived local painted geometry, including stroke/effects but before ancestor
 transforms. `~hierarchy` is derived parent, sibling index and child count. These are facts for
 the guard, not stored fields to set. Auto layout and group geometry hold the affected subtree,
 not every layer of the page. Lent library contents are outside this document's revision.

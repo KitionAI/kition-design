@@ -138,7 +138,7 @@ const EXTRA: &[(&str, &[(&str, Kind)])] = &[
     ("proto.presentOptions", &[("scale", Kind::String), ("deviceFrame", Kind::Boolean), ("hotspotHints", Kind::Boolean), ("inspect", Kind::Boolean)]),
     ("proto.preview", &[("id", Kind::IndexOrName)]),
     ("select.children", &[("ids", Kind::Array), ("id", Kind::IndexOrName)]),
-    ("select.layersAt", &[("id", Kind::IndexOrName), ("ids", Kind::Array), ("item", Kind::String), ("value", Kind::String)]),
+    ("select.layersAt", &[("id", Kind::IndexOrName), ("ids", Kind::Array)]),
     ("select.next", &[("ids", Kind::Array), ("id", Kind::IndexOrName)]),
     ("select.parent", &[("ids", Kind::Array), ("id", Kind::IndexOrName)]),
     ("select.previous", &[("ids", Kind::Array), ("id", Kind::IndexOrName)]),
@@ -180,9 +180,9 @@ const EXTRA: &[(&str, &[(&str, Kind)])] = &[
     ("format.underline", &[("text", Kind::String)]),
     ("text.weightDown", &[("text", Kind::String)]),
     ("text.weightUp", &[("text", Kind::String)]),
-    ("tool.shape", &[("target", Kind::String), ("id", Kind::IndexOrName), ("text", Kind::String)]),
-    ("tool.stamp", &[("target", Kind::String), ("id", Kind::IndexOrName)]),
-    ("tool.sticky", &[("target", Kind::String), ("id", Kind::IndexOrName)]),
+    ("tool.shape", &[("id", Kind::IndexOrName), ("text", Kind::String)]),
+    ("tool.stamp", &[("id", Kind::IndexOrName)]),
+    ("tool.sticky", &[("id", Kind::IndexOrName)]),
     ("tool.text", &[("text", Kind::String)]),
     ("transform.move", &[("id", Kind::IndexOrName)]),
     ("transform.resize", &[("id", Kind::IndexOrName)]),
@@ -205,7 +205,7 @@ const EXTRA: &[(&str, &[(&str, Kind)])] = &[
     ("vector.join", &[("link", Kind::String), ("code", Kind::String), ("id", Kind::IndexOrName)]),
     ("vector.simplify", &[("id", Kind::IndexOrName)]),
     ("vector.smoothJoin", &[("link", Kind::String), ("code", Kind::String), ("id", Kind::IndexOrName)]),
-    ("widget.list", &[("id", Kind::IndexOrName), ("ids", Kind::Array), ("item", Kind::String), ("value", Kind::String)]),
+    ("widget.list", &[("id", Kind::IndexOrName), ("ids", Kind::Array)]),
     ("file.render", &[("commands", Kind::Array), ("id", Kind::IndexOrName)]),
 ];
 
@@ -228,5 +228,49 @@ pub fn complete(id: &str, schema: &mut Value) {
     }
     for (key, kind) in EXTRA.iter().filter(|(command, _)| *command == id).flat_map(|(_, keys)| keys.iter()) {
         properties.entry(*key).or_insert_with(|| kind.node());
+    }
+    for (key, node) in properties.iter_mut() {
+        declare_unit(key, node);
+    }
+}
+
+/// The unit of a numeric parameter, by the unit its notation names (`px`, `deg`, `ms`) or else by
+/// its name: lengths and positions are pixels, angles degrees (clockwise), shares 0 to 1 ratios,
+/// times whole milliseconds. A name whose unit varies by command is left to its own schema.
+fn unit_of(key: &str, node: &Value) -> Option<&'static str> {
+    match node.get("description").and_then(Value::as_str) {
+        Some("pixels") => return Some("px"),
+        Some("degrees") => return Some("deg"),
+        Some("milliseconds") => return Some("ms"),
+        _ => {}
+    }
+    Some(match key {
+        "x" | "y" | "dx" | "dy" | "cx" | "cy" | "width" | "height" | "minWidth" | "maxWidth" | "minHeight" | "maxHeight" | "gap" | "crossGap"
+        | "columnGap" | "rowGap" | "padding" | "paddingTop" | "paddingRight" | "paddingBottom" | "paddingLeft" | "strokeWeight" | "fontSize"
+        | "cornerRadius" | "radius" | "offset" => "px",
+        "degrees" | "angle" | "rotation" | "arcStart" | "arcSweep" | "miterAngle" | "lightAngle" => "deg",
+        "opacity" | "cornerSmoothing" | "arcInner" => "ratio",
+        "duration" | "delay" => "ms",
+        _ => return None,
+    })
+}
+
+/// Declares the unit of a numeric parameter that has none (a number, an integer, or a list of
+/// them), and of the numeric members of an object parameter.
+fn declare_unit(key: &str, node: &mut Value) {
+    let Some(object) = node.as_object_mut() else { return };
+    if let Some(Value::Object(members)) = object.get_mut("properties") {
+        for (member, child) in members.iter_mut() {
+            declare_unit(member, child);
+        }
+    }
+    let numeric = |t: Option<&Value>| matches!(t.and_then(Value::as_str), Some("number" | "integer"));
+    let is_number = numeric(object.get("type"))
+        || (object.get("type").and_then(Value::as_str) == Some("array") && numeric(object.get("items").and_then(|i| i.get("type"))));
+    if !is_number || object.contains_key("unit") {
+        return;
+    }
+    if let Some(unit) = unit_of(key, &Value::Object(object.clone())) {
+        object.insert("unit".into(), json!(unit));
     }
 }

@@ -333,7 +333,7 @@ fn code_links_callouts_and_the_version_preview_state() {
     let first = &c["callouts"][0];
     assert_eq!(first["id"], rect);
     assert_eq!(first["label"], "Primary action");
-    assert_eq!(first["bounds"]["width"], 120.0);
+    assert_eq!(first["area"]["width"], 120.0);
     assert_eq!(first["hidden"], false);
     assert_eq!(doc.query("version.previewState", &json!({})).unwrap(), Value::Null);
     let version = base64::Engine::encode(&base64::engine::general_purpose::STANDARD, doc.version().unwrap());

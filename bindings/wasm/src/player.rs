@@ -1342,14 +1342,17 @@ impl Player {
             return Ok(json!({ "id": null }));
         };
         let rect = |r: Rect| json!({ "x": r.x0, "y": r.y0, "width": r.width(), "height": r.height() });
-        let bounds = disp.world_bounds(id).map(|b| place.rect(b));
-        Ok(json!({
+        let mut answer = json!({
             "id": id,
             "name": self.doc.node(id).map(|n| n.name.clone()).unwrap_or_default(),
-            "bounds": bounds.map(rect),
             "clip": rect(clip),
             "sections": serde_json::to_value(properties_with(&self.doc, id, fmt)).unwrap_or(Value::Null),
-        }))
+        });
+        // The layer's area on the screen (read only; left out when it has none).
+        if let Some(area) = disp.world_bounds(id).map(|b| place.rect(b)) {
+            answer["area"] = rect(area);
+        }
+        Ok(answer)
     }
 
     fn render(&self, params: &Value) -> Result<Vec<u8>, String> {
