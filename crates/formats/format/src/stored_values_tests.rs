@@ -723,7 +723,7 @@ fn every_stored_value() -> (Document, Made) {
         *prototype = PrototypeSettings {
             device: "Custom".into(),
             rotation: DeviceRotation::Landscape,
-            color: "Black".into(),
+            finish: "Black".into(),
             custom_size: [390.0, 844.0],
             responsive: true,
             ..PrototypeSettings::default()
