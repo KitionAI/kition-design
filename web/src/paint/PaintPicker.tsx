@@ -22,7 +22,7 @@ import { closePicker, type PickerTarget, rememberRecent, setEyedropper, setStop,
 /** The images Choose image takes (the host's picker offers these). */
 const IMAGE_FILES = ['png', 'jpg', 'jpeg', 'webp', 'gif', 'tif', 'tiff']
 
-type Variables = { variables: Array<{ id: string; name: string; resolvedType: string; values: Record<string, { type: string; value: unknown }> }> }
+type Variables = { variables: Array<{ id: string; name: string; resolvedType: string; values: Record<string, { kind: string; color?: unknown }> }> }
 type Styles = Array<{ id: string; name: string; kind?: string; value?: unknown; paints?: unknown }> | { styles?: unknown }
 
 /** The paint a target shows, from what the panels already read. */
@@ -69,7 +69,7 @@ function useTargetPaint(target: PickerTarget | null): { paint: Paint | null; eff
     }
     case 'variable': {
       const v = vars?.variables.find((x) => x.id === target.id)?.values[target.mode]
-      const c = v ? readColor(v.value) : null
+      const c = v?.kind === 'color' ? readColor(v.color) : null
       return { paint: c ? solid(withAlpha(c, 1), c.a) : null, effect: null, stale: false }
     }
     case 'style': {

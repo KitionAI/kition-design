@@ -137,7 +137,7 @@ function TriggerRows({ interaction, patch, node, index }: { interaction: Interac
         />
       </Row>
       {trigger.kind === 'mouseEnter' || trigger.kind === 'mouseLeave' || trigger.kind === 'mouseDown' || trigger.kind === 'mouseUp' ? delayField(interaction.delay ?? 0, (v) => patch({ delay: v })) : null}
-      {trigger.kind === 'afterDelay' ? delayField(trigger.ms, (v) => patch({ trigger: { kind: 'afterDelay', ms: v } })) : null}
+      {trigger.kind === 'afterDelay' ? delayField(trigger.delay, (v) => patch({ trigger: { kind: 'afterDelay', delay: v } })) : null}
       {trigger.kind === 'keyPress' ? (
         <Row>
           <Button size="2xs" className="design-proto-key" data-capturing={capturing || undefined} data-empty={!trigger.key || undefined} onClick={() => setCapturing(true)} data-testid="design-proto-key">

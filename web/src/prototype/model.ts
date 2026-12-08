@@ -9,7 +9,7 @@ import { BLACK, cssColor, type KdmColor, readColor, toHex } from '../paint/color
 
 export type Trigger =
   | { kind: 'onClick' | 'onHover' | 'onPress' | 'onDrag' | 'mouseEnter' | 'mouseLeave' | 'mouseDown' | 'mouseUp' }
-  | { kind: 'afterDelay'; ms: number }
+  | { kind: 'afterDelay'; delay: number }
   | { kind: 'keyPress'; key: string }
 
 export type Direction = 'left' | 'right' | 'top' | 'bottom'
@@ -131,7 +131,7 @@ export function triggerOf(kind: TriggerLabel, current: Trigger): Trigger {
     case 'Mouse up':
       return { kind: 'mouseUp' }
     case 'After delay':
-      return { kind: 'afterDelay', ms: current.kind === 'afterDelay' ? current.ms : 800 }
+      return { kind: 'afterDelay', delay: current.kind === 'afterDelay' ? current.delay : 800 }
     default:
       return { kind: 'onClick' }
   }
@@ -150,7 +150,7 @@ export function triggerSummary(trigger: Trigger, t: T): string {
     if (isGamepadButton(trigger.key)) return trigger.key
     return t('Key/Gamepad {key}', { key: trigger.key })
   }
-  if (trigger.kind === 'afterDelay') return t('After delay {ms}ms', { ms: trigger.ms })
+  if (trigger.kind === 'afterDelay') return t('After delay {ms}ms', { ms: trigger.delay })
   return t(triggerKind(trigger))
 }
 
@@ -285,13 +285,13 @@ export const colorAlpha = (c: unknown) => (readColor(c) ?? BLACK).a
 function literal(v: VariableValue, vars: Variables | null): string {
   switch (v.kind) {
     case 'alias':
-      return vars?.variables.find((x) => x.id === v.value)?.name ?? String(v.value)
+      return vars?.variables.find((x) => x.id === valueOf(v))?.name ?? String(valueOf(v))
     case 'string':
-      return JSON.stringify(v.value)
+      return JSON.stringify(valueOf(v))
     case 'color':
       return `#${colorHex(valueOf(v))}`
     default:
-      return String(v.value)
+      return String(valueOf(v))
   }
 }
 

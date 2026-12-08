@@ -12,6 +12,7 @@ import { useDesign, useShortcutTip } from './hooks'
 import { menuHeading } from './fields'
 import { common } from './model'
 import { menuReturn } from '../kit/focus'
+import { kindLabel } from '../left/tree'
 
 const BOOL_OPS: Array<{ op: string; label: string; command: string; icon: IconComponent }> = [
   { op: 'union', label: 'Union', command: 'bool.union', icon: SquaresUniteIcon },
@@ -29,7 +30,10 @@ export function SelectionHeader() {
   const keymap = useQuery<{ bindings: Array<{ id: string; keys: string[] }> }>('keymap')
   const keysOf = (command: string) => prettyShortcut(keymap?.bindings.find((b) => b.id === command)?.keys[0])
   const kinds = common(nodes, (n) => n.kind)
-  const label = !kinds ? t('Mixed') : nodes.length === 1 ? t(answer.kind ?? '') : t(`${answer.kind ?? ''}s`)
+  // The selection answers the layers' stored kind word; the header shows its label (`Frame`,
+  // `Frames`, a boolean group's operation), as the Layers panel names a layer without a name.
+  const word = answer.kind && answer.kind !== 'mixed' ? kindLabel(answer.kind, String(answer.booleanOperation ?? '').toLowerCase()) : null
+  const label = !kinds || !word ? t('Mixed') : nodes.length === 1 ? t(word) : t(`${word}s`)
   const isFrame = nodes.length === 1 && kinds === 'frame'
   const isGroup = nodes.length > 0 && kinds === 'group'
   const presets = useQuery<Preset[]>('framePresets', {}, { skip: !isFrame })

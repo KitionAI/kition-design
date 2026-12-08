@@ -14,7 +14,7 @@ export type SelectionData = {
   ids: number[]
   count: number
   kind: string | null
-  types: string[]
+  kinds: string[]
   nodes: NodeJson[]
   common: Record<string, unknown>
   mixed: string[]
