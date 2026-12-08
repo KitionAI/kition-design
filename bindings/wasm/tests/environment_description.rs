@@ -39,7 +39,7 @@ fn the_pinned_environment_create_sampler_needs_the_required_json_kind() {
     let error = exchange.batch(&mut doc, &create, false).unwrap_err().to_string();
     assert!(error.contains("kind"), "{error}");
     println!("SDK CREATE REPRO {error}");
-    create["ops"][0]["fields"]["kind"] = json!({"type":"frame"});
+    create["ops"][0]["fields"]["kind"] = json!({"kind":"frame"});
     assert!(exchange.batch(&mut doc, &create, false).is_ok());
 }
 

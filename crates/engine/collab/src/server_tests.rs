@@ -266,9 +266,9 @@ fn junk_batches_never_panic_and_never_corrupt_the_document() {
         serde_json::json!("a0V"),
         serde_json::json!("x"),
         serde_json::json!([1, 2, 3]),
-        serde_json::json!({"type": "frame"}),
-        serde_json::json!({"type": "page"}),
-        serde_json::json!({"type": "polygon", "count": 4_000_000_000u64}),
+        serde_json::json!({"kind": "frame"}),
+        serde_json::json!({"kind": "page"}),
+        serde_json::json!({"kind": "polygon", "count": 4_000_000_000u64}),
         serde_json::json!([1.0, 0.0, 0.0, 1.0, 5.0, 5.0]),
         serde_json::json!(true),
     ];
