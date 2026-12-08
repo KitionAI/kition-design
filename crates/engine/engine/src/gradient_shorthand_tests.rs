@@ -1,4 +1,4 @@
-//! The documented gradient shorthand (`{"kind":"linearGradient","stops":["#hex",…]}`) works
+//! The documented gradient shorthand (`{"kind":"linearGradient","stops":[colour,…]}`) works
 //! through every route into the engine: every caller sends params straight to
 //! `Session::execute`.
 

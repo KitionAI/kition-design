@@ -315,7 +315,7 @@ fn interaction_schema(id: &str) -> serde_json::Value {
         "trigger": {
             "type": "object",
             "additionalProperties": true,
-            "description": "What starts it: {kind: onClick|onHover|onPress|onDrag|mouseEnter|mouseLeave|mouseDown|mouseUp|afterDelay {ms}|keyPress {key}} (default onClick).",
+            "description": "What starts it: {kind: onClick|onHover|onPress|onDrag|mouseEnter|mouseLeave|mouseDown|mouseUp|afterDelay {delay (ms)}|keyPress {key}} (default onClick).",
         },
         "action": {
             "type": "object",

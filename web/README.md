@@ -71,7 +71,7 @@ Everything a panel needs comes from `src/kit/hooks.ts`:
 
 - `useDesignKit()`: `{ inspect, run, query, invoke, interaction, viewTo, refresh, canvas, tools, ui, t, strings, readOnly, toast }`.
 - `useInspect()`: the engine's `inspect()` (`DesignInspect` in `kit/types.ts`): pages, selection,
-  selection bounds, tool, editing modes, area.
+  selection area (`selectionArea`), tool, editing modes, area.
 - `useSelection()`: `{ ids, count, bounds, set, toggle, clear }`.
 - `useQuery(name, params?, { skip? })`: a panel query (`bindings/wasm/src/query.rs`); re-run after every change of the document or selection, cached and deduplicated per
   revision; the previous answer stays until the next arrives.
