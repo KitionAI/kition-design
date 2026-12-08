@@ -542,7 +542,7 @@
         "device": { "kind": "string", "description": "The device a prototype is shown on (empty: none)." },
         "background": { "type": "kdm.Color" },
         "rotation": { "values": ["portrait", "landscape"] },
-        "color": { "kind": "string", "description": "The device's colour, by name.", "optional": true },
+        "finish": { "kind": "string", "description": "The device's finish (the colour of its body), by name.", "optional": true },
         "customSize": {
           "tuple": [{ "kind": "number", "unit": "px", "description": "Width." }, { "kind": "number", "unit": "px", "description": "Height." }],
           "description": "A custom device's screen.",

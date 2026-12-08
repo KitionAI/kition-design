@@ -1,5 +1,5 @@
 //! Responsive presentation (frames laid out again for a screen: constraints and auto layout
-//! respond), device colours and custom device sizes: the settings through `proto.settings`, saved
+//! respond), device finishes and custom device sizes: the settings through `proto.settings`, saved
 //! in the file, and [`respond`] on a document.
 
 use kition_design_doc::proto::PrototypeSettings;
@@ -41,41 +41,41 @@ fn rect(doc: &Document, id: NodeId) -> (f64, f64, f64, f64) {
 }
 
 #[test]
-fn device_colours_pick_by_name_and_follow_the_device() {
+fn device_finishes_pick_by_name_and_follow_the_device() {
     let mut s = Session::new();
-    // Every device model comes in colours (the first is the default); names are unique per model.
+    // Every device model comes in finishes (the first is the default); names are unique per model.
     for d in PrototypeSettings::DEVICES {
-        assert!(!d.colors.is_empty(), "{}", d.name);
-        let mut names: Vec<&str> = d.colors.iter().map(|c| c.name).collect();
+        assert!(!d.finishes.is_empty(), "{}", d.name);
+        let mut names: Vec<&str> = d.finishes.iter().map(|c| c.name).collect();
         names.sort_unstable();
         names.dedup();
-        assert_eq!(names.len(), d.colors.len(), "{}", d.name);
+        assert_eq!(names.len(), d.finishes.len(), "{}", d.name);
     }
     ex(&mut s, "proto.settings", json!({"device": "iPhone 16"}));
-    assert_eq!(settings(&s).device_color().map(|c| c.name), Some("Black"), "the first by default");
+    assert_eq!(settings(&s).device_finish().map(|c| c.name), Some("Black"), "the first by default");
     // Case doesn't matter; the stored name is the model's.
-    ex(&mut s, "proto.settings", json!({"color": "teal"}));
-    assert_eq!(settings(&s).color, "Teal");
-    assert_eq!(settings(&s).device_color().map(|c| c.rgb), Some([0xA3, 0xCF, 0xC6]));
-    // A colour the device doesn't come in is refused and changes nothing.
+    ex(&mut s, "proto.settings", json!({"finish": "teal"}));
+    assert_eq!(settings(&s).finish, "Teal");
+    assert_eq!(settings(&s).device_finish().map(|c| c.rgb), Some([0xA3, 0xCF, 0xC6]));
+    // A finish the device doesn't come in is refused and changes nothing.
     for bad in [json!("Plaid"), json!(3), json!({}), json!(["Teal"])] {
-        assert!(s.execute("proto.settings", &json!({"color": bad})).is_err(), "{bad}");
+        assert!(s.execute("proto.settings", &json!({"finish": bad})).is_err(), "{bad}");
     }
-    assert_eq!(settings(&s).color, "Teal");
-    // Another device keeps the colour only if it comes in it; an empty name is the default.
-    ex(&mut s, "proto.settings", json!({"device": "iPad mini", "color": "Blue"}));
-    assert_eq!(settings(&s).device_color().map(|c| c.name), Some("Blue"));
+    assert_eq!(settings(&s).finish, "Teal");
+    // Another device keeps the finish only if it comes in it; an empty name is the default.
+    ex(&mut s, "proto.settings", json!({"device": "iPad mini", "finish": "Blue"}));
+    assert_eq!(settings(&s).device_finish().map(|c| c.name), Some("Blue"));
     ex(&mut s, "proto.settings", json!({"device": "MacBook Air"}));
-    assert_eq!((settings(&s).color.as_str(), settings(&s).device_color().map(|c| c.name)), ("", Some("Silver")));
-    ex(&mut s, "proto.settings", json!({"color": "Grey"}));
-    ex(&mut s, "proto.settings", json!({"color": ""}));
-    assert_eq!(settings(&s).device_color().map(|c| c.name), Some("Silver"));
-    // Undoable; no device, no colours.
+    assert_eq!((settings(&s).finish.as_str(), settings(&s).device_finish().map(|c| c.name)), ("", Some("Silver")));
+    ex(&mut s, "proto.settings", json!({"finish": "Grey"}));
+    ex(&mut s, "proto.settings", json!({"finish": ""}));
+    assert_eq!(settings(&s).device_finish().map(|c| c.name), Some("Silver"));
+    // Undoable; no device, no finishes.
     ex(&mut s, "edit.undo", json!({}));
-    assert_eq!(settings(&s).color, "Grey");
+    assert_eq!(settings(&s).finish, "Grey");
     ex(&mut s, "proto.settings", json!({"device": "None"}));
-    assert_eq!(settings(&s).device_color(), None);
-    assert!(s.execute("proto.settings", &json!({"color": "Black"})).is_err());
+    assert_eq!(settings(&s).device_finish(), None);
+    assert!(s.execute("proto.settings", &json!({"finish": "Black"})).is_err());
 }
 
 #[test]
@@ -87,8 +87,8 @@ fn custom_sizes_are_a_screen_of_their_own() {
     assert_eq!(p.device, PrototypeSettings::CUSTOM_DEVICE);
     let d = p.device().unwrap();
     assert_eq!((d.width, d.height, d.rotates), (1024.0, 720.0, false));
-    assert!(d.colors.is_empty(), "just a screen");
-    assert_eq!(p.device_color(), None);
+    assert!(d.finishes.is_empty(), "just a screen");
+    assert_eq!(p.device_finish(), None);
     ex(&mut s, "proto.settings", json!({"width": 360.4, "height": 640}));
     assert_eq!(settings(&s).device().map(|d| (d.width, d.height)), Some((360.0, 640.0)));
     // It doesn't turn: the sides are the screen.
@@ -114,23 +114,23 @@ fn custom_sizes_are_a_screen_of_their_own() {
 #[test]
 fn settings_are_saved_and_old_files_read_as_before() {
     let mut s = Session::new();
-    ex(&mut s, "proto.settings", json!({"device": "Android Compact", "color": "Green", "responsive": true}));
+    ex(&mut s, "proto.settings", json!({"device": "Android Compact", "finish": "Green", "responsive": true}));
     ex(&mut s, "proto.settings", json!({"width": 800, "height": 600}));
-    ex(&mut s, "proto.settings", json!({"device": "Android Compact", "color": "Green"}));
+    ex(&mut s, "proto.settings", json!({"device": "Android Compact", "finish": "Green"}));
     let bytes = kition_design_format::save_bytes(s.doc().unwrap()).unwrap();
     let (doc, _) = kition_design_format::load_bytes(&bytes).unwrap();
     let NodeKind::Page { prototype, .. } = &doc.node(doc.pages[0]).unwrap().kind else { panic!("not a page") };
     assert_eq!(prototype, &settings(&s));
     assert!(prototype.responsive);
-    assert_eq!((prototype.color.as_str(), prototype.custom_size), ("Green", [800.0, 600.0]));
+    assert_eq!((prototype.finish.as_str(), prototype.custom_size), ("Green", [800.0, 600.0]));
     // Defaults aren't written; files without the fields read as before.
     let plain = serde_json::to_value(PrototypeSettings::default()).unwrap();
-    for k in ["color", "customSize", "responsive"] {
+    for k in ["finish", "customSize", "responsive"] {
         assert!(plain.get(k).is_none(), "{plain}");
     }
     let old: PrototypeSettings = serde_json::from_value(json!({"device": "iPhone 16", "rotation": "landscape"})).unwrap();
     assert!(!old.responsive);
-    assert_eq!(old.device_color().map(|c| c.name), Some("Black"));
+    assert_eq!(old.device_finish().map(|c| c.name), Some("Black"));
     assert_eq!(old.custom_size, PrototypeSettings::CUSTOM_DEFAULT);
     // Responsive must be a boolean.
     assert!(s.execute("proto.settings", &json!({"responsive": "yes"})).is_err());

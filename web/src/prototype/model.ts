@@ -71,7 +71,7 @@ export type PrototypeSettings = {
   device: string
   background: Color
   rotation: 'portrait' | 'landscape'
-  color?: string
+  finish?: string
   customSize?: [number, number]
   responsive?: boolean
 }
@@ -459,31 +459,31 @@ export function easingCss(e: Easing): string {
 
 // Devices (`PrototypeSettings::DEVICES`).
 
-export type Device = { name: string; width: number; height: number; rotates: boolean; colors: Array<{ name: string; hex: string }> }
+export type Device = { name: string; width: number; height: number; rotates: boolean; finishes: Array<{ name: string; hex: string }> }
 
 export const CUSTOM_DEVICE = 'Custom size'
 export const CUSTOM_DEFAULT: [number, number] = [1280, 720]
 
 export const DEVICES: Device[] = [
-  { name: 'iPhone 17', width: 402, height: 874, rotates: true, colors: [{ name: 'Black', hex: '#38393D' }, { name: 'White', hex: '#E9E9E5' }] },
-  { name: 'iPhone 17 Pro', width: 402, height: 874, rotates: true, colors: [{ name: 'Black', hex: '#38393D' }, { name: 'Silver', hex: '#D7D7D5' }] },
-  { name: 'iPhone 17 Pro Max', width: 440, height: 956, rotates: true, colors: [{ name: 'Black', hex: '#38393D' }, { name: 'Silver', hex: '#D7D7D5' }] },
-  { name: 'iPhone Air', width: 420, height: 912, rotates: true, colors: [{ name: 'Black', hex: '#38393D' }, { name: 'Silver', hex: '#D7D7D5' }] },
-  { name: 'iPhone 16', width: 393, height: 852, rotates: true, colors: [{ name: 'Black', hex: '#3A3B3F' }, { name: 'White', hex: '#EEEDE8' }, { name: 'Pink', hex: '#ECBFCB' }, { name: 'Teal', hex: '#A3CFC6' }, { name: 'Blue', hex: '#7284D4' }] },
-  { name: 'iPhone 16 Pro', width: 402, height: 874, rotates: true, colors: [{ name: 'Black', hex: '#3B3A38' }, { name: 'White', hex: '#ECEBE6' }] },
-  { name: 'iPhone 16 Pro Max', width: 440, height: 956, rotates: true, colors: [{ name: 'Black', hex: '#3B3A38' }, { name: 'White', hex: '#ECEBE6' }, { name: 'Natural', hex: '#BFB9AF' }, { name: 'Sand', hex: '#C6AC8F' }] },
-  { name: 'iPhone 16 Plus', width: 430, height: 932, rotates: true, colors: [{ name: 'Black', hex: '#3A3B3F' }, { name: 'White', hex: '#EEEDE8' }] },
-  { name: 'iPhone 15 Pro', width: 393, height: 852, rotates: true, colors: [{ name: 'Black', hex: '#3B3A38' }, { name: 'Silver', hex: '#D7D7D5' }] },
-  { name: 'iPhone 15 Pro Max', width: 430, height: 932, rotates: true, colors: [{ name: 'Black', hex: '#3B3A38' }, { name: 'Silver', hex: '#D7D7D5' }] },
-  { name: 'iPhone 15 Plus', width: 430, height: 932, rotates: true, colors: [{ name: 'Black', hex: '#3A3B3F' }, { name: 'White', hex: '#EEEDE8' }] },
-  { name: 'iPhone 14 Pro', width: 393, height: 852, rotates: true, colors: [{ name: 'Black', hex: '#3B3A38' }, { name: 'Silver', hex: '#D7D7D5' }] },
-  { name: 'iPhone 14 Pro Max', width: 430, height: 932, rotates: true, colors: [{ name: 'Black', hex: '#3B3A38' }, { name: 'Silver', hex: '#D7D7D5' }] },
-  { name: 'iPhone 14', width: 390, height: 844, rotates: true, colors: [{ name: 'Black', hex: '#3A3B3F' }, { name: 'White', hex: '#EEEDE8' }] },
-  { name: 'Android Compact', width: 412, height: 917, rotates: true, colors: [{ name: 'Black', hex: '#2E2F33' }, { name: 'Silver', hex: '#D6D8DB' }, { name: 'Green', hex: '#A6C0A3' }] },
-  { name: 'Android Medium', width: 700, height: 840, rotates: true, colors: [{ name: 'Black', hex: '#2E2F33' }, { name: 'Silver', hex: '#D6D8DB' }] },
-  { name: 'iPad mini', width: 744, height: 1133, rotates: true, colors: [{ name: 'Grey', hex: '#6A6B6F' }, { name: 'Silver', hex: '#E0E1E3' }, { name: 'Blue', hex: '#9CB1C9' }, { name: 'Purple', hex: '#C6BCD7' }] },
-  { name: 'MacBook Air', width: 1280, height: 832, rotates: false, colors: [{ name: 'Silver', hex: '#C9CACE' }, { name: 'Grey', hex: '#7B7C80' }, { name: 'Dark blue', hex: '#2E333D' }, { name: 'Cream', hex: '#E0D9CB' }] },
-  { name: 'Desktop', width: 1440, height: 1024, rotates: false, colors: [{ name: 'Silver', hex: '#B8B9BD' }, { name: 'Black', hex: '#2C2C2E' }] },
+  { name: 'iPhone 17', width: 402, height: 874, rotates: true, finishes: [{ name: 'Black', hex: '#38393D' }, { name: 'White', hex: '#E9E9E5' }] },
+  { name: 'iPhone 17 Pro', width: 402, height: 874, rotates: true, finishes: [{ name: 'Black', hex: '#38393D' }, { name: 'Silver', hex: '#D7D7D5' }] },
+  { name: 'iPhone 17 Pro Max', width: 440, height: 956, rotates: true, finishes: [{ name: 'Black', hex: '#38393D' }, { name: 'Silver', hex: '#D7D7D5' }] },
+  { name: 'iPhone Air', width: 420, height: 912, rotates: true, finishes: [{ name: 'Black', hex: '#38393D' }, { name: 'Silver', hex: '#D7D7D5' }] },
+  { name: 'iPhone 16', width: 393, height: 852, rotates: true, finishes: [{ name: 'Black', hex: '#3A3B3F' }, { name: 'White', hex: '#EEEDE8' }, { name: 'Pink', hex: '#ECBFCB' }, { name: 'Teal', hex: '#A3CFC6' }, { name: 'Blue', hex: '#7284D4' }] },
+  { name: 'iPhone 16 Pro', width: 402, height: 874, rotates: true, finishes: [{ name: 'Black', hex: '#3B3A38' }, { name: 'White', hex: '#ECEBE6' }] },
+  { name: 'iPhone 16 Pro Max', width: 440, height: 956, rotates: true, finishes: [{ name: 'Black', hex: '#3B3A38' }, { name: 'White', hex: '#ECEBE6' }, { name: 'Natural', hex: '#BFB9AF' }, { name: 'Sand', hex: '#C6AC8F' }] },
+  { name: 'iPhone 16 Plus', width: 430, height: 932, rotates: true, finishes: [{ name: 'Black', hex: '#3A3B3F' }, { name: 'White', hex: '#EEEDE8' }] },
+  { name: 'iPhone 15 Pro', width: 393, height: 852, rotates: true, finishes: [{ name: 'Black', hex: '#3B3A38' }, { name: 'Silver', hex: '#D7D7D5' }] },
+  { name: 'iPhone 15 Pro Max', width: 430, height: 932, rotates: true, finishes: [{ name: 'Black', hex: '#3B3A38' }, { name: 'Silver', hex: '#D7D7D5' }] },
+  { name: 'iPhone 15 Plus', width: 430, height: 932, rotates: true, finishes: [{ name: 'Black', hex: '#3A3B3F' }, { name: 'White', hex: '#EEEDE8' }] },
+  { name: 'iPhone 14 Pro', width: 393, height: 852, rotates: true, finishes: [{ name: 'Black', hex: '#3B3A38' }, { name: 'Silver', hex: '#D7D7D5' }] },
+  { name: 'iPhone 14 Pro Max', width: 430, height: 932, rotates: true, finishes: [{ name: 'Black', hex: '#3B3A38' }, { name: 'Silver', hex: '#D7D7D5' }] },
+  { name: 'iPhone 14', width: 390, height: 844, rotates: true, finishes: [{ name: 'Black', hex: '#3A3B3F' }, { name: 'White', hex: '#EEEDE8' }] },
+  { name: 'Android Compact', width: 412, height: 917, rotates: true, finishes: [{ name: 'Black', hex: '#2E2F33' }, { name: 'Silver', hex: '#D6D8DB' }, { name: 'Green', hex: '#A6C0A3' }] },
+  { name: 'Android Medium', width: 700, height: 840, rotates: true, finishes: [{ name: 'Black', hex: '#2E2F33' }, { name: 'Silver', hex: '#D6D8DB' }] },
+  { name: 'iPad mini', width: 744, height: 1133, rotates: true, finishes: [{ name: 'Grey', hex: '#6A6B6F' }, { name: 'Silver', hex: '#E0E1E3' }, { name: 'Blue', hex: '#9CB1C9' }, { name: 'Purple', hex: '#C6BCD7' }] },
+  { name: 'MacBook Air', width: 1280, height: 832, rotates: false, finishes: [{ name: 'Silver', hex: '#C9CACE' }, { name: 'Grey', hex: '#7B7C80' }, { name: 'Dark blue', hex: '#2E333D' }, { name: 'Cream', hex: '#E0D9CB' }] },
+  { name: 'Desktop', width: 1440, height: 1024, rotates: false, finishes: [{ name: 'Silver', hex: '#B8B9BD' }, { name: 'Black', hex: '#2C2C2E' }] },
 ]
 
 /** The chosen device model, upright (null for "None" or an unknown name). */
@@ -491,7 +491,7 @@ export function deviceModel(s: PrototypeSettings | null): Device | null {
   if (!s) return null
   if (s.device === CUSTOM_DEVICE) {
     const [w, h] = s.customSize ?? CUSTOM_DEFAULT
-    return { name: CUSTOM_DEVICE, width: w, height: h, rotates: false, colors: [] }
+    return { name: CUSTOM_DEVICE, width: w, height: h, rotates: false, finishes: [] }
   }
   return DEVICES.find((d) => d.name === s.device) ?? null
 }
@@ -505,9 +505,9 @@ export function presentedDevice(s: PrototypeSettings | null): Device | null {
   return isLandscape(s) ? { ...d, width: d.height, height: d.width } : d
 }
 
-export function deviceColor(s: PrototypeSettings | null) {
-  const colors = deviceModel(s)?.colors ?? []
-  return colors.find((c) => c.name === s?.color) ?? colors[0] ?? null
+export function deviceFinish(s: PrototypeSettings | null) {
+  const finishes = deviceModel(s)?.finishes ?? []
+  return finishes.find((c) => c.name === s?.finish) ?? finishes[0] ?? null
 }
 
 /** The key combination of a key press (`Shift+K`), named as the engine names keys. */

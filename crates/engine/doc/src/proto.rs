@@ -866,10 +866,10 @@ pub struct PrototypeSettings {
     pub background: kition_design_color::Color,
     /// Applies to devices that turn (phones and tablets).
     pub rotation: DeviceRotation,
-    /// The device's colour: one of its model's [`Device::colors`] by name (empty or one the model
-    /// doesn't come in: its first).
+    /// The device's finish (the colour of its body): one of its model's [`Device::finishes`] by name
+    /// (empty or one the model doesn't come in: its first).
     #[serde(skip_serializing_if = "String::is_empty")]
-    pub color: String,
+    pub finish: String,
     /// The screen of the [`CUSTOM_DEVICE`](Self::CUSTOM_DEVICE) (points, width × height).
     #[serde(skip_serializing_if = "is_custom_default")]
     pub custom_size: [f64; 2],
@@ -885,7 +885,7 @@ impl Default for PrototypeSettings {
             device: "None".into(),
             background: kition_design_color::Color::from_rgb8_const(0x1E, 0x1E, 0x1E),
             rotation: DeviceRotation::Portrait,
-            color: String::new(),
+            finish: String::new(),
             custom_size: PrototypeSettings::CUSTOM_DEFAULT,
             responsive: false,
         }
@@ -896,15 +896,15 @@ fn is_custom_default(s: &[f64; 2]) -> bool {
     *s == PrototypeSettings::CUSTOM_DEFAULT
 }
 
-/// A colour a device model comes in (its body; the glass around the screen stays black).
+/// A finish a device model comes in (its body; the glass around the screen stays black).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct DeviceColor {
+pub struct DeviceFinish {
     pub name: &'static str,
     pub rgb: [u8; 3],
 }
 
-const fn c(name: &'static str, r: u8, g: u8, b: u8) -> DeviceColor {
-    DeviceColor { name, rgb: [r, g, b] }
+const fn c(name: &'static str, r: u8, g: u8, b: u8) -> DeviceFinish {
+    DeviceFinish { name, rgb: [r, g, b] }
 }
 
 /// A device prototypes are presented on: its name and screen size in points (held upright).
@@ -915,8 +915,8 @@ pub struct Device {
     pub height: f64,
     /// It can be turned to landscape (phones and tablets; laptops and desktops can't).
     pub rotates: bool,
-    /// The colours it comes in, the default first (none for a custom size: just a screen).
-    pub colors: &'static [DeviceColor],
+    /// The finishes it comes in, the default first (none for a custom size: just a screen).
+    pub finishes: &'static [DeviceFinish],
 }
 
 impl PrototypeSettings {
@@ -927,35 +927,35 @@ impl PrototypeSettings {
             width: 402.0,
             height: 874.0,
             rotates: true,
-            colors: &[c("Black", 0x38, 0x39, 0x3D), c("White", 0xE9, 0xE9, 0xE5)],
+            finishes: &[c("Black", 0x38, 0x39, 0x3D), c("White", 0xE9, 0xE9, 0xE5)],
         },
         Device {
             name: "iPhone 17 Pro",
             width: 402.0,
             height: 874.0,
             rotates: true,
-            colors: &[c("Black", 0x38, 0x39, 0x3D), c("Silver", 0xD7, 0xD7, 0xD5)],
+            finishes: &[c("Black", 0x38, 0x39, 0x3D), c("Silver", 0xD7, 0xD7, 0xD5)],
         },
         Device {
             name: "iPhone 17 Pro Max",
             width: 440.0,
             height: 956.0,
             rotates: true,
-            colors: &[c("Black", 0x38, 0x39, 0x3D), c("Silver", 0xD7, 0xD7, 0xD5)],
+            finishes: &[c("Black", 0x38, 0x39, 0x3D), c("Silver", 0xD7, 0xD7, 0xD5)],
         },
         Device {
             name: "iPhone Air",
             width: 420.0,
             height: 912.0,
             rotates: true,
-            colors: &[c("Black", 0x38, 0x39, 0x3D), c("Silver", 0xD7, 0xD7, 0xD5)],
+            finishes: &[c("Black", 0x38, 0x39, 0x3D), c("Silver", 0xD7, 0xD7, 0xD5)],
         },
         Device {
             name: "iPhone 16",
             width: 393.0,
             height: 852.0,
             rotates: true,
-            colors: &[
+            finishes: &[
                 c("Black", 0x3A, 0x3B, 0x3F),
                 c("White", 0xEE, 0xED, 0xE8),
                 c("Pink", 0xEC, 0xBF, 0xCB),
@@ -968,98 +968,98 @@ impl PrototypeSettings {
             width: 402.0,
             height: 874.0,
             rotates: true,
-            colors: &[c("Black", 0x3B, 0x3A, 0x38), c("White", 0xEC, 0xEB, 0xE6)],
+            finishes: &[c("Black", 0x3B, 0x3A, 0x38), c("White", 0xEC, 0xEB, 0xE6)],
         },
         Device {
             name: "iPhone 16 Pro Max",
             width: 440.0,
             height: 956.0,
             rotates: true,
-            colors: &[c("Black", 0x3B, 0x3A, 0x38), c("White", 0xEC, 0xEB, 0xE6), c("Natural", 0xBF, 0xB9, 0xAF), c("Sand", 0xC6, 0xAC, 0x8F)],
+            finishes: &[c("Black", 0x3B, 0x3A, 0x38), c("White", 0xEC, 0xEB, 0xE6), c("Natural", 0xBF, 0xB9, 0xAF), c("Sand", 0xC6, 0xAC, 0x8F)],
         },
         Device {
             name: "iPhone 16 Plus",
             width: 430.0,
             height: 932.0,
             rotates: true,
-            colors: &[c("Black", 0x3A, 0x3B, 0x3F), c("White", 0xEE, 0xED, 0xE8)],
+            finishes: &[c("Black", 0x3A, 0x3B, 0x3F), c("White", 0xEE, 0xED, 0xE8)],
         },
         Device {
             name: "iPhone 15 Pro",
             width: 393.0,
             height: 852.0,
             rotates: true,
-            colors: &[c("Black", 0x3B, 0x3A, 0x38), c("Silver", 0xD7, 0xD7, 0xD5)],
+            finishes: &[c("Black", 0x3B, 0x3A, 0x38), c("Silver", 0xD7, 0xD7, 0xD5)],
         },
         Device {
             name: "iPhone 15 Pro Max",
             width: 430.0,
             height: 932.0,
             rotates: true,
-            colors: &[c("Black", 0x3B, 0x3A, 0x38), c("Silver", 0xD7, 0xD7, 0xD5)],
+            finishes: &[c("Black", 0x3B, 0x3A, 0x38), c("Silver", 0xD7, 0xD7, 0xD5)],
         },
         Device {
             name: "iPhone 15 Plus",
             width: 430.0,
             height: 932.0,
             rotates: true,
-            colors: &[c("Black", 0x3A, 0x3B, 0x3F), c("White", 0xEE, 0xED, 0xE8)],
+            finishes: &[c("Black", 0x3A, 0x3B, 0x3F), c("White", 0xEE, 0xED, 0xE8)],
         },
         Device {
             name: "iPhone 14 Pro",
             width: 393.0,
             height: 852.0,
             rotates: true,
-            colors: &[c("Black", 0x3B, 0x3A, 0x38), c("Silver", 0xD7, 0xD7, 0xD5)],
+            finishes: &[c("Black", 0x3B, 0x3A, 0x38), c("Silver", 0xD7, 0xD7, 0xD5)],
         },
         Device {
             name: "iPhone 14 Pro Max",
             width: 430.0,
             height: 932.0,
             rotates: true,
-            colors: &[c("Black", 0x3B, 0x3A, 0x38), c("Silver", 0xD7, 0xD7, 0xD5)],
+            finishes: &[c("Black", 0x3B, 0x3A, 0x38), c("Silver", 0xD7, 0xD7, 0xD5)],
         },
         Device {
             name: "iPhone 14",
             width: 390.0,
             height: 844.0,
             rotates: true,
-            colors: &[c("Black", 0x3A, 0x3B, 0x3F), c("White", 0xEE, 0xED, 0xE8)],
+            finishes: &[c("Black", 0x3A, 0x3B, 0x3F), c("White", 0xEE, 0xED, 0xE8)],
         },
         Device {
             name: "Android Compact",
             width: 412.0,
             height: 917.0,
             rotates: true,
-            colors: &[c("Black", 0x2E, 0x2F, 0x33), c("Silver", 0xD6, 0xD8, 0xDB), c("Green", 0xA6, 0xC0, 0xA3)],
+            finishes: &[c("Black", 0x2E, 0x2F, 0x33), c("Silver", 0xD6, 0xD8, 0xDB), c("Green", 0xA6, 0xC0, 0xA3)],
         },
         Device {
             name: "Android Medium",
             width: 700.0,
             height: 840.0,
             rotates: true,
-            colors: &[c("Black", 0x2E, 0x2F, 0x33), c("Silver", 0xD6, 0xD8, 0xDB)],
+            finishes: &[c("Black", 0x2E, 0x2F, 0x33), c("Silver", 0xD6, 0xD8, 0xDB)],
         },
         Device {
             name: "iPad mini",
             width: 744.0,
             height: 1133.0,
             rotates: true,
-            colors: &[c("Grey", 0x6A, 0x6B, 0x6F), c("Silver", 0xE0, 0xE1, 0xE3), c("Blue", 0x9C, 0xB1, 0xC9), c("Purple", 0xC6, 0xBC, 0xD7)],
+            finishes: &[c("Grey", 0x6A, 0x6B, 0x6F), c("Silver", 0xE0, 0xE1, 0xE3), c("Blue", 0x9C, 0xB1, 0xC9), c("Purple", 0xC6, 0xBC, 0xD7)],
         },
         Device {
             name: "MacBook Air",
             width: 1280.0,
             height: 832.0,
             rotates: false,
-            colors: &[c("Silver", 0xC9, 0xCA, 0xCE), c("Grey", 0x7B, 0x7C, 0x80), c("Dark blue", 0x2E, 0x33, 0x3D), c("Cream", 0xE0, 0xD9, 0xCB)],
+            finishes: &[c("Silver", 0xC9, 0xCA, 0xCE), c("Grey", 0x7B, 0x7C, 0x80), c("Dark blue", 0x2E, 0x33, 0x3D), c("Cream", 0xE0, 0xD9, 0xCB)],
         },
         Device {
             name: "Desktop",
             width: 1440.0,
             height: 1024.0,
             rotates: false,
-            colors: &[c("Silver", 0xB8, 0xB9, 0xBD), c("Black", 0x2C, 0x2C, 0x2E)],
+            finishes: &[c("Silver", 0xB8, 0xB9, 0xBD), c("Black", 0x2C, 0x2C, 0x2E)],
         },
     ];
 
@@ -1081,16 +1081,16 @@ impl PrototypeSettings {
         if self.device == Self::CUSTOM_DEVICE {
             let ([w, h], [dw, dh]) = (self.custom_size, Self::CUSTOM_DEFAULT);
             let (width, height) = (Self::custom_side(w).unwrap_or(dw), Self::custom_side(h).unwrap_or(dh));
-            return Some(Device { name: Self::CUSTOM_DEVICE, width, height, rotates: false, colors: &[] });
+            return Some(Device { name: Self::CUSTOM_DEVICE, width, height, rotates: false, finishes: &[] });
         }
         Self::DEVICES.iter().find(|d| d.name == self.device).copied()
     }
 
-    /// The chosen device's colour (its model's first unless another is picked; None without a
+    /// The chosen device's finish (its model's first unless another is picked; None without a
     /// body).
-    pub fn device_color(&self) -> Option<DeviceColor> {
-        let colors = self.model()?.colors;
-        colors.iter().find(|c| c.name == self.color).or(colors.first()).copied()
+    pub fn device_finish(&self) -> Option<DeviceFinish> {
+        let finishes = self.model()?.finishes;
+        finishes.iter().find(|c| c.name == self.finish).or(finishes.first()).copied()
     }
 
     /// The device turned to landscape (only devices that turn do).

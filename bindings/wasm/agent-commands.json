@@ -3560,7 +3560,7 @@
   }
  },
  "proto.settings": {
-  "description": "Sets the prototype's device, background, rotation, device colour and custom size.",
+  "description": "Sets the prototype's device, background, rotation, device finish and custom size.",
   "params": {
    "background": {
     "type": "string"

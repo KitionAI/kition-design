@@ -18,7 +18,7 @@ import { cssColor, readColor } from '../paint/color'
 import { ease, placement as transitionPlacement, type EasingJson } from './easing'
 
 export type PlayerFlow = { start: number; name: string; description?: string | null }
-export type PlayerDevice = { name: string; width: number; height: number; landscape: boolean; rotates: boolean; color: { name: string; rgb: string } | null }
+export type PlayerDevice = { name: string; width: number; height: number; landscape: boolean; rotates: boolean; finish?: { name: string; rgb: string } }
 type Box = { x: number; y: number; width: number; height: number }
 export type PlayerHotspot = Box & { id: number; name: string | null; triggers: string[] }
 export type PlayerOverlay = Box & { id: number; name: string | null; background: string | null; closeOnOutside: boolean; position: string }
@@ -162,7 +162,7 @@ export function place(state: PlayerState, area: { width: number; height: number 
   const device = state.device
   const fills = state.responsive && !device
   const mode: Scale = pane ? 'fit' : scaleMode
-  const body = device && (pane || deviceFrame) && device.color ? device : null
+  const body = device && (pane || deviceFrame) && device.finish ? device : null
   const pad = !fills && (mode === 'fit' || mode === 'actual') ? (pane ? 12 : 32) : 0
   const avail = { width: Math.max(1, area.width - 2 * pad), height: Math.max(1, area.height - 2 * pad) }
   const { width: sw, height: sh } = state.screen
@@ -187,7 +187,7 @@ export function place(state: PlayerState, area: { width: number; height: number 
 
 /** The device body behind the screen and the glass over it (upstream `device::device_body`, `device_glass`). */
 function DeviceBody({ device, w, h }: { device: PlayerDevice; w: number; h: number }) {
-  const color = device.color?.rgb ?? '#38393d'
+  const color = device.finish?.rgb ?? '#38393d'
   const body = shade(color, 0)
   const edge = shade(color, -0.3)
   const metal = shade(color, 0.12)

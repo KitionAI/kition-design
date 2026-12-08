@@ -10,7 +10,7 @@ import { Button, Checkbox, IconButton, NumberField, TextInput, toast, MenuSelect
 import { committed, fieldProps, Note, Row, SectionHeader, Separator, SubLabels, columnWidth, type NumberEdit, DROPDOWN } from '../ui'
 import { nameIn, topLevelFrame, useTree, usePrototype, useVariables, isFrameLike, type ProtoAnswer, type Tree } from './data'
 import { InteractionEditor } from './InteractionEditor'
-import { CUSTOM_DEFAULT, CUSTOM_DEVICE, DEVICES, actionSummary, colorHex, deviceColor, deviceModel, isLandscape, triggerSummary, type Action, type Flow, type Interaction, type PrototypeSettings, type Variables } from './model'
+import { CUSTOM_DEFAULT, CUSTOM_DEVICE, DEVICES, actionSummary, colorHex, deviceFinish, deviceModel, isLandscape, triggerSummary, type Action, type Flow, type Interaction, type PrototypeSettings, type Variables } from './model'
 import { openEditor, protoState, useProtoState } from './store'
 import { defaultAction, sameInteractions, targetsFor } from './targets'
 import './prototype.css'
@@ -129,7 +129,7 @@ function FlowsOverview({ proto }: { proto: ProtoAnswer | null }) {
   )
 }
 
-/** Prototype settings: device and rotation, colour, custom size, responsive, background (`settings`). */
+/** Prototype settings: device and rotation, finish, custom size, responsive, background (`settings`). */
 function Settings({ settings }: { settings: PrototypeSettings | null }) {
   const { run, t } = useDesignKit()
   const set = (params: Record<string, unknown>) => void run('proto.settings', params)
@@ -137,7 +137,7 @@ function Settings({ settings }: { settings: PrototypeSettings | null }) {
   const rotates = model?.rotates === true
   const landscape = isLandscape(settings)
   const device = settings?.device ?? 'None'
-  const color = deviceColor(settings)
+  const finish = deviceFinish(settings)
   const bg = settings?.background ?? { rgb: '#1E1E1E' }
   const col = columnWidth(240)
   const custom = settings?.customSize ?? CUSTOM_DEFAULT
@@ -163,11 +163,11 @@ function Settings({ settings }: { settings: PrototypeSettings | null }) {
         />
         {rotates ? <IconButton size="2xs" icon={RotateCwIcon} label={landscape ? t('Rotate to portrait') : t('Rotate to landscape')} data-tip={landscape ? t('Rotate to portrait') : t('Rotate to landscape')} pressed={landscape} onClick={() => set({ rotation: landscape ? 'portrait' : 'landscape' })} data-testid="design-proto-rotate" tooltip="none" /> : null}
       </Row>
-      {model && model.colors.length > 0 ? (
+      {model && model.finishes.length > 0 ? (
         <>
           <SubLabels labels={[t('Color')]} />
           <Row>
-            <MenuSelect {...DROPDOWN} offset={4} value={color?.name ?? null} options={model.colors.map((c) => ({ value: c.name, label: c.name, color: c.hex }))} width="100%" label={t('Color')} testId="design-proto-device-color" onChange={(name) => set({ color: name })} />
+            <MenuSelect {...DROPDOWN} offset={4} value={finish?.name ?? null} options={model.finishes.map((c) => ({ value: c.name, label: c.name, color: c.hex }))} width="100%" label={t('Color')} testId="design-proto-device-color" onChange={(name) => set({ finish: name })} />
           </Row>
         </>
       ) : null}

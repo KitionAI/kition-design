@@ -1212,14 +1212,18 @@ impl Player {
         let name_of = |id: NodeId| doc.node(id).map(|n| n.name.clone());
         let rect_json = |r: Rect| json!({ "x": r.x0, "y": r.y0, "width": r.width(), "height": r.height() });
         let device = settings.device().map(|d| {
-            json!({
+            let mut device = json!({
                 "name": d.name,
                 "width": d.width,
                 "height": d.height,
                 "landscape": settings.landscape(),
                 "rotates": d.rotates,
-                "color": settings.device_color().map(|c| json!({ "name": c.name, "rgb": format!("#{:02x}{:02x}{:02x}", c.rgb[0], c.rgb[1], c.rgb[2]) })),
-            })
+            });
+            // A custom size has no body, so no finish: the member is left out.
+            if let Some(c) = settings.device_finish() {
+                device["finish"] = json!({ "name": c.name, "rgb": format!("#{:02x}{:02x}{:02x}", c.rgb[0], c.rgb[1], c.rgb[2]) });
+            }
+            device
         });
         let (size, frame, overlays, hotspots) = match &screen {
             Some(s) => {

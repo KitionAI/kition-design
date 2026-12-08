@@ -202,7 +202,7 @@ try {
   step('rotate turns it to landscape', await until(async () => (await proto()).settings.rotation === 'landscape'))
   await kit.getByTestId('design-proto-device-color').click()
   await kit.getByTestId('design-proto-device-color-Teal').click()
-  step('the colour menu picks the device colour', await until(async () => (await proto()).settings.color === 'Teal'))
+  step('the colour menu picks the device finish', await until(async () => (await proto()).settings.finish === 'Teal'))
   await kit.getByTestId('design-proto-background').fill('336699')
   await kit.getByTestId('design-proto-background').press('Enter')
   step('the background field sets the background', await until(async () => Math.abs(parseInt((await proto()).settings.background.rgb.slice(5, 7), 16) / 255 - 0.6) < 0.01))

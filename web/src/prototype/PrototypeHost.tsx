@@ -257,7 +257,7 @@ function Presenter({ start, options: shown }: { start: number | null; options: O
   }
   const scaleLabel = (id: Scale) => t(SCALE_LABELS[id][device ? 1 : 0])
   const scaleItems = (testIds: boolean): MenuEntry[] => scales.map((id) => ({ label: scaleLabel(id), checked: shown.scale === id, onSelect: () => setOptions({ scale: id }), testId: testIds ? `design-proto-present-scale-${id}` : undefined }))
-  const hasColors = device?.color != null
+  const hasColors = device?.finish != null
   const optionItems: MenuEntry[] = device
     ? [
         ...scaleItems(true),

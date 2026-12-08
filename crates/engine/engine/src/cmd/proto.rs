@@ -109,7 +109,7 @@ pub fn specs() -> Vec<CommandSpec> {
         spec!(
             "proto.settings",
             "Prototype settings",
-            "{device? (a device name, \"Custom size\" or \"None\"), background?, rotation?: portrait|landscape (or the angle in degrees, clockwise: 0 or -90; phones and tablets turn), color? (one of the device's colours by name), width?, height? (the custom size's screen, 1–10000 points; picks \"Custom size\"), responsive?: bool (frames resize to the screen and their constraints and auto layout respond)}",
+            "{device? (a device name, \"Custom size\" or \"None\"), background?, rotation?: portrait|landscape (or the angle in degrees, clockwise: 0 or -90; phones and tablets turn), finish? (one of the device's finishes by name: the colour of its body), width?, height? (the custom size's screen, 1–10000 points; picks \"Custom size\"), responsive?: bool (frames resize to the screen and their constraints and auto layout respond)}",
             true,
             settings
         ),
@@ -195,9 +195,11 @@ fn settings(s: &mut Session, p: &Value) -> Result<Value> {
         None | Some(Value::Null) => None,
         Some(v) => Some(v.as_bool().ok_or_else(|| bad(cmd, "responsive: true|false"))?),
     };
-    let col = match p.get("color") {
+    let finish = match p.get("finish") {
         None | Some(Value::Null) => None,
-        Some(v) => Some(v.as_str().ok_or_else(|| bad(cmd, "color: one of the device's colour names"))?.trim().to_string()),
+        Some(v) => {
+            Some(v.as_str().ok_or_else(|| bad(cmd, format!("finish: got {v}; allowed: one of the device's finish names")))?.trim().to_string())
+        }
     };
     let NodeKind::Page { prototype, .. } = &s.doc()?.get(page)?.kind else { return Err(bad(cmd, "not a page")) };
     let mut next = prototype.clone();
@@ -218,18 +220,25 @@ fn settings(s: &mut Session, p: &Value) -> Result<Value> {
     if let Some(r) = responsive {
         next.responsive = r;
     }
-    let colors = next.model().map_or(&[][..], |m| m.colors);
-    match col {
-        Some(c) if c.is_empty() => next.color.clear(),
+    let finishes = next.model().map_or(&[][..], |m| m.finishes);
+    match finish {
+        Some(c) if c.is_empty() => next.finish.clear(),
         Some(c) => {
-            let found = colors.iter().find(|x| x.name.eq_ignore_ascii_case(&c)).ok_or_else(|| {
-                let names: Vec<&str> = colors.iter().map(|x| x.name).collect();
-                bad(cmd, if names.is_empty() { "this device has no colours".to_string() } else { format!("color: {}", names.join("|")) })
+            let found = finishes.iter().find(|x| x.name.eq_ignore_ascii_case(&c)).ok_or_else(|| {
+                let names: Vec<&str> = finishes.iter().map(|x| x.name).collect();
+                bad(
+                    cmd,
+                    if names.is_empty() {
+                        format!("finish: got {c:?}; this device has no finishes")
+                    } else {
+                        format!("finish: got {c:?}; allowed: {}", names.join("|"))
+                    },
+                )
             })?;
-            next.color = found.name.into();
+            next.finish = found.name.into();
         }
-        // Another device keeps the colour only if it comes in it.
-        None if !colors.iter().any(|x| x.name == next.color) => next.color.clear(),
+        // Another device keeps the finish only if it comes in it.
+        None if !finishes.iter().any(|x| x.name == next.finish) => next.finish.clear(),
         None => {}
     }
     if next != *prototype
