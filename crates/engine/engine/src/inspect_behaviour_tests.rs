@@ -185,7 +185,7 @@ fn css_for_common_layers() {
         &[styled],
         json!({"cornerRadius": 8, "opacity": 0.5, "strokes": [{"rgb": "#000000"}], "strokeWeight": 2, "blend": "multiply", "rotation": 30}),
     );
-    ex(&mut s, "effect.add", json!({"ids": [styled], "type": "dropShadow"}));
+    ex(&mut s, "effect.add", json!({"ids": [styled], "kind": "dropShadow"}));
     let linear = rect(&mut s, 0.0, 200.0, 100.0, 50.0, None);
     let radial = rect(&mut s, 0.0, 300.0, 100.0, 50.0, None);
     {
@@ -227,7 +227,7 @@ fn css_borders_follow_individual_stroke_sides() {
 
     let col = ex(&mut s, "variable.addCollection", json!({"name": "Borders"}));
     let col = col["id"].as_str().unwrap().to_string();
-    ex(&mut s, "variable.add", json!({"collection": col, "name": "border/top", "type": "number", "value": 3}));
+    ex(&mut s, "variable.add", json!({"collection": col, "name": "border/top", "kind": "number", "value": 3}));
     ex(&mut s, "variable.bind", json!({"ids": [r], "field": "strokeTopWeight", "variable": "border/top"}));
     let c = css(&mut s, r);
     assert!(c.contains("border-top: var(--border-top, 3px) solid #000000;"), "{c}");
@@ -263,8 +263,8 @@ fn asset_list_holds_exports_images_and_icons() {
     use base64::Engine as _;
     let data = base64::engine::general_purpose::STANDARD.encode(png);
     let photo = id(&ex(&mut s, "file.placeImage", json!({"data": data, "x": 500, "y": 0})));
-    let v1 = id(&ex(&mut s, "node.add", json!({"type": "star", "x": 200, "y": 10, "width": 12, "height": 12, "parent": f})));
-    let v2 = id(&ex(&mut s, "node.add", json!({"type": "polygon", "x": 214, "y": 10, "width": 12, "height": 12, "parent": f})));
+    let v1 = id(&ex(&mut s, "node.add", json!({"kind": "star", "x": 200, "y": 10, "width": 12, "height": 12, "parent": f})));
+    let v2 = id(&ex(&mut s, "node.add", json!({"kind": "polygon", "x": 214, "y": 10, "width": 12, "height": 12, "parent": f})));
     let icon = id(&ex(&mut s, "arrange.group", json!({"ids": [v1, v2]})));
     set(&mut s, &[icon], json!({"name": "icon/close"}));
     let card = rect(&mut s, 10.0, 200.0, 300.0, 100.0, Some(f));

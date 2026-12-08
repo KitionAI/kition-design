@@ -92,7 +92,7 @@ fn scene(s: &mut Session) -> Scene {
     rect(s, "Bg", 0.0, 0.0, Some(main));
     let comp = id(&ex(s, "component.add", json!({"ids": [main]})));
     let inst = id(&ex(s, "instance.add", json!({"component": comp, "x": 0, "y": 400})));
-    let sec = id(&ex(s, "node.add", json!({"type": "section", "x": 900, "y": 0, "width": 300, "height": 300})));
+    let sec = id(&ex(s, "node.add", json!({"kind": "section", "x": 900, "y": 0, "width": 300, "height": 300})));
     ex(s, "edit.deselectAll", json!({}));
     Scene { f, a, b, c, d, g, e, al, x, y, inst, sec }
 }
@@ -178,8 +178,8 @@ fn dragging_into_frames_groups_and_auto_layout() {
 fn reparent_index_is_the_final_position_in_auto_layout_and_across_parents() {
     // `index` is the layer's place among the parent's children after the move.
     let mut s = Session::new();
-    let row = id(&ex(&mut s, "node.add", json!({"type": "frame", "name": "Row", "props": {"layout": "horizontal"}})));
-    let text = |s: &mut Session, t: &str, parent: NodeId| id(&ex(s, "node.add", json!({"type": "text", "name": t, "text": t, "parent": parent})));
+    let row = id(&ex(&mut s, "node.add", json!({"kind": "frame", "name": "Row", "props": {"layout": "horizontal"}})));
+    let text = |s: &mut Session, t: &str, parent: NodeId| id(&ex(s, "node.add", json!({"kind": "text", "name": t, "text": t, "parent": parent})));
     let (first, second, third) = (text(&mut s, "first", row), text(&mut s, "second", row), text(&mut s, "third", row));
     let names = |s: &Session, p: NodeId| kids(s, p).iter().map(|i| name(s, *i)).collect::<Vec<_>>();
     ex(&mut s, "node.reparent", json!({"ids": [first], "parent": row, "index": 1}));
@@ -191,7 +191,7 @@ fn reparent_index_is_the_final_position_in_auto_layout_and_across_parents() {
     let x = |s: &Session, i: NodeId| s.doc().unwrap().node(i).unwrap().transform.as_coeffs()[4];
     assert!(x(&s, first) < x(&s, second) && x(&s, second) < x(&s, third), "the flow follows the new order");
     // Into another parent, `index` means the same thing.
-    let other = id(&ex(&mut s, "node.add", json!({"type": "frame", "name": "Other", "props": {"layout": "horizontal"}})));
+    let other = id(&ex(&mut s, "node.add", json!({"kind": "frame", "name": "Other", "props": {"layout": "horizontal"}})));
     let (p, q) = (text(&mut s, "p", other), text(&mut s, "q", other));
     ex(&mut s, "node.reparent", json!({"ids": [second], "parent": other, "index": 1}));
     assert_eq!(kids(&s, other), [p, second, q], "lands at index 1 of the new parent");

@@ -910,13 +910,7 @@
    "default": {
     "type": "json"
    },
-   "preferred": {
-    "items": {
-     "type": "string"
-    },
-    "type": "array"
-   },
-   "type": {
+   "kind": {
     "enum": [
      "boolean",
      "text",
@@ -925,6 +919,12 @@
      "slot"
     ],
     "type": "string"
+   },
+   "preferred": {
+    "items": {
+     "type": "string"
+    },
+    "type": "array"
    }
   }
  },
@@ -1315,16 +1315,17 @@
        },
        "color": {
         "additionalProperties": true,
+        "description": "A colour: {\"rgb\": \"#RRGGBB\"}, with \"alpha\" 0 to 1 when not opaque ({\"rgbFloat\": [r, g, b]} between the 8-bit steps).",
         "type": "object"
        },
        "opacity": {
         "type": "number"
        },
-       "type": {
-        "type": "string"
-       },
        "hidden": {
         "type": "boolean"
+       },
+       "kind": {
+        "type": "string"
        }
       },
       "type": "object"
@@ -2043,30 +2044,17 @@
     },
     "color": {
      "additionalProperties": true,
-     "properties": {
-      "a": {
-       "type": "number"
-      },
-      "b": {
-       "type": "number"
-      },
-      "g": {
-       "type": "number"
-      },
-      "r": {
-       "type": "number"
-      }
-     },
+     "description": "A colour: {\"rgb\": \"#RRGGBB\"}, with \"alpha\" 0 to 1 when not opaque ({\"rgbFloat\": [r, g, b]} between the 8-bit steps).",
      "type": "object"
     },
     "opacity": {
      "type": "number"
     },
-    "type": {
-     "type": "string"
-    },
     "hidden": {
      "type": "boolean"
+    },
+    "kind": {
+     "type": "string"
     }
    },
    "type": "object"
@@ -3017,26 +3005,12 @@
   }
  },
  "node.add": {
-  "description": "Creates a layer of a type (rectangle, ellipse, polygon, star, line, arrow, vector, text, frame, section, component, slice) at x, y in a parent with properties; answers its id.",
+  "description": "Creates a layer of a kind (rectangle, ellipse, polygon, star, line, arrow, vector, text, frame, section, component, slice) at x, y in a parent with properties; answers its id.",
   "params": {
    "characters": {
     "type": "string"
    },
-   "parent": {
-    "description": "an id (a number, or its digits as text)",
-    "oneOf": [
-     {
-      "type": "integer"
-     },
-     {
-      "type": "string"
-     }
-    ]
-   },
-   "select": {
-    "type": "boolean"
-   },
-   "type": {
+   "kind": {
     "enum": [
      "rectangle",
      "ellipse",
@@ -3052,6 +3026,20 @@
      "slice"
     ],
     "type": "string"
+   },
+   "parent": {
+    "description": "an id (a number, or its digits as text)",
+    "oneOf": [
+     {
+      "type": "integer"
+     },
+     {
+      "type": "string"
+     }
+    ]
+   },
+   "select": {
+    "type": "boolean"
    }
   }
  },
@@ -3445,10 +3433,10 @@
     "text": {
      "type": "json"
     },
-    "type": {
+    "value": {
      "type": "json"
     },
-    "value": {
+    "kind": {
      "type": "json"
     }
    },
@@ -4231,7 +4219,7 @@
      }
     ]
    },
-   "type": {
+   "kind": {
     "enum": [
      "paint",
      "text",
@@ -4298,12 +4286,12 @@
   "description": "Duplicates a style right below it; answers the new id."
  },
  "style.list": {
-  "description": "Answers the file's styles, optionally of one type, with their ids, names and values.",
+  "description": "Answers the file's styles, optionally of one kind, with their ids, names and values.",
   "output": {
    "type": "array"
   },
   "params": {
-   "type": {
+   "kind": {
     "enum": [
      "paint",
      "text",
@@ -5184,7 +5172,7 @@
    "description": {
     "type": "string"
    },
-   "type": {
+   "kind": {
     "enum": [
      "color",
      "number",

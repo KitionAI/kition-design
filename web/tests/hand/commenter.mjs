@@ -9,7 +9,7 @@ const [browser = 'chromium'] = process.argv.slice(2)
 const { page, designKit, run, node, until, finish } = await openHand('commenter', browser)
 try {
   const { id: pageId } = await run('page.add', { name: 'Review' })
-  const { id: frame } = await run('node.add', { type: 'frame', parent: pageId, name: 'Card', x: 0, y: 0, width: 300, height: 200 })
+  const { id: frame } = await run('node.add', { kind: 'frame', parent: pageId, name: 'Card', x: 0, y: 0, width: 300, height: 200 })
   await designKit(() => window.designKit.editor.save())
   const bytes = await page.evaluate(() => Array.from(new Uint8Array(window.devHost.files.get('Sample.kdesign').bytes)))
   const url = new URL(page.url())

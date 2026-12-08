@@ -606,7 +606,7 @@ fn button_set(s: &mut Session) -> (NodeId, NodeId, NodeId) {
         variants.push(idv(&ex(s, "component.add", json!({"ids": [f]}))));
     }
     let set = idv(&ex(s, "component.combineVariants", json!({"ids": variants.clone()})));
-    ex(s, "component.addProperty", json!({"id": set, "name": "Show dot", "type": "boolean", "default": true}));
+    ex(s, "component.addProperty", json!({"id": set, "name": "Show dot", "kind": "boolean", "default": true}));
     for v in &variants {
         let dot = kids(s, *v).into_iter().find(|c| node(s, *c).name == "Dot").unwrap();
         ex(s, "component.bindProperty", json!({"layer": dot, "property": "Show dot"}));
@@ -707,8 +707,8 @@ fn layout_set(s: &mut Session) -> (NodeId, NodeId, NodeId) {
     .into_iter()
     .enumerate()
     {
-        let c = idv(&ex(s, "node.add", json!({"type": "component", "name": name, "x": k as f64 * 400.0, "props": props})));
-        ex(s, "node.add", json!({"type": "rectangle", "parent": c, "name": "A", "width": 40, "height": 20, "props": child}));
+        let c = idv(&ex(s, "node.add", json!({"kind": "component", "name": name, "x": k as f64 * 400.0, "props": props})));
+        ex(s, "node.add", json!({"kind": "rectangle", "parent": c, "name": "A", "width": 40, "height": 20, "props": child}));
         variants.push(c);
     }
     let set = idv(&ex(s, "component.combineVariants", json!({"ids": variants.clone()})));
@@ -733,7 +733,7 @@ fn switching_variants_takes_the_new_variants_resizing_unless_the_instance_set_it
     let col = idv(&ex(
         &mut s,
         "node.add",
-        json!({"type": "frame", "name": "Column", "x": 600, "y": 0, "width": 500, "props": {"layout": "vertical", "sizingH": "fixed", "sizingV": "hug", "fills": []}}),
+        json!({"kind": "frame", "name": "Column", "x": 600, "y": 0, "width": 500, "props": {"layout": "vertical", "sizingH": "fixed", "sizingV": "hug", "fills": []}}),
     ));
     ex(&mut s, "node.reparent", json!({"ids": [i], "parent": col}));
     ex(&mut s, "node.set", json!({"ids": [i], "props": {"sizingH": "fill"}}));
@@ -840,7 +840,7 @@ fn swaps_keep_overrides_by_layer_name() {
     let (from, to, _) = swap_kit(&mut s);
     let (icon, shape, button, nested) = crate::components::tests::button(&mut s);
     let _ = (shape, from);
-    ex(&mut s, "component.addProperty", json!({"id": button, "name": "Icon", "type": "instanceSwap", "layer": nested, "preferred": [icon]}));
+    ex(&mut s, "component.addProperty", json!({"id": button, "name": "Icon", "kind": "instanceSwap", "layer": nested, "preferred": [icon]}));
     let props = ex(&mut s, "component.properties", json!({"id": button}));
     assert_eq!(props["properties"][0]["preferred"], json!([icon.0]));
     let b = idv(&ex(&mut s, "instance.add", json!({"component": button, "x": 600, "y": 600})));
@@ -1003,7 +1003,7 @@ fn a_new_component_set_is_named_after_its_first_variant() {
     let mut s = Session::new();
     let f = idv(&ex(&mut s, "frame.add", json!({"x": 0, "y": 0, "width": 40, "height": 20, "name": "Button"})));
     let c = idv(&ex(&mut s, "component.add", json!({"ids": [f]})));
-    let set = idv(&ex(&mut s, "component.addProperty", json!({"id": c, "name": "State", "type": "variant"})));
+    let set = idv(&ex(&mut s, "component.addProperty", json!({"id": c, "name": "State", "kind": "variant"})));
     assert_eq!(node(&s, set).name, "Button");
     assert_eq!(node(&s, c).name, "State=Default");
     healthy(&s);

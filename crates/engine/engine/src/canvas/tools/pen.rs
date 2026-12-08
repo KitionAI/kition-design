@@ -355,7 +355,7 @@ impl Session {
         }
         self.execute(
             "node.add",
-            &json!({"type": "vector", "path": local.to_svg(), "closed": false, "parent": parent, "name": "Vector", "props": props}),
+            &json!({"kind": "vector", "path": local.to_svg(), "closed": false, "parent": parent, "name": "Vector", "props": props}),
         )?;
         Ok(())
     }

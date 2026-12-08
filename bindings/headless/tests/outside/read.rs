@@ -22,8 +22,8 @@ fn stack(f: &Fixture) -> (Value, Value, Value) {
         let page = d.inspect().unwrap()["page"].clone();
         let stack = id(&d.execute("frame.add", json!({"parent":page,"name":"Stack","x":0,"y":700,"width":200,"height":200})).unwrap());
         d.execute("layout.add", json!({"ids":[stack],"direction":"vertical"})).unwrap();
-        let first = id(&d.execute("node.add", json!({"type":"rectangle","parent":stack,"name":"First","width":50,"height":20})).unwrap());
-        let second = id(&d.execute("node.add", json!({"type":"rectangle","parent":stack,"name":"Second","width":50,"height":30})).unwrap());
+        let first = id(&d.execute("node.add", json!({"kind":"rectangle","parent":stack,"name":"First","width":50,"height":20})).unwrap());
+        let second = id(&d.execute("node.add", json!({"kind":"rectangle","parent":stack,"name":"Second","width":50,"height":30})).unwrap());
         json!([stack, first, second])
     });
     (made[0].clone(), made[1].clone(), made[2].clone())
@@ -112,9 +112,9 @@ async fn a_new_layer_at_an_index_rests_on_what_is_there() {
     let failures = case(
         "node.add at an index",
         |_| Value::Null,
-        |f, _| ("node.add", json!({"type":"ellipse","parent":f.destination,"index":0,"width":5,"height":5})),
-        |f, _| vec![("node.add", json!({"type":"rectangle","parent":f.destination,"index":0,"width":5,"height":5}))],
-        |f, _| vec![("node.add", json!({"type":"rectangle","parent":f.frame,"width":5,"height":5}))],
+        |f, _| ("node.add", json!({"kind":"ellipse","parent":f.destination,"index":0,"width":5,"height":5})),
+        |f, _| vec![("node.add", json!({"kind":"rectangle","parent":f.destination,"index":0,"width":5,"height":5}))],
+        |f, _| vec![("node.add", json!({"kind":"rectangle","parent":f.frame,"width":5,"height":5}))],
     )
     .await;
     assert!(failures.is_empty(), "{failures:?}");
@@ -202,7 +202,7 @@ async fn empty_vector_cleanup_reads_the_network_and_not_appearance() {
     for command in ["vector.edit.end", "tool.rectangle", "tool.set", "edit.pickColor"] {
         for necessary in [true, false] {
             let f = Fixture::new(Guard::Premise);
-            let vector = prepare(&f, |d| d.execute("node.add", json!({"type":"vector","parent":f.destination})).unwrap())["id"].clone();
+            let vector = prepare(&f, |d| d.execute("node.add", json!({"kind":"vector","parent":f.destination})).unwrap())["id"].clone();
             let basis = f.basis().await;
             if necessary {
                 f.colleague(&[("vector.edit.begin", json!({"ids":[vector]})), ("vector.edit.pen", json!({"x":510,"y":410}))]);
@@ -264,7 +264,7 @@ async fn binding_instance_opacity_holds_the_source_value() {
             prepare(f, |d| {
                 d.execute("node.set", json!({"id":f.instance,"props":{"opacity":0.3}})).unwrap();
                 let collection = d.execute("variable.addCollection", json!({"name":"Tokens"})).unwrap()["id"].clone();
-                d.execute("variable.add", json!({"collection":collection,"name":"Opacity","type":"number","value":0.5})).unwrap()["id"].clone()
+                d.execute("variable.add", json!({"collection":collection,"name":"Opacity","kind":"number","value":0.5})).unwrap()["id"].clone()
             })
         },
         |f, variable| ("variable.bind", json!({"ids":[f.instance],"variable":variable,"field":"opacity"})),
@@ -323,10 +323,10 @@ async fn resizing_a_frame_reads_which_children_it_constrains() {
         |f, _| {
             vec![(
                 "node.add",
-                json!({"type":"rectangle","parent":f.frame,"width":20,"height":20,"props":{"constraints":{"horizontal":"right","vertical":"top"}}}),
+                json!({"kind":"rectangle","parent":f.frame,"width":20,"height":20,"props":{"constraints":{"horizontal":"right","vertical":"top"}}}),
             )]
         },
-        |f, _| vec![("node.add", json!({"type":"rectangle","parent":f.destination,"width":20,"height":20}))],
+        |f, _| vec![("node.add", json!({"kind":"rectangle","parent":f.destination,"width":20,"height":20}))],
     )
     .await;
     assert!(failures.is_empty(), "{}", failures.join("\n"));

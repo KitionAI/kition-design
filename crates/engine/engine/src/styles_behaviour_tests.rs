@@ -45,13 +45,13 @@ fn run(s: &mut Session, cmd: &str, p: Value) -> Value {
 /// One layer of each style type linked to a style made from it: (layer, style id, kind).
 fn styled(s: &mut Session) -> Vec<(NodeId, String, &'static str)> {
     let r = rect(s, 0.0);
-    run(s, "effect.add", json!({"ids": [r], "type": "dropShadow"}));
+    run(s, "effect.add", json!({"ids": [r], "kind": "dropShadow"}));
     run(s, "grid.add", json!({"ids": [r]}));
     run(s, "node.set", json!({"id": r, "props": {"strokes": [{"rgb": "#00FF00"}]}}));
     let t = text(s, 0.0);
     let mut out = Vec::new();
     for (ty, layer) in [("paint", r), ("stroke", r), ("effect", r), ("grid", r), ("text", t)] {
-        let st = sid(run(s, "style.add", json!({"type": ty, "name": format!("S/{ty}"), "from": layer})));
+        let st = sid(run(s, "style.add", json!({"kind": ty, "name": format!("S/{ty}"), "from": layer})));
         out.push((layer, st, ty));
     }
     out
@@ -88,9 +88,9 @@ fn style_key(kind: &str) -> String {
 /// `node.add` params for an unselected layer that takes `kind` styles, with `props`.
 fn new_layer(kind: &str, props: Value) -> Value {
     if kind == "text" {
-        json!({"type": "text", "text": "Hej", "select": false, "props": props})
+        json!({"kind": "text", "text": "Hej", "select": false, "props": props})
     } else {
-        json!({"type": "frame", "select": false, "props": props})
+        json!({"kind": "frame", "select": false, "props": props})
     }
 }
 
@@ -101,10 +101,10 @@ fn a_style_holds_the_whole_property_and_links_its_source() {
     let mut s = Session::new();
     let r = rect(&mut s, 0.0);
     run(&mut s, "node.set", json!({"id": r, "props": {"fills": [{"rgb": "#FF0000"}, {"rgb": "#0000FF", "alpha": 0.50196}]}}));
-    run(&mut s, "effect.add", json!({"ids": [r], "type": "dropShadow"}));
-    run(&mut s, "effect.add", json!({"ids": [r], "type": "layerBlur"}));
-    let paint = sid(run(&mut s, "style.add", json!({"type": "paint", "name": "Brand/Duo", "from": r})));
-    let fx = sid(run(&mut s, "style.add", json!({"type": "effect", "name": "Depth", "from": r})));
+    run(&mut s, "effect.add", json!({"ids": [r], "kind": "dropShadow"}));
+    run(&mut s, "effect.add", json!({"ids": [r], "kind": "layerBlur"}));
+    let paint = sid(run(&mut s, "style.add", json!({"kind": "paint", "name": "Brand/Duo", "from": r})));
+    let fx = sid(run(&mut s, "style.add", json!({"kind": "effect", "name": "Depth", "from": r})));
     let b = rect(&mut s, 100.0);
     run(&mut s, "style.apply", json!({"ids": [b], "style": paint}));
     run(&mut s, "style.apply", json!({"ids": [b], "style": fx}));
@@ -242,7 +242,7 @@ fn editing_a_styled_property_detaches_that_style_only() {
     }
     // Editing one paint's colour through its row detaches the fill style too (it did already).
     let b = rect(&mut s, 200.0);
-    let st = sid(run(&mut s, "style.add", json!({"type": "paint", "name": "P", "from": b})));
+    let st = sid(run(&mut s, "style.add", json!({"kind": "paint", "name": "P", "from": b})));
     run(&mut s, "fill.set", json!({"ids": [b], "index": 0, "color": {"rgb": "#222222"}}));
     assert_eq!(node(&s, b).styles.fill, None);
     let _ = st;
@@ -308,9 +308,9 @@ fn applying_a_style_replaces_variables_bound_to_that_property() {
     // the next edit), and binding a variable to a styled paint is an edit (the style detaches).
     let mut s = Session::new();
     run(&mut s, "variable.addCollection", json!({"name": "C"}));
-    run(&mut s, "variable.add", json!({"collection": "C", "name": "brand", "type": "color", "value": {"rgb": "#0D99FF"}}));
+    run(&mut s, "variable.add", json!({"collection": "C", "name": "brand", "kind": "color", "value": {"rgb": "#0D99FF"}}));
     let r = rect(&mut s, 0.0);
-    let st = sid(run(&mut s, "style.add", json!({"type": "paint", "name": "Red", "value": [{"rgb": "#FF0000"}]})));
+    let st = sid(run(&mut s, "style.add", json!({"kind": "paint", "name": "Red", "value": [{"rgb": "#FF0000"}]})));
     run(&mut s, "variable.bind", json!({"ids": [r], "field": "fill", "variable": "brand"}));
     assert_eq!(hex(&s, r), ["0D99FF"]);
     run(&mut s, "style.apply", json!({"ids": [r], "style": st}));
@@ -325,7 +325,7 @@ fn applying_a_style_replaces_variables_bound_to_that_property() {
     assert_eq!(hex(&s, r), ["00FF00"]);
     assert_eq!(node(&s, r).styles.fill, None);
     // Bindings of other properties stay when a paint style is applied.
-    run(&mut s, "variable.add", json!({"collection": "C", "name": "w", "type": "number", "value": 64}));
+    run(&mut s, "variable.add", json!({"collection": "C", "name": "w", "kind": "number", "value": 64}));
     run(&mut s, "variable.bind", json!({"ids": [r], "field": "width", "variable": "w"}));
     run(&mut s, "style.apply", json!({"ids": [r], "style": st}));
     assert!(node(&s, r).bound.contains_key("width"));
@@ -339,7 +339,7 @@ fn text_styles_go_on_text_layers_and_chars() {
     let mut s = Session::new();
     let t = text(&mut s, 0.0);
     let r = rect(&mut s, 200.0);
-    let st = sid(run(&mut s, "style.add", json!({"type": "text", "name": "Body", "value": {"fontSize": 22}})));
+    let st = sid(run(&mut s, "style.add", json!({"kind": "text", "name": "Body", "value": {"fontSize": 22}})));
     run(&mut s, "style.apply", json!({"ids": [t, r], "style": st}));
     assert_eq!(font_size(&s, t), 22.0);
     assert_eq!(node(&s, t).styles.text.as_deref(), Some(st.as_str()));
@@ -363,7 +363,7 @@ fn styles_are_organised_by_slash_names_order_and_duplicates() {
     // (the folder is part of each name). Docs silent on the duplicate's name: "<name> copy", as
     // for variables.
     let mut s = Session::new();
-    let mk = |s: &mut Session, name: &str| sid(run(s, "style.add", json!({"type": "paint", "name": name, "value": [{"rgb": "#FF00FF"}]})));
+    let mk = |s: &mut Session, name: &str| sid(run(s, "style.add", json!({"kind": "paint", "name": name, "value": [{"rgb": "#FF00FF"}]})));
     let a = mk(&mut s, "Brand/Teal");
     let b = mk(&mut s, "Brand/Site/Ink");
     let c = mk(&mut s, "Gray/100");
@@ -392,7 +392,7 @@ fn styles_are_organised_by_slash_names_order_and_duplicates() {
     run(&mut s, "style.set", json!({"style": d, "name": " Gray / 200 "}));
     assert_eq!(s.doc().unwrap().style(&d).unwrap().name, "Gray/200");
     assert!(s.execute("style.set", &json!({"style": d, "name": " / "})).is_err());
-    assert!(s.execute("style.add", &json!({"type": "paint", "name": "", "value": [{"rgb": "#000000"}]})).is_err());
+    assert!(s.execute("style.add", &json!({"kind": "paint", "name": "", "value": [{"rgb": "#000000"}]})).is_err());
     assert!(s.execute("style.move", &json!({"styles": ["nope"]})).is_err());
     let before = names(&s);
     run(&mut s, "style.move", json!({"styles": [d], "before": c}));
@@ -405,7 +405,7 @@ fn descriptions_and_library_styles() {
     // Documented: styles have descriptions (shown in the picker). Library styles are read-only in
     // files using them (edits happen in the library file; covered by `library_tests`).
     let mut s = Session::new();
-    let st = sid(run(&mut s, "style.add", json!({"type": "paint", "name": "A", "value": [{"rgb": "#000000"}], "description": "Primary text"})));
+    let st = sid(run(&mut s, "style.add", json!({"kind": "paint", "name": "A", "value": [{"rgb": "#000000"}], "description": "Primary text"})));
     assert_eq!(s.doc().unwrap().style(&st).unwrap().description, "Primary text");
     run(&mut s, "style.set", json!({"style": st, "description": "Body text"}));
     assert_eq!(s.doc().unwrap().style(&st).unwrap().description, "Body text");

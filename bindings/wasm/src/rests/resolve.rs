@@ -495,7 +495,7 @@ fn component_references(doc: &Document, command: &str, params: &Value, ids: &[No
             NodeKind::Component { props, .. } => props.get(name),
             _ => None,
         });
-        let kind = params.get("type").and_then(Value::as_str).unwrap_or("").to_ascii_lowercase();
+        let kind = params.get("kind").and_then(Value::as_str).unwrap_or("").to_ascii_lowercase();
         let swap = matches!(kind.as_str(), "instanceswap" | "instance_swap" | "instance") || matches!(def, Some(PropDef::InstanceSwap { .. }));
         if swap {
             roots.extend(params.get("default").and_then(id));

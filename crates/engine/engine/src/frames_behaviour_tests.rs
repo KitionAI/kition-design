@@ -38,7 +38,7 @@ fn rect(s: &mut Session, x: f64, y: f64, w: f64, h: f64, parent: Option<NodeId>)
 }
 
 fn section(s: &mut Session, x: f64, y: f64, w: f64, h: f64) -> NodeId {
-    id(ex(s, "node.add", json!({"type": "section", "x": x, "y": y, "width": w, "height": h})))
+    id(ex(s, "node.add", json!({"kind": "section", "x": x, "y": y, "width": w, "height": h})))
 }
 
 /// Page bounds as (x, y, w, h).
@@ -437,7 +437,7 @@ fn sections_go_on_the_page_or_in_sections() {
     }
     assert!(s.execute("arrange.group", &json!({"ids": [sec]})).is_err(), "grouping a section");
     assert!(s.execute("object.frameSelection", &json!({"ids": [sec]})).is_err(), "framing a section");
-    assert!(s.execute("node.add", &json!({"type": "section", "parent": f})).is_err(), "a new section in a frame");
+    assert!(s.execute("node.add", &json!({"kind": "section", "parent": f})).is_err(), "a new section in a frame");
     // Into a section: fine.
     ex(&mut s, "node.reparent", json!({"ids": [sec], "parent": outer}));
     assert_eq!(parent(&s, sec), Some(outer));

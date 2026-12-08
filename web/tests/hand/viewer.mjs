@@ -17,7 +17,7 @@ const text = 'Doors open at nine'
 try {
   const { id: empty } = await run('page.add', { name: 'Empty' })
   const { id: pageId } = await run('page.add', { name: 'Schedule' })
-  const { id: frame } = await run('node.add', { type: 'frame', parent: pageId, name: 'Poster', x: 0, y: 0, width: 400, height: 240 })
+  const { id: frame } = await run('node.add', { kind: 'frame', parent: pageId, name: 'Poster', x: 0, y: 0, width: 400, height: 240 })
   const { id: title } = await run('text.add', { parent: frame, text, x: 20, y: 20, props: { fontFamily: 'Viewer fixture missing font' } })
   const { id: thread } = await run('comment.add', { body: 'Confirm the opening time', author: 'Designer', anchor: { page: String(pageId), ids: [String(title)] } })
   assert.ok((await designKit(() => window.designKit.query('missingFonts'))).families.length)

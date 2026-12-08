@@ -41,7 +41,7 @@ fn lists_families_of_layers_ranges_styles_and_variables_once_each() {
         bound: Default::default(),
     });
     s.execute("variable.addCollection", &json!({"name": "Type", "modes": ["Light", "Dark"]})).unwrap();
-    s.execute("variable.add", &json!({"collection": "Type", "name": "Family", "type": "string", "value": "Kition Design Missing D"})).unwrap();
+    s.execute("variable.add", &json!({"collection": "Type", "name": "Family", "kind": "string", "value": "Kition Design Missing D"})).unwrap();
     s.execute("variable.set", &json!({"variable": "Family", "mode": "Dark", "value": "Kition Design Missing H"})).unwrap();
     let var = s.doc().unwrap().variables.get("Family").unwrap().id.clone();
     s.doc_mut().unwrap().get_mut(b).unwrap().bound.insert("fontFamily".into(), var);
@@ -90,7 +90,7 @@ fn blank_families_and_aliases_are_handled() {
     let mut s = Session::new();
     text(&mut s, "  ");
     s.execute("variable.addCollection", &json!({"name": "Type"})).unwrap();
-    s.execute("variable.add", &json!({"collection": "Type", "name": "Base", "type": "string", "value": "Kition Design Missing F"})).unwrap();
+    s.execute("variable.add", &json!({"collection": "Type", "name": "Base", "kind": "string", "value": "Kition Design Missing F"})).unwrap();
     let base = s.doc().unwrap().variables.get("Base").unwrap().id.clone();
     let t = text(&mut s, "Kition Design Missing G");
     let doc = s.doc_mut().unwrap();
@@ -126,7 +126,7 @@ fn branching_alias_chains_are_walked_once_per_variable() {
     let mut s = Session::new();
     s.execute("variable.addCollection", &json!({"name": "Type"})).unwrap();
     for i in 0..32 {
-        s.execute("variable.add", &json!({"collection": "Type", "name": format!("V{i}"), "type": "string", "value": "x"})).unwrap();
+        s.execute("variable.add", &json!({"collection": "Type", "name": format!("V{i}"), "kind": "string", "value": "x"})).unwrap();
     }
     let doc = s.doc_mut().unwrap();
     let ids: Vec<String> = doc.variables.variables.iter().map(|v| v.id.clone()).collect();

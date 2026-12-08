@@ -21,7 +21,7 @@ fn setup() -> (Session, NodeId, NodeId) {
     let b = id(&mut s, "frame.add", json!({"x": 200, "y": 0, "width": 100, "height": 100, "name": "B"}));
     let btn = id(&mut s, "shape.rectangle", json!({"x": 10, "y": 10, "width": 40, "height": 20, "parent": a}));
     s.execute("variable.addCollection", &json!({"name": "Theme", "modes": ["Light", "Dark"]})).unwrap();
-    s.execute("variable.add", &json!({"collection": "Theme", "name": "label", "type": "string", "value": "Day"})).unwrap();
+    s.execute("variable.add", &json!({"collection": "Theme", "name": "label", "kind": "string", "value": "Day"})).unwrap();
     s.execute("variable.set", &json!({"variable": "label", "mode": "Dark", "value": "Night"})).unwrap();
     s.execute("proto.interaction.add", &json!({"id": btn, "dest": b})).unwrap();
     (s, a, btn)

@@ -28,7 +28,7 @@ fn issue_1_variables() {
     let surface = run(
         &mut doc,
         "variable.add",
-        json!({ "collection": "Theme", "name": "surface", "type": "color", "values": { "Light": {"rgb": "#FFFFFF"}, "Dark": {"rgb": "#162032"} } }),
+        json!({ "collection": "Theme", "name": "surface", "kind": "color", "values": { "Light": {"rgb": "#FFFFFF"}, "Dark": {"rgb": "#162032"} } }),
     )["id"]
         .clone();
     let card = frame(&mut doc, "Card");
@@ -69,14 +69,14 @@ fn issue_2_answers_use_the_inputs_keys() {
         json!({ "text": "Title", "x": 10, "y": 10, "parent": a, "props": { "fontFamily": "Inter", "fontSize": 24 } }),
     )["id"]
         .clone();
-    run(&mut doc, "style.add", json!({ "type": "text", "name": "Title", "from": text }));
+    run(&mut doc, "style.add", json!({ "kind": "text", "name": "Title", "from": text }));
     let styles = run(&mut doc, "style.list", json!({})).to_string();
     assert!(styles.contains("fontFamily") && !styles.contains("font_family") && !styles.contains("font_size"), "{styles}");
     let parent = page(&doc);
     let ring = run(
         &mut doc,
         "node.add",
-        json!({ "type": "ellipse", "parent": parent, "x": 0, "y": 0, "width": 100, "height": 100, "props": { "arcStart": -90, "arcSweep": 250 } }),
+        json!({ "kind": "ellipse", "parent": parent, "x": 0, "y": 0, "width": 100, "height": 100, "props": { "arcStart": -90, "arcSweep": 250 } }),
     )["id"]
         .clone();
     let arc = run(&mut doc, "node.get", json!({ "id": ring }))["arc"].clone();

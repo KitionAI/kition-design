@@ -25,7 +25,7 @@ pub(crate) fn base() -> Document {
     s.execute("instance.add", &json!({"component": main, "x": 200, "y": 400})).unwrap();
     s.execute("variable.addCollection", &json!({"name": "Tokens"})).unwrap();
     for v in 0..4 {
-        s.execute("variable.add", &json!({"collection": "Tokens", "name": format!("v{v}"), "type": "color", "value": {"rgb": "#3366FF"}})).unwrap();
+        s.execute("variable.add", &json!({"collection": "Tokens", "name": format!("v{v}"), "kind": "color", "value": {"rgb": "#3366FF"}})).unwrap();
     }
     s.doc().unwrap().clone()
 }
@@ -64,7 +64,7 @@ pub(crate) fn random_command(doc: &Document, rng: &mut Rng, with_undo: bool) -> 
         16 => ("component.add", json!({"ids": [one(&layers, rng)]})),
         17 => ("instance.add", json!({"component": one(&components, rng), "x": x, "y": y})),
         18 => ("fill.set", json!({"ids": [one(&layers, rng)], "color": color(rng)})),
-        19 => ("style.add", json!({"type": "paint", "name": format!("Color {}", rng.below(5)), "from": one(&layers, rng)})),
+        19 => ("style.add", json!({"kind": "paint", "name": format!("Color {}", rng.below(5)), "from": one(&layers, rng)})),
         20 => ("style.apply", json!({"ids": [one(&layers, rng)], "style": format!("Color {}", rng.below(5))})),
         21 => ("text.set", json!({"id": one(&texts, rng), "characters": format!("Typed {}", rng.below(1000))})),
         22 => match rng.below(3) {
@@ -77,10 +77,10 @@ pub(crate) fn random_command(doc: &Document, rng: &mut Rng, with_undo: bool) -> 
         24 => ("comment.add", json!({"anchor": {"ids": [], "page": one(&doc.pages, rng), "point": {"x": x, "y": y}}, "body": "Looks good"})),
         25 => match rng.below(3) {
             0 => ("variable.addCollection", json!({"name": "Tokens"})),
-            1 => ("variable.add", json!({"collection": "Tokens", "name": format!("v{}", rng.below(4)), "type": "color", "value": color(rng)})),
+            1 => ("variable.add", json!({"collection": "Tokens", "name": format!("v{}", rng.below(4)), "kind": "color", "value": color(rng)})),
             _ => ("variable.bind", json!({"ids": [one(&layers, rng)], "field": "fill", "variable": format!("v{}", rng.below(4))})),
         },
-        26 => ("effect.add", json!({"ids": [one(&layers, rng)], "type": "dropShadow"})),
+        26 => ("effect.add", json!({"ids": [one(&layers, rng)], "kind": "dropShadow"})),
         27 => (
             "node.set",
             json!({"id": one(&layers, rng), "props": {"name": format!("Layer {}", rng.below(50)), "opacity": rng.below(11) as f64 / 10.0}}),

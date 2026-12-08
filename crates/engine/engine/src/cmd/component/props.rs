@@ -214,7 +214,7 @@ pub(super) fn add_prop(s: &mut Session, p: &Value) -> Result<Value> {
 pub(super) fn add_prop_for(cmd: &str, s: &mut Session, p: &Value) -> Result<Value> {
     let target = targets(s, p).first().copied().ok_or_else(|| bad(cmd, "select a component"))?;
     let name = valid_prop_name(cmd, &req_string(cmd, p, "name")?)?;
-    let t = req_string(cmd, p, "type")?;
+    let t = crate::params::req_kind(cmd, p)?;
     let doc = s.doc_mut()?;
     if inside_instance(doc, target) {
         return Err(bad(cmd, "select a component, not a layer of an instance"));
@@ -556,11 +556,11 @@ pub(super) fn delete_prop(s: &mut Session, p: &Value) -> Result<Value> {
 
 fn def_json(name: &str, d: &PropDef) -> Value {
     match d {
-        PropDef::Boolean { default } => json!({"name": name, "type": "boolean", "default": default}),
-        PropDef::Text { default } => json!({"name": name, "type": "text", "default": default}),
-        PropDef::InstanceSwap { default, preferred } => json!({"name": name, "type": "instanceSwap", "default": default, "preferred": preferred}),
-        PropDef::Variant { options, default } => json!({"name": name, "type": "variant", "default": default, "options": options}),
-        PropDef::Slot { preferred } => json!({"name": name, "type": "slot", "preferred": preferred}),
+        PropDef::Boolean { default } => json!({"name": name, "kind": "boolean", "default": default}),
+        PropDef::Text { default } => json!({"name": name, "kind": "text", "default": default}),
+        PropDef::InstanceSwap { default, preferred } => json!({"name": name, "kind": "instanceSwap", "default": default, "preferred": preferred}),
+        PropDef::Variant { options, default } => json!({"name": name, "kind": "variant", "default": default, "options": options}),
+        PropDef::Slot { preferred } => json!({"name": name, "kind": "slot", "preferred": preferred}),
     }
 }
 
@@ -577,7 +577,7 @@ pub(crate) fn describe_props(doc: &Document, id: NodeId) -> Value {
         let current = doc.node(comp).map(|c| variant_props(&c.name)).unwrap_or_default();
         let defaults = default_variant(doc, set).and_then(|d| doc.node(d)).map(|n| variant_props(&n.name)).unwrap_or_default();
         for (k, vals) in variant_options(doc, set) {
-            let mut v = json!({"name": k, "type": "variant", "options": vals, "default": defaults.get(&k).or(vals.first())});
+            let mut v = json!({"name": k, "kind": "variant", "options": vals, "default": defaults.get(&k).or(vals.first())});
             if values.is_some() {
                 v["value"] = json!(current.get(&k));
             }

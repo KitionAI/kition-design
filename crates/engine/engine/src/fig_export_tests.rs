@@ -57,7 +57,7 @@ fn build(s: &mut Session) {
     let card = id(&s.execute("frame.add", &json!({"x": 300, "y": 0, "width": 120, "height": 60})).unwrap());
     let label = id(&s.execute("text.add", &json!({"text": "Label", "x": 10, "y": 10, "parent": card})).unwrap());
     let comp = id(&s.execute("component.add", &json!({"ids": [card]})).unwrap());
-    s.execute("component.addProperty", &json!({"id": comp, "name": "Title", "type": "text", "default": "Label", "layer": label})).unwrap();
+    s.execute("component.addProperty", &json!({"id": comp, "name": "Title", "kind": "text", "default": "Label", "layer": label})).unwrap();
     let inst = id(&s.execute("instance.add", &json!({"component": comp, "x": 300, "y": 200})).unwrap());
     s.execute("instance.setProperties", &json!({"ids": [inst], "properties": {"Title": "Changed"}})).unwrap();
     s.execute("proto.interaction.add", &json!({"id": frame, "dest": inst})).unwrap();

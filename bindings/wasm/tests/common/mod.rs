@@ -247,7 +247,7 @@ impl KitAdapter for DesignKit {
                 run(
                     d,
                     "style.add",
-                    json!({ "type": "paint", "name": format!("Colour {}", rng.below(100)), "value": [{ "kind": "solid", "color": c }] }),
+                    json!({ "kind": "paint", "name": format!("Colour {}", rng.below(100)), "value": [{ "kind": "solid", "color": c }] }),
                 )
                 .then_some("style")
             }

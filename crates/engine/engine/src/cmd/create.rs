@@ -236,8 +236,8 @@ fn vector_scale(width: Option<f64>, height: Option<f64>, bw: f64, bh: f64, what:
 
 pub fn create(s: &mut Session, p: &Value) -> Result<Value> {
     let cmd = "node.add";
-    let t = string(p, "type").ok_or_else(|| bad(cmd, "`type` is required"))?;
-    let (mut kind, base) = kind_for(&t).ok_or_else(|| bad(cmd, format!("unknown type `{t}`")))?;
+    let t = crate::params::req_kind(cmd, p)?;
+    let (mut kind, base) = kind_for(&t).ok_or_else(|| bad(cmd, format!("unknown kind `{t}`")))?;
     let page = s.page()?;
     let parent = crate::params::opt_id(cmd, p, "parent")?.unwrap_or(page);
     let doc = s.doc()?;

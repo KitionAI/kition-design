@@ -46,7 +46,7 @@ fn text_made_by_commands_is_readable_on_its_page() {
         }
         let made = [
             ex(&mut s, "text.add", json!({"text": "Hi", "x": 0, "y": 0})),
-            ex(&mut s, "node.add", json!({"type": "text", "text": "Hi", "x": 0, "y": 40})),
+            ex(&mut s, "node.add", json!({"kind": "text", "text": "Hi", "x": 0, "y": 40})),
             ex(&mut s, "text.add", json!({"text": "Hi", "x": 0, "y": 80, "props": {"fontSize": 20}})),
         ];
         for m in &made {

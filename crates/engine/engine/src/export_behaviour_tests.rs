@@ -268,7 +268,7 @@ fn masks_and_slices_export_what_shows() {
     assert_eq!(png_size(&export(&mut s, json!({"ids": [g]}))), (50, 50), "a mask limits what shows, so the export is the mask's area");
     // A slice exports everything visible in its area, from any layer.
     let under = rect(&mut s, 300.0, 0.0, 100.0, 100.0, "#00FF00", None);
-    let slice = id(&ex(&mut s, "node.add", json!({"type": "slice", "x": 325, "y": 25, "width": 50, "height": 50})));
+    let slice = id(&ex(&mut s, "node.add", json!({"kind": "slice", "x": 325, "y": 25, "width": 50, "height": 50})));
     let png = export(&mut s, json!({"ids": [slice]}));
     assert_eq!(png_size(&png), (50, 50), "a slice exports its own area");
     assert_eq!(pixels(&png).get_pixel(25, 25).0, [0, 255, 0, 255], "a slice exports the layers under it");
@@ -281,7 +281,7 @@ fn masks_and_slices_export_what_shows() {
 fn a_slice_in_a_frame_or_group_exports_only_that_container() {
     let mut s = Session::new();
     let slice_in = |s: &mut Session, parent: Option<NodeId>, x: f64| {
-        let mut p = json!({"type": "slice", "x": x, "y": 25, "width": 50, "height": 50});
+        let mut p = json!({"kind": "slice", "x": x, "y": 25, "width": 50, "height": 50});
         if let Some(parent) = parent {
             p["parent"] = json!(parent);
         }

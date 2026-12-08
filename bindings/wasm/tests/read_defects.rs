@@ -42,7 +42,7 @@ fn text_on_a_frame_path_is_refused_and_the_frame_kept() {
     let page = doc.inspect().unwrap()["page"].clone();
     let text = id(&doc.execute("text.add", json!({ "text": "Along", "x": 0, "y": 400, "parent": page })).unwrap());
     let frame = id(&doc.execute("frame.add", json!({ "parent": page, "x": 500, "y": 0, "width": 50, "height": 50, "name": "Screen" })).unwrap());
-    doc.execute("node.add", json!({ "type": "rectangle", "parent": frame, "width": 10, "height": 10, "name": "Inside" })).unwrap();
+    doc.execute("node.add", json!({ "kind": "rectangle", "parent": frame, "width": 10, "height": 10, "name": "Inside" })).unwrap();
     assert!(doc.execute("text.onPath", json!({ "text": text, "path": frame })).is_err(), "a frame is no path");
     assert!(names(&doc).contains(&"Screen".to_owned()) && names(&doc).contains(&"Inside".to_owned()), "the frame and its layers stay");
     let ellipse = id(&doc.execute("shape.ellipse", json!({ "x": 0, "y": 500, "width": 40, "height": 40, "parent": page })).unwrap());

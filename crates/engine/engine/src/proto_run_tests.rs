@@ -27,7 +27,7 @@ fn setup() -> (Session, NodeId, NodeId, NodeId, NodeId) {
     let r = id_of(&s.execute("shape.rectangle", &json!({"x": 10, "y": 50, "width": 10, "height": 10, "parent": a})).unwrap()["id"]).unwrap();
     s.execute("variable.addCollection", &json!({"name": "Theme", "modes": ["Light", "Dark"]})).unwrap();
     for (name, kind, value) in [("count", "number", json!(0)), ("label", "string", json!("Zero")), ("bg", "color", json!({"rgb": "#FFFFFF"}))] {
-        s.execute("variable.add", &json!({"collection": "Theme", "name": name, "type": kind, "value": value})).unwrap();
+        s.execute("variable.add", &json!({"collection": "Theme", "name": name, "kind": kind, "value": value})).unwrap();
     }
     s.execute("variable.set", &json!({"variable": "bg", "mode": "Dark", "value": {"rgb": "#000000"}})).unwrap();
     s.execute("variable.bind", &json!({"ids": [t], "field": "characters", "variable": "label"})).unwrap();

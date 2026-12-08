@@ -234,7 +234,7 @@ fn text_styles_and_text_previews() {
     let (w, h) = png_size(&row);
     assert!(w > 10 && h > 10 && w <= 800 && h <= 120, "{w} × {h}");
     let style =
-        doc.execute("style.add", json!({ "type": "text", "name": "Headings/Title", "value": { "fontFamily": family, "fontSize": 32 } })).unwrap();
+        doc.execute("style.add", json!({ "kind": "text", "name": "Headings/Title", "value": { "fontFamily": family, "fontSize": 32 } })).unwrap();
     let styles = doc.query("textStyles", &json!({})).unwrap();
     let title = styles["styles"].as_array().unwrap().iter().find(|s| s["name"] == "Headings/Title").unwrap().clone();
     assert_eq!((title["folder"].as_str(), title["label"].as_str()), (Some("Headings"), Some("Title")));

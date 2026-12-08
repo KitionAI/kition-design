@@ -11,11 +11,11 @@ fn effect_and_grid_styles_apply_propagate_and_detach() {
     let mut s = Session::new();
     let a = id_of(&s.execute("frame.add", &json!({"x": 0, "y": 0, "width": 100, "height": 100})).unwrap()["id"]).unwrap();
     let b = id_of(&s.execute("frame.add", &json!({"x": 200, "y": 0, "width": 100, "height": 100})).unwrap()["id"]).unwrap();
-    s.execute("effect.add", &json!({"ids": [a], "type": "dropShadow"})).unwrap();
+    s.execute("effect.add", &json!({"ids": [a], "kind": "dropShadow"})).unwrap();
     s.execute("grid.add", &json!({"ids": [a]})).unwrap();
-    let fx = s.execute("style.add", &json!({"type": "effect", "name": "Shadow/md", "from": a})).unwrap();
+    let fx = s.execute("style.add", &json!({"kind": "effect", "name": "Shadow/md", "from": a})).unwrap();
     let fx = fx["id"].as_str().unwrap().to_string();
-    let gr = s.execute("style.add", &json!({"type": "grid", "name": "Grid 8", "from": a})).unwrap();
+    let gr = s.execute("style.add", &json!({"kind": "grid", "name": "Grid 8", "from": a})).unwrap();
     let gr = gr["id"].as_str().unwrap().to_string();
     s.execute("style.apply", &json!({"ids": [b], "style": fx})).unwrap();
     s.execute("style.apply", &json!({"ids": [b], "style": gr})).unwrap();

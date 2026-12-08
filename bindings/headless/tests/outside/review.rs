@@ -24,7 +24,7 @@ async fn instance_place_holds_the_drop_destination_and_source_descendants() {
     for change in ["destination", "source", "unrelated"] {
         let f = Fixture::new(Guard::Premise);
         let child =
-            rewrite(&f, |d| d.execute("node.add", json!({"parent":f.component,"type":"rectangle","width":10,"height":10})).unwrap())["id"].clone();
+            rewrite(&f, |d| d.execute("node.add", json!({"parent":f.component,"kind":"rectangle","width":10,"height":10})).unwrap())["id"].clone();
         let basis = f.basis().await;
         match change {
             "destination" => f.colleague(&[("transform.move", json!({"ids":[f.destination],"dx":300,"dy":0}))]),
@@ -133,15 +133,15 @@ async fn expression_names_cannot_silently_rebind() {
         let f = Fixture::new(Guard::Premise);
         let ids = rewrite(&f, |d| {
             let c = d.execute("variable.addCollection", json!({"name":"Counts"})).unwrap()["id"].clone();
-            let v = d.execute("variable.add", json!({"collection":c,"name":"count","type":"number","value":1})).unwrap()["id"].clone();
-            let dest = d.execute("variable.add", json!({"collection":c,"name":"result","type":"number","value":0})).unwrap()["id"].clone();
+            let v = d.execute("variable.add", json!({"collection":c,"name":"count","kind":"number","value":1})).unwrap()["id"].clone();
+            let dest = d.execute("variable.add", json!({"collection":c,"name":"result","kind":"number","value":0})).unwrap()["id"].clone();
             json!({"collection":c,"variable":v,"dest":dest})
         });
         let basis = f.basis().await;
         if necessary {
             f.colleague(&[
                 ("variable.update", json!({"variable":ids["variable"],"name":"away"})),
-                ("variable.add", json!({"collection":ids["collection"],"name":"count","type":"number","value":99})),
+                ("variable.add", json!({"collection":ids["collection"],"name":"count","kind":"number","value":99})),
             ]);
         } else {
             f.colleague(&[("node.set", json!({"id":f.b,"props":{"opacity":0.5}}))]);
@@ -164,7 +164,7 @@ async fn implicit_prototype_conditions_hold_the_default_variable() {
         let f = Fixture::new(Guard::Premise);
         let variable = rewrite(&f, |d| {
             let c = d.execute("variable.addCollection", json!({"name":"Counts"})).unwrap()["id"].clone();
-            let v = d.execute("variable.add", json!({"collection":c,"name":"count","type":"number","value":1})).unwrap()["id"].clone();
+            let v = d.execute("variable.add", json!({"collection":c,"name":"count","kind":"number","value":1})).unwrap()["id"].clone();
             d.execute("proto.interaction.add", json!({"id":f.a,"action":{"kind":"conditional","blocks":[{"expression":"count == 1","actions":[]}]}}))
                 .unwrap();
             v
@@ -186,9 +186,9 @@ async fn variable_bind_holds_the_alias_chain_it_evaluates() {
         let f = Fixture::new(Guard::Premise);
         let variables = rewrite(&f, |d| {
             let c = d.execute("variable.addCollection", json!({"name":"Numbers"})).unwrap()["id"].clone();
-            let base = d.execute("variable.add", json!({"collection":c,"name":"Base","type":"number","value":0.5})).unwrap()["id"].clone();
+            let base = d.execute("variable.add", json!({"collection":c,"name":"Base","kind":"number","value":0.5})).unwrap()["id"].clone();
             let alias =
-                d.execute("variable.add", json!({"collection":c,"name":"Alias","type":"number","value":{"alias":base}})).unwrap()["id"].clone();
+                d.execute("variable.add", json!({"collection":c,"name":"Alias","kind":"number","value":{"alias":base}})).unwrap()["id"].clone();
             json!({"base":base,"alias":alias})
         });
         let basis = f.basis().await;
@@ -210,7 +210,7 @@ async fn component_property_references_and_definitions_are_premises() {
             let other = rewrite(&f, |d| {
                 let c = d.execute("frame.add", json!({"x":900,"width":30,"height":30})).unwrap()["id"].clone();
                 d.execute("component.add", json!({"ids":[c]})).unwrap();
-                d.execute("component.addProperty", json!({"id":f.component,"name":"Swap","type":"instanceSwap","default":c})).unwrap();
+                d.execute("component.addProperty", json!({"id":f.component,"name":"Swap","kind":"instanceSwap","default":c})).unwrap();
                 c
             });
             let basis = f.basis().await;
@@ -223,7 +223,7 @@ async fn component_property_references_and_definitions_are_premises() {
                 f.colleague(&[("node.set", json!({"id":f.b,"props":{"opacity":0.5}}))]);
             }
             let (command, params) = match form {
-                "default" => ("component.addProperty", json!({"id":f.component,"name":"New","type":"instanceSwap","default":other})),
+                "default" => ("component.addProperty", json!({"id":f.component,"name":"New","kind":"instanceSwap","default":other})),
                 "preferred" => ("component.editProperty", json!({"id":f.component,"name":"Swap","preferred":[other.to_string()]})),
                 "definition" => ("instance.setProperties", json!({"ids":[f.instance],"properties":{"Swap":f.component}})),
                 "stored-default" => ("instance.add", json!({"component":f.component,"parent":f.frame,"x":300,"y":20})),
@@ -336,7 +336,7 @@ async fn normalization_search_and_layout_dependencies_are_held() {
         for necessary in [true, false] {
             let f = Fixture::new(Guard::Premise);
             let text = rewrite(&f, |d| {
-                d.execute("component.addProperty", json!({"id":f.component,"name":"Label","type":"text","default":"Original"})).unwrap();
+                d.execute("component.addProperty", json!({"id":f.component,"name":"Label","kind":"text","default":"Original"})).unwrap();
                 d.execute("node.set", json!({"id":f.frame,"props":{"layout":"horizontal"}})).unwrap();
                 if family == "layout-props" {
                     d.execute("node.set", json!({"id":f.frame,"props":{"sizingH":"fixed","sizingV":"fixed","width":800,"height":600}})).unwrap();
@@ -379,8 +379,8 @@ async fn stored_resources_and_nested_setters_hold_their_inputs() {
             let f = Fixture::new(Guard::Premise);
             let setup = rewrite(&f, |d| {
                 let c = d.execute("variable.addCollection", json!({"name":"Counts","modes":["Day","Night"]})).unwrap()["id"].clone();
-                let v = d.execute("variable.add", json!({"collection":c,"name":"count","type":"number","value":1})).unwrap()["id"].clone();
-                let dest = d.execute("variable.add", json!({"collection":c,"name":"result","type":"number","value":0})).unwrap()["id"].clone();
+                let v = d.execute("variable.add", json!({"collection":c,"name":"count","kind":"number","value":1})).unwrap()["id"].clone();
+                let dest = d.execute("variable.add", json!({"collection":c,"name":"result","kind":"number","value":0})).unwrap()["id"].clone();
                 d.execute("style.set", json!({"style":f.style,"name":"Folder/Accent"})).unwrap();
                 json!({"collection":c,"variable":v,"dest":dest})
             });
@@ -391,13 +391,13 @@ async fn stored_resources_and_nested_setters_hold_their_inputs() {
                     "default-mode" => f.colleague(&[("variable.moveMode", json!({"collection":setup["collection"],"mode":"Night","to":0}))]),
                     "style-name" | "folder" => f.colleague(&[
                         ("style.set", json!({"style":f.style,"name":"Away"})),
-                        ("style.add", json!({"type":"paint","name":"Folder/Accent","value":[{"rgb": "#00FF00"}]})),
+                        ("style.add", json!({"kind":"paint","name":"Folder/Accent","value":[{"rgb": "#00FF00"}]})),
                     ]),
                     "nested-action" => f.colleague(&[
                         ("variable.update", json!({"variable":setup["variable"],"name":"away"})),
-                        ("variable.add", json!({"collection":setup["collection"],"name":"count","type":"number","value":9})),
+                        ("variable.add", json!({"collection":setup["collection"],"name":"count","kind":"number","value":9})),
                     ]),
-                    _ => f.colleague(&[("node.add", json!({"parent":f.frame,"type":"rectangle","width":10,"height":10}))]),
+                    _ => f.colleague(&[("node.add", json!({"parent":f.frame,"kind":"rectangle","width":10,"height":10}))]),
                 }
             } else {
                 f.colleague(&[("node.set", json!({"id":f.destination,"props":{"opacity":0.5}}))]);

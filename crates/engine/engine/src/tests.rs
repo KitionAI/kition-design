@@ -14,7 +14,7 @@ fn id(v: &Value) -> NodeId {
 #[test]
 fn create_select_undo_redo() {
     let mut s = sess();
-    let r = s.execute("node.add", &json!({"type": "rectangle", "x": 10, "y": 20, "width": 30, "height": 40})).unwrap();
+    let r = s.execute("node.add", &json!({"kind": "rectangle", "x": 10, "y": 20, "width": 30, "height": 40})).unwrap();
     let rid = id(&r);
     assert_eq!(s.selection(), vec![rid]);
     assert_eq!(s.doc().unwrap().world_bounds(rid).unwrap().x0, 10.0);
@@ -221,13 +221,13 @@ fn variants_switch() {
     let a = id(&s
         .execute(
             "node.add",
-            &json!({"type": "component", "x": 0, "y": 0, "width": 40, "height": 40, "name": "State=Default", "props": {"fill": {"rgb": "#FF0000"}}}),
+            &json!({"kind": "component", "x": 0, "y": 0, "width": 40, "height": 40, "name": "State=Default", "props": {"fill": {"rgb": "#FF0000"}}}),
         )
         .unwrap());
     let b = id(&s
         .execute(
             "node.add",
-            &json!({"type": "component", "x": 60, "y": 0, "width": 40, "height": 40, "name": "State=Hover", "props": {"fill": {"rgb": "#0000FF"}}}),
+            &json!({"kind": "component", "x": 60, "y": 0, "width": 40, "height": 40, "name": "State=Hover", "props": {"fill": {"rgb": "#0000FF"}}}),
         )
         .unwrap());
     s.execute("component.combineVariants", &json!({"ids": [a, b]})).unwrap();
@@ -242,7 +242,7 @@ fn variants_switch() {
 fn styles_and_variables() {
     let mut s = sess();
     let r = id(&s.execute("shape.rectangle", &json!({"x": 0, "y": 0, "width": 10, "height": 10, "props": {"fill": {"rgb": "#123456"}}})).unwrap());
-    let st = s.execute("style.add", &json!({"type": "paint", "name": "Brand/Primary", "from": r})).unwrap();
+    let st = s.execute("style.add", &json!({"kind": "paint", "name": "Brand/Primary", "from": r})).unwrap();
     let sid = st["id"].as_str().unwrap().to_string();
     let r2 = id(&s.execute("shape.rectangle", &json!({"x": 20, "y": 0, "width": 10, "height": 10})).unwrap());
     s.execute("style.apply", &json!({"ids": [r2], "style": "Brand/Primary"})).unwrap();
@@ -253,7 +253,7 @@ fn styles_and_variables() {
     s.execute("variable.addCollection", &json!({"name": "Theme", "modes": ["Light", "Dark"]})).unwrap();
     s.execute(
         "variable.add",
-        &json!({"collection": "Theme", "name": "bg", "type": "color", "values": {"Light": {"rgb": "#FFFFFF"}, "Dark": {"rgb": "#000000"}}}),
+        &json!({"collection": "Theme", "name": "bg", "kind": "color", "values": {"Light": {"rgb": "#FFFFFF"}, "Dark": {"rgb": "#000000"}}}),
     )
     .unwrap();
     s.execute("variable.bind", &json!({"ids": [r], "field": "fill", "variable": "bg"})).unwrap();
@@ -317,9 +317,9 @@ fn a_layer_alone_on_the_page_has_nothing_to_align_to() {
 fn send_to_back_across_frames_counts_per_parent() {
     let mut s = sess();
     let make = |s: &mut Session, p: Value| id(&s.execute("node.add", &p).unwrap());
-    let fa = make(&mut s, json!({"type": "frame", "x": 0, "y": 0, "width": 200, "height": 200}));
-    let fb = make(&mut s, json!({"type": "frame", "x": 300, "y": 0, "width": 200, "height": 200}));
-    let rect = |parent: NodeId| json!({"type": "rectangle", "parent": parent, "x": 10, "y": 10, "width": 20, "height": 20});
+    let fa = make(&mut s, json!({"kind": "frame", "x": 0, "y": 0, "width": 200, "height": 200}));
+    let fb = make(&mut s, json!({"kind": "frame", "x": 300, "y": 0, "width": 200, "height": 200}));
+    let rect = |parent: NodeId| json!({"kind": "rectangle", "parent": parent, "x": 10, "y": 10, "width": 20, "height": 20});
     let a: Vec<NodeId> = (0..2).map(|_| make(&mut s, rect(fa))).collect();
     let b: Vec<NodeId> = (0..3).map(|_| make(&mut s, rect(fb))).collect();
     let idx = |s: &Session, n: NodeId| s.doc().unwrap().index_in_parent(n);
@@ -455,8 +455,8 @@ fn every_command_survives_junk_params() {
         json!({"tool": "frame", "x": -1e308, "y": 1e308, "reset": true, "on": "yes"}),
         // Vector paths (`node.set {path}`) as junk. (Not a string `path` at the top: file commands
         // would write to it.)
-        json!({"ids": [2, 3], "type": "vector", "path": [5], "width": -1e308, "props": {"path": "M0 0 L1e308 0 L-1e308 1e308", "height": "NaN", "x": 1e308}}),
-        json!({"id": 2, "type": "vector", "path": {"d": 1}, "props": {"path": "M NaN 0 Z", "width": 1e-308}}),
+        json!({"ids": [2, 3], "kind": "vector", "path": [5], "width": -1e308, "props": {"path": "M0 0 L1e308 0 L-1e308 1e308", "height": "NaN", "x": 1e308}}),
+        json!({"id": 2, "kind": "vector", "path": {"d": 1}, "props": {"path": "M NaN 0 Z", "width": 1e-308}}),
         // Batch step names and reference paths as junk.
         json!({"commands": [{"command": "edit.deselectAll", "as": "a"}, {"command": "edit.deselectAll", "as": [1]}, {"command": "edit.deselectAll", "as": "a"}]}),
         json!({"commands": [{"command": "edit.selectAll", "as": "\u{0}"}, {"command": "node.set", "params": {"ids": [

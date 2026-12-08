@@ -14,7 +14,7 @@ fn ex(s: &mut Session, cmd: &str, p: Value) -> Value {
 }
 
 fn rect(s: &mut Session, x: f64, y: f64, parent: Option<NodeId>) -> NodeId {
-    id_of(&ex(s, "node.add", json!({"type": "rectangle", "parent": parent, "x": x, "y": y, "width": 20, "height": 20}))["id"]).unwrap()
+    id_of(&ex(s, "node.add", json!({"kind": "rectangle", "parent": parent, "x": x, "y": y, "width": 20, "height": 20}))["id"]).unwrap()
 }
 
 fn area(s: &mut Session, x: f64, y: f64, w: f64, h: f64, extra: Value) -> Vec<NodeId> {

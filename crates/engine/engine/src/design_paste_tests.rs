@@ -16,8 +16,8 @@ fn id(v: &Value) -> NodeId {
 fn copied_file() -> Vec<u8> {
     let mut s = Session::new();
     let frame = id(&s.execute("frame.add", &json!({"x": 0, "y": 0, "width": 200, "height": 100, "name": "Card"})).unwrap());
-    s.execute("node.add", &json!({"type": "rectangle", "x": 10, "y": 10, "width": 40, "height": 20, "parent": frame, "name": "Badge"})).unwrap();
-    s.execute("node.add", &json!({"type": "ellipse", "x": 300, "y": 0, "width": 50, "height": 50, "name": "Dot"})).unwrap();
+    s.execute("node.add", &json!({"kind": "rectangle", "x": 10, "y": 10, "width": 40, "height": 20, "parent": frame, "name": "Badge"})).unwrap();
+    s.execute("node.add", &json!({"kind": "ellipse", "x": 300, "y": 0, "width": 50, "height": 50, "name": "Dot"})).unwrap();
     let r = s.execute("file.export", &json!({"format": "fig"})).unwrap();
     B64.decode(r["data"].as_str().unwrap()).unwrap()
 }

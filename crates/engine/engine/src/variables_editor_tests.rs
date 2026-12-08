@@ -11,9 +11,9 @@ fn ex(s: &mut Session, cmd: &str, p: Value) -> Value {
 
 fn tokens(s: &mut Session) {
     ex(s, "variable.addCollection", json!({"name": "Tokens", "modes": ["Light", "Dark"]}));
-    ex(s, "variable.add", json!({"collection": "Tokens", "name": "space/sm", "type": "number", "value": 8}));
-    ex(s, "variable.add", json!({"collection": "Tokens", "name": "space/md", "type": "number", "value": 16}));
-    ex(s, "variable.add", json!({"collection": "Tokens", "name": "brand", "type": "color", "value": {"rgb": "#0D99FF"}}));
+    ex(s, "variable.add", json!({"collection": "Tokens", "name": "space/sm", "kind": "number", "value": 8}));
+    ex(s, "variable.add", json!({"collection": "Tokens", "name": "space/md", "kind": "number", "value": 16}));
+    ex(s, "variable.add", json!({"collection": "Tokens", "name": "brand", "kind": "color", "value": {"rgb": "#0D99FF"}}));
 }
 
 #[test]

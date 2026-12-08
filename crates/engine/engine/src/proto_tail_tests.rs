@@ -100,9 +100,9 @@ fn modes_session() -> (Session, NodeId, NodeId, NodeId) {
     let card = idv(&ex(&mut s, "frame.add", json!({"x": 50, "y": 50, "width": 100, "height": 100, "parent": a, "name": "Card"})));
     let inner = idv(&ex(&mut s, "shape.rectangle", json!({"x": 60, "y": 60, "width": 10, "height": 10, "parent": card})));
     ex(&mut s, "variable.addCollection", json!({"name": "Theme", "modes": ["Light", "Dark"]}));
-    ex(&mut s, "variable.add", json!({"collection": "Theme", "name": "size", "type": "number", "value": 10}));
+    ex(&mut s, "variable.add", json!({"collection": "Theme", "name": "size", "kind": "number", "value": 10}));
     ex(&mut s, "variable.set", json!({"variable": "size", "mode": "Dark", "value": 20}));
-    ex(&mut s, "variable.add", json!({"collection": "Theme", "name": "label", "type": "string", "value": "light"}));
+    ex(&mut s, "variable.add", json!({"collection": "Theme", "name": "label", "kind": "string", "value": "light"}));
     ex(&mut s, "variable.set", json!({"variable": "label", "mode": "Dark", "value": "dark"}));
     ex(&mut s, "variable.setMode", json!({"ids": [card], "collection": "Theme", "mode": "Dark"}));
     (s, button, inner, a)
@@ -141,7 +141,7 @@ fn mode_lookups_read_a_given_mode_or_the_layers_current_one() {
     // Without a layer: the default modes.
     assert_eq!(ex(&mut s, "proto.evaluate", json!({"expression": "size"}))["value"], num(10.0));
     let r = ex(&mut s, "proto.evaluate", json!({"expression": "size [ Dark ]"}));
-    assert_eq!((r["type"].clone(), r["text"].clone()), (json!("number"), json!("size[Dark]")));
+    assert_eq!((r["kind"].clone(), r["text"].clone()), (json!("number"), json!("size[Dark]")));
     // Mistakes are errors, not values; nothing is changed.
     let rev = s.ds().unwrap().revision;
     for (bad, why) in [

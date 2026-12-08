@@ -29,7 +29,7 @@ async fn pruning_reads_alias_edges_and_not_unrelated_literal_values() {
         let path = "Resource Library.kdesign";
         let mut library = DesignDocument::create(path, 100, 100).unwrap();
         library.execute("variable.addCollection", json!({"name":"Library Tokens"})).unwrap();
-        library.execute("variable.add", json!({"collection":"Library Tokens","name":"size","type":"number","value":4})).unwrap();
+        library.execute("variable.add", json!({"collection":"Library Tokens","name":"size","kind":"number","value":4})).unwrap();
         library.execute("library.publish", json!({})).unwrap();
         let bytes = library.save_file(None).unwrap();
         std::fs::write(f.workspace.path().join(path), &bytes).unwrap();
@@ -38,7 +38,7 @@ async fn pruning_reads_alias_edges_and_not_unrelated_literal_values() {
             let link = d.execute("library.add", json!({"path":path})).unwrap()["id"].clone();
             let copied = d.execute("library.importVariable", json!({"library":link,"variable":"size"})).unwrap()["variable"].clone();
             let collection = d.execute("variable.addCollection", json!({"name":"Local"})).unwrap()["id"].clone();
-            let plain = d.execute("variable.add", json!({"collection":collection,"name":"plain","type":"number","value":1})).unwrap()["id"].clone();
+            let plain = d.execute("variable.add", json!({"collection":collection,"name":"plain","kind":"number","value":1})).unwrap()["id"].clone();
             json!({"link":link,"copied":copied,"plain":plain})
         });
         let basis = f.basis().await;
@@ -101,23 +101,23 @@ async fn importing_a_new_mode_holds_unimported_default_values() {
         let f = Fixture::new(Guard::Premise);
         let made = prepare(&f, |d| {
             d.execute("variable.addCollection", json!({"name":"Brand","modes":["Light","Dark"]})).unwrap();
-            d.execute("variable.add", json!({"collection":"Brand","name":"Primary","type":"number","value":8})).unwrap();
+            d.execute("variable.add", json!({"collection":"Brand","name":"Primary","kind":"number","value":8})).unwrap();
             let imported = d.execute("variable.export", json!({"collections":["Brand"]})).unwrap()["text"].clone();
             d.execute("variable.removeMode", json!({"collection":"Brand","mode":"Dark"})).unwrap();
             d.execute("variable.addMode", json!({"collection":"Brand","name":"Extra"})).unwrap();
             let local = d
-                .execute("variable.add", json!({"collection":"Brand","name":"Local Only","type":"number","values":{"Light":1,"Extra":2}}))
+                .execute("variable.add", json!({"collection":"Brand","name":"Local Only","kind":"number","values":{"Light":1,"Extra":2}}))
                 .unwrap()["id"]
                 .clone();
             d.execute("variable.addCollection", json!({"name":"Other"})).unwrap();
-            let other = d.execute("variable.add", json!({"collection":"Other","name":"Unrelated","type":"number","value":1})).unwrap()["id"].clone();
+            let other = d.execute("variable.add", json!({"collection":"Other","name":"Unrelated","kind":"number","value":1})).unwrap()["id"].clone();
             json!({"imported":imported,"local":local,"other":other})
         });
         let basis = f.basis().await;
         let edit = match change {
             "default value" => ("variable.set", json!({"variable":made["local"],"mode":"Light","value":9})),
             "default mode" => ("variable.moveMode", json!({"collection":"Brand","mode":"Extra","to":0})),
-            "new local variable" => ("variable.add", json!({"collection":"Brand","name":"New Local","type":"number","value":9})),
+            "new local variable" => ("variable.add", json!({"collection":"Brand","name":"New Local","kind":"number","value":9})),
             "nondefault value" => ("variable.set", json!({"variable":made["local"],"mode":"Extra","value":9})),
             _ => ("variable.set", json!({"variable":made["other"],"value":9})),
         };

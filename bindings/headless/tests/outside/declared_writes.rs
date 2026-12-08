@@ -72,7 +72,7 @@ async fn tool_place_holds_enclosed_geometry_but_not_unrelated_fields() {
 async fn vector_session_does_not_delete_a_colleagues_isolated_point() {
     for necessary in [true, false] {
         let f = Fixture::new(Guard::Premise);
-        let vector = rewrite(&f, |d| d.execute("node.add", json!({"type":"vector","parent":f.destination})).unwrap())["id"].clone();
+        let vector = rewrite(&f, |d| d.execute("node.add", json!({"kind":"vector","parent":f.destination})).unwrap())["id"].clone();
         let basis = f.basis().await;
         if necessary {
             f.colleague(&[("vector.edit.begin", json!({"ids":[vector]})), ("vector.edit.pen", json!({"x":510,"y":410}))]);
@@ -122,7 +122,7 @@ async fn tool_switch_cleanup_pairs_interfering_and_unrelated_writers() {
     for command in ["tool.rectangle", "tool.set", "edit.pickColor"] {
         for necessary in [true, false] {
             let f = Fixture::new(Guard::Premise);
-            let vector = rewrite(&f, |d| d.execute("node.add", json!({"type":"vector","parent":f.destination})).unwrap())["id"].clone();
+            let vector = rewrite(&f, |d| d.execute("node.add", json!({"kind":"vector","parent":f.destination})).unwrap())["id"].clone();
             let basis = f.basis().await;
             if necessary {
                 f.colleague(&[("vector.edit.begin", json!({"ids":[vector]})), ("vector.edit.pen", json!({"x":510,"y":410}))]);

@@ -24,7 +24,7 @@ fn resize_to_fit_keeps_contents_in_place() {
     s.undo().unwrap();
     assert_eq!(s.doc().unwrap().world_bounds(f).unwrap().width(), 400.0);
     // Sections too; empty containers and plain shapes are left alone.
-    let sec = id(s.execute("node.add", &json!({"type": "section", "x": 600, "y": 0, "width": 500, "height": 500})).unwrap());
+    let sec = id(s.execute("node.add", &json!({"kind": "section", "x": 600, "y": 0, "width": 500, "height": 500})).unwrap());
     s.execute("node.reparent", &json!({"ids": [f], "parent": sec})).unwrap();
     let empty = id(s.execute("frame.add", &json!({"x": 0, "y": 600, "width": 80, "height": 80})).unwrap());
     let r = s.execute("object.resizeToFit", &json!({"ids": [sec, empty, a]})).unwrap();

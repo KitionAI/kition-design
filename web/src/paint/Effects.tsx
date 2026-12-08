@@ -95,7 +95,7 @@ export function EffectsSection({ data }: { data: SelectionData }) {
         testId="design-effect-header"
         actions={[
           { icon: StylesIcon, label: t('Styles'), onClick: () => openStyles(ids, 'effect', 'design-effect-styles'), testId: 'design-effect-styles' },
-          { icon: PlusIcon, label: t('Add effect'), onClick: () => void run('effect.add', { ids, type: 'dropShadow' }), testId: 'design-effect-add' },
+          { icon: PlusIcon, label: t('Add effect'), onClick: () => void run('effect.add', { ids, kind: 'dropShadow' }), testId: 'design-effect-add' },
         ]}
       />
       {header.menu}

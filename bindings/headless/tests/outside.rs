@@ -49,7 +49,7 @@ impl Fixture {
         let mut doc = DesignDocument::create(FILE, 800, 600).unwrap();
         let frame = doc.inspect().unwrap()["tree"][0]["id"].as_u64().unwrap();
         let mut rect = |name, x| {
-            doc.execute("node.add", json!({"type":"rectangle", "parent":frame, "name":name, "x":x,"y":20,"width":40,"height":40})).unwrap()["id"]
+            doc.execute("node.add", json!({"kind":"rectangle", "parent":frame, "name":name, "x":x,"y":20,"width":40,"height":40})).unwrap()["id"]
                 .as_u64()
                 .unwrap()
         };
@@ -61,14 +61,14 @@ impl Fixture {
                 .as_u64()
                 .unwrap();
         for i in 0..3 {
-            doc.execute("node.add", json!({"type":"rectangle","parent":destination,"name":format!("D{i}"),"x":i*20,"y":0,"width":10,"height":10}))
+            doc.execute("node.add", json!({"kind":"rectangle","parent":destination,"name":format!("D{i}"),"x":i*20,"y":0,"width":10,"height":10}))
                 .unwrap();
         }
         let component =
             doc.execute("frame.add", json!({"parent":page,"name":"Source","x":500,"y":200,"width":60,"height":60})).unwrap()["id"].as_u64().unwrap();
         doc.execute("component.add", json!({"ids":[component]})).unwrap();
         let instance = doc.execute("instance.add", json!({"component":component,"parent":frame,"x":200,"y":20})).unwrap()["id"].as_u64().unwrap();
-        let style = doc.execute("style.add", json!({"type":"paint","name":"Accent","value":[{"rgb": "#FF0000"}]})).unwrap()["id"].clone();
+        let style = doc.execute("style.add", json!({"kind":"paint","name":"Accent","value":[{"rgb": "#FF0000"}]})).unwrap()["id"].clone();
         std::fs::write(workspace.path().join(FILE), doc.save_file(None).unwrap()).unwrap();
         let kit = KitDefinition::from_manifest_text(include_str!("../../../kit.json")).unwrap();
         let kits = KitManager::new(Some(workspace.path().to_path_buf()), vec![(kit, Some(PathBuf::from(env!("CARGO_BIN_EXE_kition-design"))))]);
@@ -188,7 +188,7 @@ async fn inserted_before_an_index_is_refused_but_inserted_after_it_applies() {
         let f = Fixture::new(Guard::Premise);
         let basis = f.basis().await;
         let mut writer = DesignDocument::open(FILE, &f.bytes()).unwrap();
-        let created = writer.execute("node.add", json!({"type":"rectangle","parent":f.destination,"width":10,"height":10})).unwrap()["id"].clone();
+        let created = writer.execute("node.add", json!({"kind":"rectangle","parent":f.destination,"width":10,"height":10})).unwrap()["id"].clone();
         if before {
             writer.execute("node.reorder", json!({"id":created,"index":0})).unwrap();
         }
@@ -228,7 +228,7 @@ async fn renamed_away_and_swapped_resource_names_are_refused() {
         let basis = f.basis().await;
         f.colleague(&[("style.set", json!({"style":f.style,"name":"Away"}))]);
         if swap {
-            f.colleague(&[("style.add", json!({"type":"paint","name":"Accent","value":[{"rgb": "#00FF00"}]}))]);
+            f.colleague(&[("style.add", json!({"kind":"paint","name":"Accent","value":[{"rgb": "#00FF00"}]}))]);
         }
         let answer = f.write(&basis, "style.set", json!({"style":"Accent","description":"Agent"})).await;
         assert_eq!(answer["error"]["code"], "conflict", "{answer}");

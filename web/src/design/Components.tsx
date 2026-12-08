@@ -17,14 +17,14 @@ import { fieldDone } from '../kit/focus'
 /** The value prefix of an instance-swap property's Preferred rows (the same component is offered under All components too). */
 const PREFERRED = 'preferred:'
 
-type Prop = { name: string; type: 'variant' | 'boolean' | 'text' | 'instanceSwap' | 'slot'; default?: unknown; options?: string[]; value?: unknown; preferred?: number[] }
+type Prop = { name: string; kind: 'variant' | 'boolean' | 'text' | 'instanceSwap' | 'slot'; default?: unknown; options?: string[]; value?: unknown; preferred?: number[] }
 type PropsAnswer = { component: number | null; set: number | null; conflicts: unknown[]; properties: Prop[] }
 type ComponentEntry = { id: number; name: string; page: number; type: string; folder?: string[] }
 
-const TYPE_ICON: Record<Prop['type'], IconComponent> = { boolean: EyeIcon, text: TypeIcon, instanceSwap: DiamondIcon, variant: ComponentSetIcon, slot: SquareDashedPlusIcon }
+const TYPE_ICON: Record<Prop['kind'], IconComponent> = { boolean: EyeIcon, text: TypeIcon, instanceSwap: DiamondIcon, variant: ComponentSetIcon, slot: SquareDashedPlusIcon }
 
 /** A component property's type icon. */
-function PropTypeIcon({ type, size, className }: { type: Prop['type']; size: number; className?: string }) {
+function PropTypeIcon({ type, size, className }: { type: Prop['kind']; size: number; className?: string }) {
   const Glyph = TYPE_ICON[type]
   return <Glyph size={size} className={className} />
 }
@@ -95,16 +95,16 @@ function PropertiesBlock({ node }: { node: NodeJson }) {
   const fresh = Array.from({ length: names.length + 1 }, (_, k) => `Property ${k + 1}`).find((name) => !names.includes(name)) ?? 'Property'
   const swapDefault = all.find((c) => c.id !== owner && c.id !== answer.component)?.id ?? null
   const create: MenuEntry[] = [
-    { label: t('Variant'), onSelect: () => void run('component.addProperty', { id: owner, name: fresh, type: 'variant', default: 'Default' }), testId: 'design-design-add-property-variant' },
-    { label: t('Boolean'), onSelect: () => void run('component.addProperty', { id: owner, name: fresh, type: 'boolean', default: true }), testId: 'design-design-add-property-boolean' },
-    { label: t('Text'), onSelect: () => void run('component.addProperty', { id: owner, name: fresh, type: 'text', default: 'Text' }), testId: 'design-design-add-property-text' },
+    { label: t('Variant'), onSelect: () => void run('component.addProperty', { id: owner, name: fresh, kind: 'variant', default: 'Default' }), testId: 'design-design-add-property-variant' },
+    { label: t('Boolean'), onSelect: () => void run('component.addProperty', { id: owner, name: fresh, kind: 'boolean', default: true }), testId: 'design-design-add-property-boolean' },
+    { label: t('Text'), onSelect: () => void run('component.addProperty', { id: owner, name: fresh, kind: 'text', default: 'Text' }), testId: 'design-design-add-property-text' },
     swapDefault === null
       ? { type: 'custom', render: () => <div className="design-d-menu-note design-tertiary">{t('Instance swap (no other component)')}</div> }
-      : { label: t('Instance swap'), onSelect: () => void run('component.addProperty', { id: owner, name: fresh, type: 'instanceSwap', default: swapDefault }) },
+      : { label: t('Instance swap'), onSelect: () => void run('component.addProperty', { id: owner, name: fresh, kind: 'instanceSwap', default: swapDefault }) },
   ]
   const edit = (name: string, change: Record<string, unknown>) => void run('component.editProperty', { id: owner, name, ...change })
-  const variants = props.filter((p) => p.type === 'variant')
-  const shared = props.filter((p) => p.type !== 'variant')
+  const variants = props.filter((p) => p.kind === 'variant')
+  const shared = props.filter((p) => p.kind !== 'variant')
   return (
     <div data-testid="design-design-properties">
       <Separator />
@@ -149,12 +149,12 @@ function PropertiesBlock({ node }: { node: NodeJson }) {
       {shared.map((p) => (
         <div key={p.name}>
           <Line>
-            <PropTypeIcon type={p.type} size={14} className="design-d-component-icon" />
+            <PropTypeIcon type={p.kind} size={14} className="design-d-component-icon" />
             <TextInput size="2xs" value={p.name} width={96} placeholder={t('Name')} onCommit={(newName) => newName && edit(p.name, { newName })} data-testid={`design-design-prop-${p.name}-name`} aria-label={t('Name')} mode="property" onDone={fieldDone} />
             <span className="design-d-grow">
-              {p.type === 'boolean' ? <Checkbox size="2xs" checked={p.default === true} label={p.default === true ? t('True') : t('False')} onChange={(on) => edit(p.name, { default: on })} testId={`design-design-prop-${p.name}-default`} /> : null}
-              {p.type === 'text' ? <TextInput size="2xs" value={String(p.default ?? '')} width="100%" placeholder={t('Default')} onCommit={(v) => edit(p.name, { default: v })} data-testid={`design-design-prop-${p.name}-default`} aria-label={t('Default')} mode="property" onDone={fieldDone} /> : null}
-              {p.type === 'instanceSwap' ? (
+              {p.kind === 'boolean' ? <Checkbox size="2xs" checked={p.default === true} label={p.default === true ? t('True') : t('False')} onChange={(on) => edit(p.name, { default: on })} testId={`design-design-prop-${p.name}-default`} /> : null}
+              {p.kind === 'text' ? <TextInput size="2xs" value={String(p.default ?? '')} width="100%" placeholder={t('Default')} onCommit={(v) => edit(p.name, { default: v })} data-testid={`design-design-prop-${p.name}-default`} aria-label={t('Default')} mode="property" onDone={fieldDone} /> : null}
+              {p.kind === 'instanceSwap' ? (
                 <MenuSelect
                   {...DROPDOWN}
                   value={String(p.default)}
@@ -169,11 +169,11 @@ function PropertiesBlock({ node }: { node: NodeJson }) {
             </span>
             <IconButton size="2xs" icon={MinusIcon} label={t('Delete property')} data-tip={t('Delete property')} onClick={() => void run('component.deleteProperty', { id: owner, name: p.name })} data-testid={`design-design-prop-${p.name}-delete`} tooltip="none" />
           </Line>
-          {p.type === 'instanceSwap' || p.type === 'slot' ? (
+          {p.kind === 'instanceSwap' || p.kind === 'slot' ? (
             <Line h={30} style={{ paddingLeft: 38 }}>
               <PreferredMenu
                 prop={p}
-                slot={p.type === 'slot'}
+                slot={p.kind === 'slot'}
                 components={all.filter((c) => c.id !== owner && c.id !== answer.component)}
                 onChange={(preferred) => edit(p.name, { preferred })}
               />
@@ -323,14 +323,14 @@ function InstanceBlock({ node, nested }: { node: NodeJson; nested: boolean }) {
       {(answer?.properties ?? []).map((p) => (
         <Line key={p.name}>
           <span className="design-d-prop-label" data-tip={p.name}>
-            <PropTypeIcon type={p.type} size={12} />
+            <PropTypeIcon type={p.kind} size={12} />
             <span>{p.name}</span>
           </span>
           <span className="design-d-grow">
-            {p.type === 'variant' ? <MenuSelect {...DROPDOWN} checks={false} value={String(p.value ?? p.default ?? '')} placeholder={String(p.value ?? p.default ?? '')} options={(p.options ?? []).map((v) => ({ value: v, label: v }))} width="100%" label={p.name} onChange={(v) => set({ [p.name]: v })} testId={`design-design-instance-${p.name}`} /> : null}
-            {p.type === 'boolean' ? <Checkbox size="2xs" checked={(p.value ?? p.default) === true} aria-label={p.name} onChange={(on) => set({ [p.name]: on })} testId={`design-design-instance-${p.name}`} /> : null}
-            {p.type === 'text' ? <TextInput size="2xs" value={String(p.value ?? p.default ?? '')} width="100%" onCommit={(v) => set({ [p.name]: v })} data-testid={`design-design-instance-${p.name}`} mode="property" onDone={fieldDone} /> : null}
-            {p.type === 'instanceSwap' ? (
+            {p.kind === 'variant' ? <MenuSelect {...DROPDOWN} checks={false} value={String(p.value ?? p.default ?? '')} placeholder={String(p.value ?? p.default ?? '')} options={(p.options ?? []).map((v) => ({ value: v, label: v }))} width="100%" label={p.name} onChange={(v) => set({ [p.name]: v })} testId={`design-design-instance-${p.name}`} /> : null}
+            {p.kind === 'boolean' ? <Checkbox size="2xs" checked={(p.value ?? p.default) === true} aria-label={p.name} onChange={(on) => set({ [p.name]: on })} testId={`design-design-instance-${p.name}`} /> : null}
+            {p.kind === 'text' ? <TextInput size="2xs" value={String(p.value ?? p.default ?? '')} width="100%" onCommit={(v) => set({ [p.name]: v })} data-testid={`design-design-instance-${p.name}`} mode="property" onDone={fieldDone} /> : null}
+            {p.kind === 'instanceSwap' ? (
               <MenuSelect
                 {...DROPDOWN}
                 value={String(p.value ?? p.default)}
@@ -437,7 +437,7 @@ function BindBlock({ node: n, owner }: { node: NodeJson; owner: number }) {
       <Separator />
       <Heading title={t('Component property')} />
       {fields.map(([field, label, type, Glyph]) => {
-        const matching = defs.filter((d) => d.type === type)
+        const matching = defs.filter((d) => d.kind === type)
         const bound = n.propRefs?.[field] ?? (field === 'slot' && n.slot ? n.slot : null)
         const name = Array.from({ length: defs.length + 2 }, (_, k) => (k === 0 ? label : `${label} ${k + 1}`)).find((x) => !defs.some((d) => d.name === x)) ?? label
         const items: MenuEntry[] = [
@@ -446,7 +446,7 @@ function BindBlock({ node: n, owner }: { node: NodeJson; owner: number }) {
             ? bound
               ? [{ label: t('Remove slot'), onSelect: () => void run('component.removeSlot', { id: n.id }) }]
               : [{ label: t('Make slot'), onSelect: () => void run('component.makeSlot', { id: n.id }) }]
-            : [{ label: t('Create property…'), onSelect: () => void run('component.addProperty', { id: n.id, name, type }) }, { label: t('Detach property'), onSelect: () => void run('component.bindProperty', { layer: n.id, property: null, field }) }]),
+            : [{ label: t('Create property…'), onSelect: () => void run('component.addProperty', { id: n.id, name, kind: type }) }, { label: t('Detach property'), onSelect: () => void run('component.bindProperty', { layer: n.id, property: null, field }) }]),
         ]
         return (
           <Line key={field}>

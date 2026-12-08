@@ -24,8 +24,8 @@ fn card(s: &mut Session) -> (NodeId, NodeId, NodeId) {
     let title = idv(&ex(s, "text.add", json!({"text": "Hello", "x": 10, "y": 10, "parent": f, "props": {"name": "Title"}})));
     let dot = idv(&ex(s, "shape.ellipse", json!({"x": 170, "y": 10, "width": 20, "height": 20, "parent": f, "props": {"name": "Dot"}})));
     let c = idv(&ex(s, "component.add", json!({"ids": [f]})));
-    ex(s, "component.addProperty", json!({"id": dot, "name": "Show dot", "type": "boolean", "default": true}));
-    ex(s, "component.addProperty", json!({"id": c, "name": "Title", "type": "text", "layer": title}));
+    ex(s, "component.addProperty", json!({"id": dot, "name": "Show dot", "kind": "boolean", "default": true}));
+    ex(s, "component.addProperty", json!({"id": c, "name": "Title", "kind": "text", "layer": title}));
     (c, title, dot)
 }
 
@@ -47,7 +47,7 @@ fn button_set(s: &mut Session) -> (NodeId, NodeId, NodeId) {
 fn strict_mode_reserved_words_are_not_parameter_names() {
     let mut s = Session::new();
     let (c, title, _) = card(&mut s);
-    ex(&mut s, "component.addProperty", json!({"id": c, "name": "Protected", "type": "text", "layer": title}));
+    ex(&mut s, "component.addProperty", json!({"id": c, "name": "Protected", "kind": "text", "layer": title}));
     let react = code(&mut s, c, "react");
     assert!(react.contains("protectedValue"), "React renames the property:\n{react}");
     for bad in ["  protected?", "  protected =", "{protected}"] {
@@ -112,8 +112,8 @@ fn components_take_their_properties_as_parameters() {
     assert_eq!(
         v["properties"],
         json!([
-            {"name": "Show dot", "param": "showDot", "type": "boolean", "default": true},
-            {"name": "Title", "param": "title", "type": "text", "default": "Hello"},
+            {"name": "Show dot", "param": "showDot", "kind": "boolean", "default": true},
+            {"name": "Title", "param": "title", "kind": "text", "default": "Hello"},
         ])
     );
     assert_eq!(v["definition"].as_str(), Some(react.as_str()));
@@ -244,7 +244,7 @@ fn instance_swap_properties_take_views() {
     let f = idv(&ex(&mut s, "frame.add", json!({"x": 0, "y": 0, "width": 120, "height": 40, "name": "Chip"})));
     let nested = idv(&ex(&mut s, "instance.add", json!({"component": heart, "x": 8, "y": 8, "parent": f})));
     let chip = idv(&ex(&mut s, "component.add", json!({"ids": [f]})));
-    ex(&mut s, "component.addProperty", json!({"id": chip, "name": "Icon", "type": "instanceSwap", "default": heart, "layer": nested}));
+    ex(&mut s, "component.addProperty", json!({"id": chip, "name": "Icon", "kind": "instanceSwap", "default": heart, "layer": nested}));
     let react = code(&mut s, chip, "react");
     assert!(react.contains("  icon?: React.ReactNode;") && react.contains("  icon = <HeartIcon />,"), "{react}");
     assert!(react.contains("{icon}"), "the nested instance is the parameter: {react}");
@@ -329,7 +329,7 @@ fn identifiers_are_escaped_and_unique() {
         ("type", "text", json!("c")),
         ("Props", "variant", json!("Self")),
     ] {
-        ex(&mut s, "component.addProperty", json!({"id": c, "name": name, "type": ty, "default": default}));
+        ex(&mut s, "component.addProperty", json!({"id": c, "name": name, "kind": ty, "default": default}));
     }
     let doc = s.doc().unwrap();
     let comp = describe(doc, c).unwrap();
@@ -371,7 +371,7 @@ fn bound_variables_become_custom_properties() {
     let mut s = Session::new();
     let (c, _, _) = card(&mut s);
     ex(&mut s, "variable.addCollection", json!({"name": "Tokens"}));
-    ex(&mut s, "variable.add", json!({"collection": "Tokens", "name": "Colors/Brand 500", "type": "color", "value": {"rgb": "#3366FF"}}));
+    ex(&mut s, "variable.add", json!({"collection": "Tokens", "name": "Colors/Brand 500", "kind": "color", "value": {"rgb": "#3366FF"}}));
     ex(&mut s, "variable.bind", json!({"ids": [c], "field": "fill", "variable": "Colors/Brand 500"}));
     let css = code(&mut s, c, "css");
     assert!(css.contains("background: var(--colors-brand-500, #3366FF);"), "{css}");

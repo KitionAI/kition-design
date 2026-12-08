@@ -19,7 +19,7 @@ fn entry(link: &kition_design_doc::LibraryLink, error: Option<&str>, name: Optio
     json!({ "id": link.id, "name": name.unwrap_or(&link.name), "error": error })
 }
 
-/// `styles.libraries { type? }` (`paint`, `text`, `effect` or `grid`):
+/// `styles.libraries { kind? }` (`paint`, `text`, `effect` or `grid`):
 ///
 /// ```text
 /// { copies: { <local style id>: { library, style } },   // this file's linked library copies
@@ -30,7 +30,7 @@ fn entry(link: &kition_design_doc::LibraryLink, error: Option<&str>, name: Optio
 /// ```
 pub fn styles(doc: &DesignDocument, params: &Value) -> Result<Value, String> {
     let d: &Document = &doc.ds()?.doc;
-    let ty = params.get("type").and_then(Value::as_str);
+    let ty = params.get("kind").and_then(Value::as_str);
     let mut copies = Map::new();
     for r in &d.libraries.styles {
         if d.style(&r.local).is_some() {

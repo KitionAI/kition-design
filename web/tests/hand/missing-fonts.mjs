@@ -7,7 +7,7 @@ const [browser = 'chromium'] = process.argv.slice(2)
 const { page, kit, designKit, run, until, finish } = await openHand('missing-fonts', browser)
 const FAMILY = 'Missing fixture family'
 try {
-  const { id: frame } = await run('node.add', { type: 'frame', name: 'Card', x: 0, y: 0, width: 300, height: 120 })
+  const { id: frame } = await run('node.add', { kind: 'frame', name: 'Card', x: 0, y: 0, width: 300, height: 120 })
   await run('text.add', { parent: frame, text: 'Hello', x: 10, y: 10, props: { fontFamily: FAMILY } })
   await designKit(() => window.designKit.editor.save())
   const bytes = await page.evaluate(() => Array.from(new Uint8Array(window.devHost.files.get('Sample.kdesign').bytes)))

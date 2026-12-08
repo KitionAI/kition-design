@@ -30,8 +30,8 @@ fn card(s: &mut Session) -> (NodeId, NodeId, NodeId) {
     let title = idv(&ex(s, "text.add", json!({"text": "Hello", "x": 10, "y": 10, "parent": f, "props": {"name": "Title"}})));
     let dot = idv(&ex(s, "shape.ellipse", json!({"x": 170, "y": 10, "width": 20, "height": 20, "parent": f, "props": {"name": "Dot"}})));
     let c = idv(&ex(s, "component.add", json!({"ids": [f]})));
-    ex(s, "component.addProperty", json!({"id": dot, "name": "Show dot", "type": "boolean", "default": true}));
-    ex(s, "component.addProperty", json!({"id": c, "name": "Title", "type": "text", "layer": title}));
+    ex(s, "component.addProperty", json!({"id": dot, "name": "Show dot", "kind": "boolean", "default": true}));
+    ex(s, "component.addProperty", json!({"id": c, "name": "Title", "kind": "text", "layer": title}));
     (c, title, dot)
 }
 
@@ -181,7 +181,7 @@ fn a_keyword_property_name_stays_usable() {
     let f = idv(&ex(&mut s, "frame.add", json!({"x": 0, "y": 0, "width": 200, "height": 100, "name": "Row"})));
     let c = idv(&ex(&mut s, "component.add", json!({"ids": [f]})));
     // "default" is a JavaScript keyword: the prop is renamed, and the template follows.
-    ex(&mut s, "component.addProperty", json!({"id": c, "name": "default", "type": "text", "default": "x"}));
+    ex(&mut s, "component.addProperty", json!({"id": c, "name": "default", "kind": "text", "default": "x"}));
     let out = vue(&mut s, c);
     assert!(out.contains("defaultValue"), "{out}");
 }
@@ -192,7 +192,7 @@ fn a_property_named_props_is_not_shadowed() {
     let f = idv(&ex(&mut s, "frame.add", json!({"x": 0, "y": 0, "width": 200, "height": 100, "name": "Card"})));
     let text = idv(&ex(&mut s, "text.add", json!({"text": "Hello", "x": 0, "y": 0, "parent": f, "props": {"name": "Label"}})));
     let c = idv(&ex(&mut s, "component.add", json!({"ids": [f]})));
-    ex(&mut s, "component.addProperty", json!({"id": c, "name": "Props", "type": "text", "layer": text}));
+    ex(&mut s, "component.addProperty", json!({"id": c, "name": "Props", "kind": "text", "layer": text}));
     let out = vue(&mut s, c);
     // No top-level `const props` that the template would resolve to instead of the property.
     assert!(!out.contains("const props"), "{out}");
@@ -208,7 +208,7 @@ fn a_nested_instance_keeps_its_v_if_guard() {
     ex(&mut s, "layout.add", json!({"ids": [f], "direction": "vertical"}));
     let nested = idv(&ex(&mut s, "instance.add", json!({"component": card, "x": 10, "y": 10, "parent": f})));
     let c = idv(&ex(&mut s, "component.add", json!({"ids": [f]})));
-    ex(&mut s, "component.addProperty", json!({"id": c, "name": "Show card", "type": "boolean", "default": true, "layer": nested}));
+    ex(&mut s, "component.addProperty", json!({"id": c, "name": "Show card", "kind": "boolean", "default": true, "layer": nested}));
     ex(&mut s, "instance.setProperties", json!({"ids": [nested], "properties": {"Title": "a > b"}}));
     let out = vue(&mut s, c);
     // The call's early return must not swallow the guard `node` put on it, and the `>` inside a
@@ -228,7 +228,7 @@ fn a_text_default_cannot_close_the_script_block() {
     ex(
         &mut s,
         "component.addProperty",
-        json!({"id": c, "name": "Title", "type": "text", "layer": text, "default": "</script><script>alert(1)</script>"}),
+        json!({"id": c, "name": "Title", "kind": "text", "layer": text, "default": "</script><script>alert(1)</script>"}),
     );
     let out = vue(&mut s, c);
     assert!(out.contains("\\u003C/script>"), "{out}");

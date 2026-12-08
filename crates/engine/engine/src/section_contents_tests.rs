@@ -15,7 +15,7 @@ fn id(v: Value) -> NodeId {
 }
 
 fn section(s: &mut Session, x: f64, y: f64, w: f64, h: f64) -> NodeId {
-    id(s.execute("node.add", &json!({"type": "section", "x": x, "y": y, "width": w, "height": h})).unwrap())
+    id(s.execute("node.add", &json!({"kind": "section", "x": x, "y": y, "width": w, "height": h})).unwrap())
 }
 
 fn get(s: &mut Session, node: NodeId) -> Value {

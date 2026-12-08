@@ -488,7 +488,7 @@ function Table({ vars, collection, group, query, onQuery, rename, onRename, onMe
 
   const create = async (kind: VariableKind, label: string) => {
     const name = unique(label, (n) => vars.variables.some((v) => v.collection === collection.id && v.name === n))
-    const made = await onEdit('variable.add', { collection: collection.id, name, type: kind })
+    const made = await onEdit('variable.add', { collection: collection.id, name, kind: kind })
     if (made?.id) {
       onQuery('')
       onRename({ kind: 'variable', id: made.id })

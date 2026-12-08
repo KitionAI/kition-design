@@ -17,8 +17,8 @@ fn card(s: &mut Session) -> NodeId {
     let title = idv(&ex(s, "text.add", json!({"text": "Hello", "x": 10, "y": 10, "parent": f, "props": {"name": "Title"}})));
     let dot = idv(&ex(s, "shape.ellipse", json!({"x": 170, "y": 10, "width": 20, "height": 20, "parent": f, "props": {"name": "Dot"}})));
     let c = idv(&ex(s, "component.add", json!({"ids": [f]})));
-    ex(s, "component.addProperty", json!({"id": dot, "name": "Show dot", "type": "boolean", "default": true}));
-    ex(s, "component.addProperty", json!({"id": c, "name": "Title", "type": "text", "layer": title}));
+    ex(s, "component.addProperty", json!({"id": dot, "name": "Show dot", "kind": "boolean", "default": true}));
+    ex(s, "component.addProperty", json!({"id": c, "name": "Title", "kind": "text", "layer": title}));
     c
 }
 

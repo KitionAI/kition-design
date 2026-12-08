@@ -45,18 +45,18 @@ fn main() {
     let primary = component(&mut doc, "Button/Primary", (0.0, 0.0, 160.0, 44.0), "#5645d4", ("Continue", "#ffffff"));
     component(&mut doc, "Button/Secondary", (0.0, 80.0, 160.0, 44.0), "#ece9fb", ("Cancel", "#2a2380"));
     let badge = component(&mut doc, "Badge", (220.0, 0.0, 96.0, 28.0), "#00875f", ("New", "#ffffff"));
-    run(&mut doc, "style.add", json!({ "type": "paint", "name": "Brand/Primary", "from": primary }));
-    run(&mut doc, "style.add", json!({ "type": "paint", "name": "Brand/Success", "from": badge }));
+    run(&mut doc, "style.add", json!({ "kind": "paint", "name": "Brand/Primary", "from": primary }));
+    run(&mut doc, "style.add", json!({ "kind": "paint", "name": "Brand/Success", "from": badge }));
     let theme = run(&mut doc, "variable.addCollection", json!({ "name": "Theme", "modes": ["Light", "Dark"] }))["id"].clone();
     run(
         &mut doc,
         "variable.add",
-        json!({ "collection": theme, "name": "Surface", "type": "color", "values": { "Light": {"rgb": "#FFFFFF"}, "Dark": {"rgb": "#1B1E23"} } }),
+        json!({ "collection": theme, "name": "Surface", "kind": "color", "values": { "Light": {"rgb": "#FFFFFF"}, "Dark": {"rgb": "#1B1E23"} } }),
     );
     run(
         &mut doc,
         "variable.add",
-        json!({ "collection": theme, "name": "Text", "type": "color", "values": { "Light": {"rgb": "#1A1A1A"}, "Dark": {"rgb": "#ECEFF1"} } }),
+        json!({ "collection": theme, "name": "Text", "kind": "color", "values": { "Light": {"rgb": "#1A1A1A"}, "Dark": {"rgb": "#ECEFF1"} } }),
     );
     run(&mut doc, "library.publish", json!({ "description": "Buttons, a badge, brand colours and a light and dark theme." }));
     let v1 = doc.save_file(None).unwrap();

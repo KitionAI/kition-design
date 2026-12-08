@@ -31,17 +31,17 @@ fn design() -> Design {
     let frame1 = inspected["tree"][0]["id"].as_u64().unwrap();
     doc.execute(
         "node.add",
-        json!({ "type": "rectangle", "parent": frame1, "x": 40, "y": 40, "width": 160, "height": 100, "props": { "fill": {"rgb": "#5645D4"} } }),
+        json!({ "kind": "rectangle", "parent": frame1, "x": 40, "y": 40, "width": 160, "height": 100, "props": { "fill": {"rgb": "#5645D4"} } }),
     )
     .unwrap();
     doc.execute("page.add", json!({ "name": "Second" })).unwrap();
     let page2 = doc.inspect().unwrap()["pages"][1]["id"].as_u64().unwrap();
     let frame2 = id_of(
-        &doc.execute("node.add", json!({ "type": "frame", "parent": page2, "x": 1000, "y": 0, "width": 300, "height": 200, "name": "Frame 2" }))
+        &doc.execute("node.add", json!({ "kind": "frame", "parent": page2, "x": 1000, "y": 0, "width": 300, "height": 200, "name": "Frame 2" }))
             .unwrap(),
     );
     let c = id_of(
-        &doc.execute("node.add", json!({ "type": "rectangle", "parent": frame2, "x": 10, "y": 10, "width": 50, "height": 50, "name": "C", "props": { "fill": {"rgb": "#00AA44"} } }))
+        &doc.execute("node.add", json!({ "kind": "rectangle", "parent": frame2, "x": 10, "y": 10, "width": 50, "height": 50, "name": "C", "props": { "fill": {"rgb": "#00AA44"} } }))
             .unwrap(),
     );
     doc.execute("select.set", json!({ "ids": [c] })).unwrap();

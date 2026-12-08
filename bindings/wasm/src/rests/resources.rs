@@ -694,7 +694,7 @@ fn style(h: &mut Hold<'_, '_>, verb: &str, params: &Value, targets: &[NodeId]) {
             }
             let from = params.get("from").and_then(super::node_id).or_else(|| targets.first().copied());
             let Some(from) = from else { return };
-            match text(params, "type").map(str::to_ascii_lowercase).as_deref() {
+            match text(params, "kind").map(str::to_ascii_lowercase).as_deref() {
                 Some("text") => h.layer(from, &["kind", "bindings.styles", "bindings.bound"], false),
                 Some(t) => {
                     let l = match t {

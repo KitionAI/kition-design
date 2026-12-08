@@ -135,7 +135,7 @@ export function StylePicker({ request, onClose }: { request: StylePickerRequest;
   const { ids, slot } = request
   const all = useQuery<StyleJson[]>('styles')
   const textStyles = useQuery<{ styles: TextStyleJson[] }>('textStyles', {}, { skip: slot !== 'text' })
-  const libraryAnswer = useQuery<StyleLibraries>('styles.libraries', { type: HOLDS[slot] })
+  const libraryAnswer = useQuery<StyleLibraries>('styles.libraries', { kind: HOLDS[slot] })
   const variableLibraries = useQuery<VariableLibraries>('variables.libraries', {}, { skip: !(slot === 'fill' || slot === 'stroke') })
   const selection = useQuery<{ nodes?: Array<{ styles?: Record<string, string | null> }> }>('selection')
   const vars = useVariables()
@@ -231,7 +231,7 @@ export function StylePicker({ request, onClose }: { request: StylePickerRequest;
     let n = 1
     while (styles.some((s) => s.name === `${BASE[slot]} ${n}`)) n += 1
     const name = `${BASE[slot]} ${n}`
-    const made = await run<{ id?: string }>('style.add', { type: CREATE[slot], name, ...(ids[0] != null ? { from: ids[0] } : {}) })
+    const made = await run<{ id?: string }>('style.add', { kind: CREATE[slot], name, ...(ids[0] != null ? { from: ids[0] } : {}) })
     if (made?.id) {
       setQuery('')
       setEdit({ id: made.id, name, description: '', focus: true })

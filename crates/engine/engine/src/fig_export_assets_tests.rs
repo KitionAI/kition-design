@@ -28,14 +28,14 @@ fn build(s: &mut Session) {
     run(
         s,
         "variable.add",
-        json!({"collection": "Theme", "name": "bg", "type": "color", "values": {"Light": {"rgb": "#FFFFFF"}, "Dark": {"rgb": "#111827"}}}),
+        json!({"collection": "Theme", "name": "bg", "kind": "color", "values": {"Light": {"rgb": "#FFFFFF"}, "Dark": {"rgb": "#111827"}}}),
     );
     run(
         s,
         "variable.add",
-        json!({"collection": "Theme", "name": "fg", "type": "color", "values": {"Light": {"rgb": "#111827"}, "Dark": {"rgb": "#F9FAFB"}}}),
+        json!({"collection": "Theme", "name": "fg", "kind": "color", "values": {"Light": {"rgb": "#111827"}, "Dark": {"rgb": "#F9FAFB"}}}),
     );
-    run(s, "variable.add", json!({"collection": "Theme", "name": "gap", "type": "number", "values": {"Light": 8, "Dark": 16}}));
+    run(s, "variable.add", json!({"collection": "Theme", "name": "gap", "kind": "number", "values": {"Light": 8, "Dark": 16}}));
     run(s, "variable.bind", json!({"ids": [card], "field": "fill", "variable": "bg"}));
     run(s, "variable.bind", json!({"ids": [label], "field": "fill", "variable": "fg"}));
     let comp = id(&run(s, "component.add", json!({"ids": [card]})));
@@ -62,7 +62,7 @@ fn build(s: &mut Session) {
         "shape.rectangle",
         json!({"x": 520, "y": 360, "width": 100, "height": 100, "props": {"fill": {"rgb": "#F59E0B"}, "name": "Swatch"}}),
     ));
-    run(s, "style.add", json!({"type": "paint", "name": "Brand/Accent", "from": swatch}));
+    run(s, "style.add", json!({"kind": "paint", "name": "Brand/Accent", "from": swatch}));
     run(s, "style.apply", json!({"ids": [swatch], "style": "Brand/Accent"}));
 }
 

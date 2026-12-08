@@ -536,8 +536,8 @@ pub(super) fn effect_add(s: &mut Session, p: &Value) -> Result<Value> {
     let e: Effect = match crate::cmd::props::effect_from("effect.add", p, "effect")? {
         Some(e) => e,
         None => {
-            let ty = string(p, "type").unwrap_or_else(|| "dropShadow".into());
-            Effect::of_type(&ty).ok_or_else(|| bad("effect.add", format!("unknown effect type `{ty}`")))?
+            let ty = crate::params::kind("effect.add", p)?.unwrap_or_else(|| "dropShadow".into());
+            Effect::of_type(&ty).ok_or_else(|| bad("effect.add", format!("unknown effect kind `{ty}`")))?
         }
     };
     for i in req_targets("effect.add", s, p)? {

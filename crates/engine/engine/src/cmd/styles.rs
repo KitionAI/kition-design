@@ -29,7 +29,7 @@ pub fn specs() -> Vec<CommandSpec> {
         spec!(
             "style.add",
             "Create style",
-            "{type: paint|text|effect|grid, name, from? (node id; default first selected), description?, value? (paints/effects/grids/text style JSON)}",
+            "{kind: paint|text|effect|grid, name, from? (node id; default first selected), description?, value? (paints/effects/grids/text style JSON)}",
             true,
             create
         ),
@@ -99,8 +99,8 @@ pub fn specs() -> Vec<CommandSpec> {
             }
             ok()
         }),
-        spec!("style.list", "List styles", "{type?}", false, |s, p| {
-            let t = string(p, "type");
+        spec!("style.list", "List styles", "{kind? (paint|text|effect|grid)}", false, |s, p| {
+            let t = crate::params::kind("style.list", p)?;
             Ok(Value::Array(
                 s.doc()?
                     .styles
@@ -164,7 +164,7 @@ pub fn specs() -> Vec<CommandSpec> {
         spec!(
             "variable.add",
             "Create variable",
-            "{collection, name, type: color|number|string|boolean, value? (the default mode's value), values?: {modeName: value} (instead of value: one per mode), description?}",
+            "{collection, name, kind: color|number|string|boolean, value? (the default mode's value), values?: {modeName: value} (instead of value: one per mode), description?}",
             true,
             var_create
         ),
@@ -302,7 +302,7 @@ fn kind_from_node(t: &str, n: &Node) -> Option<StyleKind> {
 
 fn create(s: &mut Session, p: &Value) -> Result<Value> {
     let cmd = "style.add";
-    let t = req_string(cmd, p, "type")?.to_ascii_lowercase();
+    let t = crate::params::req_kind(cmd, p)?.to_ascii_lowercase();
     let name = style_name(cmd, &req_string(cmd, p, "name")?)?;
     let from = id(p, "from").or_else(|| s.selection().first().copied());
     // A text style made while editing text takes (and links) the selected chars.
@@ -318,7 +318,7 @@ fn create(s: &mut Session, p: &Value) -> Result<Value> {
             "text" => StyleKind::Text { style: text_style_json(cmd, v)? },
             "effect" => StyleKind::Effect { effects: serde_json::from_value(v.clone()).map_err(|e| bad(cmd, e.to_string()))? },
             "grid" => StyleKind::Grid { grids: serde_json::from_value(v.clone()).map_err(|e| bad(cmd, e.to_string()))? },
-            _ => return Err(bad(cmd, "type: paint|text|effect|grid")),
+            _ => return Err(bad(cmd, format!("`kind` is {t:?}; it is paint, text, effect or grid"))),
         }
     } else if let Some((tid, a, _)) = range {
         StyleKind::Text { style: doc.node(tid).and_then(|n| text_style_of(n, Some(a))).ok_or_else(|| bad(cmd, "not a text layer"))? }
@@ -878,12 +878,12 @@ fn var_create(s: &mut Session, p: &Value) -> Result<Value> {
     let cmd = "variable.add";
     let c = req_string(cmd, p, "collection")?;
     let name = req_string(cmd, p, "name")?;
-    let kind = match req_string(cmd, p, "type")?.to_ascii_lowercase().as_str() {
+    let kind = match crate::params::req_kind(cmd, p)?.to_ascii_lowercase().as_str() {
         "color" => VariableType::Color,
         "number" | "float" => VariableType::Number,
         "string" => VariableType::String,
         "boolean" | "bool" => VariableType::Boolean,
-        _ => return Err(bad(cmd, "type: color|number|string|boolean")),
+        _ => return Err(bad(cmd, "`kind` is color, number, string or boolean")),
     };
     let doc = s.doc_mut()?;
     let coll = doc.variables.collection(&c).cloned().ok_or_else(|| bad(cmd, "no such collection"))?;

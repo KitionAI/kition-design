@@ -662,7 +662,7 @@ fn properties(rest: &mut Rest<'_>, targets: &[NodeId]) {
     let layer = rest.node("layer").or_else(|| (node != owner && !comps.contains(&node)).then_some(node));
     let swap = rest
         .params
-        .get("type")
+        .get("kind")
         .and_then(Value::as_str)
         .is_some_and(|kind| matches!(kind.to_ascii_lowercase().as_str(), "instanceswap" | "instance_swap" | "instance"))
         || comps.iter().filter_map(|comp| doc.node(*comp)).any(|n| {
@@ -684,7 +684,7 @@ fn properties(rest: &mut Rest<'_>, targets: &[NodeId]) {
             if let Some(layer) = layer {
                 rest.need(layer.0, &["hidden", "kind", "instance"], true);
             }
-            let variant = rest.params.get("type").and_then(Value::as_str).is_some_and(|t| t.eq_ignore_ascii_case("variant"));
+            let variant = rest.params.get("kind").and_then(Value::as_str).is_some_and(|t| t.eq_ignore_ascii_case("variant"));
             if variant && !set {
                 // A lone main is first wrapped in a new set.
                 for comp in &comps {

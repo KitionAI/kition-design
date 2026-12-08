@@ -132,8 +132,8 @@ fn fills_strokes_effects_and_styles_survive_save_and_reopen() {
     let v = node(&ok(&mut s, "shape.rectangle", json!({"x": 200, "y": 0, "width": 100, "height": 100})));
     ok(&mut s, "fill.set", json!({"ids": [r], "color": {"rgb": "#FF0000"}}));
     ok(&mut s, "stroke.add", json!({"ids": [r], "color": {"rgb": "#0000FF"}}));
-    ok(&mut s, "effect.add", json!({"ids": [r], "type": "dropShadow"}));
-    ok(&mut s, "style.add", json!({"type": "paint", "name": "Brand/Blue", "value": {"rgb": "#0D6EFD"}}));
+    ok(&mut s, "effect.add", json!({"ids": [r], "kind": "dropShadow"}));
+    ok(&mut s, "style.add", json!({"kind": "paint", "name": "Brand/Blue", "value": {"rgb": "#0D6EFD"}}));
     ok(&mut s, "style.apply", json!({"ids": [v], "style": "Brand/Blue"}));
     let rect = inspect(&s, r).to_string();
     assert!(rect.contains("dropShadow") || rect.contains("DROP_SHADOW"), "{rect}");
@@ -160,7 +160,7 @@ fn variables_survive_save_and_reopen() {
     let mut s = Session::new();
     let r = node(&ok(&mut s, "shape.rectangle", json!({"x": 0, "y": 0, "width": 100, "height": 100})));
     ok(&mut s, "variable.addCollection", json!({"name": "Tokens"}));
-    ok(&mut s, "variable.add", json!({"collection": "Tokens", "name": "radius/sm", "type": "number", "value": 4}));
+    ok(&mut s, "variable.add", json!({"collection": "Tokens", "name": "radius/sm", "kind": "number", "value": 4}));
     ok(&mut s, "variable.bind", json!({"ids": [r], "field": "cornerRadius", "variable": "radius/sm"}));
     let rect = inspect(&s, r);
     assert_eq!((rect["boundVariables"]["cornerRadius"].is_string(), rect["cornerRadius"].as_f64()), (true, Some(4.0)), "{rect}");

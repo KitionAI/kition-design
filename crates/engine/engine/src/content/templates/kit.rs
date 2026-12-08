@@ -117,7 +117,7 @@ impl Kit {
     }
 
     fn create(&mut self, kind: &str, parent: NodeId, extra: Value, props: Value) -> Result<NodeId> {
-        let base = json!({"type": kind, "parent": parent.0, "select": false, "props": self.resolved(props)});
+        let base = json!({"kind": kind, "parent": parent.0, "select": false, "props": self.resolved(props)});
         self.made("node.add", merged(base, extra))
     }
 
@@ -208,7 +208,7 @@ impl Kit {
     /// Paint styles: (name, colour).
     pub fn colors(&mut self, list: &[(&str, &str)]) -> Result<()> {
         for (name, hex) in list {
-            let v = self.run("style.add", json!({"type": "paint", "name": name, "value": [hex]}))?;
+            let v = self.run("style.add", json!({"kind": "paint", "name": name, "value": [hex]}))?;
             self.keep_style(name, &v);
         }
         Ok(())
@@ -218,7 +218,7 @@ impl Kit {
     pub fn type_styles(&mut self, list: &[(&str, f64, &str, f64)]) -> Result<()> {
         for (name, size, weight, line) in list {
             let value = json!({"fontSize": size, "fontStyle": weight, "lineHeight": line});
-            let v = self.run("style.add", json!({"type": "text", "name": name, "value": value}))?;
+            let v = self.run("style.add", json!({"kind": "text", "name": name, "value": value}))?;
             self.keep_style(name, &v);
         }
         Ok(())
@@ -235,7 +235,7 @@ impl Kit {
         self.run("variable.addCollection", json!({"name": collection, "modes": modes}))?;
         for (name, kind, values) in vars {
             let values: Map<String, Value> = modes.iter().map(ToString::to_string).zip(values).collect();
-            self.run("variable.add", json!({"collection": collection, "name": name, "type": kind, "values": values}))?;
+            self.run("variable.add", json!({"collection": collection, "name": name, "kind": kind, "values": values}))?;
         }
         Ok(())
     }
@@ -264,7 +264,7 @@ impl Kit {
     pub fn text_prop(&mut self, component: NodeId, name: &str, default: &str, layers: &[NodeId]) -> Result<()> {
         for (i, layer) in layers.iter().enumerate() {
             if i == 0 {
-                self.run("component.addProperty", json!({"id": component.0, "name": name, "type": "text", "default": default, "layer": layer.0}))?;
+                self.run("component.addProperty", json!({"id": component.0, "name": name, "kind": "text", "default": default, "layer": layer.0}))?;
             } else {
                 self.run("component.bindProperty", json!({"layer": layer.0, "property": name, "field": "characters"}))?;
             }

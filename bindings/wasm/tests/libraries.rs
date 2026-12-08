@@ -31,13 +31,13 @@ fn library_versions() -> (Vec<u8>, Vec<u8>) {
     let mut s = Session::with_document(kition_design_doc::Document::new("Design System"));
     let f = ex(&mut s, "frame.add", json!({ "x": 0, "y": 0, "width": 120, "height": 40, "name": "Button" }))["id"].clone();
     ex(&mut s, "node.set", json!({ "id": f, "props": { "fill": {"rgb": "#0000FF"} } }));
-    ex(&mut s, "style.add", json!({ "type": "paint", "name": "Brand", "from": f }));
+    ex(&mut s, "style.add", json!({ "kind": "paint", "name": "Brand", "from": f }));
     let button = ex(&mut s, "component.add", json!({ "ids": [f] }))["id"].clone();
     let theme = ex(&mut s, "variable.addCollection", json!({ "name": "Theme", "modes": ["Light", "Dark"] }))["id"].clone();
     ex(
         &mut s,
         "variable.add",
-        json!({ "collection": theme, "name": "Primary", "type": "color", "values": { "Light": {"rgb": "#FFFFFF"}, "Dark": {"rgb": "#000000"} } }),
+        json!({ "collection": theme, "name": "Primary", "kind": "color", "values": { "Light": {"rgb": "#FFFFFF"}, "Dark": {"rgb": "#000000"} } }),
     );
     ex(&mut s, "library.publish", json!({ "description": "Synthetic test library" }));
     let v1 = kition_design_format::save_bytes(s.doc().unwrap()).unwrap();
@@ -294,7 +294,7 @@ fn the_pickers_list_library_styles_and_collections_and_their_copies() {
     doc.lend_library("Design System.kdesign", Some(&v1)).unwrap();
     let library = doc.execute("library.add", json!({ "path": "Design System.kdesign" })).unwrap()["id"].as_str().unwrap().to_owned();
 
-    let styles = doc.query("styles.libraries", &json!({ "type": "paint" })).unwrap();
+    let styles = doc.query("styles.libraries", &json!({ "kind": "paint" })).unwrap();
     let section = &styles["libraries"][0];
     assert_eq!(
         (section["id"].as_str(), section["name"].as_str(), section["error"].is_null()),
@@ -304,7 +304,7 @@ fn the_pickers_list_library_styles_and_collections_and_their_copies() {
     let brand = &section["styles"][0];
     assert_eq!((brand["name"].as_str(), brand["kind"].as_str()), (Some("Brand"), Some("paint")), "{styles}");
     assert!(brand["paints"].is_array(), "a paint style carries its paints: {brand}");
-    assert!(doc.query("styles.libraries", &json!({ "type": "text" })).unwrap()["libraries"][0]["styles"].as_array().unwrap().is_empty());
+    assert!(doc.query("styles.libraries", &json!({ "kind": "text" })).unwrap()["libraries"][0]["styles"].as_array().unwrap().is_empty());
     assert_eq!(styles["copies"], json!({}));
 
     // Applied from the library: the copy is linked to its library style.

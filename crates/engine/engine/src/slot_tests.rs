@@ -61,7 +61,7 @@ fn slots_are_frames_of_a_main_with_a_slot_property() {
     let (c, title, content, ph) = slot_card(&mut s);
     assert_eq!(slot_name(s.doc().unwrap(), content).as_deref(), Some("Content"));
     let p = props_of(&mut s, c);
-    assert_eq!(p[0]["type"], "slot");
+    assert_eq!(p[0]["kind"], "slot");
     assert_eq!(p[0]["layers"], json!([content.0]));
     assert_eq!(slots_of(s.doc().unwrap(), c), vec![(content, "Content".to_string())]);
     // A second frame named "Content" gets a fresh property name.
@@ -195,7 +195,7 @@ fn slot_content_survives_variants_copies_and_detach() {
         slots.push(content);
     }
     let set = idv(&ex(&mut s, "component.combineVariants", json!({"ids": variants.clone()})));
-    ex(&mut s, "component.addProperty", json!({"id": set, "name": "Body", "type": "slot", "layer": slots[0]}));
+    ex(&mut s, "component.addProperty", json!({"id": set, "name": "Body", "kind": "slot", "layer": slots[0]}));
     ex(&mut s, "component.bindProperty", json!({"layer": slots[1], "property": "Body"}));
     let i = idv(&ex(&mut s, "instance.add", json!({"component": set, "x": 0, "y": 600})));
     let ichip = idv(&ex(&mut s, "instance.slotInsert", json!({"id": i, "slot": "Body", "component": chip})));

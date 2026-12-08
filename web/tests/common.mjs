@@ -39,7 +39,7 @@ try {
   // Two named layers exercise the frame's multi-file naming and Design's proportional pixel bounds.
   const ids = await kit.evaluate(async () => {
     const { run, inspect } = window.designKit
-    const add = (name, width, height) => run('node.add', { type: 'rectangle', parent: inspect.page, name, width, height, x: 0, y: 0 })
+    const add = (name, width, height) => run('node.add', { kind: 'rectangle', parent: inspect.page, name, width, height, x: 0, y: 0 })
     const wide = await add('Proof wide', 30, 10)
     const tall = await add('Proof tall', 10, 20)
     return [wide.id, tall.id]

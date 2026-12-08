@@ -24,7 +24,7 @@ fn library(f: &Fixture, path: &str) -> Value {
     let mut lib = DesignDocument::create(path, 100, 100).unwrap();
     let main = lib.inspect().unwrap()["tree"][0]["id"].clone();
     lib.execute("component.add", json!({"ids":[main]})).unwrap();
-    lib.execute("node.add", json!({"type":"rectangle","parent":main,"width":10,"height":10})).unwrap();
+    lib.execute("node.add", json!({"kind":"rectangle","parent":main,"width":10,"height":10})).unwrap();
     lib.execute("library.publish", json!({})).unwrap();
     let bytes = lib.save_file(None).unwrap();
     std::fs::write(f.workspace.path().join(path), &bytes).unwrap();
@@ -112,7 +112,7 @@ async fn audited_families_hold_what_they_read() {
             let setup = rewrite(&f, |doc| match case {
                 "variable.import" => {
                     doc.execute("variable.addCollection", json!({"name":"Brand"})).unwrap();
-                    doc.execute("variable.add", json!({"collection":"Brand","name":"Primary","type":"color","value":{"rgb": "#FF0000"}})).unwrap();
+                    doc.execute("variable.add", json!({"collection":"Brand","name":"Primary","kind":"color","value":{"rgb": "#FF0000"}})).unwrap();
                     let exported = doc.execute("variable.export", json!({})).unwrap();
                     json!({"export":exported})
                 }
@@ -210,7 +210,7 @@ async fn propagated_writes_hold_sources_and_report_targets() {
                 "variable" => {
                     d.execute("variable.addCollection", json!({"name":"Tokens"})).unwrap();
                     let v = d
-                        .execute("variable.add", json!({"collection":"Tokens","name":"Brand","type":"color","value":{"rgb": "#FF0000"}}))
+                        .execute("variable.add", json!({"collection":"Tokens","name":"Brand","kind":"color","value":{"rgb": "#FF0000"}}))
                         .unwrap()["id"]
                         .clone();
                     d.execute("variable.bind", json!({"ids":[f.a],"field":"fill","variable":v})).unwrap();
@@ -218,7 +218,7 @@ async fn propagated_writes_hold_sources_and_report_targets() {
                 }
                 "component" => {
                     let child = d
-                        .execute("node.add", json!({"type":"rectangle","parent":f.component,"name":"Inner","x":5,"y":5,"width":10,"height":10}))
+                        .execute("node.add", json!({"kind":"rectangle","parent":f.component,"name":"Inner","x":5,"y":5,"width":10,"height":10}))
                         .unwrap()["id"]
                         .clone();
                     json!({"child":child})

@@ -180,7 +180,7 @@ fn overlays_open_centred_and_close_on_a_click_outside() {
 fn set_variable_and_conditionals_run_on_the_players_copy() {
     let (mut doc, a, button, b) = design();
     doc.execute("variable.addCollection", json!({ "name": "State" })).unwrap();
-    doc.execute("variable.add", json!({ "collection": "State", "name": "count", "type": "number", "value": 0 })).unwrap();
+    doc.execute("variable.add", json!({ "collection": "State", "name": "count", "kind": "number", "value": 0 })).unwrap();
     doc.execute(
         "proto.interaction.add",
         json!({ "id": button, "actions": [
@@ -358,7 +358,7 @@ fn junk_events_never_panic() {
 fn inspect_reads_the_layer_under_the_pointer_from_the_players_copy() {
     let (mut doc, a, button, _) = design();
     doc.execute("variable.addCollection", json!({ "name": "Size" })).unwrap();
-    doc.execute("variable.add", json!({ "collection": "Size", "name": "w", "type": "number", "value": 120 })).unwrap();
+    doc.execute("variable.add", json!({ "collection": "Size", "name": "w", "kind": "number", "value": 120 })).unwrap();
     doc.execute("variable.bind", json!({ "ids": [button], "field": "width", "variable": "w" })).unwrap();
     doc.execute("proto.interaction.add", json!({ "id": button, "actions": [{ "kind": "setVariable", "variable": "w", "expression": "200" }] }))
         .unwrap();

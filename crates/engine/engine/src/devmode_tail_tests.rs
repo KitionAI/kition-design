@@ -102,7 +102,7 @@ fn slots_and_instance_swaps_bring_their_connected_imports() {
     let chip_frame = frame(&mut s, "Chip", None);
     let nested = instance(&mut s, heart, chip_frame);
     let chip = idv(&ex(&mut s, "component.add", json!({"ids": [chip_frame]})));
-    ex(&mut s, "component.addProperty", json!({"id": chip, "name": "Icon", "type": "instanceSwap", "default": heart, "layer": nested}));
+    ex(&mut s, "component.addProperty", json!({"id": chip, "name": "Icon", "kind": "instanceSwap", "default": heart, "layer": nested}));
     ex(&mut s, "codeConnect.set", json!({"id": chip, "importPath": "@acme/chip", "template": "<Chip icon={Icon} />"}));
     let c = instance(&mut s, chip, screen);
     ex(&mut s, "instance.setProperties", json!({"ids": [c], "properties": {"Icon": badge}}));

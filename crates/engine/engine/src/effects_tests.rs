@@ -17,13 +17,13 @@ fn effect_add_takes_every_type() {
     let mut s = Session::new();
     let r = rect(&mut s);
     for (_, ty) in Effect::TYPES {
-        s.execute("effect.add", &json!({"ids": [r], "type": ty})).unwrap();
+        s.execute("effect.add", &json!({"ids": [r], "kind": ty})).unwrap();
     }
-    s.execute("effect.add", &json!({"ids": [r], "type": "GLASS"})).unwrap();
+    s.execute("effect.add", &json!({"ids": [r], "kind": "GLASS"})).unwrap();
     let n = s.doc().unwrap().node(r).unwrap();
     let labels: Vec<&str> = n.effects.iter().map(Effect::label).collect();
     assert_eq!(labels, vec!["Drop shadow", "Inner shadow", "Layer blur", "Background blur", "Noise", "Texture", "Glass", "Glass"]);
-    let err = s.execute("effect.add", &json!({"ids": [r], "type": "sparkle"})).unwrap_err();
+    let err = s.execute("effect.add", &json!({"ids": [r], "kind": "sparkle"})).unwrap_err();
     assert!(err.to_string().contains("sparkle"), "{err}");
     // Undo removes one at a time.
     s.undo().unwrap();
@@ -63,12 +63,12 @@ fn effects_refuse_keys_they_dont_have() {
     assert!(s.doc().unwrap().node(r).unwrap().effects.is_empty(), "nothing stored");
     let err = s.execute("effect.add", &json!({"ids": [r], "effect": {"kind": "layerBlur", "radious": 8}})).unwrap_err().to_string();
     assert!(err.contains("radious"), "{err}");
-    s.execute("effect.add", &json!({"ids": [r], "type": "dropShadow"})).unwrap();
+    s.execute("effect.add", &json!({"ids": [r], "kind": "dropShadow"})).unwrap();
     let err = s.execute("effect.set", &json!({"ids": [r], "index": 0, "effect": {"kind": "dropShadow", "spred": 2}})).unwrap_err().to_string();
     assert!(err.contains("spred"), "{err}");
     // Every kind's own keys still go in, camelCase or snake_case, and so does what inspect reports.
     for ty in ["innerShadow", "layerBlur", "backgroundBlur", "noise", "texture", "glass"] {
-        s.execute("effect.add", &json!({"ids": [r], "type": ty})).unwrap();
+        s.execute("effect.add", &json!({"ids": [r], "kind": ty})).unwrap();
     }
     let reported = crate::inspect::node_json(s.doc().unwrap(), r, 0)["effects"].clone();
     s.execute("node.set", &json!({"ids": [r], "props": {"effects": reported}})).unwrap();
@@ -82,7 +82,7 @@ fn scaling_scales_grain_and_glass() {
     let mut s = Session::new();
     let r = rect(&mut s);
     for ty in ["noise", "texture", "glass"] {
-        s.execute("effect.add", &json!({"ids": [r], "type": ty})).unwrap();
+        s.execute("effect.add", &json!({"ids": [r], "kind": ty})).unwrap();
     }
     s.execute("transform.scale", &json!({"ids": [r], "factor": 2})).unwrap();
     let n = s.doc().unwrap().node(r).unwrap();
@@ -100,7 +100,7 @@ fn inspect_and_css_show_the_new_effects() {
     let mut s = Session::new();
     let r = rect(&mut s);
     for ty in ["noise", "texture", "glass"] {
-        s.execute("effect.add", &json!({"ids": [r], "type": ty})).unwrap();
+        s.execute("effect.add", &json!({"ids": [r], "kind": ty})).unwrap();
     }
     let doc = s.doc().unwrap();
     let sections = crate::devinspect::properties(doc, r);
@@ -116,7 +116,7 @@ fn inspect_and_css_show_the_new_effects() {
 fn negative_or_fractional_index_is_refused_not_item_zero() {
     let mut s = Session::new();
     let r = rect(&mut s);
-    s.execute("effect.add", &json!({"ids": [r], "type": "layerBlur"})).unwrap();
+    s.execute("effect.add", &json!({"ids": [r], "kind": "layerBlur"})).unwrap();
     s.execute("export.add", &json!({"ids": [r]})).unwrap();
     s.execute("export.add", &json!({"ids": [r]})).unwrap();
     let before = s.doc().unwrap().node(r).unwrap().clone();

@@ -85,7 +85,7 @@ pub fn specs() -> Vec<CommandSpec> {
                 .params
                 .iter()
                 .map(|p| {
-                    let mut v = json!({"name": p.prop, "param": p.ident, "type": p.kind.id(), "default": p.default});
+                    let mut v = json!({"name": p.prop, "param": p.ident, "kind": p.kind.id(), "default": p.default});
                     if let Some(vals) = &values {
                         v["value"] = vals.iter().find(|(name, _)| *name == p.prop).map_or(Value::Null, |(_, x)| x.clone());
                     }

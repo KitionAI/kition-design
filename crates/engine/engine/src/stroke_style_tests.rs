@@ -26,7 +26,7 @@ fn a_colour_style_on_strokes_links_follows_edits_and_detaches() {
     let mut s = Session::new();
     let r = id_of(&ex(&mut s, "shape.rectangle", json!({"x": 0, "y": 0, "width": 50, "height": 50}))["id"]).unwrap();
     let fill = node(&s, r).fills;
-    let st = ex(&mut s, "style.add", json!({"type": "paint", "name": "Brand/Line", "value": [{"rgb": "#FF0000"}]}));
+    let st = ex(&mut s, "style.add", json!({"kind": "paint", "name": "Brand/Line", "value": [{"rgb": "#FF0000"}]}));
     let st = st["id"].as_str().unwrap().to_string();
     ex(&mut s, "style.apply", json!({"ids": [r], "style": "Brand/Line", "target": "stroke"}));
     assert_eq!(node(&s, r).styles.stroke.as_deref(), Some(st.as_str()));
@@ -50,12 +50,12 @@ fn a_colour_style_on_strokes_links_follows_edits_and_detaches() {
 fn stroke_weights_and_each_side_bind_to_number_variables() {
     let mut s = Session::new();
     let f = id_of(&ex(&mut s, "frame.add", json!({"x": 0, "y": 0, "width": 200, "height": 200}))["id"]).unwrap();
-    let r = id_of(&ex(&mut s, "node.add", json!({"type": "rectangle", "parent": f, "x": 10, "y": 10, "width": 50, "height": 50}))["id"]).unwrap();
+    let r = id_of(&ex(&mut s, "node.add", json!({"kind": "rectangle", "parent": f, "x": 10, "y": 10, "width": 50, "height": 50}))["id"]).unwrap();
     ex(&mut s, "node.set", json!({"ids": [r], "props": {"strokes": [{"rgb": "#000000"}], "strokeWeight": 2}}));
     let c = ex(&mut s, "variable.addCollection", json!({"name": "Borders", "modes": ["Thin", "Thick"]}));
     let c = c["id"].as_str().unwrap().to_string();
-    ex(&mut s, "variable.add", json!({"collection": c, "name": "border/top", "type": "number", "values": {"Thin": 1, "Thick": 6}}));
-    ex(&mut s, "variable.add", json!({"collection": c, "name": "border/all", "type": "number", "values": {"Thin": 3, "Thick": 5}}));
+    ex(&mut s, "variable.add", json!({"collection": c, "name": "border/top", "kind": "number", "values": {"Thin": 1, "Thick": 6}}));
+    ex(&mut s, "variable.add", json!({"collection": c, "name": "border/all", "kind": "number", "values": {"Thin": 3, "Thick": 5}}));
     // One side: individual strokes turn on, the other sides keep the weight.
     ex(&mut s, "variable.bind", json!({"ids": [r], "field": "strokeTopWeight", "variable": "border/top"}));
     assert_eq!(node(&s, r).stroke.sides, Some([1.0, 2.0, 2.0, 2.0]));

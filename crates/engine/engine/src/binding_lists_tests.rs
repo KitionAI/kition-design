@@ -21,7 +21,7 @@ fn setup() -> (Session, NodeId) {
     let r = id(s.execute("shape.rectangle", &json!({"x": 0, "y": 0, "width": 10, "height": 10})).unwrap());
     ex(&mut s, "variable.addCollection", json!({"name": "T"}));
     for (name, kind, value) in [("brand", "color", json!({"rgb": "#FF0000"})), ("small", "number", json!(2)), ("large", "number", json!(30))] {
-        ex(&mut s, "variable.add", json!({"collection": "T", "name": name, "type": kind, "value": value}));
+        ex(&mut s, "variable.add", json!({"collection": "T", "name": name, "kind": kind, "value": value}));
     }
     (s, r)
 }
@@ -61,7 +61,7 @@ fn a_bound_fill_colour_keeps_the_other_fills() {
 fn effect_bindings_follow_their_effects() {
     let (mut s, r) = setup();
     for _ in 0..3 {
-        ex(&mut s, "effect.add", json!({"ids": [r], "type": "layerBlur"}));
+        ex(&mut s, "effect.add", json!({"ids": [r], "kind": "layerBlur"}));
     }
     ex(&mut s, "variable.bind", json!({"ids": [r], "field": "effects/0/radius", "variable": "small"}));
     ex(&mut s, "variable.bind", json!({"ids": [r], "field": "effects/2/radius", "variable": "large"}));
@@ -87,7 +87,7 @@ fn effect_bindings_follow_their_effects() {
 #[test]
 fn effect_moves_and_removals_reject_junk() {
     let (mut s, r) = setup();
-    ex(&mut s, "effect.add", json!({"ids": [r], "type": "layerBlur"}));
+    ex(&mut s, "effect.add", json!({"ids": [r], "kind": "layerBlur"}));
     for bad in [json!({"ids": [r], "from": -1, "to": 0}), json!({"ids": [r], "from": 0}), json!({"ids": [r], "from": "x", "to": 0})] {
         assert!(s.execute("effect.move", &bad).is_err(), "{bad}");
     }

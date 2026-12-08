@@ -251,7 +251,7 @@ then its label:
 
 ```json
 design_run {"path": "app.kdesign", "basis": "qx7a", "steps": [
-  {"command": "node.add", "params": {"type": "frame", "parent": 2, "x": 40, "y": 280, "width": 160, "height": 44,
+  {"command": "node.add", "params": {"kind": "frame", "parent": 2, "x": 40, "y": 280, "width": 160, "height": 44,
     "name": "Button", "props": {"fill": {"rgb": "#5645D4"}, "cornerRadius": 8}}}
 ]}
 ```
@@ -281,7 +281,7 @@ to it, and rename the rectangle `Box` (id 3) on `Home`:
 ```json
 design_run {"path": "app.kdesign", "basis": "m4c1", "target": {"pageId": 7}, "steps": [
   {"command": "node.set", "on": [9], "params": {"props": {"fill": {"rgb": "#FF0000"}}}},
-  {"command": "node.add", "params": {"type": "ellipse", "parent": 9, "x": 280, "y": 8, "width": 24, "height": 24, "name": "Badge"}},
+  {"command": "node.add", "params": {"kind": "ellipse", "parent": 9, "x": 280, "y": 8, "width": 24, "height": 24, "name": "Badge"}},
   {"command": "arrange.roundToPixels"},
   {"command": "node.set", "at": {"part": {"pageId": 1}}, "params": {"ids": [3], "props": {"name": "Hero"}}}
 ]}

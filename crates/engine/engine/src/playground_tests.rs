@@ -36,8 +36,8 @@ fn button(s: &mut Session) -> (NodeId, NodeId) {
             json!({"x": 8, "y": 8, "width": 24, "height": 24, "parent": f, "props": {"fill": {"rgb": "#FFFFFF"}, "name": "Icon"}}),
         ));
         let c = id(run(s, "component.add", json!({"ids": [f]})));
-        run(s, "component.addProperty", json!({"id": c, "name": "Label", "type": "text", "default": "Buy"}));
-        run(s, "component.addProperty", json!({"id": c, "name": "Icon", "type": "boolean", "default": true}));
+        run(s, "component.addProperty", json!({"id": c, "name": "Label", "kind": "text", "default": "Buy"}));
+        run(s, "component.addProperty", json!({"id": c, "name": "Icon", "kind": "boolean", "default": true}));
         run(s, "component.bindProperty", json!({"id": label, "property": "Label", "field": "characters"}));
         run(s, "component.bindProperty", json!({"id": icon, "property": "Icon", "field": "visible"}));
         comps.push(c);

@@ -77,7 +77,7 @@ pub fn specs() -> Vec<CommandSpec> {
         spec!(
             "proto.evaluate",
             "Evaluate prototype expression",
-            "{expression (text, e.g. \"count + 1\", \"accent[Dark]\", \"mode(Theme) == 'Dark'\") | expr (expression JSON), id? (the layer it runs on: variables resolve in its modes; default: the document's default modes)} → {value, type, text}  without changing anything",
+            "{expression (text, e.g. \"count + 1\", \"accent[Dark]\", \"mode(Theme) == 'Dark'\") | expr (expression JSON), id? (the layer it runs on: variables resolve in its modes; default: the document's default modes)} → {value, kind, text}  without changing anything",
             false,
             evaluate
         ),
@@ -104,7 +104,7 @@ fn evaluate(s: &mut Session, p: &Value) -> Result<Value> {
         None => BTreeMap::new(),
     };
     let v = e.eval(vars, &modes).ok_or_else(|| bad(cmd, "it gives no value here (a division by zero, or a number too large)"))?;
-    Ok(json!({"value": v, "type": kind, "text": e.display(vars)}))
+    Ok(json!({"value": v, "kind": kind, "text": e.display(vars)}))
 }
 
 /// The action at `path` in `actions`.

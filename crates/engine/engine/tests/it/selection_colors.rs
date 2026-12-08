@@ -115,7 +115,7 @@ fn applying_color_styles_links_matching_fill_and_stroke_lists_only() {
     let b = rectangle(&mut s, "#0000ff");
     run(&mut s, "stroke.add", json!({"id":b,"color":{"rgb": "#FF0000"}}));
     let red = group(&s, &[a, b], "FF0000");
-    let style = run(&mut s, "style.add", json!({"type":"paint","name":"Brand","value":{"rgb": "#00FF00"}}))["id"].clone();
+    let style = run(&mut s, "style.add", json!({"kind":"paint","name":"Brand","value":{"rgb": "#00FF00"}}))["id"].clone();
     let before = s.undo_depth();
     run(&mut s, "select.applyColorStyle", json!({"targets":red.targets,"style":style}));
     assert_eq!(fill(&s, a), "00FF00");
@@ -133,7 +133,7 @@ fn explicit_color_detaches_its_binding_but_keeps_other_bindings() {
     let mut s = Session::new();
     let a = rectangle(&mut s, "#ff0000");
     run(&mut s, "variable.addCollection", json!({"name":"Theme"}));
-    let v = run(&mut s, "variable.add", json!({"collection":"Theme","name":"Brand","type":"color","value":{"rgb": "#FF0000"}}))["id"].clone();
+    let v = run(&mut s, "variable.add", json!({"collection":"Theme","name":"Brand","kind":"color","value":{"rgb": "#FF0000"}}))["id"].clone();
     run(&mut s, "variable.bind", json!({"id":a,"field":"fill","variable":v}));
     let red = group(&s, &[a], "FF0000");
     run(&mut s, "select.setPaint", json!({"targets":red.targets,"paint":{"rgb": "#0000FF"}}));
@@ -169,10 +169,10 @@ fn equal_resolved_colors_from_different_styles_or_variables_stay_separate() {
     let a = rectangle(&mut s, "#ff0000");
     let b = rectangle(&mut s, "#ff0000");
     let c = rectangle(&mut s, "#ff0000");
-    let style = run(&mut s, "style.add", json!({"type":"paint","name":"Brand","value":{"rgb": "#FF0000"}}))["id"].clone();
+    let style = run(&mut s, "style.add", json!({"kind":"paint","name":"Brand","value":{"rgb": "#FF0000"}}))["id"].clone();
     run(&mut s, "style.apply", json!({"id":a,"style":style,"target":"fill"}));
     run(&mut s, "variable.addCollection", json!({"name":"Theme"}));
-    let variable = run(&mut s, "variable.add", json!({"collection":"Theme","name":"Accent","type":"color","value":{"rgb": "#FF0000"}}))["id"].clone();
+    let variable = run(&mut s, "variable.add", json!({"collection":"Theme","name":"Accent","kind":"color","value":{"rgb": "#FF0000"}}))["id"].clone();
     run(&mut s, "variable.bind", json!({"id":b,"field":"fill","variable":variable}));
     let colors = collect(s.doc().unwrap(), &[a, b, c]);
     assert_eq!(colors.len(), 3);
@@ -217,7 +217,7 @@ fn range_edit_keeps_a_node_binding_that_other_characters_inherit() {
     let mut s = Session::new();
     let id = NodeId(run(&mut s, "text.add", json!({"text":"abc","props":{"fill":{"rgb": "#FF0000"}}}))["id"].as_u64().unwrap());
     run(&mut s, "variable.addCollection", json!({"name":"Theme"}));
-    let v = run(&mut s, "variable.add", json!({"collection":"Theme","name":"Brand","type":"color","value":{"rgb": "#FF0000"}}))["id"].clone();
+    let v = run(&mut s, "variable.add", json!({"collection":"Theme","name":"Brand","kind":"color","value":{"rgb": "#FF0000"}}))["id"].clone();
     run(&mut s, "variable.bind", json!({"id":id,"field":"fill","variable":v}));
     run(&mut s, "text.style", json!({"id":id,"start":1,"end":2,"textFills":[{"rgb": "#0000FF"}]}));
     let blue = group(&s, &[id], "0000FF");
@@ -249,7 +249,7 @@ fn opacity_edits_keep_the_color_variable_binding() {
     let mut s = Session::new();
     let a = rectangle(&mut s, "#ff0000");
     run(&mut s, "variable.addCollection", json!({"name":"Theme"}));
-    let v = run(&mut s, "variable.add", json!({"collection":"Theme","name":"Brand","type":"color","value":{"rgb": "#FF0000"}}))["id"].clone();
+    let v = run(&mut s, "variable.add", json!({"collection":"Theme","name":"Brand","kind":"color","value":{"rgb": "#FF0000"}}))["id"].clone();
     run(&mut s, "variable.bind", json!({"id":a,"field":"fill","variable":v}));
     let mut red = group(&s, &[a], "FF0000");
     red.paint.opacity = 0.5;
@@ -265,7 +265,7 @@ fn whole_text_fill_keeps_a_color_style_link() {
     let id = NodeId(run(&mut s, "text.add", json!({"text":"Text","props":{"fill":{"rgb": "#FF0000"}}}))["id"].as_u64().unwrap());
     let red = group(&s, &[id], "FF0000");
     assert_eq!(red.targets[0].range, None);
-    let style = run(&mut s, "style.add", json!({"type":"paint","name":"Brand","value":{"rgb": "#0000FF"}}))["id"].clone();
+    let style = run(&mut s, "style.add", json!({"kind":"paint","name":"Brand","value":{"rgb": "#0000FF"}}))["id"].clone();
     run(&mut s, "select.applyColorStyle", json!({"targets":red.targets,"style":style}));
     assert_eq!(s.doc().unwrap().node(id).unwrap().styles.fill.as_deref(), style.as_str());
     run(&mut s, "style.set", json!({"style":style,"value":{"rgb": "#00FF00"}}));
@@ -276,7 +276,7 @@ fn theme_variable(s: &mut Session, name: &str, hex: &str) -> Value {
     if s.doc().unwrap().variables.collection("Theme").is_none() {
         run(s, "variable.addCollection", json!({"name":"Theme"}));
     }
-    run(s, "variable.add", json!({"collection":"Theme","name":name,"type":"color","value":kition_design_color::kdm::json(kition_design_color::Color::from_hex(hex).unwrap())}))["id"].clone()
+    run(s, "variable.add", json!({"collection":"Theme","name":name,"kind":"color","value":kition_design_color::kdm::json(kition_design_color::Color::from_hex(hex).unwrap())}))["id"].clone()
 }
 
 #[test]
@@ -311,7 +311,7 @@ fn a_color_variable_replaces_a_style_link_and_an_earlier_binding() {
     let mut s = Session::new();
     let a = rectangle(&mut s, "#ff0000");
     let b = rectangle(&mut s, "#ff0000");
-    let style = run(&mut s, "style.add", json!({"type":"paint","name":"Brand","value":{"rgb": "#FF0000"}}))["id"].clone();
+    let style = run(&mut s, "style.add", json!({"kind":"paint","name":"Brand","value":{"rgb": "#FF0000"}}))["id"].clone();
     run(&mut s, "style.apply", json!({"id":a,"style":style,"target":"fill"}));
     let old = theme_variable(&mut s, "Old", "#ff0000");
     run(&mut s, "variable.bind", json!({"id":b,"field":"fill","variable":old}));
@@ -351,7 +351,7 @@ fn detaching_a_selection_color_keeps_its_value() {
     let a = rectangle(&mut s, "#ff0000");
     let b = rectangle(&mut s, "#ff0000");
     let c = rectangle(&mut s, "#0000ff");
-    let style = run(&mut s, "style.add", json!({"type":"paint","name":"Brand","value":{"rgb": "#00FF00"}}))["id"].clone();
+    let style = run(&mut s, "style.add", json!({"kind":"paint","name":"Brand","value":{"rgb": "#00FF00"}}))["id"].clone();
     run(&mut s, "style.apply", json!({"id":a,"style":style,"target":"fill"}));
     let v = theme_variable(&mut s, "Accent", "#ffff0080");
     run(&mut s, "variable.bind", json!({"id":b,"field":"fill","variable":v}));
@@ -381,7 +381,7 @@ fn color_variables_refuse_gradients_other_types_and_unknown_names() {
     let gradient = Paint::gradient(Gradient::default_for(GradientKind::Linear, Color::BLACK));
     run(&mut s, "fill.add", json!({"id":a,"paint":gradient}));
     theme_variable(&mut s, "Brand", "#00ff00");
-    run(&mut s, "variable.add", json!({"collection":"Theme","name":"Gap","type":"number","value":8}));
+    run(&mut s, "variable.add", json!({"collection":"Theme","name":"Gap","kind":"number","value":8}));
     let colors = collect(s.doc().unwrap(), &[a]);
     let solid = colors.iter().find(|g| g.paint.solid_color().is_some()).unwrap();
     let ramp = colors.iter().find(|g| g.paint.solid_color().is_none()).unwrap();

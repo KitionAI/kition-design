@@ -90,7 +90,7 @@ fn kit(s: &mut Session) -> Kit {
     let f = idv(&ex(s, "frame.add", json!({"x": 0, "y": 0, "width": 100, "height": 40, "name": "Button"})));
     let label = idv(&ex(s, "text.add", json!({"text": "OK", "x": 10, "y": 10, "parent": f, "props": {"name": "Label"}})));
     ex(s, "node.set", json!({"id": f, "props": {"fill": {"rgb": "#0000FF"}}}));
-    ex(s, "style.add", json!({"type": "paint", "name": "Brand", "from": f}));
+    ex(s, "style.add", json!({"kind": "paint", "name": "Brand", "from": f}));
     let button = idv(&ex(s, "component.add", json!({"ids": [f]})));
     let c = idv(&ex(s, "frame.add", json!({"x": 0, "y": 100, "width": 200, "height": 100, "name": "Card"})));
     ex(s, "instance.add", json!({"component": button, "x": 10, "y": 10, "parent": c}));

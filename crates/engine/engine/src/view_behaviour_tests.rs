@@ -685,7 +685,7 @@ fn layout_grids_are_saved_as_styles() {
     let mut s = Session::new();
     let (a, _) = grid_frame(&mut s, json!([{"kind": "columns", "count": 4}, {"kind": "grid", "size": 8}]));
     let b = frame(&mut s, 700.0, 0.0, 100.0, 100.0, None);
-    let st = ex(&mut s, "style.add", json!({"type": "grid", "name": "Grid/8", "from": a}));
+    let st = ex(&mut s, "style.add", json!({"kind": "grid", "name": "Grid/8", "from": a}));
     ex(&mut s, "style.apply", json!({"ids": [b], "style": st["id"]}));
     let kinds: Vec<GridKind> = s.doc().unwrap().node(b).unwrap().grids.iter().map(|g| g.kind).collect();
     assert_eq!(kinds, vec![GridKind::Columns, GridKind::Grid], "several layout grids are saved and applied as one style");

@@ -81,11 +81,11 @@ fn the_generated_file_covers_every_property_kind_and_nesting_level() {
     assert!((280..=330).contains(&full.components), "the full design system has {} components", full.components);
     // Property kinds on the button set: variant, text, boolean, instance swap (with preferred values).
     let props = ex(&mut Session::with_document(doc.clone()), "component.properties", json!({"id": ds.button}));
-    let kinds: Vec<&str> = props["properties"].as_array().unwrap().iter().filter_map(|p| p["type"].as_str()).collect();
+    let kinds: Vec<&str> = props["properties"].as_array().unwrap().iter().filter_map(|p| p["kind"].as_str()).collect();
     for k in ["variant", "text", "boolean", "instanceSwap"] {
         assert!(kinds.contains(&k), "{kinds:?}");
     }
-    let swap = props["properties"].as_array().unwrap().iter().find(|p| p["type"] == "instanceSwap").unwrap();
+    let swap = props["properties"].as_array().unwrap().iter().find(|p| p["kind"] == "instanceSwap").unwrap();
     assert_eq!(swap["preferred"].as_array().unwrap().len(), 4);
     // Slots on cards.
     let card = doc.node(ds.card).unwrap().children[0];
@@ -591,9 +591,9 @@ fn pasting_an_instance_of_an_unpublished_component_into_another_file_leaves_its_
 fn bound_chip(s: &mut Session) -> (NodeId, NodeId) {
     let id = |v: Value| crate::params::id_of(&v["id"]).unwrap();
     ex(s, "variable.addCollection", json!({"name": "Theme", "modes": ["Light", "Dark"]}));
-    ex(s, "variable.add", json!({"collection": "Theme", "name": "Chip", "type": "color", "value": {"rgb": "#112233"}}));
+    ex(s, "variable.add", json!({"collection": "Theme", "name": "Chip", "kind": "color", "value": {"rgb": "#112233"}}));
     ex(s, "variable.set", json!({"variable": "Chip", "mode": "Dark", "value": {"rgb": "#AABBCC"}}));
-    ex(s, "variable.add", json!({"collection": "Theme", "name": "Round", "type": "number", "value": 4}));
+    ex(s, "variable.add", json!({"collection": "Theme", "name": "Round", "kind": "number", "value": 4}));
     ex(s, "variable.set", json!({"variable": "Round", "mode": "Dark", "value": 9}));
     let dot = id(ex(s, "frame.add", json!({"x": 0, "y": 300, "width": 10, "height": 10, "name": "Dot"})));
     let dot = id(ex(s, "component.add", json!({"ids": [dot]})));

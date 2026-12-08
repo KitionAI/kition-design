@@ -51,9 +51,9 @@ fn extended_collections_override_follow_updates_and_reset() {
     ex(
         &mut lib,
         "variable.add",
-        json!({"collection": "Theme", "name": "primary", "type": "color", "values": {"Light": {"rgb": "#0000FF"}, "Dark": {"rgb": "#FFFFFF"}}}),
+        json!({"collection": "Theme", "name": "primary", "kind": "color", "values": {"Light": {"rgb": "#0000FF"}, "Dark": {"rgb": "#FFFFFF"}}}),
     );
-    ex(&mut lib, "variable.add", json!({"collection": "Theme", "name": "radius", "type": "number", "value": 4}));
+    ex(&mut lib, "variable.add", json!({"collection": "Theme", "name": "radius", "kind": "number", "value": 4}));
     let lid = ex(&mut lib, "library.publish", json!({}))["id"].as_str().unwrap().to_string();
     ex(&mut lib, "file.saveAs", json!({"path": lib_path}));
 
@@ -83,7 +83,7 @@ fn extended_collections_override_follow_updates_and_reset() {
     ex(&mut s, "variable.setMode", json!({"ids": [r], "collection": ext, "mode": "Dark"}));
     assert_eq!(fill_hex(&s, r), "FF0000");
     // Variables of its own are fine; modes and inherited names and variables aren't its to change.
-    ex(&mut s, "variable.add", json!({"collection": ext, "name": "extra", "type": "number", "value": 1}));
+    ex(&mut s, "variable.add", json!({"collection": ext, "name": "extra", "kind": "number", "value": 1}));
     for (cmd, p) in [
         ("variable.addMode", json!({"collection": ext, "name": "Dim"})),
         ("variable.renameMode", json!({"collection": ext, "mode": "Dark", "name": "Night"})),
@@ -100,7 +100,7 @@ fn extended_collections_override_follow_updates_and_reset() {
     // The library changes a value and gains a variable: inherited values follow, overrides stay.
     ex(&mut lib, "variable.set", json!({"variable": "primary", "mode": "Light", "value": {"rgb": "#00FF00"}}));
     ex(&mut lib, "variable.set", json!({"variable": "primary", "mode": "Dark", "value": {"rgb": "#222222"}}));
-    ex(&mut lib, "variable.add", json!({"collection": "Theme", "name": "gap", "type": "number", "value": 8}));
+    ex(&mut lib, "variable.add", json!({"collection": "Theme", "name": "gap", "kind": "number", "value": 8}));
     ex(&mut lib, "library.publish", json!({}));
     ex(&mut lib, "file.save", json!({}));
     ex(&mut s, "library.acceptUpdates", json!({}));
@@ -133,12 +133,12 @@ fn theme(s: &mut Session) {
     ex(
         s,
         "variable.add",
-        json!({"collection": "Theme", "name": "color/primary", "type": "color", "values": {"Light": {"rgb": "#0000FF", "alpha": 0.50196}, "Dark": {"rgb": "#FFFFFF"}}}),
+        json!({"collection": "Theme", "name": "color/primary", "kind": "color", "values": {"Light": {"rgb": "#0000FF", "alpha": 0.50196}, "Dark": {"rgb": "#FFFFFF"}}}),
     );
-    ex(s, "variable.add", json!({"collection": "Theme", "name": "radius", "type": "number", "values": {"Light": 4, "Dark": 6.5}}));
-    ex(s, "variable.add", json!({"collection": "Theme", "name": "label", "type": "string", "value": "Say \"hi\""}));
-    ex(s, "variable.add", json!({"collection": "Theme", "name": "on", "type": "boolean", "value": false}));
-    ex(s, "variable.add", json!({"collection": "Theme", "name": "accent", "type": "color", "value": {"rgb": "#000000"}}));
+    ex(s, "variable.add", json!({"collection": "Theme", "name": "radius", "kind": "number", "values": {"Light": 4, "Dark": 6.5}}));
+    ex(s, "variable.add", json!({"collection": "Theme", "name": "label", "kind": "string", "value": "Say \"hi\""}));
+    ex(s, "variable.add", json!({"collection": "Theme", "name": "on", "kind": "boolean", "value": false}));
+    ex(s, "variable.add", json!({"collection": "Theme", "name": "accent", "kind": "color", "value": {"rgb": "#000000"}}));
     ex(s, "variable.set", json!({"variable": "accent", "mode": "Dark", "value": {"alias": "color/primary"}}));
     ex(s, "variable.update", json!({"variable": "radius", "scopes": ["CORNER_RADIUS"], "description": "Corners"}));
 }
@@ -235,7 +235,7 @@ fn variables_export_and_import_round_trip() {
 fn variables_import_checks_what_it_reads() {
     let mut s = Session::new();
     ex(&mut s, "variable.addCollection", json!({"name": "Theme"}));
-    ex(&mut s, "variable.add", json!({"collection": "Theme", "name": "size", "type": "color", "value": {"rgb": "#000000"}}));
+    ex(&mut s, "variable.add", json!({"collection": "Theme", "name": "size", "kind": "color", "value": {"rgb": "#000000"}}));
     let before = s.doc().unwrap().variables.clone();
     for p in
         [json!({}), json!({"variables": 3}), json!({"variables": "{"}), json!({"variables": {"nope": 1}}), json!({"variables": "/no/such/file.json"})]
@@ -281,8 +281,8 @@ fn gradient_rect(s: &mut Session) -> NodeId {
     ];
     ex(s, "fill.set", json!({"ids": [r], "index": 0, "paint": Paint::gradient(g)}));
     ex(s, "variable.addCollection", json!({"name": "T"}));
-    ex(s, "variable.add", json!({"collection": "T", "name": "brand", "type": "color", "value": {"rgb": "#FF0000"}}));
-    ex(s, "variable.add", json!({"collection": "T", "name": "ink", "type": "color", "value": {"rgb": "#00FF00"}}));
+    ex(s, "variable.add", json!({"collection": "T", "name": "brand", "kind": "color", "value": {"rgb": "#FF0000"}}));
+    ex(s, "variable.add", json!({"collection": "T", "name": "ink", "kind": "color", "value": {"rgb": "#00FF00"}}));
     r
 }
 
@@ -356,8 +356,8 @@ fn variant_properties_follow_string_variables() {
     let set = idv(&ex(&mut s, "component.combineVariants", json!({"ids": variants.clone()})));
     let i = idv(&ex(&mut s, "instance.add", json!({"component": set, "x": 0, "y": 200})));
     ex(&mut s, "variable.addCollection", json!({"name": "UI", "modes": ["Calm", "Busy"]}));
-    ex(&mut s, "variable.add", json!({"collection": "UI", "name": "state", "type": "string", "values": {"Calm": "Default", "Busy": "Hover"}}));
-    ex(&mut s, "variable.add", json!({"collection": "UI", "name": "count", "type": "number", "value": 1}));
+    ex(&mut s, "variable.add", json!({"collection": "UI", "name": "state", "kind": "string", "values": {"Calm": "Default", "Busy": "Hover"}}));
+    ex(&mut s, "variable.add", json!({"collection": "UI", "name": "count", "kind": "number", "value": 1}));
     let main = |s: &Session| match s.doc().unwrap().node(i).unwrap().kind {
         NodeKind::Instance { component, .. } => component,
         _ => panic!(),
@@ -405,7 +405,7 @@ fn dart_export_names_are_valid_dart() {
     ex(&mut s, "variable.addCollection", json!({"name": "2 brand-tokens", "modes": ["Default", "high contrast"]}));
     ex(&mut s, "variable.addCollection", json!({"name": "Brand tokens"}));
     for name in ["space/2xl", "class", "a b", "a-b", "\u{65e5}\u{672c}", "it's $5\\"] {
-        ex(&mut s, "variable.add", json!({"collection": "2 brand-tokens", "name": name, "type": "string", "value": name}));
+        ex(&mut s, "variable.add", json!({"collection": "2 brand-tokens", "name": name, "kind": "string", "value": name}));
     }
     let dart = ex(&mut s, "variable.export", json!({"format": "dart"}))["text"].as_str().unwrap().to_string();
     for want in [
@@ -431,11 +431,11 @@ fn dart_export_names_never_shadow_dart_types() {
     ex(&mut s, "variable.addCollection", json!({"name": "Color"}));
     ex(&mut s, "variable.addCollection", json!({"name": "String"}));
     for name in ["double", "int", "bool", "num"] {
-        ex(&mut s, "variable.add", json!({"collection": "Color", "name": name, "type": "number", "value": 1}));
+        ex(&mut s, "variable.add", json!({"collection": "Color", "name": name, "kind": "number", "value": 1}));
     }
-    ex(&mut s, "variable.add", json!({"collection": "Color", "name": "ratio", "type": "number", "value": 0.125}));
-    ex(&mut s, "variable.add", json!({"collection": "Color", "name": "third", "type": "number", "value": 1.0 / 3.0}));
-    ex(&mut s, "variable.add", json!({"collection": "Color", "name": "huge", "type": "number", "value": 1.5e21}));
+    ex(&mut s, "variable.add", json!({"collection": "Color", "name": "ratio", "kind": "number", "value": 0.125}));
+    ex(&mut s, "variable.add", json!({"collection": "Color", "name": "third", "kind": "number", "value": 1.0 / 3.0}));
+    ex(&mut s, "variable.add", json!({"collection": "Color", "name": "huge", "kind": "number", "value": 1.5e21}));
     let dart = ex(&mut s, "variable.export", json!({"format": "dart"}))["text"].as_str().unwrap().to_string();
     // A class `Color` would hide dart:ui's `Color`, a constant `double` the type of those after it.
     for want in [
@@ -485,10 +485,10 @@ fn paints_replaced_through_node_set_keep_unchanged_stop_bindings() {
 fn css_export_gives_lengths_a_unit_and_keeps_opacity_bare() {
     let mut s = Session::new();
     ex(&mut s, "variable.addCollection", json!({"name": "Brand"}));
-    ex(&mut s, "variable.add", json!({"collection": "Brand", "name": "card", "type": "number", "value": 12}));
-    ex(&mut s, "variable.add", json!({"collection": "Brand", "name": "fade", "type": "number", "value": 0.5}));
-    ex(&mut s, "variable.add", json!({"collection": "Brand", "name": "half", "type": "number", "value": 0.5}));
-    ex(&mut s, "variable.add", json!({"collection": "Brand", "name": "dim", "type": "number", "value": 1}));
+    ex(&mut s, "variable.add", json!({"collection": "Brand", "name": "card", "kind": "number", "value": 12}));
+    ex(&mut s, "variable.add", json!({"collection": "Brand", "name": "fade", "kind": "number", "value": 0.5}));
+    ex(&mut s, "variable.add", json!({"collection": "Brand", "name": "half", "kind": "number", "value": 0.5}));
+    ex(&mut s, "variable.add", json!({"collection": "Brand", "name": "dim", "kind": "number", "value": 1}));
     ex(&mut s, "variable.set", json!({"variable": "dim", "value": {"alias": "half"}}));
     let f = idv(&ex(&mut s, "frame.add", json!({"x": 0, "y": 0, "width": 100, "height": 100})));
     let g = idv(&ex(&mut s, "frame.add", json!({"x": 200, "y": 0, "width": 100, "height": 100})));
@@ -505,10 +505,10 @@ fn css_export_gives_lengths_a_unit_and_keeps_opacity_bare() {
 fn review_a_long_alias_chain_keeps_its_role_to_the_end() {
     let mut s = Session::new();
     ex(&mut s, "variable.addCollection", json!({"name": "Brand"}));
-    ex(&mut s, "variable.add", json!({"collection": "Brand", "name": "o0", "type": "number", "value": 0.5}));
+    ex(&mut s, "variable.add", json!({"collection": "Brand", "name": "o0", "kind": "number", "value": 0.5}));
     // o12 -> o11 -> … -> o0: longer than any fixed number of rounds would reach.
     for i in 1..=12 {
-        ex(&mut s, "variable.add", json!({"collection": "Brand", "name": format!("o{i}"), "type": "number", "value": 1}));
+        ex(&mut s, "variable.add", json!({"collection": "Brand", "name": format!("o{i}"), "kind": "number", "value": 1}));
         ex(&mut s, "variable.set", json!({"variable": format!("o{i}"), "value": {"alias": format!("o{}", i - 1)}}));
     }
     let f = idv(&ex(&mut s, "frame.add", json!({"x": 0, "y": 0, "width": 100, "height": 100})));

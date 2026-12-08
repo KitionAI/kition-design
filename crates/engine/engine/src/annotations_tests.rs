@@ -69,7 +69,7 @@ fn pinned_properties_show_their_current_values() {
     let mut s = Session::new();
     let r = rect(&mut s);
     ex(&mut s, "variable.addCollection", json!({"name": "Tokens"}));
-    ex(&mut s, "variable.add", json!({"collection": "Tokens", "name": "Brand/Primary", "type": "color", "value": {"rgb": "#3366FF"}}));
+    ex(&mut s, "variable.add", json!({"collection": "Tokens", "name": "Brand/Primary", "kind": "color", "value": {"rgb": "#3366FF"}}));
     ex(&mut s, "variable.bind", json!({"ids": [r], "field": "fill", "variable": "Brand/Primary"}));
     ex(&mut s, "annotation.add", json!({"id": r, "label": "Primary action", "properties": ["width", "fill", "gap", "fontSize"]}));
     let list = ex(&mut s, "annotation.list", json!({}))["annotations"].clone();
@@ -157,7 +157,7 @@ fn ready_for_dev_lists_frames_by_status() {
     let mut s = Session::new();
     let a = idv(&ex(&mut s, "frame.add", json!({"x": 0, "y": 0, "width": 100, "height": 100, "name": "Login"})));
     let b = idv(&ex(&mut s, "frame.add", json!({"x": 200, "y": 0, "width": 100, "height": 100, "name": "Signup"})));
-    let sec = idv(&ex(&mut s, "node.add", json!({"type": "section", "x": 1000, "y": 0, "width": 400, "height": 300})));
+    let sec = idv(&ex(&mut s, "node.add", json!({"kind": "section", "x": 1000, "y": 0, "width": 400, "height": 300})));
     ex(&mut s, "node.set", json!({"id": sec, "props": {"name": "Onboarding"}}));
     ex(&mut s, "node.set", json!({"ids": [a, sec], "props": {"devStatus": "readyForDev"}}));
     ex(&mut s, "node.set", json!({"id": b, "props": {"devStatus": "completed"}}));

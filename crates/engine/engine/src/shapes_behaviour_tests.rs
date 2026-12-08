@@ -479,7 +479,7 @@ fn flatten_and_outline_stroke() {
     // the outline keeps the layer's opacity and effects.
     let mut s = Session::new();
     let line = create(&mut s, "shape.line", json!({"x": 0, "y": 0, "width": 100, "props": {"strokeWeight": 10, "opacity": 0.5}}));
-    ex(&mut s, "style.add", json!({"type": "paint", "name": "Ink", "value": [{"rgb": "#112233"}]}));
+    ex(&mut s, "style.add", json!({"kind": "paint", "name": "Ink", "value": [{"rgb": "#112233"}]}));
     ex(&mut s, "style.apply", json!({"ids": [line], "style": "Ink", "target": "stroke"}));
     let before = node(&s, line);
     let out = ex(&mut s, "vector.outlineStroke", json!({"ids": [line]}));

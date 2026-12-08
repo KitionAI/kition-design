@@ -45,7 +45,7 @@ fn theme(s: &mut Session) {
     run(
         s,
         "variable.add",
-        json!({"collection": "Theme", "name": "bg", "type": "color", "values": {"Light": {"rgb": "#FFFFFF"}, "Dark": {"rgb": "#000000"}}}),
+        json!({"collection": "Theme", "name": "bg", "kind": "color", "values": {"Light": {"rgb": "#FFFFFF"}, "Dark": {"rgb": "#000000"}}}),
     );
 }
 
@@ -62,14 +62,14 @@ fn types_and_their_starting_values() {
         ("boolean", VariableType::Boolean, VariableValue::Boolean(true)),
     ];
     for (ty, kind, want) in cases {
-        let v = vid(run(&mut s, "variable.add", json!({"collection": "C", "name": ty, "type": ty})));
+        let v = vid(run(&mut s, "variable.add", json!({"collection": "C", "name": ty, "kind": ty})));
         let var = s.doc().unwrap().variables.get(&v).unwrap().clone();
         assert_eq!(var.kind, kind, "{ty}");
         assert_eq!(var.values.len(), 2, "{ty}: a value per mode");
         assert!(var.values.values().all(|x| *x == want), "{ty}: {:?}", var.values);
     }
-    assert!(s.execute("variable.add", &json!({"collection": "C", "name": "x", "type": "date"})).is_err());
-    assert!(s.execute("variable.add", &json!({"collection": "C", "name": "y", "type": "number", "value": "wide"})).is_err());
+    assert!(s.execute("variable.add", &json!({"collection": "C", "name": "x", "kind": "date"})).is_err());
+    assert!(s.execute("variable.add", &json!({"collection": "C", "name": "y", "kind": "number", "value": "wide"})).is_err());
 }
 
 #[test]
@@ -124,10 +124,10 @@ fn aliases_same_type_chains_and_no_cycles() {
     let mut s = Session::new();
     theme(&mut s);
     run(&mut s, "variable.addCollection", json!({"name": "Brand", "modes": ["Base"]}));
-    run(&mut s, "variable.add", json!({"collection": "Brand", "name": "blue", "type": "color", "value": {"rgb": "#0000FF"}}));
-    run(&mut s, "variable.add", json!({"collection": "Brand", "name": "n", "type": "number", "value": 4}));
-    run(&mut s, "variable.add", json!({"collection": "Theme", "name": "accent", "type": "color", "value": {"alias": "blue"}}));
-    run(&mut s, "variable.add", json!({"collection": "Theme", "name": "link", "type": "color", "value": {"alias": "accent"}}));
+    run(&mut s, "variable.add", json!({"collection": "Brand", "name": "blue", "kind": "color", "value": {"rgb": "#0000FF"}}));
+    run(&mut s, "variable.add", json!({"collection": "Brand", "name": "n", "kind": "number", "value": 4}));
+    run(&mut s, "variable.add", json!({"collection": "Theme", "name": "accent", "kind": "color", "value": {"alias": "blue"}}));
+    run(&mut s, "variable.add", json!({"collection": "Theme", "name": "link", "kind": "color", "value": {"alias": "accent"}}));
     let r = rect(&mut s, None);
     run(&mut s, "variable.bind", json!({"ids": [r], "field": "fill", "variable": "link"}));
     assert_eq!(fill(&s, r), "0000FF", "a chain link → accent → blue resolves");
@@ -137,8 +137,8 @@ fn aliases_same_type_chains_and_no_cycles() {
         ("variable.set", json!({"variable": "blue", "value": {"alias": "link"}}), "a loop through the chain"),
         ("variable.set", json!({"variable": "accent", "value": {"alias": "accent"}}), "itself"),
         ("variable.set", json!({"variable": "accent", "value": {"alias": "n"}}), "another type"),
-        ("variable.add", json!({"collection": "Theme", "name": "x", "type": "color", "value": {"alias": "n"}}), "create: another type"),
-        ("variable.add", json!({"collection": "Theme", "name": "y", "type": "color", "value": {"alias": "missing"}}), "create: no such variable"),
+        ("variable.add", json!({"collection": "Theme", "name": "x", "kind": "color", "value": {"alias": "n"}}), "create: another type"),
+        ("variable.add", json!({"collection": "Theme", "name": "y", "kind": "color", "value": {"alias": "missing"}}), "create: no such variable"),
     ];
     for (cmd, p, what) in refused {
         assert!(s.execute(cmd, &p).is_err(), "{what}");
@@ -154,7 +154,7 @@ fn scopes_limit_pickers_only() {
     // colour: frame/shape/text fill, stroke, effects; string: font family, style, text content).
     let mut s = Session::new();
     run(&mut s, "variable.addCollection", json!({"name": "C"}));
-    run(&mut s, "variable.add", json!({"collection": "C", "name": "radius", "type": "number", "value": 8}));
+    run(&mut s, "variable.add", json!({"collection": "C", "name": "radius", "kind": "number", "value": 8}));
     run(&mut s, "variable.update", json!({"variable": "radius", "scopes": ["CORNER_RADIUS"]}));
     let r = rect(&mut s, None);
     let doc = s.doc().unwrap();
@@ -242,7 +242,7 @@ fn bindings_by_field_and_type() {
     for (name, ty, value) in
         [("n", "number", json!(12)), ("c", "color", json!({"rgb": "#336699"})), ("t", "string", json!("Hi")), ("b", "boolean", json!(false))]
     {
-        run(&mut s, "variable.add", json!({"collection": "C", "name": name, "type": ty, "value": value}));
+        run(&mut s, "variable.add", json!({"collection": "C", "name": name, "kind": ty, "value": value}));
     }
     let f = frame(&mut s, None);
     run(&mut s, "layout.add", json!({"ids": [f]}));
@@ -289,7 +289,7 @@ fn auto_layout_bindings_go_with_the_auto_layout() {
     // and a binding never brings an auto layout back. One made without auto layout waits for it.
     let mut s = Session::new();
     run(&mut s, "variable.addCollection", json!({"name": "C"}));
-    run(&mut s, "variable.add", json!({"collection": "C", "name": "g", "type": "number", "value": 12}));
+    run(&mut s, "variable.add", json!({"collection": "C", "name": "g", "kind": "number", "value": 12}));
     let removals =
         [("layout.remove", json!({})), ("node.set", json!({"props": {"layout": null}})), ("node.set", json!({"props": {"layout": "none"}}))];
     for (cmd, mut p) in removals {
@@ -317,7 +317,7 @@ fn deleting_a_bound_variable_keeps_the_last_value() {
     // Docs silent on variables aliasing it; pinned: they take its values too.
     let mut s = Session::new();
     theme(&mut s);
-    run(&mut s, "variable.add", json!({"collection": "Theme", "name": "surface", "type": "color", "value": {"alias": "bg"}}));
+    run(&mut s, "variable.add", json!({"collection": "Theme", "name": "surface", "kind": "color", "value": {"alias": "bg"}}));
     let f = frame(&mut s, None);
     let r = rect(&mut s, Some(f));
     let r2 = rect(&mut s, Some(f));
@@ -338,7 +338,7 @@ fn deleting_a_bound_variable_keeps_the_last_value() {
     assert!(node(&s, r).bound.contains_key("fill"));
     // Deleting the collection: the same for layers, and aliases from other collections into it.
     run(&mut s, "variable.addCollection", json!({"name": "Other"}));
-    run(&mut s, "variable.add", json!({"collection": "Other", "name": "o", "type": "color", "value": {"alias": "bg"}}));
+    run(&mut s, "variable.add", json!({"collection": "Other", "name": "o", "kind": "color", "value": {"alias": "bg"}}));
     run(&mut s, "variable.deleteCollection", json!({"collection": "Theme"}));
     assert_eq!(fill(&s, r), "000000");
     assert!(node(&s, r).bound.is_empty());
@@ -352,7 +352,7 @@ fn code_syntax_per_platform() {
     // code; a Web one can be written as a CSS `var()` reference.
     let mut s = Session::new();
     run(&mut s, "variable.addCollection", json!({"name": "Spacing"}));
-    run(&mut s, "variable.add", json!({"collection": "Spacing", "name": "space/xs", "type": "number", "value": 4}));
+    run(&mut s, "variable.add", json!({"collection": "Spacing", "name": "space/xs", "kind": "number", "value": 4}));
     run(
         &mut s,
         "variable.update",
@@ -387,7 +387,7 @@ fn number_variables_are_pixels_and_edits_are_one_undo_step() {
     // pixels. Each edit in the editor is one undo step.
     let mut s = Session::new();
     run(&mut s, "variable.addCollection", json!({"name": "C"}));
-    run(&mut s, "variable.add", json!({"collection": "C", "name": "lh", "type": "number", "value": 20}));
+    run(&mut s, "variable.add", json!({"collection": "C", "name": "lh", "kind": "number", "value": 20}));
     let t = id(run(&mut s, "text.add", json!({"text": "Hello", "x": 0, "y": 0})));
     run(&mut s, "variable.bind", json!({"ids": [t], "field": "lineHeight", "variable": "lh"}));
     let lh = |s: &Session| node(s, t).kind.text().unwrap().style.line_height;
@@ -425,8 +425,8 @@ fn explicit_edits_of_bound_fields_stick_and_detach_that_binding() {
     // the variable's value coming back; bindings whose value the edit kept stay.
     let mut s = Session::new();
     run(&mut s, "variable.addCollection", json!({"name": "C"}));
-    let w = vid(run(&mut s, "variable.add", json!({"collection": "C", "name": "w", "type": "number", "value": 48})));
-    let o = vid(run(&mut s, "variable.add", json!({"collection": "C", "name": "o", "type": "number", "value": 40})));
+    let w = vid(run(&mut s, "variable.add", json!({"collection": "C", "name": "w", "kind": "number", "value": 48})));
+    let o = vid(run(&mut s, "variable.add", json!({"collection": "C", "name": "o", "kind": "number", "value": 40})));
     let r = rect(&mut s, None);
     for (field, v) in [("width", &w), ("height", &w), ("opacity", &o)] {
         run(&mut s, "variable.bind", json!({"ids": [r], "field": field, "variable": v}));
@@ -456,7 +456,7 @@ fn explicit_edits_of_bound_fields_stick_and_detach_that_binding() {
 fn a_gesture_or_a_text_style_on_a_bound_field_detaches_it() {
     let mut s = Session::new();
     run(&mut s, "variable.addCollection", json!({"name": "C"}));
-    let v = vid(run(&mut s, "variable.add", json!({"collection": "C", "name": "r", "type": "number", "value": 8})));
+    let v = vid(run(&mut s, "variable.add", json!({"collection": "C", "name": "r", "kind": "number", "value": 8})));
     let r = rect(&mut s, None);
     run(&mut s, "variable.bind", json!({"ids": [r], "field": "cornerRadius", "variable": v}));
     s.begin_interaction("Edit").unwrap();
@@ -478,7 +478,7 @@ fn a_gesture_or_a_text_style_on_a_bound_field_detaches_it() {
     run(&mut s, "format.increaseFontSize", json!({"ids": [t]}));
     assert_eq!(node(&s, t).kind.text().unwrap().style.font_size, 9.0);
     assert!(node(&s, t).bound.is_empty());
-    let c = vid(run(&mut s, "variable.add", json!({"collection": "C", "name": "c", "type": "string", "value": "Hello"})));
+    let c = vid(run(&mut s, "variable.add", json!({"collection": "C", "name": "c", "kind": "string", "value": "Hello"})));
     run(&mut s, "variable.bind", json!({"ids": [t], "field": "characters", "variable": c}));
     run(&mut s, "text.set", json!({"id": t, "characters": "Bye"}));
     assert_eq!(node(&s, t).kind.text().unwrap().characters, "Bye");

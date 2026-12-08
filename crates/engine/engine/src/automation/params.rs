@@ -162,6 +162,20 @@ pub fn req_targets(cmd: &str, s: &Session, p: &Value) -> Result<Vec<NodeId>> {
     Ok(t)
 }
 
+/// The variety parameter `kind` (`None` when it is left out). A `type` parameter is refused with
+/// the name to use.
+pub fn kind(cmd: &str, p: &Value) -> Result<Option<String>> {
+    if get(p, "type").is_some() {
+        return Err(bad(cmd, "`type` is not a parameter: the variety is `kind`"));
+    }
+    Ok(string(p, "kind"))
+}
+
+/// The required variety parameter `kind` ([`kind`]).
+pub fn req_kind(cmd: &str, p: &Value) -> Result<String> {
+    kind(cmd, p)?.ok_or_else(|| bad(cmd, "`kind` is required"))
+}
+
 /// A colour parameter: a `kdm.Color` object (`{"rgb": "#RRGGBB"}`, `alpha` 0 to 1 when not opaque).
 pub fn color_of(v: &Value) -> Option<Color> {
     kition_design_color::kdm::from_json(v).ok()

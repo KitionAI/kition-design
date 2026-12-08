@@ -83,7 +83,7 @@ fn assets_list_tiles_folders_and_styles_and_drop_preview_finds_the_frame() {
     let hidden = doc.execute("frame.add", json!({ "x": 800, "y": 0, "width": 40, "height": 40, "name": "_Private" })).unwrap()["id"].clone();
     doc.execute("component.add", json!({ "ids": [hidden] })).unwrap();
     select(&mut doc, &[&rect]);
-    doc.execute("style.add", json!({ "type": "paint", "name": "Brand/Red" })).unwrap();
+    doc.execute("style.add", json!({ "kind": "paint", "name": "Brand/Red" })).unwrap();
     let list = doc.query("assets.list", &json!({})).unwrap();
     assert_eq!(list["count"], 2);
     let tiles: Vec<Value> = list["folders"].as_array().unwrap().iter().flat_map(|f| f["tiles"].as_array().unwrap().clone()).collect();
@@ -129,10 +129,10 @@ fn libraries_answer_without_reading_files() {
 fn the_variable_picker_filters_by_type_scope_query_and_alias_loops() {
     let (mut doc, _, rect) = design();
     doc.execute("variable.addCollection", json!({ "name": "Tokens", "modes": ["Light", "Dark"] })).unwrap();
-    doc.execute("variable.add", json!({ "collection": "Tokens", "name": "brand", "type": "color", "value": {"rgb": "#5645D4"} })).unwrap();
-    doc.execute("variable.add", json!({ "collection": "Tokens", "name": "frame only", "type": "color", "value": {"rgb": "#000000"} })).unwrap();
+    doc.execute("variable.add", json!({ "collection": "Tokens", "name": "brand", "kind": "color", "value": {"rgb": "#5645D4"} })).unwrap();
+    doc.execute("variable.add", json!({ "collection": "Tokens", "name": "frame only", "kind": "color", "value": {"rgb": "#000000"} })).unwrap();
     doc.execute("variable.update", json!({ "variable": "frame only", "scopes": ["FRAME_FILL"] })).unwrap();
-    doc.execute("variable.add", json!({ "collection": "Tokens", "name": "space", "type": "number", "value": 8 })).unwrap();
+    doc.execute("variable.add", json!({ "collection": "Tokens", "name": "space", "kind": "number", "value": 8 })).unwrap();
     let names = |v: &Value| -> Vec<String> {
         v["groups"]
             .as_array()
@@ -367,7 +367,7 @@ fn prototype_destinations_and_expressions() {
     assert!(doc.query("proto.destinations", &json!({ "kind": "teleport" })).unwrap_err().starts_with("invalid-params"));
     // Expressions.
     doc.execute("variable.addCollection", json!({ "name": "State" })).unwrap();
-    doc.execute("variable.add", json!({ "collection": "State", "name": "count", "type": "number", "value": 0 })).unwrap();
+    doc.execute("variable.add", json!({ "collection": "State", "name": "count", "kind": "number", "value": 0 })).unwrap();
     let ok = doc.query("proto.parseExpression", &json!({ "text": "count + 1", "expect": "value", "variable": "count" })).unwrap();
     assert_eq!(ok["ok"], true, "{ok}");
     assert_eq!(ok["type"], "number");

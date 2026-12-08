@@ -104,7 +104,7 @@ async fn review_an_id_addressed_swap_reads_the_instances_variable_mode() {
     let made = prepare(&f, |d| {
         let collection = d.execute("variable.addCollection", json!({"name":"Opacity modes","modes":["Light","Dark"]})).unwrap()["id"].clone();
         let variable = d
-            .execute("variable.add", json!({"collection":collection,"name":"opacity","type":"number","values":{"Light":0.2,"Dark":0.8}}))
+            .execute("variable.add", json!({"collection":collection,"name":"opacity","kind":"number","values":{"Light":0.2,"Dark":0.8}}))
             .unwrap()["id"]
             .clone();
         let main = d.execute("frame.add", json!({"name":"Bound main","x":900,"y":100})).unwrap()["id"].clone();

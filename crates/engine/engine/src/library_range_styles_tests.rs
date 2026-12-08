@@ -17,10 +17,10 @@ fn fixture() -> (Session, NodeId, String, String) {
     let mut s = Session::new();
     let frame = node(run(&mut s, "frame.add", json!({"name":"Card", "width":100, "height":40})));
     let text = node(run(&mut s, "text.add", json!({"parent":frame, "text":"Hello"})));
-    let range = run(&mut s, "style.add", json!({"type":"text", "name":"Emphasis", "value":{"fontSize":32}}))["id"].as_str().unwrap().to_owned();
+    let range = run(&mut s, "style.add", json!({"kind":"text", "name":"Emphasis", "value":{"fontSize":32}}))["id"].as_str().unwrap().to_owned();
     run(&mut s, "style.apply", json!({"id":text, "style":range, "start":0, "end":2}));
     let whole_text = node(run(&mut s, "text.add", json!({"parent":frame, "text":"World"})));
-    let whole = run(&mut s, "style.add", json!({"type":"text", "name":"Whole", "value":{"fontSize":24}}))["id"].as_str().unwrap().to_owned();
+    let whole = run(&mut s, "style.add", json!({"kind":"text", "name":"Whole", "value":{"fontSize":24}}))["id"].as_str().unwrap().to_owned();
     run(&mut s, "style.apply", json!({"id":whole_text, "style":whole}));
     let component = node(run(&mut s, "component.add", json!({"ids":[frame]})));
     let source = s.doc().unwrap().node(text).unwrap();

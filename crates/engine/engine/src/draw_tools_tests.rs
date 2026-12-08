@@ -75,7 +75,7 @@ fn editing(s: &Session) -> Option<NodeId> {
 fn the_text_on_a_path_tool_types_new_text_onto_the_path_it_clicks() {
     let mut s = Session::new();
     let v = id(s.execute("vector.add", &json!({"path": "M0 0 L200 0", "x": 40, "y": 100, "props": {"fill": {"rgb": "#FF0000"}}})).unwrap());
-    s.execute("effect.add", &json!({"ids": [v], "type": "dropShadow"})).unwrap();
+    s.execute("effect.add", &json!({"ids": [v], "kind": "dropShadow"})).unwrap();
     let (vxf, vw, fills, effects) = {
         let n = s.doc().unwrap().node(v).unwrap();
         (n.transform, n.width, n.fills.clone(), n.effects.clone())
@@ -241,10 +241,10 @@ fn text_and_curve(s: &mut Session, path_props: Value) -> (NodeId, NodeId) {
     let v = id(s.execute("vector.add", &json!({"path": "M0 0 C50 -50 150 -50 200 0", "x": 40, "y": 100, "props": path_props})).unwrap());
     s.execute("variable.addCollection", &json!({"name": "Paint"})).unwrap();
     for (name, value) in [("ink", "#00FF00"), ("shadow", "#FF000080")] {
-        s.execute("variable.add", &json!({"collection": "Paint", "name": name, "type": "color", "value": kition_design_color::kdm::json(kition_design_color::Color::from_hex(value).unwrap())})).unwrap();
+        s.execute("variable.add", &json!({"collection": "Paint", "name": name, "kind": "color", "value": kition_design_color::kdm::json(kition_design_color::Color::from_hex(value).unwrap())})).unwrap();
     }
     s.execute("variable.bind", &json!({"ids": [t], "field": "fills/0/color", "variable": "ink"})).unwrap();
-    s.execute("effect.add", &json!({"ids": [t], "type": "layerBlur"})).unwrap();
+    s.execute("effect.add", &json!({"ids": [t], "kind": "layerBlur"})).unwrap();
     (t, v)
 }
 
@@ -252,9 +252,9 @@ fn text_and_curve(s: &mut Session, path_props: Value) -> (NodeId, NodeId) {
 fn text_put_on_a_filled_path_takes_its_fill_and_effects() {
     let mut s = Session::new();
     let (t, v) = text_and_curve(&mut s, json!({"fill": {"rgb": "#FF0000"}}));
-    let brand = s.execute("style.add", &json!({"type": "paint", "name": "Brand", "value": {"rgb": "#3366FF"}})).unwrap()["id"].clone();
+    let brand = s.execute("style.add", &json!({"kind": "paint", "name": "Brand", "value": {"rgb": "#3366FF"}})).unwrap()["id"].clone();
     s.execute("style.apply", &json!({"ids": [v], "style": brand})).unwrap();
-    s.execute("effect.add", &json!({"ids": [v], "type": "dropShadow"})).unwrap();
+    s.execute("effect.add", &json!({"ids": [v], "kind": "dropShadow"})).unwrap();
     s.execute("variable.bind", &json!({"ids": [v], "field": "effects/0/color", "variable": "shadow"})).unwrap();
     let path = s.doc().unwrap().node(v).unwrap().clone();
     let text = s.doc().unwrap().node(t).unwrap().clone();
@@ -287,7 +287,7 @@ fn text_put_on_a_stroke_only_path_keeps_its_own_fill_and_effects() {
 fn text_put_on_a_path_with_an_empty_effect_style_keeps_its_own_effects() {
     let mut s = Session::new();
     let (t, v) = text_and_curve(&mut s, json!({"fills": []}));
-    let none = s.execute("style.add", &json!({"type": "effect", "name": "None", "value": []})).unwrap()["id"].clone();
+    let none = s.execute("style.add", &json!({"kind": "effect", "name": "None", "value": []})).unwrap()["id"].clone();
     s.execute("style.apply", &json!({"ids": [v], "style": none})).unwrap();
     let path = s.doc().unwrap().node(v).unwrap().clone();
     assert!(path.effects.is_empty() && path.styles.effect.is_some());
@@ -369,7 +369,7 @@ fn the_text_on_a_path_tool_carries_a_fill_bound_through_fills() {
     let mut s = Session::new();
     let v = id(s.execute("vector.add", &json!({"path": "M0 0 L200 0", "x": 40, "y": 100, "props": {"fill": {"rgb": "#FF0000"}}})).unwrap());
     s.execute("variable.addCollection", &json!({"name": "Paint"})).unwrap();
-    s.execute("variable.add", &json!({"collection": "Paint", "name": "ink", "type": "color", "value": {"rgb": "#00FF00"}})).unwrap();
+    s.execute("variable.add", &json!({"collection": "Paint", "name": "ink", "kind": "color", "value": {"rgb": "#00FF00"}})).unwrap();
     s.execute("variable.bind", &json!({"ids": [v], "field": "fills", "variable": "ink"})).unwrap();
     let bound = s.doc().unwrap().node(v).unwrap().bound.clone();
     assert!(bound.contains_key("fills"));

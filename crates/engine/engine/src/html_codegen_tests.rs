@@ -154,7 +154,7 @@ fn rem_preserves_text_property_default() {
     let frame = id(s.execute("frame.add", &json!({"width": 100, "height": 40, "name": "Chip"})).unwrap());
     let label = id(s.execute("text.add", &json!({"text": "24px", "parent": frame, "name": "Label"})).unwrap());
     let component = id(s.execute("component.add", &json!({"ids": [frame]})).unwrap());
-    s.execute("component.addProperty", &json!({"id": component, "name": "Label", "type": "text", "default": "24px", "layer": label})).unwrap();
+    s.execute("component.addProperty", &json!({"id": component, "name": "Label", "kind": "text", "default": "24px", "layer": label})).unwrap();
     for unit in ["px", "rem"] {
         let code = web_code(&mut s, component, "react", unit);
         assert!(code.contains("label = \"24px\""), "{unit}: changed default: {code}");

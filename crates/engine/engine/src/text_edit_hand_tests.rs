@@ -71,7 +71,7 @@ fn an_unnamed_text_takes_its_first_line_as_its_name() {
     crate::textedit::insert(&mut s, "A").unwrap();
     assert_eq!(name(&s), "Title");
     // An edit that leaves the first line as it was leaves a layer called `Text` alone.
-    let other = crate::params::id_of(&s.execute("node.add", &json!({"type": "text", "props": {"characters": "a"}})).unwrap()["id"]).unwrap();
+    let other = crate::params::id_of(&s.execute("node.add", &json!({"kind": "text", "props": {"characters": "a"}})).unwrap()["id"]).unwrap();
     let before = s.doc().unwrap().node(other).unwrap().name.clone();
     crate::textedit::begin(&mut s, other, Some(1), false).unwrap();
     crate::textedit::key(&mut s, "Enter", false, false, false).unwrap();

@@ -34,7 +34,7 @@ fn accepted_library_paint_reaches_linked_layer() {
     std::fs::create_dir(&fixture.0).unwrap();
     let path = fixture.0.join("library.kdesign");
     let mut publisher = Session::new();
-    run(&mut publisher, "style.add", json!({"type":"paint","name":"Brand","value":{"rgb": "#0000FF"}}));
+    run(&mut publisher, "style.add", json!({"kind":"paint","name":"Brand","value":{"rgb": "#0000FF"}}));
     let publication = run(&mut publisher, "library.publish", json!({}));
     assert_eq!(publication["components"], 0);
     assert_eq!(publication["styles"], 1);

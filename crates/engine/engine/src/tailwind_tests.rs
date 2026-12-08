@@ -35,9 +35,9 @@ fn page(s: &mut Session, name: &str, width: f64, row_dir: &str) -> (NodeId, Node
 
 fn brand(s: &mut Session) {
     ex(s, "variable.addCollection", json!({"name": "Brand"}));
-    ex(s, "variable.add", json!({"collection": "Brand", "name": "Brand/Accent", "type": "color", "value": {"rgb": "#3DDC97"}}));
-    ex(s, "variable.add", json!({"collection": "Brand", "name": "card", "type": "number", "value": 12}));
-    ex(s, "variable.add", json!({"collection": "Brand", "name": "fade", "type": "number", "value": 0.5}));
+    ex(s, "variable.add", json!({"collection": "Brand", "name": "Brand/Accent", "kind": "color", "value": {"rgb": "#3DDC97"}}));
+    ex(s, "variable.add", json!({"collection": "Brand", "name": "card", "kind": "number", "value": 12}));
+    ex(s, "variable.add", json!({"collection": "Brand", "name": "fade", "kind": "number", "value": 0.5}));
 }
 
 #[test]
@@ -200,7 +200,7 @@ fn slashed_layer_names_and_phone_widths_merge_right() {
 fn a_variable_named_after_its_namespace_is_its_base() {
     let mut s = Session::new();
     ex(&mut s, "variable.addCollection", json!({"name": "Brand"}));
-    ex(&mut s, "variable.add", json!({"collection": "Brand", "name": "radius", "type": "number", "value": 12}));
+    ex(&mut s, "variable.add", json!({"collection": "Brand", "name": "radius", "kind": "number", "value": 12}));
     let f = idv(&ex(&mut s, "frame.add", json!({"x": 0, "y": 0, "width": 100, "height": 100})));
     ex(&mut s, "node.set", json!({"id": f, "props": {"cornerRadius": 12}}));
     ex(&mut s, "variable.bind", json!({"ids": [f], "field": "cornerRadius", "variable": "radius"}));
@@ -239,7 +239,7 @@ fn instances_connected_to_code_are_their_snippet_with_one_import() {
     ex(&mut s, "layout.add", json!({"ids": [f], "direction": "horizontal"}));
     let label = idv(&ex(&mut s, "text.add", json!({"text": "Botão", "x": 0, "y": 0, "parent": f, "props": {"name": "Label"}})));
     let comp = idv(&ex(&mut s, "component.add", json!({"ids": [f]})));
-    ex(&mut s, "component.addProperty", json!({"id": comp, "name": "Label", "type": "text", "layer": label}));
+    ex(&mut s, "component.addProperty", json!({"id": comp, "name": "Label", "kind": "text", "layer": label}));
     ex(
         &mut s,
         "codeConnect.set",
@@ -265,9 +265,9 @@ fn instances_connected_to_code_are_their_snippet_with_one_import() {
 fn review_same_named_variables_keep_distinct_theme_names() {
     let mut s = Session::new();
     ex(&mut s, "variable.addCollection", json!({"name": "Brand"}));
-    ex(&mut s, "variable.add", json!({"collection": "Brand", "name": "Palette/Accent", "type": "color", "value": {"rgb": "#3DDC97"}}));
-    ex(&mut s, "variable.add", json!({"collection": "Brand", "name": "Semantic/Accent", "type": "color", "value": {"rgb": "#7C5CFF"}}));
-    ex(&mut s, "variable.add", json!({"collection": "Brand", "name": "Muted", "type": "color", "value": {"rgb": "#9AA3AE"}}));
+    ex(&mut s, "variable.add", json!({"collection": "Brand", "name": "Palette/Accent", "kind": "color", "value": {"rgb": "#3DDC97"}}));
+    ex(&mut s, "variable.add", json!({"collection": "Brand", "name": "Semantic/Accent", "kind": "color", "value": {"rgb": "#7C5CFF"}}));
+    ex(&mut s, "variable.add", json!({"collection": "Brand", "name": "Muted", "kind": "color", "value": {"rgb": "#9AA3AE"}}));
     let p = idv(&ex(&mut s, "frame.add", json!({"x": 0, "y": 0, "width": 400, "height": 200, "name": "Page"})));
     ex(&mut s, "layout.add", json!({"ids": [p], "direction": "vertical"}));
     let a = idv(&ex(&mut s, "frame.add", json!({"x": 0, "y": 0, "width": 100, "height": 50, "parent": p, "name": "A"})));
@@ -285,8 +285,8 @@ fn review_same_named_variables_keep_distinct_theme_names() {
 fn review_an_alias_target_takes_its_readers_role() {
     let mut s = Session::new();
     ex(&mut s, "variable.addCollection", json!({"name": "Brand"}));
-    ex(&mut s, "variable.add", json!({"collection": "Brand", "name": "half", "type": "number", "value": 0.5}));
-    ex(&mut s, "variable.add", json!({"collection": "Brand", "name": "fade", "type": "number", "value": 1}));
+    ex(&mut s, "variable.add", json!({"collection": "Brand", "name": "half", "kind": "number", "value": 0.5}));
+    ex(&mut s, "variable.add", json!({"collection": "Brand", "name": "fade", "kind": "number", "value": 1}));
     ex(&mut s, "variable.set", json!({"variable": "fade", "value": {"alias": "half"}}));
     let f = idv(&ex(&mut s, "frame.add", json!({"x": 0, "y": 0, "width": 100, "height": 100})));
     ex(&mut s, "variable.bind", json!({"ids": [f], "field": "opacity", "variable": "fade"}));

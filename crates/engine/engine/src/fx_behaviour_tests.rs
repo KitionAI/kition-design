@@ -93,7 +93,7 @@ fn blend_modes_and_effects_through_commands() {
     set(&mut s, g, json!({"blend": "normal"}));
     assert!(s.doc().unwrap().node(g).unwrap().isolates_children());
     // A new drop shadow hides behind its layer; the option turns that off.
-    s.execute("effect.add", &json!({"ids": [r], "type": "dropShadow"})).unwrap();
+    s.execute("effect.add", &json!({"ids": [r], "kind": "dropShadow"})).unwrap();
     let shown = |s: &Session| match &s.doc().unwrap().node(r).unwrap().effects[0].kind {
         EffectKind::DropShadow(sh) => sh.show_behind,
         _ => panic!("not a shadow"),

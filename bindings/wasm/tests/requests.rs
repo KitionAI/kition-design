@@ -220,7 +220,7 @@ fn document_colors_keep_alpha_and_the_paste_state_follows_copies() {
     assert_eq!(state, json!({ "fill": false, "stroke": false, "effect": false, "properties": false, "layers": false }));
     doc.execute("fill.copy", json!({ "id": rect })).unwrap();
     assert_eq!(doc.query("clipboard.paintState", &json!({})).unwrap()["fill"], true);
-    doc.execute("effect.add", json!({ "ids": [rect], "type": "dropShadow" })).unwrap();
+    doc.execute("effect.add", json!({ "ids": [rect], "kind": "dropShadow" })).unwrap();
     doc.execute("effect.copy", json!({ "id": rect })).unwrap();
     doc.execute("stroke.add", json!({ "ids": [rect] })).unwrap();
     doc.execute("stroke.copy", json!({ "id": rect })).unwrap();

@@ -42,7 +42,7 @@ async fn node_get_grid_cell_reads_parent_grid_without_holding_parent_appearance(
                 d.execute("node.set", json!({"id":grid,"props":{"layout":"grid","gridColumns":2,"gridRows":2}})).unwrap();
                 let mut child = Value::Null;
                 for _ in 0..3 {
-                    child = d.execute("node.add", json!({"type":"rectangle","parent":grid,"width":0,"height":0})).unwrap()["id"].clone();
+                    child = d.execute("node.add", json!({"kind":"rectangle","parent":grid,"width":0,"height":0})).unwrap()["id"].clone();
                 }
                 json!({"grid":grid,"child":child})
             })
@@ -108,7 +108,7 @@ async fn style_list_result_reads_style_name_without_holding_layers() {
         |_| Value::Null,
         |f, _| {
             json!({"commands":[
-                {"command":"style.list","params":{"type":"paint"}},
+                {"command":"style.list","params":{"kind":"paint"}},
                 {"command":"object.rename","params":{"ids":[f.b],"name":{"$step":0,"field":"0/name"}}}
             ]})
         },

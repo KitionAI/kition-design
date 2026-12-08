@@ -187,7 +187,7 @@ fn only_frames_on_the_page_or_in_a_section_become_sections() {
     let r = rect(&mut s, outer, 150.0, 150.0);
     assert!(s.execute("object.convertToSection", &json!({"ids": [r]})).is_err(), "a rectangle isn't a frame");
     // A frame inside a section converts; a section holding a section can't become a frame.
-    let sec = id(ex(&mut s, "node.add", json!({"type": "section", "x": 500, "y": 0, "width": 400, "height": 400})));
+    let sec = id(ex(&mut s, "node.add", json!({"kind": "section", "x": 500, "y": 0, "width": 400, "height": 400})));
     let in_sec = id(ex(&mut s, "frame.add", json!({"parent": sec, "x": 20, "y": 20, "width": 100, "height": 100})));
     ex(&mut s, "object.convertToSection", json!({"ids": [in_sec]}));
     assert!(matches!(kind(&s, in_sec), NodeKind::Section { .. }));
@@ -209,7 +209,7 @@ fn wrapping_errors_name_the_command_that_was_run() {
     let r = rect(&mut s, page, 0.0, 0.0);
     let err = s.execute("object.mask", &json!({"ids": [page, r]})).unwrap_err().to_string();
     assert!(err.contains("`object.mask`"), "{err}");
-    let section = id(ex(&mut s, "node.add", json!({"type": "section", "x": 300, "y": 0, "width": 100, "height": 100})));
+    let section = id(ex(&mut s, "node.add", json!({"kind": "section", "x": 300, "y": 0, "width": 100, "height": 100})));
     ex(&mut s, "node.set", json!({"ids": [section], "props": {"fills": [{"rgb": "#FFFFFF"}], "strokes": [{"rgb": "#000000"}], "strokeWeight": 1}}));
     let err = s.execute("vector.outlineStroke", &json!({"ids": [section]})).unwrap_err().to_string();
     assert!(err.contains("`vector.outlineStroke`"), "{err}");

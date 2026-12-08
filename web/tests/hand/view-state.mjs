@@ -14,7 +14,7 @@ const threads = () => designKit(async () => (await window.designKit.query('comme
 const opened = () => until(() => designKit(() => Boolean(window.designKit?.canvas.current?.view() && window.designKit.keptView.ready)), 300)
 try {
   const { id: second } = await run('page.add', { name: 'Second' })
-  await run('node.add', { type: 'frame', parent: second, name: 'There', x: 800, y: 600, width: 200, height: 120 })
+  await run('node.add', { kind: 'frame', parent: second, name: 'There', x: 800, y: 600, width: 200, height: 120 })
   const { id: thread } = await run('comment.add', { body: 'Read me', author: 'user:other', anchor: { page: String(second), point: { x: 900, y: 650 } } })
   await run('page.select', { id: second })
   assert.ok(await until(async () => (await inspect()).page === second))

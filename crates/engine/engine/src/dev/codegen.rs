@@ -540,7 +540,7 @@ mod tests {
         let f = id_of(&s.execute("frame.add", &json!({"x": 0, "y": 0, "width": 120, "height": 40, "name": "Chip"})).unwrap()["id"]).unwrap();
         let nested = id_of(&s.execute("instance.add", &json!({"component": heart, "x": 8, "y": 8, "parent": f})).unwrap()["id"]).unwrap();
         let chip = id_of(&s.execute("component.add", &json!({"ids": [f]})).unwrap()["id"]).unwrap();
-        s.execute("component.addProperty", &json!({"id": chip, "name": "Icon", "type": "instanceSwap", "default": heart, "layer": nested})).unwrap();
+        s.execute("component.addProperty", &json!({"id": chip, "name": "Icon", "kind": "instanceSwap", "default": heart, "layer": nested})).unwrap();
         let doc = s.doc().unwrap();
         let ark = code_for(doc, chip, CodeLang::ArkUi);
         assert!(ark.contains("Stack() {\n"), "the builder is wrapped: {ark}");

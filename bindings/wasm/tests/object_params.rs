@@ -149,10 +149,10 @@ fn resources_keep_their_command_ids_in_the_model_after_reopen() {
     use kition_kit::session::model::Exchange;
 
     let mut doc = DesignDocument::create("Ids.kdesign", 320, 240).unwrap();
-    let style = doc.execute("style.add", serde_json::json!({"type":"paint", "name":"Accent", "value":[]})).unwrap()["id"].clone();
+    let style = doc.execute("style.add", serde_json::json!({"kind":"paint", "name":"Accent", "value":[]})).unwrap()["id"].clone();
     let collection = doc.execute("variable.addCollection", serde_json::json!({"name":"Theme", "modes":["Day"]})).unwrap()["id"].clone();
     let variable =
-        doc.execute("variable.add", serde_json::json!({"collection":collection, "name":"Spacing", "type":"number", "value":8})).unwrap()["id"]
+        doc.execute("variable.add", serde_json::json!({"collection":collection, "name":"Spacing", "kind":"number", "value":8})).unwrap()["id"]
             .clone();
     let _thread =
         doc.execute("comment.add", serde_json::json!({"body":"Review", "anchor":{"ids":[], "point":{"x":5, "y":5}}})).unwrap()["id"].clone();

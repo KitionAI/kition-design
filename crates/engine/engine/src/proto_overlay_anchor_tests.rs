@@ -10,7 +10,7 @@ fn frame(s: &mut Session, x: f64, w: f64, h: f64, name: &str) -> NodeId {
 }
 
 fn button(s: &mut Session, parent: NodeId) -> NodeId {
-    let r = s.execute("node.add", &json!({"type": "rectangle", "x": 10, "y": 30, "width": 100, "height": 40, "parent": parent, "name": "Button"}));
+    let r = s.execute("node.add", &json!({"kind": "rectangle", "x": 10, "y": 30, "width": 100, "height": 40, "parent": parent, "name": "Button"}));
     id_of(&r.unwrap()["id"]).unwrap()
 }
 

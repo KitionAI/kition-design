@@ -115,7 +115,7 @@ fn nested_frames_stay_out_of_the_ready_list_and_its_navigation() {
         assert_eq!((v["id"].clone(), v["count"].clone()), (json!(screen), json!(1)), "{direction} wraps to the only ready frame");
     }
     // A frame directly inside a section still counts.
-    let sec = idv(&ex(&mut s, "node.add", json!({"type": "section", "x": 1000, "y": 0, "width": 400, "height": 300})));
+    let sec = idv(&ex(&mut s, "node.add", json!({"kind": "section", "x": 1000, "y": 0, "width": 400, "height": 300})));
     let in_sec = idv(&ex(&mut s, "frame.add", json!({"parent": sec, "width": 100, "height": 100, "name": "In section"})));
     ex(&mut s, "node.set", json!({"ids": [sec, in_sec], "props": {"devStatus": "readyForDev"}}));
     assert_eq!(ids(ex(&mut s, "inspect.readyForDev", json!({}))), vec![json!(screen), json!(sec), json!(in_sec)]);

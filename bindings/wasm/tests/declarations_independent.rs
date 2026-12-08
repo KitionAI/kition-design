@@ -73,9 +73,9 @@ fn library_bytes() -> &'static [u8] {
         let mut ex = |c: &str, p: Value| lib.execute(c, p.clone()).unwrap_or_else(|e| panic!("library {c} {p}: {e}"));
         let f = ex("frame.add", json!({ "x": 0, "y": 0, "width": 80, "height": 32, "name": "Primary" }))["id"].clone();
         ex("component.add", json!({ "ids": [f] }));
-        ex("style.add", json!({ "type": "paint", "name": "Lib Blue", "value": [{ "kind": "solid", "color": {"rgb": "#0000FF"} }] }));
+        ex("style.add", json!({ "kind": "paint", "name": "Lib Blue", "value": [{ "kind": "solid", "color": {"rgb": "#0000FF"} }] }));
         let col = ex("variable.addCollection", json!({ "name": "Lib Tokens", "modes": ["Base"] }))["id"].clone();
-        ex("variable.add", json!({ "collection": col, "name": "space", "type": "number", "value": 8 }));
+        ex("variable.add", json!({ "collection": col, "name": "space", "kind": "number", "value": 8 }));
         ex("library.publish", json!({}));
         lib.save_file(None).unwrap()
     })
@@ -96,7 +96,7 @@ fn other_bytes() -> &'static [u8] {
         let mut ex = |c: &str, p: Value| lib.execute(c, p.clone()).unwrap_or_else(|e| panic!("other library {c} {p}: {e}"));
         let f = ex("frame.add", json!({ "x": 0, "y": 0, "width": 120, "height": 32, "name": "Primary" }))["id"].clone();
         ex("component.add", json!({ "ids": [f] }));
-        ex("style.add", json!({ "type": "paint", "name": "Lib Blue", "value": [{ "kind": "solid", "color": {"rgb": "#0000AA"} }] }));
+        ex("style.add", json!({ "kind": "paint", "name": "Lib Blue", "value": [{ "kind": "solid", "color": {"rgb": "#0000AA"} }] }));
         ex("library.publish", json!({}));
         lib.save_file(None).unwrap()
     })
@@ -155,7 +155,7 @@ fn build() -> Fixture {
     let kf = id(&ex("frame.add", json!({ "x": 500, "y": 0, "width": 120, "height": 40, "name": "Button" })));
     let kt = id(&ex("text.add", json!({ "text": "OK", "x": 10, "y": 10, "parent": kf })));
     let k = id(&ex("component.add", json!({ "ids": [kf] })));
-    ex("component.addProperty", json!({ "id": kt, "name": "Label", "type": "text" }));
+    ex("component.addProperty", json!({ "id": kt, "name": "Label", "kind": "text" }));
     let i = id(&ex("instance.add", json!({ "component": k, "x": 500, "y": 100 })));
     let x = id(&ex("frame.add", json!({ "x": 800, "y": 0, "width": 375, "height": 600, "name": "Screen" })));
     let sf = id(&ex("frame.add", json!({ "x": 0, "y": 700, "width": 300, "height": 200, "name": "Area" })));
@@ -165,11 +165,11 @@ fn build() -> Fixture {
     ex("component.add", json!({ "ids": [vs] }));
     ex("component.add", json!({ "ids": [vl] }));
     let set = id(&ex("component.combineVariants", json!({ "ids": [vs, vl] })));
-    let brand = id(&ex("style.add", json!({ "type": "paint", "name": "Brand", "value": [{ "kind": "solid", "color": {"rgb": "#FF0000"} }] })));
+    let brand = id(&ex("style.add", json!({ "kind": "paint", "name": "Brand", "value": [{ "kind": "solid", "color": {"rgb": "#FF0000"} }] })));
     ex("style.apply", json!({ "ids": [e], "style": brand }));
     let colors = id(&ex("variable.addCollection", json!({ "name": "Colors", "modes": ["Light", "Dark"] })));
-    let primary = id(&ex("variable.add", json!({ "collection": colors, "name": "primary", "type": "color", "value": {"rgb": "#00FF00"} })));
-    let accent = id(&ex("variable.add", json!({ "collection": colors, "name": "accent", "type": "color", "value": {"rgb": "#0000FF"} })));
+    let primary = id(&ex("variable.add", json!({ "collection": colors, "name": "primary", "kind": "color", "value": {"rgb": "#00FF00"} })));
+    let accent = id(&ex("variable.add", json!({ "collection": colors, "name": "accent", "kind": "color", "value": {"rgb": "#0000FF"} })));
     ex("variable.set", json!({ "variable": accent, "value": { "alias": primary } }));
     ex("variable.bind", json!({ "ids": [r], "field": "fill", "variable": primary }));
     ex("proto.interaction.add", json!({ "id": r, "dest": x }));
@@ -1357,14 +1357,14 @@ const ROWS: &[Row] = &[
     // arrange.roundToPixels: local translation and size rounded (no ancestors read)
     r("arrange.roundToPixels", r##"{"ids": ["$R"]}"##, &[], "", &[("$R", "frame", false)]),
     // node.add: no parent -> on the current page, at the top; new layer only
-    r("node.add", r##"{"type": "rectangle", "x": 10, "y": 10, "width": 20, "height": 20}"##, &[], "part", &[("$P1", "-", false)]),
+    r("node.add", r##"{"kind": "rectangle", "x": 10, "y": 10, "width": 20, "height": 20}"##, &[], "part", &[("$P1", "-", false)]),
     // Reviewed after behavior tests: pinned from the declaration after review; create.rs:313
     // also reads ui_dark for type=text's default fill. This path was absent from the blind rows.
-    p("", "node.add", r##"{"type": "text", "text": "Hi", "x": 10, "y": 900}"##, &[], "part,mode", &[("$P1", "-", false)]),
+    p("", "node.add", r##"{"kind": "text", "text": "Hi", "x": 10, "y": 900}"##, &[], "part,mode", &[("$P1", "-", false)]),
     // node.add: parent $F (auto layout): added at the top of $F, re-flow of $F places it and moves siblings
     r(
         "node.add",
-        r##"{"type": "rectangle", "parent": "$F", "width": 10, "height": 10}"##,
+        r##"{"kind": "rectangle", "parent": "$F", "width": 10, "height": 10}"##,
         &[],
         "",
         &[("$F", "layout,frame,childLayout", false), ("$A", "frame,hidden,childLayout", true), ("$T", "frame,hidden,childLayout,kind,text", true)],
@@ -1372,13 +1372,13 @@ const ROWS: &[Row] = &[
     // node.add: parent $G (group): x/y in the group's frame-relative space; the group refits to its children
     r(
         "node.add",
-        r##"{"type": "ellipse", "parent": "$G", "x": 0, "y": 0, "width": 10, "height": 10}"##,
+        r##"{"kind": "ellipse", "parent": "$G", "x": 0, "y": 0, "width": 10, "height": 10}"##,
         &[],
         "",
         &[("$G", "frame", true), ("$G1", "frame", true), ("$G2", "frame", true)],
     ),
     // node.add: parent $D at index 0 (below $LI)
-    r("node.add", r##"{"type": "ellipse", "parent": "$D", "index": 0}"##, &[], "", &[("$D", "-", false), ("slot:$D", "-", true), ("$LI", "-", true)]),
+    r("node.add", r##"{"kind": "ellipse", "parent": "$D", "index": 0}"##, &[], "", &[("$D", "-", false), ("slot:$D", "-", true), ("$LI", "-", true)]),
     // frame.add: explicit position on the current page
     r("frame.add", r##"{"x": 0, "y": 2000, "width": 100, "height": 100}"##, &[], "part", &[("$P1", "-", false)]),
     // frame.add: preset without position: placed 100 right of the right-most top-level layer (all top-level frames read)
@@ -3307,7 +3307,7 @@ const ROWS: &[Row] = &[
     // component.addProperty: boolean bound to a layer: owner $K (its parent kind: not a set), its defs (kind) get the def; default from the layer's visibility; instances of $K get the default value; layer prop_refs set and visible := default
     r(
         "component.addProperty",
-        r##"{"id": "$K", "name": "Show", "type": "boolean", "layer": "$KT"}"##,
+        r##"{"id": "$K", "name": "Show", "kind": "boolean", "layer": "$KT"}"##,
         &[],
         "",
         &[("$K", "kind", true), ("$KT", "hidden,kind,text,instance", true), ("$I", "kind", false), ("$IT", "instance,mirrors", true)],
@@ -3317,7 +3317,7 @@ const ROWS: &[Row] = &[
     // which matches and preserves its copied layer's source, overrides and parent (sync.rs:27-43).
     r(
         "component.addProperty",
-        r##"{"id": "$K", "name": "Title", "type": "text"}"##,
+        r##"{"id": "$K", "name": "Title", "kind": "text"}"##,
         &[],
         "",
         &[("$K", "kind", true), ("$I", "kind", false), ("$IT", "instance,mirrors", true)],
@@ -3325,7 +3325,7 @@ const ROWS: &[Row] = &[
     // component.addProperty: variant on a set: every variant's name gets ", State=Default" (replaced whole)
     r(
         "component.addProperty",
-        r##"{"id": "$Set", "name": "State", "type": "variant"}"##,
+        r##"{"id": "$Set", "name": "State", "kind": "variant"}"##,
         &[],
         "",
         &[("$Set", "kind", false), ("$VS", "name,kind", true), ("$VL", "name,kind", true)],
@@ -3376,7 +3376,7 @@ const ROWS: &[Row] = &[
     // Reviewed after comparison: changing the main's property references rebuilds I
     // (patch.rs:106-178); sync.rs:27-43 reads IT's source/overrides and parent to preserve it.
     s(
-        r##"[["component.addProperty", {"id": "$K", "name": "Show", "type": "boolean"}]]"##,
+        r##"[["component.addProperty", {"id": "$K", "name": "Show", "kind": "boolean"}]]"##,
         "component.bindProperty",
         r##"{"layer": "$KT", "property": "Show"}"##,
         &[],
@@ -3562,7 +3562,7 @@ const ROWS: &[Row] = &[
     ),
     // library.aliasVariable: local number variable $S1 (not remote; its type checked against "space"); the copy of FILE's "space" made; $S1's value in its collection's default mode replaced by an alias of it
     s(
-        r##"[["variable.add", {"collection": "$Colors", "name": "gap", "type": "number", "value": 4}]]"##,
+        r##"[["variable.add", {"collection": "$Colors", "name": "gap", "kind": "number", "value": 4}]]"##,
         "library.aliasVariable",
         r##"{"library": "Buttons", "alias": "space", "variable": "$S1"}"##,
         &[],
@@ -3720,7 +3720,7 @@ const ROWS: &[Row] = &[
     // stroke.brush null: only clears stroke.brush
     r("stroke.brush", r##"{"ids": ["$V"], "preset": null}"##, &[], "", &[("$V", "stroke", false)]),
     // effect.add: pushes the effect (type default or given) onto $X's effects
-    r("effect.add", r##"{"ids": ["$X"], "type": "layerBlur"}"##, &[], "", &[("$X", "effects,bindings.styles,bindings.bound", false)]),
+    r("effect.add", r##"{"ids": ["$X"], "kind": "layerBlur"}"##, &[], "", &[("$X", "effects,bindings.styles,bindings.bound", false)]),
     // effect.remove: removes effect 0 and its effects/0/* bindings (later ones shift)
     s(
         r##"[["effect.add", {"ids": ["$X"]}]]"##,
@@ -3794,7 +3794,7 @@ const ROWS: &[Row] = &[
     ),
     // effect.move: reorders $X's effects
     s(
-        r##"[["effect.add", {"ids": ["$X"]}], ["effect.add", {"ids": ["$X"], "type": "layerBlur"}]]"##,
+        r##"[["effect.add", {"ids": ["$X"]}], ["effect.add", {"ids": ["$X"], "kind": "layerBlur"}]]"##,
         "effect.move",
         r##"{"ids": ["$X"], "from": 0, "to": 1}"##,
         &[],
@@ -3885,13 +3885,13 @@ const ROWS: &[Row] = &[
         &[("$E", "bindings.styles,bindings.bound", false)],
     ),
     // style.add with value: a new style from the given paints; reads no layer
-    r("style.add", r##"{"type": "paint", "name": "Green", "value": {"rgb": "#00FF00"}}"##, &[], "", &[]),
+    r("style.add", r##"{"kind": "paint", "name": "Green", "value": {"rgb": "#00FF00"}}"##, &[], "", &[]),
     // style.add from $X: takes $X's fills (and their bindings), links $X to the new style (fills rewritten, fill bindings dropped)
-    r("style.add", r##"{"type": "paint", "name": "Screen fill", "from": "$X"}"##, &[], "", &[("$X", "fills,bindings.styles,bindings.bound", false)]),
+    r("style.add", r##"{"kind": "paint", "name": "Screen fill", "from": "$X"}"##, &[], "", &[("$X", "fills,bindings.styles,bindings.bound", false)]),
     // style.add without from/value: takes the first selected layer (here via `on`) for the effect style and links it
-    r("style.add", r##"{"type": "effect", "name": "Screen fx"}"##, &["$X"], "selection", &[("$X", "effects,bindings.styles,bindings.bound", false)]),
+    r("style.add", r##"{"kind": "effect", "name": "Screen fx"}"##, &["$X"], "selection", &[("$X", "effects,bindings.styles,bindings.bound", false)]),
     // style.add text from $T: takes $T's text style, links all its chars (kind) and styles.text
-    r("style.add", r##"{"type": "text", "name": "Body", "from": "$T"}"##, &[], "mode", &[("$T", "kind,text,bindings.styles,bindings.bound", false)]),
+    r("style.add", r##"{"kind": "text", "name": "Body", "from": "$T"}"##, &[], "mode", &[("$T", "kind,text,bindings.styles,bindings.bound", false)]),
     // style.apply paint style by id on $X: fills replaced by $Brand's paints, link set, fill bindings dropped
     r(
         "style.apply",
@@ -3952,7 +3952,7 @@ const ROWS: &[Row] = &[
     r("style.move", r##"{"styles": ["$Brand"], "folder": "Kit"}"##, &[], "", &[("$Brand", "name", false)]),
     // style.move before $Brand: the moved style lands where $Brand is in the list
     s(
-        r##"[["style.add", {"type": "paint", "name": "Other", "value": {"rgb": "#0000FF"}}]]"##,
+        r##"[["style.add", {"kind": "paint", "name": "Other", "value": {"rgb": "#0000FF"}}]]"##,
         "style.move",
         r##"{"styles": ["$S1"], "before": "$Brand"}"##,
         &[],
@@ -3993,13 +3993,13 @@ const ROWS: &[Row] = &[
         &[("$Colors", "name,modes", false), ("$Primary", "collection,values", false), ("$Accent", "collection,values", false)],
     ),
     // variable.add with one value: given value in every mode of $Colors
-    r("variable.add", r##"{"collection": "$Colors", "name": "space", "type": "number", "value": 4}"##, &[], "", &[("$Colors", "modes", false)]),
+    r("variable.add", r##"{"collection": "$Colors", "name": "space", "kind": "number", "value": 4}"##, &[], "", &[("$Colors", "modes", false)]),
     // variable.add with an alias value by name: alias target $Primary resolved by name (and type checked)
     // Reviewed after behavior tests: var_create resolves aliases inside each values entry;
     // replay of name/type/collection detects a renamed or reassigned alias target too.
     r(
         "variable.add",
-        r##"{"collection": "$Colors", "name": "link", "type": "color", "values": {"Light": {"alias": "primary"}, "Dark": {"rgb": "#000000"}}}"##,
+        r##"{"collection": "$Colors", "name": "link", "kind": "color", "values": {"Light": {"alias": "primary"}, "Dark": {"rgb": "#000000"}}}"##,
         &[],
         "",
         &[("$Colors", "modes", false), ("$Primary", "name,resolvedType", false), ("picks", "name,resolvedType,collection", false)],
@@ -4733,7 +4733,7 @@ const ROWS: &[Row] = &[
     b(r##""##, "board.sticky", r##"{"x": 0, "y": 900, "color": "blue", "author": false}"##, &[], "part", &[]),
     // board.sticky into a section made by a before step: the parent named by id (it exists; its kind only validates), no layout there, so nothing else read
     b(
-        r##"[["node.add", {"type": "section", "name": "Area", "x": 0, "y": 1200, "width": 600, "height": 400}]]"##,
+        r##"[["node.add", {"kind": "section", "name": "Area", "x": 0, "y": 1200, "width": 600, "height": 400}]]"##,
         "board.sticky",
         r##"{"x": 20, "y": 20, "parent": "$S1", "color": "blue", "author": false}"##,
         &[],
@@ -6144,7 +6144,7 @@ const ROWS: &[Row] = &[
     // component.addProperty: no id: the selected layer inside $K: owner $K, the layer gets bound (default from its visibility)
     r(
         "component.addProperty",
-        r##"{"name": "Show", "type": "boolean"}"##,
+        r##"{"name": "Show", "kind": "boolean"}"##,
         &["$KT"],
         "selection",
         &[("$K", "kind", true), ("$KT", "hidden,kind,text,instance", true), ("$I", "kind", false), ("$IT", "instance,mirrors", true)],
@@ -6228,7 +6228,7 @@ const ROWS: &[Row] = &[
     // stroke.brush without ids: the selection
     r("stroke.brush", r##"{"preset": "ink"}"##, &["$V"], "selection", &[("$V", "strokes,stroke,bindings.styles,bindings.bound", false)]),
     // effect.add without ids: the selection
-    r("effect.add", r##"{"type": "layerBlur"}"##, &["$X"], "selection", &[("$X", "effects,bindings.styles,bindings.bound", false)]),
+    r("effect.add", r##"{"kind": "layerBlur"}"##, &["$X"], "selection", &[("$X", "effects,bindings.styles,bindings.bound", false)]),
     // effect.remove without ids: the selection
     s(
         r##"[["effect.add", {"ids": ["$X"]}]]"##,
@@ -6300,7 +6300,7 @@ const ROWS: &[Row] = &[
     ),
     // effect.move without ids: the selection
     s(
-        r##"[["effect.add", {"ids": ["$X"]}], ["effect.add", {"ids": ["$X"], "type": "layerBlur"}]]"##,
+        r##"[["effect.add", {"ids": ["$X"]}], ["effect.add", {"ids": ["$X"], "kind": "layerBlur"}]]"##,
         "effect.move",
         r##"{"from": 0, "to": 1}"##,
         &["$X"],

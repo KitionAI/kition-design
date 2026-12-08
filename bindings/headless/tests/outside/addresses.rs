@@ -103,18 +103,18 @@ fn setup(f: &Fixture, form: &str) -> Value {
             let collection =
                 d.execute("variable.addCollection", json!({"name":format!("Collection{i}"),"modes":["Day","Night"]})).unwrap()["id"].clone();
             let var =
-                d.execute("variable.add", json!({"collection":collection,"name":format!("Count{i}"),"type":"number","value":0.5})).unwrap()["id"]
+                d.execute("variable.add", json!({"collection":collection,"name":format!("Count{i}"),"kind":"number","value":0.5})).unwrap()["id"]
                     .clone();
             variables.push(var);
             collections.push(collection);
             styles
-                .push(d.execute("style.add", json!({"type":"paint","name":format!("Style{i}"),"value":[{"rgb": "#FF0000"}]})).unwrap()["id"].clone());
+                .push(d.execute("style.add", json!({"kind":"paint","name":format!("Style{i}"),"value":[{"rgb": "#FF0000"}]})).unwrap()["id"].clone());
         }
         let alias = d
-            .execute("variable.add", json!({"collection":collections[1],"name":"Alias","type":"number","value":{"alias":variables[1]}}))
+            .execute("variable.add", json!({"collection":collections[1],"name":"Alias","kind":"number","value":{"alias":variables[1]}}))
             .unwrap()["id"]
             .clone();
-        d.execute("component.addProperty", json!({"id":f.component,"name":"Swap","type":"instanceSwap","default":mains[1]})).unwrap();
+        d.execute("component.addProperty", json!({"id":f.component,"name":"Swap","kind":"instanceSwap","default":mains[1]})).unwrap();
         let nodes = if form == "property-ref" { mains.clone() } else { vec![before, json!(f.instance), after] };
         let gap = d.session().doc().unwrap().index_in_parent(kition_design_doc::NodeId(f.instance)).unwrap();
         let source = d.session().doc().unwrap().get(kition_design_doc::NodeId(f.destination)).unwrap().children[0].0;
@@ -147,7 +147,7 @@ fn change_file(f: &Fixture, s: &Value, form: &str, change: &str, side: usize) {
                     p["style"] = style.clone();
                     run(d, "style.set", p);
                     if change == "swap-names" {
-                        run(d, "style.add", json!({"type":"paint","name":format!("Style{side}"),"value":[{"rgb": "#0000FF"}]}));
+                        run(d, "style.add", json!({"kind":"paint","name":format!("Style{side}"),"value":[{"rgb": "#0000FF"}]}));
                     }
                 } else {
                     let (cmd, mut p) = match (form, change) {
@@ -161,7 +161,7 @@ fn change_file(f: &Fixture, s: &Value, form: &str, change: &str, side: usize) {
                         run(
                             d,
                             "variable.add",
-                            json!({"collection":s["collections"][side],"name":format!("Count{side}"),"type":"number","value":0.9}),
+                            json!({"collection":s["collections"][side],"name":format!("Count{side}"),"kind":"number","value":0.9}),
                         );
                     }
                 }
@@ -191,7 +191,7 @@ fn change_file(f: &Fixture, s: &Value, form: &str, change: &str, side: usize) {
                 });
             }
             "same" if form == "property-ref" => {
-                run(d, "component.addProperty", json!({"id":node,"name":"Extra","type":"boolean","default":true}));
+                run(d, "component.addProperty", json!({"id":node,"name":"Extra","kind":"boolean","default":true}));
             }
             "same" | "rename" | "swap-names" => {
                 run(d, "node.set", json!({"id":node,"props":{"name":"Colleague"}}));
@@ -221,7 +221,7 @@ fn change_file(f: &Fixture, s: &Value, form: &str, change: &str, side: usize) {
             }
             "main" => {
                 if form == "property-ref" {
-                    run(d, "component.addProperty", json!({"id":node,"name":"MainChange","type":"text","default":"New"}));
+                    run(d, "component.addProperty", json!({"id":node,"name":"MainChange","kind":"text","default":"New"}));
                 } else {
                     run(d, "instance.swap", json!({"ids":[node],"component":s["mains"][0]}));
                 }

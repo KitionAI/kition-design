@@ -146,7 +146,7 @@ fn detach_keeps_swapped_nested_instances_and_their_overrides() {
 fn copied_instances_keep_their_overrides() {
     let mut s = Session::new();
     let (icon, shape, button, nested) = button(&mut s);
-    ex(&mut s, "component.addProperty", json!({"id": icon, "name": "Filled", "type": "boolean", "default": true, "layer": shape}));
+    ex(&mut s, "component.addProperty", json!({"id": icon, "name": "Filled", "kind": "boolean", "default": true, "layer": shape}));
     ex(&mut s, "component.exposeInstance", json!({"id": nested}));
     let i = idv(&ex(&mut s, "instance.add", json!({"component": button, "x": 300, "y": 400})));
     let inested = copy_of(&s, i, nested);
@@ -204,7 +204,7 @@ fn button_with_icon_override(s: &mut Session) -> (NodeId, NodeId, NodeId, NodeId
     let (icon_main, shape, button, nested) = button(s);
     let main_shape = copy_of(s, nested, shape);
     ex(s, "node.set", json!({"id": main_shape, "props": {"fill": {"rgb": "#FF0000"}}}));
-    ex(s, "component.addProperty", json!({"id": button, "name": "Icon", "type": "instanceSwap", "default": icon_main, "layer": nested}));
+    ex(s, "component.addProperty", json!({"id": button, "name": "Icon", "kind": "instanceSwap", "default": icon_main, "layer": nested}));
     (icon_main, shape, button, nested)
 }
 
@@ -337,7 +337,7 @@ fn a_swapped_out_icons_own_overrides_stay_with_it() {
     let f = idv(&ex(&mut s, "frame.add", json!({"x": 0, "y": 700, "width": 40, "height": 40, "name": "Button"})));
     let nested = idv(&ex(&mut s, "instance.add", json!({"component": a, "x": 4, "y": 4, "parent": f})));
     let button = idv(&ex(&mut s, "component.add", json!({"ids": [f]})));
-    ex(&mut s, "component.addProperty", json!({"id": button, "name": "Icon", "type": "instanceSwap", "default": a, "layer": nested}));
+    ex(&mut s, "component.addProperty", json!({"id": button, "name": "Icon", "kind": "instanceSwap", "default": a, "layer": nested}));
     let i = idv(&ex(&mut s, "instance.add", json!({"component": button, "x": 0, "y": 800})));
     swap_icon(&mut s, i, b);
     let shape = kids(&s, kids(&s, copy_of(&s, i, nested))[0])[0];
@@ -364,7 +364,7 @@ fn a_slot_the_main_filled_shows_the_swapped_in_mains_content() {
     let nested = idv(&ex(&mut s, "instance.add", json!({"component": a, "x": 0, "y": 0, "parent": f})));
     let panel = idv(&ex(&mut s, "component.add", json!({"ids": [f]})));
     ex(&mut s, "instance.slotInsert", json!({"id": nested, "slot": "Content", "component": chip, "replace": true}));
-    ex(&mut s, "component.addProperty", json!({"id": panel, "name": "Card", "type": "instanceSwap", "default": a, "layer": nested}));
+    ex(&mut s, "component.addProperty", json!({"id": panel, "name": "Card", "kind": "instanceSwap", "default": a, "layer": nested}));
     let i = idv(&ex(&mut s, "instance.add", json!({"component": panel, "x": 0, "y": 700})));
     ex(&mut s, "instance.setProperties", json!({"ids": [i], "properties": {"Card": b}}));
     healthy(&s);

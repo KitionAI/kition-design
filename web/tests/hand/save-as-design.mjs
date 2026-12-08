@@ -19,7 +19,7 @@ try {
   await page.keyboard.press('Escape')
   if (await by('main-menu').count()) await page.keyboard.press('Escape')
 
-  await run('node.add', { type: 'frame', name: 'Imported card', x: 0, y: 0, width: 200, height: 120 })
+  await run('node.add', { kind: 'frame', name: 'Imported card', x: 0, y: 0, width: 200, height: 120 })
   const fig = await run('file.export', { format: 'fig' })
   assert.equal(typeof fig?.data, 'string', 'the experimental .fig export')
   await page.evaluate((data) => window.devHost.open('Designs/Kit.fig', Uint8Array.from(atob(data), (c) => c.charCodeAt(0)).buffer), fig.data)

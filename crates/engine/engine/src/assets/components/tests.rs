@@ -216,7 +216,7 @@ fn nested_instances_and_swaps() {
     ex(&mut s, "shape.star", json!({"x": 0, "y": 0, "width": 24, "height": 24, "parent": f2, "props": {"name": "Glyph"}}));
     ex(&mut s, "shape.ellipse", json!({"x": 0, "y": 0, "width": 4, "height": 4, "parent": f2, "props": {"name": "Spark"}}));
     let icon2 = idv(&ex(&mut s, "component.add", json!({"ids": [f2]})));
-    ex(&mut s, "component.addProperty", json!({"id": button, "name": "Icon", "type": "instanceSwap", "default": icon, "layer": nested}));
+    ex(&mut s, "component.addProperty", json!({"id": button, "name": "Icon", "kind": "instanceSwap", "default": icon, "layer": nested}));
     healthy(&s);
     ex(&mut s, "instance.setProperties", json!({"ids": [i], "properties": {"Icon": icon2}}));
     healthy(&s);
@@ -281,7 +281,7 @@ fn variant_switch_keeps_compatible_overrides() {
     ex(&mut s, "instance.setProperties", json!({"ids": [i], "properties": {"State": "Pressed"}}));
     assert!(matches!(node(&s, i).kind, NodeKind::Instance { component, .. } if component == v3));
     // A second variant property, renamed, then a value renamed.
-    ex(&mut s, "component.addProperty", json!({"id": set, "name": "Size", "type": "variant", "default": "Large"}));
+    ex(&mut s, "component.addProperty", json!({"id": set, "name": "Size", "kind": "variant", "default": "Large"}));
     assert_eq!(node(&s, variants[0]).name, "State=Default, Size=Large");
     ex(&mut s, "component.editProperty", json!({"id": set, "name": "Size", "newName": "Scale"}));
     ex(&mut s, "component.editProperty", json!({"id": set, "name": "State", "value": "Hover", "newValue": "Over"}));
@@ -401,9 +401,9 @@ fn component_properties_apply_to_instances() {
     let mut s = Session::new();
     let (c, _bg, title, dot) = card(&mut s);
     // Boolean bound to the dot's visibility (created from the selected layer).
-    ex(&mut s, "component.addProperty", json!({"id": dot, "name": "Show dot", "type": "boolean", "default": true}));
+    ex(&mut s, "component.addProperty", json!({"id": dot, "name": "Show dot", "kind": "boolean", "default": true}));
     assert_eq!(node(&s, dot).prop_refs.get("visible").map(String::as_str), Some("Show dot"));
-    ex(&mut s, "component.addProperty", json!({"id": c, "name": "Title", "type": "text", "layer": title}));
+    ex(&mut s, "component.addProperty", json!({"id": c, "name": "Title", "kind": "text", "layer": title}));
     let i = idv(&ex(&mut s, "instance.add", json!({"component": c, "x": 300, "y": 0})));
     let (ititle, idot) = (copy_of(&s, i, title), copy_of(&s, i, dot));
     assert_eq!(chars(&s, ititle), "Hello", "text property defaults to the layer's text");
@@ -426,7 +426,7 @@ fn component_properties_apply_to_instances() {
     assert!(s.execute("instance.setProperties", &json!({"ids": [i], "properties": {"Show dot": "maybe"}})).is_err());
     assert!(s.execute("component.bindProperty", &json!({"layer": dot, "property": "Heading"})).is_err());
     assert!(s.execute("component.bindProperty", &json!({"layer": ititle, "property": "Heading"})).is_err());
-    assert!(s.execute("component.addProperty", &json!({"id": c, "name": "Heading", "type": "text"})).is_err());
+    assert!(s.execute("component.addProperty", &json!({"id": c, "name": "Heading", "kind": "text"})).is_err());
     // Unbind and delete.
     ex(&mut s, "component.bindProperty", json!({"layer": dot, "property": null, "field": "visible"}));
     assert!(node(&s, copy_of(&s, i, dot)).visible);
@@ -436,7 +436,7 @@ fn component_properties_apply_to_instances() {
     let desc = ex(&mut s, "component.properties", json!({"id": i}));
     assert_eq!(desc["properties"].as_array().unwrap().len(), 1);
     // A variant property on a lone component makes it a component set.
-    let set = idv(&ex(&mut s, "component.addProperty", json!({"id": c, "name": "Theme", "type": "variant", "default": "Light"})));
+    let set = idv(&ex(&mut s, "component.addProperty", json!({"id": c, "name": "Theme", "kind": "variant", "default": "Light"})));
     assert!(matches!(node(&s, set).kind, NodeKind::ComponentSet { .. }));
     assert_eq!(node(&s, c).name, "Theme=Light");
     healthy(&s);
@@ -458,13 +458,13 @@ fn boolean_property_default_is_the_mains_visibility() {
     let mut s = Session::new();
     let (c, bg, title, dot) = card(&mut s);
     // A `false` default hides the bound layer in the main, not only in instances.
-    ex(&mut s, "component.addProperty", json!({"id": c, "name": "Show dot", "type": "boolean", "default": false, "layer": dot}));
+    ex(&mut s, "component.addProperty", json!({"id": c, "name": "Show dot", "kind": "boolean", "default": false, "layer": dot}));
     assert!(!node(&s, dot).visible);
     let i = idv(&ex(&mut s, "instance.add", json!({"component": c, "x": 300, "y": 0})));
     assert!(!node(&s, copy_of(&s, i, dot)).visible);
     // Without a default, the property takes the layer's visibility.
     ex(&mut s, "node.set", json!({"id": bg, "props": {"hidden": true}}));
-    ex(&mut s, "component.addProperty", json!({"id": c, "name": "Show bg", "type": "boolean", "layer": bg}));
+    ex(&mut s, "component.addProperty", json!({"id": c, "name": "Show bg", "kind": "boolean", "layer": bg}));
     assert_eq!(bool_default(&s, c, "Show bg"), Some(false));
     assert!(!node(&s, bg).visible);
     // Binding a layer to an existing property shows it as the default says.
@@ -511,7 +511,7 @@ fn boolean_property_default_follows_across_variants() {
         variants.push(idv(&ex(&mut s, "component.add", json!({"ids": [f]}))));
     }
     let set = idv(&ex(&mut s, "component.combineVariants", json!({"ids": variants.clone()})));
-    ex(&mut s, "component.addProperty", json!({"id": set, "name": "Show label", "type": "boolean", "default": false, "layer": labels[0]}));
+    ex(&mut s, "component.addProperty", json!({"id": set, "name": "Show label", "kind": "boolean", "default": false, "layer": labels[0]}));
     ex(&mut s, "component.bindProperty", json!({"layer": labels[1], "property": "Show label"}));
     assert!(labels.iter().all(|l| !node(&s, *l).visible));
     ex(&mut s, "component.editProperty", json!({"id": set, "name": "Show label", "default": true}));
@@ -689,7 +689,7 @@ fn place_instances_into_frames_and_auto_layout_slots() {
 fn exposed_nested_instances_show_their_properties_on_instances() {
     let mut s = Session::new();
     let (icon, shape, button, nested) = button(&mut s);
-    ex(&mut s, "component.addProperty", json!({"id": icon, "name": "Filled", "type": "boolean", "default": true, "layer": shape}));
+    ex(&mut s, "component.addProperty", json!({"id": icon, "name": "Filled", "kind": "boolean", "default": true, "layer": shape}));
     let i = idv(&ex(&mut s, "instance.add", json!({"component": button, "x": 300, "y": 400})));
     let exposed = |s: &mut Session| ex(s, "instance.exposed", json!({"id": i}))["instances"].as_array().unwrap().len();
     assert_eq!(exposed(&mut s), 0);

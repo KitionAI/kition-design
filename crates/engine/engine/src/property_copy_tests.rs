@@ -75,7 +75,7 @@ fn a_copied_effect_replaces_an_effect_row_or_adds_one() {
     ex(&mut s, "effect.copy", json!({"id": a, "index": 0}));
     let e = node(&s, a).effects[0].clone();
     // Onto b's effect row: it replaces that effect.
-    ex(&mut s, "effect.add", json!({"ids": [b], "type": "layerBlur"}));
+    ex(&mut s, "effect.add", json!({"ids": [b], "kind": "layerBlur"}));
     ex(&mut s, "effect.paste", json!({"ids": [b], "index": 0}));
     assert_eq!(node(&s, b).effects, vec![e.clone()]);
     // With no row: it adds one on top.
@@ -107,7 +107,7 @@ fn pasting_design_layers_keeps_a_copied_row() {
 fn a_copied_pattern_cannot_paste_into_a_layer_it_draws() {
     let mut s = Session::new();
     let outer = id(ex(&mut s, "frame.add", json!({"x": 0, "y": 0, "width": 100, "height": 100})));
-    let inner = id(ex(&mut s, "node.add", json!({"type": "rectangle", "x": 10, "y": 10, "width": 20, "height": 20, "parent": outer})));
+    let inner = id(ex(&mut s, "node.add", json!({"kind": "rectangle", "x": 10, "y": 10, "width": 20, "height": 20, "parent": outer})));
     // A pattern taken from the frame's child, on a layer beside the frame.
     let source = rect(&mut s);
     ex(&mut s, "fill.pattern", json!({"ids": [source], "source": inner}));

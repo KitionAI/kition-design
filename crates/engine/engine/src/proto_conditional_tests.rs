@@ -20,7 +20,7 @@ fn setup() -> (Session, NodeId, NodeId, NodeId) {
     let btn = id(&mut s, "shape.rectangle", json!({"x": 10, "y": 10, "width": 40, "height": 20, "parent": a}));
     s.execute("variable.addCollection", &json!({"name": "State"})).unwrap();
     for (name, kind, value) in [("count", "number", json!(0)), ("open", "boolean", json!(false)), ("label", "string", json!("Hi"))] {
-        s.execute("variable.add", &json!({"collection": "State", "name": name, "type": kind, "value": value})).unwrap();
+        s.execute("variable.add", &json!({"collection": "State", "name": name, "kind": kind, "value": value})).unwrap();
     }
     s.execute("proto.interaction.add", &json!({"id": btn, "dest": b})).unwrap();
     (s, a, b, btn)

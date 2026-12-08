@@ -58,7 +58,7 @@ fn set(doc: &mut DesignDocument, id: u64, props: Value) -> Result<(), String> {
 fn brand(doc: &mut DesignDocument) -> Result<String, String> {
     let collection = run(doc, "variable.addCollection", json!({ "name": "Colors" }))?;
     let collection = collection["id"].as_str().or_else(|| collection["result"]["id"].as_str()).ok_or("no collection id")?.to_owned();
-    let variable = run(doc, "variable.add", json!({ "collection": collection, "name": "Brand", "type": "color", "value": {"rgb": "#5645D4"} }))?;
+    let variable = run(doc, "variable.add", json!({ "collection": collection, "name": "Brand", "kind": "color", "value": {"rgb": "#5645D4"} }))?;
     variable["id"].as_str().or_else(|| variable["result"]["id"].as_str()).map(str::to_owned).ok_or_else(|| format!("no variable id in {variable}"))
 }
 
@@ -161,7 +161,7 @@ fn lose_variables(json: &mut Value) {
 
 fn missing_style(doc: &mut DesignDocument) -> Result<(), String> {
     let id = rectangle(doc, 40.0, 40.0, 120.0, 80.0, "#5645D4")?;
-    let style = run(doc, "style.add", json!({ "type": "paint", "name": "Brand/Primary", "from": id }))?;
+    let style = run(doc, "style.add", json!({ "kind": "paint", "name": "Brand/Primary", "from": id }))?;
     let style = style["id"].as_str().or_else(|| style["result"]["id"].as_str()).ok_or_else(|| format!("no style id in {style}"))?.to_owned();
     run(doc, "style.apply", json!({ "ids": [id], "style": style, "target": "fill" }))?;
     Ok(())
@@ -202,7 +202,7 @@ fn unbound_color(doc: &mut DesignDocument) -> Result<(), String> {
 
 fn unused_style(doc: &mut DesignDocument) -> Result<(), String> {
     rectangle(doc, 40.0, 40.0, 120.0, 80.0, "#5645D4")?;
-    run(doc, "style.add", json!({ "type": "paint", "name": "Brand/Unused", "value": [{ "kind": "solid", "color": {"rgb": "#0E9F6E"} }] }))?;
+    run(doc, "style.add", json!({ "kind": "paint", "name": "Brand/Unused", "value": [{ "kind": "solid", "color": {"rgb": "#0E9F6E"} }] }))?;
     Ok(())
 }
 

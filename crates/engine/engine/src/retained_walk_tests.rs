@@ -113,9 +113,9 @@ fn scene() -> (Session, NodeId) {
     s.execute("instance.add", &json!({"component": comp, "x": 130, "y": 340})).unwrap();
     s.execute("instance.add", &json!({"component": comp, "x": 100, "y": 10, "parent": outer})).unwrap();
     s.execute("variable.addCollection", &json!({"name": "T"})).unwrap();
-    s.execute("variable.add", &json!({"collection": "T", "name": "brand", "type": "color", "value": {"rgb": "#FF8000"}})).unwrap();
+    s.execute("variable.add", &json!({"collection": "T", "name": "brand", "kind": "color", "value": {"rgb": "#FF8000"}})).unwrap();
     s.execute("variable.bind", &json!({"ids": [part, g1], "field": "fill", "variable": "brand"})).unwrap();
-    let style = s.execute("style.add", &json!({"type": "paint", "name": "Accent", "from": g2})).unwrap()["id"].clone();
+    let style = s.execute("style.add", &json!({"kind": "paint", "name": "Accent", "from": g2})).unwrap()["id"].clone();
     s.execute("style.apply", &json!({"ids": [mr, blurred], "style": style})).unwrap();
     s.execute("edit.deselectAll", &json!({})).unwrap();
     let page = s.ds().unwrap().page;

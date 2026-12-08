@@ -118,7 +118,7 @@ export type ExportSetting = {
   vdCompat?: string
 }
 
-export type PropDef = { type: 'boolean' | 'text' | 'instanceSwap' | 'variant' | 'slot'; default?: unknown; preferred?: number[] }
+export type PropDef = { kind: 'boolean' | 'text' | 'instanceSwap' | 'variant' | 'slot'; default?: unknown; preferred?: number[] }
 
 /** `query('selection')` (bindings/wasm/src/query.rs `selection`). */
 export type SelectionAnswer = {

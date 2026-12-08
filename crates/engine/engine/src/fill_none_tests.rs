@@ -19,7 +19,7 @@ fn create_rect(s: &mut Session, fill: Value) -> NodeId {
         s,
         "node.add",
         json!({
-            "type": "rectangle", "x": 0, "y": 0, "width": 10, "height": 10,
+            "kind": "rectangle", "x": 0, "y": 0, "width": 10, "height": 10,
             "props": {"fill": fill, "stroke": {"rgb": "#000000"}, "strokeWeight": 1}
         }),
     ))
@@ -65,7 +65,7 @@ fn text_with_fill_none_gets_no_automatic_colour() {
         &mut s,
         "node.add",
         json!({
-            "type": "text", "x": 0, "y": 0, "text": "Hi", "props": {"fill": "none"}
+            "kind": "text", "x": 0, "y": 0, "text": "Hi", "props": {"fill": "none"}
         }),
     ));
     assert!(s.doc().unwrap().node(t).unwrap().fills.is_empty());
@@ -78,7 +78,7 @@ fn an_unknown_string_still_names_the_key() {
         .execute(
             "node.add",
             &json!({
-                "type": "rectangle", "x": 0, "y": 0, "width": 10, "height": 10,
+                "kind": "rectangle", "x": 0, "y": 0, "width": 10, "height": 10,
                 "props": {"fill": "nope"}
             }),
         )

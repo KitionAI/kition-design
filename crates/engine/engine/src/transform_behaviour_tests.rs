@@ -296,7 +296,7 @@ fn image_crop_detaches_a_bound_size_and_crops() {
             let mut s = session();
             let layer = image_layer(&mut s);
             ex(&mut s, "variable.addCollection", json!({"name": "Tokens"}));
-            ex(&mut s, "variable.add", json!({"collection": "Tokens", "name": "bound", "type": "number", "value": value}));
+            ex(&mut s, "variable.add", json!({"collection": "Tokens", "name": "bound", "kind": "number", "value": value}));
             ex(&mut s, "variable.bind", json!({"ids": [layer], "field": field, "variable": "bound"}));
             let before = s.doc().unwrap().clone();
             let pixels = kition_design_render::render_node(&before, layer, 1.0).unwrap();

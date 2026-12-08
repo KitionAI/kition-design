@@ -153,7 +153,7 @@ fn replay_steps(
                     None => Source::Other,
                 }
             } else if step.command == "style.list" {
-                Source::Styles { doc: design.ds()?.doc.clone(), kind: params.get("type").and_then(Value::as_str).map(str::to_owned) }
+                Source::Styles { doc: design.ds()?.doc.clone(), kind: params.get("kind").and_then(Value::as_str).map(str::to_owned) }
             } else if kition_design_engine::find_command(&step.command).is_some_and(|spec| !spec.history) {
                 // Comparison gap: other non-history result schemas have no field provenance
                 // table yet. Hold their document only if a later reference consumes the result.
@@ -510,7 +510,7 @@ fn style_input(doc: &Document, kind: Option<&str>, path: &str, collected: &mut R
         Some("name") => &["name"],
         Some("description") => &["props.description"],
         Some("bound") => &["props.bound"],
-        Some("type") => &["value.kind"],
+        Some("kind") => &["value.kind"],
         Some(_) => &["value", "props"],
         None => {
             collected.whole(json!(style.id), false);

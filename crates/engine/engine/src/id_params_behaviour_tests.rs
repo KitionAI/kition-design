@@ -28,11 +28,11 @@ fn failed(r: std::result::Result<Value, EngineError>) -> Option<String> {
 }
 
 fn rect(parent: Value) -> Value {
-    json!({"type": "rectangle", "name": "child", "parent": parent, "x": 0, "y": 0, "width": 10, "height": 10})
+    json!({"kind": "rectangle", "name": "child", "parent": parent, "x": 0, "y": 0, "width": 10, "height": 10})
 }
 
 fn card(s: &mut Session) -> NodeId {
-    let v = s.execute("node.add", &json!({"type": "frame", "name": "Card", "x": 0, "y": 0, "width": 100, "height": 100})).unwrap();
+    let v = s.execute("node.add", &json!({"kind": "frame", "name": "Card", "x": 0, "y": 0, "width": 100, "height": 100})).unwrap();
     id_of(&v["id"]).unwrap()
 }
 
@@ -95,9 +95,9 @@ fn a_whole_index_still_inserts_where_it_says() {
     let mut s = Session::new();
     let card = card(&mut s);
     for name in ["a", "b"] {
-        s.execute("node.add", &json!({"type": "rectangle", "name": name, "parent": card, "x": 0, "y": 0, "width": 10, "height": 10})).unwrap();
+        s.execute("node.add", &json!({"kind": "rectangle", "name": name, "parent": card, "x": 0, "y": 0, "width": 10, "height": 10})).unwrap();
     }
-    s.execute("node.add", &json!({"type": "rectangle", "name": "mid", "parent": card, "index": 1, "x": 0, "y": 0, "width": 10, "height": 10}))
+    s.execute("node.add", &json!({"kind": "rectangle", "name": "mid", "parent": card, "index": 1, "x": 0, "y": 0, "width": 10, "height": 10}))
         .unwrap();
     let doc = s.doc().unwrap();
     let names: Vec<&str> = doc.node(card).unwrap().children.iter().filter_map(|c| doc.node(*c).map(|n| n.name.as_str())).collect();

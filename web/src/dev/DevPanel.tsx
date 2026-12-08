@@ -16,6 +16,11 @@ import { NoteField, PropList, TwoLineRow, toBytes, useThumbnail, type Prop } fro
 import './dev.css'
 import { fieldDone, KeyboardReturn } from '../kit/focus'
 import { exportBeside } from '../design/exportFiles'
+import { BLACK, colorJson, fromHex, readColor, toCssHex } from '../paint/color'
+
+/** An answered colour object as the CSS the panel draws (`#RRGGBB`). */
+const cssOf = (v: unknown) => toCssHex(readColor(v) ?? BLACK)
+const withCss = (c: Category) => ({ ...c, color: cssOf(c.color) })
 
 export type Section = { title: string; rows: Prop[] }
 type Category = { id: string; name: string; color: string; count: number }
@@ -163,7 +168,7 @@ function Categories() {
   const { t, run } = useDesignKit()
   const dev = useDev()
   const answer = useQuery<{ categories: Category[] }>('annotationCategories')
-  const categories = answer?.categories ?? []
+  const categories = (answer?.categories ?? []).map(withCss)
   const only = categories.find((c) => c.id === dev.categories)
   const add = () => {
     let k = 1
@@ -214,7 +219,7 @@ function CategoryRow({ category }: { category: Category }) {
             selected={category.color}
             onPick={(color) => {
               setOpen(false)
-              void run('annotation.editCategory', { id: category.id, color })
+              void run('annotation.editCategory', { id: category.id, color: colorJson(fromHex(color) ?? BLACK) })
             }}
             testId={`design-dev-category-${category.id}-palette`}
           />
@@ -443,8 +448,10 @@ function Status({ nodes }: { nodes: SelectionNode[] }) {
 function Annotations({ id, sections }: { id: number; sections: Section[] }) {
   const { t, run } = useDesignKit()
   const answer = useQuery<{ annotations: Annotation[] }>('annotations', { id })
-  const categories = useQuery<{ categories: Category[] }>('annotationCategories')?.categories ?? []
-  const list = (answer?.annotations ?? []).filter((a) => a.id === id)
+  const categories = (useQuery<{ categories: Category[] }>('annotationCategories')?.categories ?? []).map(withCss)
+  const list = (answer?.annotations ?? [])
+    .filter((a) => a.id === id)
+    .map((a) => ({ ...a, category: a.category ? withCss(a.category as Category) : null, properties: a.properties.map((p) => (p.color ? { ...p, color: cssOf(p.color) } : p)) }))
   return (
     <>
       <Separator />
@@ -661,7 +668,7 @@ function AssetRow({ asset }: { asset: { id: number; name: string; exports: strin
   )
 }
 
-type Playground = { code: string; component: number; set?: number | null; properties: Array<{ name: string; type: string; value: unknown; options?: string[] }> }
+type Playground = { code: string; component: number; set?: number | null; properties: Array<{ name: string; kind: string; value: unknown; options?: string[] }> }
 
 const COMPONENTISH = new Set(['COMPONENT', 'COMPONENT_SET', 'INSTANCE'])
 
@@ -744,16 +751,16 @@ function PlaygroundSection({ id, playground, values, onValues }: { id: number; p
       <div className="design-dev-playground-preview" data-testid="design-dev-playground-preview">{thumb ? <img src={thumb} alt="" data-testid="design-dev-playground-image" /> : null}</div>
       <div style={{ height: 4 }} />
       {playground.properties.map((p) =>
-        p.type === 'variant' ? (
+        p.kind === 'variant' ? (
           <Row key={p.name}>
             <span className="design-dev-label">{p.name}</span>
             <MenuSelect {...DROPDOWN} offset={4} value={String(p.value ?? '')} placeholder={String(p.value ?? '')} options={(p.options ?? []).map((o) => ({ value: o, label: o }))} width="100%" label={p.name} testId={`design-dev-play-${p.name}`} onChange={(o) => set(p.name, o)} />
           </Row>
-        ) : p.type === 'boolean' ? (
+        ) : p.kind === 'boolean' ? (
           <Row key={p.name} height={28}>
             <Checkbox size="2xs" checked={p.value === true} label={p.name} onChange={(on) => set(p.name, on)} />
           </Row>
-        ) : p.type === 'text' ? (
+        ) : p.kind === 'text' ? (
           <Row key={p.name}>
             <span className="design-dev-label">{p.name}</span>
             <TextInput size="2xs" value={String(p.value ?? '')} width="100%" onCommit={(text) => set(p.name, text.slice(0, 10000))} mode="property" onDone={fieldDone} />

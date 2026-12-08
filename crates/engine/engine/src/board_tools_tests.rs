@@ -69,7 +69,7 @@ fn pasting_into_another_board_detaches_what_was_left_behind() {
 #[test]
 fn duplicating_and_alt_dragging_keep_connections_inside_copied_sections() {
     let mut s = board();
-    let sec = id(&s.execute("node.add", &json!({"type": "section", "x": -50, "y": -50, "width": 400, "height": 400})).unwrap(), "id");
+    let sec = id(&s.execute("node.add", &json!({"kind": "section", "x": -50, "y": -50, "width": 400, "height": 400})).unwrap(), "id");
     let a = id(&s.execute("board.sticky", &json!({"x": 50, "y": 50, "parent": sec})).unwrap(), "id");
     let b = id(&s.execute("board.sticky", &json!({"x": 600, "y": 0})).unwrap(), "id");
     let c = id(&s.execute("board.connector", &json!({"from": a, "to": b})).unwrap(), "id");
@@ -124,7 +124,7 @@ fn routes_take_named_sides_and_free_points() {
 #[test]
 fn a_connector_follows_a_layer_whose_section_moves_and_ignores_unrelated_edits() {
     let mut s = board();
-    let sec = id(&s.execute("node.add", &json!({"type": "section", "x": 0, "y": 0, "width": 300, "height": 300})).unwrap(), "id");
+    let sec = id(&s.execute("node.add", &json!({"kind": "section", "x": 0, "y": 0, "width": 300, "height": 300})).unwrap(), "id");
     let a = id(&s.execute("board.sticky", &json!({"x": 50, "y": 50, "parent": sec})).unwrap(), "id");
     let b = id(&s.execute("board.stamp", &json!({"x": 800, "y": 150})).unwrap(), "id");
     let c = id(&s.execute("board.connector", &json!({"from": a, "to": b, "style": "straight"})).unwrap(), "id");
