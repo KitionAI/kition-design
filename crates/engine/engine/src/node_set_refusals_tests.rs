@@ -49,7 +49,7 @@ fn with_several_layers_the_frames_take_auto_layout_keys_and_the_others_are_named
     assert!(doc.node(t).unwrap().layout.is_none(), "no hidden auto layout on the text");
     assert_eq!(doc.node(t).unwrap().opacity, 0.5, "the text still gets the other keys");
     let w = out["warnings"][0].as_str().unwrap();
-    assert!(w.contains("`gap`") && w.contains(&format!("{t} “Title”")) && w.contains("TEXT"), "{w}");
+    assert!(w.contains("`gap`") && w.contains(&format!("{t} “Title” (text)")), "{w}");
     // One undo step for all of it.
     ex(&mut s, "edit.undo", json!({}));
     assert!(s.doc().unwrap().node(f).unwrap().layout.as_ref().is_none_or(|l| l.gap != 8.0));

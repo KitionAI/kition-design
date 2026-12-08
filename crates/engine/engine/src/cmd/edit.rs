@@ -111,7 +111,7 @@ pub fn specs() -> Vec<CommandSpec> {
         spec!(
             "select.layersAt",
             "Layers at a point",
-            "{x, y (page coordinates)} → {layers: [{id, name, type, depth}]} (every layer under the point, front-most first; what the context menu's Select layer lists)",
+            "{x, y (page coordinates)} → {layers: [{id, name, kind, depth}]} (every layer under the point, front-most first; what the context menu's Select layer lists)",
             false,
             layers_at
         ),

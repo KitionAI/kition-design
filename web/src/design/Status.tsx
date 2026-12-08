@@ -42,7 +42,7 @@ export function StatusSection() {
   const tipFor = useShortcutTip()
   const [draft, setDraft] = useState('')
   if (!nodes.length || answer.hasStatus !== true) return null
-  const sections = nodes.every((n) => n.type === 'SECTION')
+  const sections = nodes.every((n) => n.kind === 'section')
   const fill = common(nodes, (n) => {
     const first = n.fills?.[0] as { kind?: string; color?: unknown } | undefined
     return first?.kind === 'solid' && first.color ? hexOf(first.color) : null

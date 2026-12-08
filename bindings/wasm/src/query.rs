@@ -7,8 +7,8 @@
 //! | name | params | answer |
 //! | --- | --- | --- |
 //! | `pages` | — | `{ current, pages: [{ id, name, current, divider, layers }] }` |
-//! | `layers` | `{ expanded?: [id], all?: bool }` | `{ page, rows: [Row] }`, `Row` = `{ id, name, type, icon, hidden, locked, lockedAbove, dimmed, component, mask, selected, hasChildren, expanded, children?: [Row] }`; children are listed for `expanded` ids, the ancestors of the selection, and everything with `all` |
-//! | `selection` | — | the Design panel's selection: `{ ids, count, kind, types, nodes, common, mixed, parentAutoLayout, canAlign, booleanOperation, text, component, page, parents, allParentsAutoLayout, insideInstance, hasStatus, canAddVariant, canCombineVariants }` (see [`selection`], [`crate::panels::selection_facts`]) |
+//! | `layers` | `{ expanded?: [id], all?: bool }` | `{ page, rows: [Row] }`, `Row` = `{ id, name, kind, icon, hidden, locked, lockedAbove, dimmed, component, mask, selected, hasChildren, expanded, children?: [Row] }`; children are listed for `expanded` ids, the ancestors of the selection, and everything with `all` |
+//! | `selection` | — | the Design panel's selection: `{ ids, count, kind, kinds, nodes, common, mixed, parentAutoLayout, canAlign, booleanOperation, text, component, page, parents, allParentsAutoLayout, insideInstance, hasStatus, canAddVariant, canCombineVariants }` (see [`selection`], [`crate::panels::selection_facts`]) |
 //! | `node` | `{ id, depth? }` | the engine's `node_json` for one layer with the panels' keys ([`crate::panels::node_json`]) |
 //! | `document` | `{ depth?, allPages? }` | the engine's document summary (`inspect::document`) |
 //! | `selectionColors` | `{ ids? }` | `select.colors` |
@@ -47,7 +47,7 @@
 //! | `prefs` | — | `{ nudgeSmall, nudgeBig, keepTool, renameDuplicates, highlightOnHover, numberKeysOpacity, showDimensions, reduceMotion }` |
 //! | `keymap` | `{ platform?: "mac" or "other" }` | `{ bindings: [{ group, id, title, keys, shown, context }], gestures: [{ group, label, keys }] }`: the default shortcuts (`keys` as kits write them, `shown` the engine's display text, `context` `canvas`, `text` or `both`) |
 //! | `toolbar` | — | `{ tool, devMode, readOnly, isBoard, vectorEdit: null or { tool }, shapeBuilder: bool, interaction }` (see [`toolbar`]) |
-//! | `layersAt` | `{ x, y }` (document pixels) | `select.layersAt`: `{ layers: [{ id, name, type, depth }] }`, as the engine lists them (the frame, then the layers in it) |
+//! | `layersAt` | `{ x, y }` (document pixels) | `select.layersAt`: `{ layers: [{ id, name, kind, depth }] }`, as the engine lists them (the frame, then the layers in it) |
 //! | `distances` | `{ ids?, to? }` | `measure.distances` in document pixels: `{ lines: [{ x0, y0, x1, y1, label, dashed }] }` |
 //! | `paddingLines` | `{ id? }` | `measure.padding` in document pixels: `{ frame, lines }` |
 //! | `redlines` | `{ page?, id? }` | `devMode.measurements` in document pixels: `[{ from, fromName, index, to, toName, side, labels, lines }]` |
@@ -179,7 +179,7 @@ fn layers(doc: &DesignDocument, params: &Value) -> Result<Value, String> {
         let mut v = json!({
             "id": id,
             "name": n.name,
-            "type": n.kind.type_name(),
+            "kind": n.kind.word(),
             "icon": icon(w.d, id),
             "hidden": !n.visible,
             "locked": n.locked,
@@ -254,7 +254,7 @@ fn selection(doc: &DesignDocument) -> Result<Value, String> {
         1 => labels.into_iter().next().map_or(Value::Null, |l| json!(l)),
         _ => json!("Mixed"),
     };
-    let types: BTreeSet<&str> = ids.iter().filter_map(|i| d.node(*i)).map(|n| n.kind.type_name()).collect();
+    let kinds: BTreeSet<&str> = ids.iter().filter_map(|i| d.node(*i)).map(|n| n.kind.word()).collect();
     let parent_al = ids.iter().filter_map(|i| d.node(*i)).any(|n| n.parent.and_then(|p| d.node(p)).is_some_and(|p| p.layout.is_some()));
     let text = text_runs(doc.session(), d, ids);
     let component = ids.first().copied().filter(|_| ids.len() == 1).map(|id| {
@@ -275,7 +275,7 @@ fn selection(doc: &DesignDocument) -> Result<Value, String> {
         "ids": ids,
         "count": ids.len(),
         "kind": kind,
-        "types": types,
+        "kinds": kinds,
         "nodes": nodes,
         "common": common,
         "mixed": mixed,

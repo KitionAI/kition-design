@@ -69,7 +69,7 @@ export function PaintSections(_props: { text?: boolean } = {}) {
     if (p?.kind === 'selectionColor' && JSON.stringify(p.selection) !== JSON.stringify(inspect.selection)) closePicker()
   }, [inspect.selection])
   if (!data) return null
-  const text = data.nodes.some((n) => n.type === 'TEXT')
+  const text = data.nodes.some((n) => n.kind === 'text')
   return (
     <div className="design-paint-sections" data-testid="design-paint-sections">
       {text ? <TypographySection data={data} /> : null}

@@ -12,7 +12,7 @@ pub fn node_json(doc: &Document, id: NodeId, depth: usize) -> Value {
     let mut v = json!({
         "id": n.id,
         "name": n.name,
-        "type": n.kind.type_name(),
+        "kind": n.kind.word(),
     });
     let Some(o) = v.as_object_mut() else { return v };
     if !n.is_page() {
@@ -310,7 +310,7 @@ pub fn layer_tree(doc: &Document, page: NodeId, limit: usize) -> (Value, bool) {
             return None;
         }
         *left -= 1;
-        let mut v = json!({ "id": n.id, "name": n.name, "type": n.kind.type_name() });
+        let mut v = json!({ "id": n.id, "name": n.name, "kind": n.kind.word() });
         if !n.children.is_empty() {
             let children: Vec<Value> = n.children.iter().rev().filter_map(|c| walk(doc, *c, left, cut)).collect();
             if children.len() < n.children.len() {

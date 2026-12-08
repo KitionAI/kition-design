@@ -15,9 +15,9 @@ export type ProtoAnswer = {
   frames: Array<{ id: number; name: string }>
 }
 
-type Row = { id: number; name: string; type: string; children?: Row[] }
+type Row = { id: number; name: string; kind: string; children?: Row[] }
 
-export type LayerInfo = { id: number; name: string; type: string; parent: number | null; children: number[] }
+export type LayerInfo = { id: number; name: string; kind: string; parent: number | null; children: number[] }
 
 export type Tree = {
   page: number
@@ -26,7 +26,7 @@ export type Tree = {
   sections: number[]
 }
 
-const FRAME_LIKE = new Set(['FRAME', 'COMPONENT', 'COMPONENT_SET', 'INSTANCE'])
+const FRAME_LIKE = new Set(['frame', 'component', 'componentSet', 'instance'])
 export const isFrameLike = (type: string | undefined) => FRAME_LIKE.has(type ?? '')
 
 export function useTree(): Tree | null {
@@ -37,8 +37,8 @@ export function useTree(): Tree | null {
     const sections: number[] = []
     const walk = (rows: Row[], parent: number | null) => {
       for (const row of rows) {
-        nodes.set(row.id, { id: row.id, name: row.name, type: row.type, parent, children: (row.children ?? []).map((c) => c.id) })
-        if (row.type === 'SECTION') sections.push(row.id)
+        nodes.set(row.id, { id: row.id, name: row.name, kind: row.kind, parent, children: (row.children ?? []).map((c) => c.id) })
+        if (row.kind === 'section') sections.push(row.id)
         if (row.children) walk(row.children, row.id)
       }
     }
@@ -59,8 +59,8 @@ export function topLevelFrame(tree: Tree | null, id: number): number | null {
   // The outermost that is not a section.
   for (let i = chain.length - 1; i >= 0; i -= 1) {
     const node = tree.nodes.get(chain[i]!)
-    if (node?.type === 'SECTION') continue
-    return isFrameLike(node?.type) ? chain[i]! : null
+    if (node?.kind === 'section') continue
+    return isFrameLike(node?.kind) ? chain[i]! : null
   }
   return null
 }

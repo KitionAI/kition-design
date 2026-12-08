@@ -171,8 +171,8 @@ fn ids(list: &Value) -> Vec<String> {
 /// The component `Button` on `Home` and its layer `Bg`, and the instance's `Bg`.
 async fn button(f: &Fixture) -> (u64, u64) {
     let layers = f.layers(f.page_id("Home").await).await;
-    let of = |kind: &str| layers.as_array().unwrap().iter().find(|layer| layer["type"] == kind).unwrap()["children"][0]["id"].as_u64().unwrap();
-    (of("COMPONENT"), of("INSTANCE"))
+    let of = |kind: &str| layers.as_array().unwrap().iter().find(|layer| layer["kind"] == kind).unwrap()["children"][0]["id"].as_u64().unwrap();
+    (of("component"), of("instance"))
 }
 
 /// A refusal of a write whose premises others changed, naming `id` with `reason`.

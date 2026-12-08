@@ -80,9 +80,9 @@ fn a_click_navigates_back_returns_and_the_document_never_changes() {
     assert_eq!((hot["x"].as_f64(), hot["y"].as_f64(), hot["width"].as_f64()), (Some(20.0), Some(20.0), Some(120.0)));
     assert_eq!(hot["triggers"], json!(["onClick"]));
 
-    let hover = event(&mut doc, json!({ "type": "pointerMove", "x": 50, "y": 50 }));
+    let hover = event(&mut doc, json!({ "kind": "pointerMove", "x": 50, "y": 50 }));
     assert_eq!(hover["cursor"], "pointer");
-    let clicked = event(&mut doc, json!({ "type": "click", "x": 50, "y": 50 }));
+    let clicked = event(&mut doc, json!({ "kind": "click", "x": 50, "y": 50 }));
     assert_eq!(clicked["handled"], true);
     assert_eq!(clicked["changed"], true);
     assert_eq!(clicked["state"]["current"], b);
@@ -98,7 +98,7 @@ fn a_click_navigates_back_returns_and_the_document_never_changes() {
     assert_eq!(back["transition"]["kind"], "back");
     assert_eq!(back["transition"]["transition"], json!({ "kind": "push", "direction": "right" }), "back plays it the other way");
 
-    let missed = event(&mut doc, json!({ "type": "click", "x": 300, "y": 250 }));
+    let missed = event(&mut doc, json!({ "kind": "click", "x": 300, "y": 250 }));
     assert_eq!((missed["handled"].as_bool(), missed["missed"].as_bool()), (Some(false), Some(true)));
     assert_eq!(doc.revision(), revision, "playing never moves the revision");
     assert!(!doc.dirty());
@@ -120,7 +120,7 @@ fn render_draws_the_screen_and_a_transition_at_any_point() {
     assert_eq!((image.width(), image.height()), (200, 150));
     assert_eq!(rgba_at(&mut doc, json!({}), 50, 50), [255, 0, 0, 255], "the red button");
     assert!(doc.player_render(&json!({ "state": "from" })).is_err(), "no transition yet");
-    event(&mut doc, json!({ "type": "click", "x": 50, "y": 50 }));
+    event(&mut doc, json!({ "kind": "click", "x": 50, "y": 50 }));
     assert_eq!(rgba_at(&mut doc, json!({}), 50, 50), [0, 0, 255, 255], "B's blue panel");
     assert_eq!(rgba_at(&mut doc, json!({ "state": "from" }), 50, 50), [255, 0, 0, 255], "what showed before");
     let mid = rgba_at(&mut doc, json!({ "progress": 0.5 }), 50, 50);
@@ -158,7 +158,7 @@ fn overlays_open_centred_and_close_on_a_click_outside() {
     )
     .unwrap();
     start(&mut doc, &a);
-    let opened = event(&mut doc, json!({ "type": "click", "x": 50, "y": 50 }));
+    let opened = event(&mut doc, json!({ "kind": "click", "x": 50, "y": 50 }));
     let o = &opened["state"]["overlays"][0];
     assert_eq!(o["id"], menu);
     assert_eq!((o["x"].as_f64(), o["y"].as_f64(), o["width"].as_f64()), (Some(150.0), Some(125.0), Some(100.0)));
@@ -170,7 +170,7 @@ fn overlays_open_centred_and_close_on_a_click_outside() {
     let dark = rgba_at(&mut doc, json!({}), 300, 20);
     assert!(dark[0] < 160, "the overlay's background is over the screen: {dark:?}");
     assert!(doc.player_render(&json!({ "progress": 0.3 })).is_ok());
-    let closed = event(&mut doc, json!({ "type": "click", "x": 10, "y": 290 }));
+    let closed = event(&mut doc, json!({ "kind": "click", "x": 10, "y": 290 }));
     assert_eq!(closed["state"]["overlays"], json!([]));
     assert_eq!(closed["transition"]["kind"], "overlayClose");
     assert!(doc.player_render(&json!({ "progress": 0.5 })).is_ok(), "closing animates too");
@@ -191,14 +191,14 @@ fn set_variable_and_conditionals_run_on_the_players_copy() {
     .unwrap();
     let variables = doc.query("variables", &json!({})).unwrap();
     start(&mut doc, &a);
-    let first = event(&mut doc, json!({ "type": "click", "x": 50, "y": 50 }));
+    let first = event(&mut doc, json!({ "kind": "click", "x": 50, "y": 50 }));
     assert_eq!(first["state"]["current"], a, "count is 1");
-    let second = event(&mut doc, json!({ "type": "click", "x": 50, "y": 50 }));
+    let second = event(&mut doc, json!({ "kind": "click", "x": 50, "y": 50 }));
     assert_eq!(second["state"]["current"], b, "count is 2");
     assert_eq!(doc.query("variables", &json!({})).unwrap(), variables, "the file's variable is untouched");
     let again = doc.player("restart", &json!({})).unwrap();
     assert_eq!(again["state"]["current"], a);
-    assert_eq!(event(&mut doc, json!({ "type": "click", "x": 50, "y": 50 }))["state"]["current"], a, "restart starts the variables over");
+    assert_eq!(event(&mut doc, json!({ "kind": "click", "x": 50, "y": 50 }))["state"]["current"], a, "restart starts the variables over");
 }
 
 #[test]
@@ -207,9 +207,9 @@ fn hover_reverts_keys_fire_and_r_restarts() {
     doc.execute("proto.interaction.add", json!({ "id": button, "trigger": { "kind": "onHover" }, "action": { "kind": "navigate", "dest": b } }))
         .unwrap();
     start(&mut doc, &a);
-    let over = event(&mut doc, json!({ "type": "pointerMove", "x": 60, "y": 60 }));
+    let over = event(&mut doc, json!({ "kind": "pointerMove", "x": 60, "y": 60 }));
     assert_eq!(over["state"]["current"], b);
-    let out = event(&mut doc, json!({ "type": "pointerMove", "x": 390, "y": 290 }));
+    let out = event(&mut doc, json!({ "kind": "pointerMove", "x": 390, "y": 290 }));
     assert_eq!(out["state"]["current"], a, "leaving the hotspot reverts");
     assert_eq!(out["transition"]["kind"], "revert");
 
@@ -220,13 +220,13 @@ fn hover_reverts_keys_fire_and_r_restarts() {
     )
     .unwrap();
     start(&mut doc, &a);
-    assert_eq!(event(&mut doc, json!({ "type": "key", "key": "k" }))["handled"], false, "without Shift");
-    let keyed = event(&mut doc, json!({ "type": "key", "key": "K", "shift": true }));
+    assert_eq!(event(&mut doc, json!({ "kind": "key", "key": "k" }))["handled"], false, "without Shift");
+    let keyed = event(&mut doc, json!({ "kind": "key", "key": "K", "shift": true }));
     assert_eq!((keyed["handled"].as_bool(), &keyed["state"]["current"]), (Some(true), &b));
-    let restarted = event(&mut doc, json!({ "type": "key", "key": "r" }));
+    let restarted = event(&mut doc, json!({ "kind": "key", "key": "r" }));
     assert_eq!(restarted["state"]["current"], a);
     assert_eq!(restarted["transition"]["kind"], "restart");
-    let stepped = event(&mut doc, json!({ "type": "key", "key": "ArrowRight" }));
+    let stepped = event(&mut doc, json!({ "kind": "key", "key": "ArrowRight" }));
     assert_eq!(stepped["state"]["current"], b, "the arrows step through the frames");
 }
 
@@ -244,21 +244,21 @@ fn an_overflowing_frame_scrolls_with_the_wheel_and_scroll_to() {
     start(&mut doc, &a);
     let state = doc.player("state", &json!({})).unwrap()["state"].clone();
     assert_eq!(state["scrollRange"], json!([0.0, 500.0]));
-    let wheeled = event(&mut doc, json!({ "type": "wheel", "x": 200, "y": 150, "dx": 0, "dy": 120 }));
+    let wheeled = event(&mut doc, json!({ "kind": "wheel", "x": 200, "y": 150, "dx": 0, "dy": 120 }));
     assert_eq!(wheeled["state"]["scroll"], json!([0.0, 120.0]));
     let top = doc.player("scrollTo", &json!({ "x": 0, "y": 0 })).unwrap();
     assert_eq!(top["state"]["scroll"], json!([0.0, 0.0]));
-    let scrolled = event(&mut doc, json!({ "type": "click", "x": 320, "y": 40 }));
+    let scrolled = event(&mut doc, json!({ "kind": "click", "x": 320, "y": 40 }));
     assert_eq!(scrolled["state"]["scroll"], json!([0.0, 500.0]), "as far as it scrolls");
     assert_eq!(scrolled["transition"]["kind"], "scroll");
     assert!(doc.player_render(&json!({ "progress": 0.5 })).is_ok());
     // A drag scrolls too.
     doc.player("scrollTo", &json!({ "x": 0, "y": 0 })).unwrap();
-    event(&mut doc, json!({ "type": "pointerDown", "x": 200, "y": 200 }));
-    let dragged = event(&mut doc, json!({ "type": "pointerMove", "x": 200, "y": 100 }));
+    event(&mut doc, json!({ "kind": "pointerDown", "x": 200, "y": 200 }));
+    let dragged = event(&mut doc, json!({ "kind": "pointerMove", "x": 200, "y": 100 }));
     assert_eq!(dragged["state"]["scroll"], json!([0.0, 100.0]));
     assert_eq!(dragged["cursor"], "grabbing");
-    event(&mut doc, json!({ "type": "pointerUp", "x": 200, "y": 100 }));
+    event(&mut doc, json!({ "kind": "pointerUp", "x": 200, "y": 100 }));
 }
 
 #[test]
@@ -270,12 +270,12 @@ fn drags_fire_on_drag_with_a_follow_vector() {
     )
     .unwrap();
     start(&mut doc, &a);
-    event(&mut doc, json!({ "type": "pointerDown", "x": 100, "y": 50 }));
-    let right = event(&mut doc, json!({ "type": "pointerMove", "x": 130, "y": 50 }));
+    event(&mut doc, json!({ "kind": "pointerDown", "x": 100, "y": 50 }));
+    let right = event(&mut doc, json!({ "kind": "pointerMove", "x": 130, "y": 50 }));
     assert_eq!(right["state"]["current"], a, "a push left only starts on a drag to the left");
-    event(&mut doc, json!({ "type": "pointerUp", "x": 130, "y": 50 }));
-    event(&mut doc, json!({ "type": "pointerDown", "x": 100, "y": 50 }));
-    let left = event(&mut doc, json!({ "type": "pointerMove", "x": 70, "y": 52 }));
+    event(&mut doc, json!({ "kind": "pointerUp", "x": 130, "y": 50 }));
+    event(&mut doc, json!({ "kind": "pointerDown", "x": 100, "y": 50 }));
+    let left = event(&mut doc, json!({ "kind": "pointerMove", "x": 70, "y": 52 }));
     assert_eq!(left["state"]["current"], b);
     assert_eq!(left["transition"]["follow"], json!({ "x": -1.0, "y": 0.0, "length": 400.0 }));
 }
@@ -295,12 +295,12 @@ fn the_player_follows_edits_and_devices_and_checks_its_params() {
     assert_eq!(state["screen"], json!({ "width": 500.0, "height": 400.0 }));
     assert_eq!(state["frame"]["x"], 50.0, "a smaller frame sits centred on the device");
     assert_eq!(state["device"]["name"], "Custom size");
-    let clicked = event(&mut doc, json!({ "type": "click", "x": 100, "y": 100 }));
+    let clicked = event(&mut doc, json!({ "kind": "click", "x": 100, "y": 100 }));
     assert_eq!(clicked["state"]["current"], b, "pointer positions are screen units");
     for (command, params) in [
         ("event", json!({})),
         ("event", json!({ "type": "fling" })),
-        ("event", json!({ "type": "click" })),
+        ("event", json!({ "kind": "click" })),
         ("resize", json!({ "width": 0 })),
         ("dance", json!({})),
     ] {
@@ -326,7 +326,7 @@ fn smart_animate_tweens_matching_layers() {
     )
     .unwrap();
     start(&mut doc, &a);
-    let t = event(&mut doc, json!({ "type": "key", "key": " " }));
+    let t = event(&mut doc, json!({ "kind": "key", "key": " " }));
     assert_eq!(t["transition"]["smartAnimate"], true);
     let green = |p: [u8; 4]| p[1] > 200 && p[0] < 60;
     assert!(green(rgba_at(&mut doc, json!({ "progress": 0.5 }), 200, 150)), "half way the box is in the middle");
@@ -374,7 +374,7 @@ fn inspect_reads_the_layer_under_the_pointer_from_the_players_copy() {
     let frame = doc.player("inspect", &json!({ "x": 300, "y": 250 })).unwrap();
     assert_eq!(frame["id"], a, "outside the button: the frame");
     // The prototype sets the width on its copy: Inspect reads the copy, the file keeps 120.
-    event(&mut doc, json!({ "type": "click", "x": 50, "y": 50 }));
+    event(&mut doc, json!({ "kind": "click", "x": 50, "y": 50 }));
     let after = doc.player("inspect", &json!({ "id": button })).unwrap();
     assert_eq!(width(&after["sections"]), "200", "{after}");
     assert_eq!(after["area"]["width"], 200.0);
@@ -394,7 +394,7 @@ fn the_player_recovers_when_its_frames_are_deleted() {
     let c = doc.execute("frame.add", json!({ "x": 1200, "y": 0, "width": 400, "height": 300 })).unwrap()["id"].clone();
     doc.execute("proto.interaction.add", json!({ "id": button, "dest": b })).unwrap();
     start(&mut doc, &a);
-    assert_eq!(event(&mut doc, json!({ "type": "click", "x": 50, "y": 50 }))["state"]["current"], b);
+    assert_eq!(event(&mut doc, json!({ "kind": "click", "x": 50, "y": 50 }))["state"]["current"], b);
     doc.execute("edit.delete", json!({ "ids": [a] })).unwrap();
     let state = doc.player("state", &json!({})).unwrap()["state"].clone();
     assert_eq!(state["current"], b, "still on the frame playing");
@@ -427,7 +427,7 @@ fn transition_pictures_keep_within_their_budget() {
     )
     .unwrap();
     start(&mut doc, &a);
-    event(&mut doc, json!({ "type": "click", "x": 50, "y": 50 }));
+    event(&mut doc, json!({ "kind": "click", "x": 50, "y": 50 }));
     let (w, h, _) = rgba(&mut doc, json!({ "scale": 1.4, "progress": 0.5 }));
     assert!(w * h <= 8 * 1024 * 1024, "{w} x {h} inside the transition");
     assert!(w * h > 7 * 1024 * 1024, "{w} x {h}: lowered only as far as it has to be");
@@ -443,15 +443,15 @@ fn a_cancelled_press_fires_nothing_and_reverts_while_pressing() {
     let (mut doc, a, button, b) = design();
     doc.execute("proto.interaction.add", json!({ "id": button, "dest": b })).unwrap();
     start(&mut doc, &a);
-    let idle = event(&mut doc, json!({ "type": "pointerCancel" }));
+    let idle = event(&mut doc, json!({ "kind": "pointerCancel" }));
     assert_eq!((idle["handled"].as_bool(), idle["missed"].as_bool()), (Some(false), Some(false)), "nothing pressed");
-    event(&mut doc, json!({ "type": "pointerDown", "x": 60, "y": 60 }));
+    event(&mut doc, json!({ "kind": "pointerDown", "x": 60, "y": 60 }));
     assert_eq!(doc.player("state", &json!({})).unwrap()["state"]["pressed"], true);
-    let cancelled = event(&mut doc, json!({ "type": "pointerCancel" }));
+    let cancelled = event(&mut doc, json!({ "kind": "pointerCancel" }));
     assert_eq!(cancelled["handled"], true, "the press ended");
     assert_eq!(cancelled["missed"], false, "no hotspot hints");
     assert_eq!((&cancelled["state"]["pressed"], &cancelled["state"]["current"]), (&json!(false), &a));
-    let up = event(&mut doc, json!({ "type": "pointerUp", "x": 60, "y": 60 }));
+    let up = event(&mut doc, json!({ "kind": "pointerUp", "x": 60, "y": 60 }));
     assert_eq!((&up["state"]["current"], up["missed"].as_bool()), (&a, Some(false)), "the late release clicks nothing");
 
     // While pressing: the cancel reverts it.
@@ -459,8 +459,8 @@ fn a_cancelled_press_fires_nothing_and_reverts_while_pressing() {
     doc.execute("proto.interaction.add", json!({ "id": button, "trigger": { "kind": "onPress" }, "action": { "kind": "navigate", "dest": b } }))
         .unwrap();
     start(&mut doc, &a);
-    assert_eq!(event(&mut doc, json!({ "type": "pointerDown", "x": 60, "y": 60 }))["state"]["current"], b);
-    let cancelled = event(&mut doc, json!({ "type": "pointerCancel" }));
+    assert_eq!(event(&mut doc, json!({ "kind": "pointerDown", "x": 60, "y": 60 }))["state"]["current"], b);
+    let cancelled = event(&mut doc, json!({ "kind": "pointerCancel" }));
     assert_eq!(cancelled["state"]["current"], a, "the press state reverts");
     assert_eq!(cancelled["transition"]["kind"], "revert");
 
@@ -469,20 +469,20 @@ fn a_cancelled_press_fires_nothing_and_reverts_while_pressing() {
     doc.execute("proto.interaction.add", json!({ "id": button, "trigger": { "kind": "mouseUp" }, "action": { "kind": "navigate", "dest": b } }))
         .unwrap();
     start(&mut doc, &a);
-    event(&mut doc, json!({ "type": "pointerDown", "x": 60, "y": 60 }));
-    assert_eq!(event(&mut doc, json!({ "type": "pointerCancel" }))["state"]["current"], a);
-    assert_eq!(event(&mut doc, json!({ "type": "pointerUp", "x": 60, "y": 60 }))["state"]["current"], a);
+    event(&mut doc, json!({ "kind": "pointerDown", "x": 60, "y": 60 }));
+    assert_eq!(event(&mut doc, json!({ "kind": "pointerCancel" }))["state"]["current"], a);
+    assert_eq!(event(&mut doc, json!({ "kind": "pointerUp", "x": 60, "y": 60 }))["state"]["current"], a);
 
     // A drag that scrolls ends: the cursor lets go and the scroll stays where the drag left it.
     let (mut doc, a, _, _) = design();
     doc.execute("shape.rectangle", json!({ "x": 0, "y": 700, "width": 100, "height": 100, "parent": a })).unwrap();
     doc.execute("node.set", json!({ "ids": [a], "props": { "overflow": "vertical", "clip": true } })).unwrap();
     start(&mut doc, &a);
-    event(&mut doc, json!({ "type": "pointerDown", "x": 200, "y": 200 }));
-    assert_eq!(event(&mut doc, json!({ "type": "pointerMove", "x": 200, "y": 100 }))["cursor"], "grabbing");
-    let cancelled = event(&mut doc, json!({ "type": "pointerCancel" }));
+    event(&mut doc, json!({ "kind": "pointerDown", "x": 200, "y": 200 }));
+    assert_eq!(event(&mut doc, json!({ "kind": "pointerMove", "x": 200, "y": 100 }))["cursor"], "grabbing");
+    let cancelled = event(&mut doc, json!({ "kind": "pointerCancel" }));
     assert_ne!(cancelled["cursor"], "grabbing");
     assert_eq!(cancelled["state"]["scroll"], json!([0.0, 100.0]));
-    let moved = event(&mut doc, json!({ "type": "pointerMove", "x": 200, "y": 0 }));
+    let moved = event(&mut doc, json!({ "kind": "pointerMove", "x": 200, "y": 0 }));
     assert_eq!(moved["state"]["scroll"], json!([0.0, 100.0]), "moving after the cancel drags nothing");
 }

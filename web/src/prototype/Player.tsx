@@ -599,7 +599,7 @@ export function Player({ start, width, height, hotspotHints, deviceFrame, scaleM
       back: () => void send('back'),
       key: async (event) => {
         if (MODIFIERS.has(event.key)) return false
-        const answer = await send('event', { type: 'key', key: event.key, shift: event.shiftKey, ctrl: event.ctrlKey, alt: event.altKey, meta: event.metaKey })
+        const answer = await send('event', { kind: 'key', key: event.key, shift: event.shiftKey, ctrl: event.ctrlKey, alt: event.altKey, meta: event.metaKey })
         return answer?.handled === true
       },
     }),
@@ -669,7 +669,7 @@ export function Player({ start, width, height, hotspotHints, deviceFrame, scaleM
   /** The press ends at `q`, or is cancelled (`null`): the engine's `pointerCancel` fires nothing. */
   const release = (q: { x: number; y: number } | null) => {
     const a = anim.current
-    void send('event', q ? { type: 'pointerUp', ...q } : { type: 'pointerCancel' }).then(() => {
+    void send('event', q ? { kind: 'pointerUp', ...q } : { kind: 'pointerCancel' }).then(() => {
       // A followed drag let go: the rest plays out.
       if (a && anim.current === a && a.follow && a.down) {
         a.down = null
@@ -696,7 +696,7 @@ export function Player({ start, width, height, hotspotHints, deviceFrame, scaleM
                 event.currentTarget.setPointerCapture(event.pointerId)
                 const q = toPoint(event)
                 downAt.set(q)
-                void send('event', { type: 'pointerDown', ...q }).then(() => {
+                void send('event', { kind: 'pointerDown', ...q }).then(() => {
                   const a = anim.current
                   if (a?.follow) a.down = q
                 })
@@ -705,7 +705,7 @@ export function Player({ start, width, height, hotspotHints, deviceFrame, scaleM
                 const q = toPoint(event)
                 followDrag(q)
                 onPointer?.(q)
-                move({ type: 'pointerMove', ...q })
+                move({ kind: 'pointerMove', ...q })
               }}
               onPointerUp={(event) => {
                 if (event.button !== 0 || !downAt.get()) return
@@ -721,12 +721,12 @@ export function Player({ start, width, height, hotspotHints, deviceFrame, scaleM
               }}
               onPointerLeave={() => {
                 onPointer?.(null)
-                if (!downAt.get()) move({ type: 'pointerLeave' })
+                if (!downAt.get()) move({ kind: 'pointerLeave' })
               }}
               onWheel={(event) => {
                 const q = toPoint(event)
                 const k = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? placement.screen.height : 1
-                void send('event', { type: 'wheel', ...q, dx: (event.deltaX * k) / scale, dy: (event.deltaY * k) / scale })
+                void send('event', { kind: 'wheel', ...q, dx: (event.deltaX * k) / scale, dy: (event.deltaY * k) / scale })
               }}
             >
               <canvas ref={canvas} className="design-proto-canvas" style={{ width: placement.screen.width, height: placement.screen.height }} data-testid={testId ? `${testId}-canvas` : undefined} />

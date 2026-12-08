@@ -28,10 +28,10 @@ export function SelectionHeader() {
   const tipFor = useShortcutTip()
   const keymap = useQuery<{ bindings: Array<{ id: string; keys: string[] }> }>('keymap')
   const keysOf = (command: string) => prettyShortcut(keymap?.bindings.find((b) => b.id === command)?.keys[0])
-  const kinds = common(nodes, (n) => n.type)
+  const kinds = common(nodes, (n) => n.kind)
   const label = !kinds ? t('Mixed') : nodes.length === 1 ? t(answer.kind ?? '') : t(`${answer.kind ?? ''}s`)
-  const isFrame = nodes.length === 1 && kinds === 'FRAME'
-  const isGroup = nodes.length > 0 && kinds === 'GROUP'
+  const isFrame = nodes.length === 1 && kinds === 'frame'
+  const isGroup = nodes.length > 0 && kinds === 'group'
   const presets = useQuery<Preset[]>('framePresets', {}, { skip: !isFrame })
   const typeButton = useRef<HTMLButtonElement>(null)
   const boolButton = useRef<HTMLButtonElement>(null)

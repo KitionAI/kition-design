@@ -302,6 +302,30 @@ pub struct Guide {
 }
 
 impl NodeKind {
+    /// The layer's variety as it is stored and as commands take and readouts give it (`frame`,
+    /// `booleanOp`, the words of `node.add`'s `kind`).
+    pub fn word(&self) -> &'static str {
+        match self {
+            NodeKind::Page { .. } => "page",
+            NodeKind::Frame => "frame",
+            NodeKind::Group => "group",
+            NodeKind::Section { .. } => "section",
+            NodeKind::Rectangle => "rectangle",
+            NodeKind::Ellipse { .. } => "ellipse",
+            NodeKind::Polygon { .. } => "polygon",
+            NodeKind::Star { .. } => "star",
+            NodeKind::Line => "line",
+            NodeKind::Vector { .. } => "vector",
+            NodeKind::Text(_) => "text",
+            NodeKind::BooleanOp { .. } => "booleanOp",
+            NodeKind::Component { .. } => "component",
+            NodeKind::ComponentSet { .. } => "componentSet",
+            NodeKind::Instance { .. } => "instance",
+            NodeKind::Slice => "slice",
+        }
+    }
+
+    /// The plug-in API's node type (`FRAME`, `BOOLEAN_OPERATION`); readouts give [`Self::word`].
     pub fn type_name(&self) -> &'static str {
         match self {
             NodeKind::Page { .. } => "PAGE",

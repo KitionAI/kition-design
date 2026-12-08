@@ -24,9 +24,9 @@ export function variantsFor(tree: Tree | null, node: number): { options: number[
   let at: number | null = node
   for (let i = 0; at != null && i < 256; i += 1) {
     const info: LayerInfo | undefined = tree?.nodes.get(at)
-    if (info?.type === 'COMPONENT') {
+    if (info?.kind === 'component') {
       const parent = info.parent != null ? tree?.nodes.get(info.parent) : undefined
-      return { options: parent?.type === 'COMPONENT_SET' ? [...parent.children].reverse() : [at], mine: at }
+      return { options: parent?.kind === 'componentSet' ? [...parent.children].reverse() : [at], mine: at }
     }
     at = info?.parent ?? null
   }

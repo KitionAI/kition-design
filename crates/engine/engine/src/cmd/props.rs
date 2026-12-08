@@ -336,7 +336,7 @@ fn layout_mut<'a>(cmd: &str, k: &str, n: &'a mut Node) -> Result<&'a mut AutoLay
                 "`{k}` is an auto layout property, and layer {} “{}” is a {} (only frames, components and instances have auto layout)",
                 n.id,
                 n.name,
-                n.kind.type_name()
+                n.kind.word()
             ),
         ));
     }
@@ -935,7 +935,7 @@ fn set_path(cmd: &str, doc: &mut Document, id: NodeId, v: &Value, props: &Map<St
     let d = v.as_str().ok_or_else(|| bad(cmd, "`path` must be SVG path data (a string)"))?;
     let n = doc.get(id)?;
     if !matches!(n.kind, NodeKind::Vector { .. }) {
-        return Err(bad(cmd, format!("`path` applies to vector layers, and layer {} “{}” is a {}", n.id, n.name, n.kind.type_name())));
+        return Err(bad(cmd, format!("`path` applies to vector layers, and layer {} “{}” is a {}", n.id, n.name, n.kind.word())));
     }
     if crate::components::inside_instance(doc, id) {
         return Err(bad(cmd, format!("`path`: layer {} “{}” is inside an instance: edit its main component, or detach the instance", n.id, n.name)));
@@ -1236,7 +1236,7 @@ pub fn describe(doc: &Document, id: NodeId) -> Value {
     let mut v = json!({
         "id": n.id,
         "name": n.name,
-        "type": n.kind.type_name(),
+        "kind": n.kind.word(),
         "x": c[4], "y": c[5],
         "width": n.width, "height": n.height,
         "rotation": kition_design_geom::round_to(kition_design_geom::rotation_degrees(n.transform), 3),

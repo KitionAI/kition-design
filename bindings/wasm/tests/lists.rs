@@ -94,7 +94,7 @@ fn assets_list_tiles_folders_and_styles_and_drop_preview_finds_the_frame() {
     assert!(list["folders"].as_array().unwrap().iter().any(|f| f["name"].as_str().unwrap().ends_with("Buttons")), "{list}");
     assert_eq!(tiles.iter().find(|t| t["name"] == "_Private").unwrap()["hidden"], true);
     let style = &list["styles"][0];
-    assert_eq!((style["type"].as_str(), style["folder"].as_str(), style["label"].as_str()), (Some("paint"), Some("Brand"), Some("Red")));
+    assert_eq!((style["kind"].as_str(), style["folder"].as_str(), style["label"].as_str()), (Some("paint"), Some("Brand"), Some("Red")));
     let found = doc.query("assets.list", &json!({ "query": "PRIM" })).unwrap();
     assert_eq!(found["count"], 1, "the search matches any case");
     assert_eq!(found["styles"], json!([]));
@@ -370,7 +370,7 @@ fn prototype_destinations_and_expressions() {
     doc.execute("variable.add", json!({ "collection": "State", "name": "count", "kind": "number", "value": 0 })).unwrap();
     let ok = doc.query("proto.parseExpression", &json!({ "text": "count + 1", "expect": "value", "variable": "count" })).unwrap();
     assert_eq!(ok["ok"], true, "{ok}");
-    assert_eq!(ok["type"], "number");
+    assert_eq!(ok["kind"], "number");
     assert!(ok["display"].as_str().unwrap().contains("count"));
     assert!(ok["expr"].is_object() || ok["expr"].is_array());
     let cond = doc.query("proto.parseExpression", &json!({ "text": "count + 1", "expect": "condition" })).unwrap();

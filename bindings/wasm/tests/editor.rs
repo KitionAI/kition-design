@@ -31,7 +31,7 @@ fn event(action: PointerAction, x: f64, y: f64) -> ToolPointer {
 
 fn frame_id(doc: &DesignDocument) -> Value {
     let rows = doc.query("layers", &json!({})).unwrap();
-    rows["rows"].as_array().unwrap().iter().find(|r| r["type"] == "FRAME").unwrap()["id"].clone()
+    rows["rows"].as_array().unwrap().iter().find(|r| r["kind"] == "frame").unwrap()["id"].clone()
 }
 
 #[test]
@@ -226,11 +226,11 @@ fn queries_answer_the_panels() {
     assert_eq!(pages["pages"][0]["current"], true);
     let layers = doc.query("layers", &json!({})).unwrap();
     let frame = &layers["rows"][0];
-    assert_eq!((frame["type"].as_str(), frame["icon"].as_str(), frame["hidden"].as_bool()), (Some("FRAME"), Some("frame"), Some(false)));
+    assert_eq!((frame["kind"].as_str(), frame["icon"].as_str(), frame["hidden"].as_bool()), (Some("frame"), Some("frame"), Some(false)));
     assert_eq!(frame["expanded"], false, "collapsed until expanded");
     let id = frame["id"].clone();
     let open = doc.query("layers", &json!({ "expanded": [id] })).unwrap();
-    assert_eq!(open["rows"][0]["children"][0]["type"], "RECTANGLE");
+    assert_eq!(open["rows"][0]["children"][0]["kind"], "rectangle");
     // The Design panel: shared values and mixed ones.
     let nothing = doc.query("selection", &json!({})).unwrap();
     assert_eq!(nothing["page"]["background"], "#F5F5F5");

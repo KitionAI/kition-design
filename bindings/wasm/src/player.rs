@@ -33,7 +33,7 @@
 //! | `stop` | `{}` | stops: `{ stopped: bool }` |
 //! | `state` | `{ time? }` | the state, without firing timers |
 //! | `tick` | `{ time? }` | fires the timers due |
-//! | `event` | `{ type, …, time? }` (below) | one input event |
+//! | `event` | `{ kind, …, time? }` (below) | one input event |
 //! | `restart` | `{ start?, time? }` | back to the start (or another flow's start) with the document as it is |
 //! | `back` | `{ time? }` | closes the top overlay, else goes back one screen |
 //! | `closeOverlay` | `{ time? }` | closes the top overlay |
@@ -83,7 +83,7 @@
 //!   kind: "navigate" | "back" | "overlayOpen" | "overlaySwap" | "overlayClose" | "changeTo" | "revert" | "scroll" | "restart",
 //!   from, to,                 // the presented frame before and after
 //!   overlay: null | id,       // the overlay opened, swapped in or closed
-//!   transition: { type: instant|dissolve|smartAnimate|moveIn|moveOut|push|slideIn|slideOut, direction? },
+//!   transition: { kind: instant|dissolve|smartAnimate|moveIn|moveOut|push|slideIn|slideOut, direction? },
 //!   smartAnimate: bool, duration (ms), easing,      // easing as the file stores it
 //!   follow: null | { x, y, length } }   // On drag: the unit vector the pointer moves along and the distance that completes it
 //! ```
@@ -930,7 +930,10 @@ impl Player {
 
     /// One input event; true when the prototype used it.
     fn event(&mut self, params: &Value) -> Result<(bool, bool), String> {
-        let kind = params.get("type").and_then(Value::as_str).ok_or("invalid-params: `type` is required")?;
+        let kind = params
+            .get("kind")
+            .and_then(Value::as_str)
+            .ok_or("invalid-params: `kind` is required (pointerMove, pointerDown, pointerUp, pointerLeave, pointerCancel, click, wheel, key)")?;
         self.tick();
         match kind {
             "pointerMove" => Ok((self.pointer_move(Some(point(params)?)), false)),
@@ -957,7 +960,7 @@ impl Player {
                 Ok((self.key(key, mods), false))
             }
             other => Err(format!(
-                "invalid-params: unknown event type {other:?} (pointerMove, pointerDown, pointerUp, pointerLeave, pointerCancel, click, wheel, key)"
+                "invalid-params: `kind` {other:?} is no event (pointerMove, pointerDown, pointerUp, pointerLeave, pointerCancel, click, wheel, key)"
             )),
         }
     }

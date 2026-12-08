@@ -219,7 +219,7 @@ try {
     const [id] = await selection()
     const n = id !== undefined ? await node(id) : null
     A = id
-    check('a 400 x 300 frame', n?.type === 'FRAME' && near(n.width, 400) && near(n.height, 300), JSON.stringify(n && [n.type, n.width, n.height]))
+    check('a 400 x 300 frame', n?.kind === 'frame' && near(n.width, 400) && near(n.height, 300), JSON.stringify(n && [n.kind, n.width, n.height]))
     check('named Frame N, white', /^Frame \d+$/.test(n?.name ?? '') && JSON.stringify(n?.fills?.[0]?.color) === '{"rgb":"#FFFFFF"}', JSON.stringify(n && [n.name, n.fills]))
     check('selected, back to Move', (await selection()).length === 1 && (await inspect()).tool === 'move', JSON.stringify([await selection(), (await inspect()).tool]))
   })
@@ -233,7 +233,7 @@ try {
     const [id] = await selection()
     const n = id !== undefined ? await node(id) : null
     screenFrame = id
-    check('a 393 x 852 frame, selected', n?.type === 'FRAME' && near(n.width, 393) && near(n.height, 852) && String(id) !== String(A), JSON.stringify(n && [n.type, n.width, n.height]))
+    check('a 393 x 852 frame, selected', n?.kind === 'frame' && near(n.width, 393) && near(n.height, 852) && String(id) !== String(A), JSON.stringify(n && [n.kind, n.width, n.height]))
     const b = n ? await box(id) : null
     check('beside the frame already there', b !== null && b.x >= 400, b ? show(b) : '')
     check('the view shows it', b !== null && (await inView(b)), JSON.stringify(await view()))
@@ -252,7 +252,7 @@ try {
     const [id] = await selection()
     R1 = id
     const n = id !== undefined ? await node(id) : null
-    check('a 100 x 80 rectangle in the frame', n?.type === 'RECTANGLE' && near(n.width, 100) && near(n.height, 80) && parentOf(n) === String(A), JSON.stringify(n && [n.type, n.width, n.height, parentOf(n)]))
+    check('a 100 x 80 rectangle in the frame', n?.kind === 'rectangle' && near(n.width, 100) && near(n.height, 80) && parentOf(n) === String(A), JSON.stringify(n && [n.kind, n.width, n.height, parentOf(n)]))
     check('filled #D9D9D9', JSON.stringify(n?.fills?.[0]?.color) === '{"rgb":"#D9D9D9"}', JSON.stringify(n?.fills))
     check('back to Move', (await inspect()).tool === 'move', (await inspect()).tool)
     await quiet(async () => {
@@ -261,7 +261,7 @@ try {
     })
     const [one] = await selection()
     const o = one !== undefined ? await node(one) : null
-    check('a click with R gives 100 x 100', o?.type === 'RECTANGLE' && near(o.width, 100) && near(o.height, 100) && String(one) !== String(id), JSON.stringify(o && [o.type, o.width, o.height]))
+    check('a click with R gives 100 x 100', o?.kind === 'rectangle' && near(o.width, 100) && near(o.height, 100) && String(one) !== String(id), JSON.stringify(o && [o.kind, o.width, o.height]))
     await quiet(() => run('edit.delete', {}))
   })
 
@@ -271,7 +271,7 @@ try {
     await drag({ x: 160, y: 20 }, { x: 230, y: 60 }, { held: ['Shift'] })
     const [id] = await selection()
     const n = id !== undefined ? await node(id) : null
-    check('an ellipse as wide as it is high', n?.type === 'ELLIPSE' && near(n.width, n.height, 0.5) && n.width > 30, JSON.stringify(n && [n.type, n.width, n.height]))
+    check('an ellipse as wide as it is high', n?.kind === 'ellipse' && near(n.width, n.height, 0.5) && n.width > 30, JSON.stringify(n && [n.kind, n.width, n.height]))
   })
 
   // 6. T, a click, typing, Escape: an auto-width text, still selected; T, a click and Escape with
@@ -285,7 +285,7 @@ try {
     const [id] = await selection()
     TEXT = id
     const n = id !== undefined ? await node(id) : null
-    check('a text with what was typed, in the frame', n?.type === 'TEXT' && n.characters === 'Hello' && parentOf(n) === String(A), JSON.stringify(n && [n.type, n.characters, parentOf(n)]))
+    check('a text with what was typed, in the frame', n?.kind === 'text' && n.characters === 'Hello' && parentOf(n) === String(A), JSON.stringify(n && [n.kind, n.characters, parentOf(n)]))
     check('Inter 12, auto width', /Inter/.test(JSON.stringify(n?.fontName ?? n?.fontFamily ?? '')) && n?.fontSize === 12 && /WIDTH_AND_HEIGHT|auto|width/i.test(String(n?.textAutoResize ?? n?.autoResize ?? n?.sizing?.text ?? '')), JSON.stringify(n && [n.fontName ?? n.fontFamily, n.fontSize, n.textAutoResize ?? n.autoResize]))
     check('Escape leaves it selected, the Move tool', (await inspect()).editing === 'none' && ids(await selection()) === ids([id]) && (await inspect()).tool === 'move', JSON.stringify([(await inspect()).editing, await selection(), (await inspect()).tool]))
     const layers = (await inspect()).layers
@@ -574,7 +574,7 @@ try {
     await quiet(() => select([P]))
     await press(kit.getByTestId('design-effect-add'))
     const e = (await node(P)).effects?.[0]
-    check('a drop shadow X 0 Y 4 blur 4 black 25 %', e?.type === 'dropShadow' && JSON.stringify(e.offset) === '[0,4]' && e.radius === 4 && JSON.stringify(e.color) === '{"rgb":"#000000","alpha":0.25}', JSON.stringify(e))
+    check('a drop shadow X 0 Y 4 blur 4 black 25 %', e?.kind === 'dropShadow' && JSON.stringify(e.offset) === '[0,4]' && e.radius === 4 && JSON.stringify(e.color) === '{"rgb":"#000000","alpha":0.25}', JSON.stringify(e))
   })
 
   // 20–23 on three rectangles in a frame.
@@ -643,13 +643,13 @@ try {
     await key(`${mod}+g`)
     const [g] = await selection()
     const gn = g !== undefined ? await node(g) : null
-    check('Cmd+G: a new group, selected, round both', gn?.type === 'GROUP' && ids(await children(g)) === ids([K[0], K[1]]), JSON.stringify(gn && [gn.type, await children(g)]))
+    check('Cmd+G: a new group, selected, round both', gn?.kind === 'group' && ids(await children(g)) === ids([K[0], K[1]]), JSON.stringify(gn && [gn.kind, await children(g)]))
     await quiet(() => undo())
     await quiet(() => select([K[0], K[1]]))
     await quiet(() => key(`${mod}+Alt+g`))
     const [f] = await selection()
     const fn = f !== undefined ? await node(f) : null
-    check('Alt+Cmd+G: a new frame, selected, round both', fn?.type === 'FRAME' && String(f) !== String(FR) && ids(await children(f)) === ids([K[0], K[1]]), JSON.stringify(fn && [fn.type, await children(f)]))
+    check('Alt+Cmd+G: a new frame, selected, round both', fn?.kind === 'frame' && String(f) !== String(FR) && ids(await children(f)) === ids([K[0], K[1]]), JSON.stringify(fn && [fn.kind, await children(f)]))
     await quiet(() => undo())
   })
 
@@ -734,7 +734,7 @@ try {
     const [id] = await selection()
     AL = id
     const n = id !== undefined ? await node(id) : null
-    check('a frame round them, horizontal, gap 20', n?.type === 'FRAME' && n.layout?.mode === 'horizontal' && n.layout?.gap === 20 && ids(await children(id)) === ids(L), JSON.stringify(n && [n.type, n.layout]))
+    check('a frame round them, horizontal, gap 20', n?.kind === 'frame' && n.layout?.mode === 'horizontal' && n.layout?.gap === 20 && ids(await children(id)) === ids(L), JSON.stringify(n && [n.kind, n.layout]))
     const after = await Promise.all(L.map(box))
     check('nothing moved', after.every((b, i) => near(b.x, before[i].x, 0.01) && near(b.y, before[i].y, 0.01)), after.map(show).join(' / '))
   })
@@ -813,11 +813,11 @@ try {
     })
     await key(`${mod}+Alt+k`)
     const main = (await selection())[0]
-    check('Alt+Cmd+K makes a component', (await node(main)).type === 'COMPONENT', (await node(main)).type)
+    check('Alt+Cmd+K makes a component', (await node(main)).kind === 'component', (await node(main)).kind)
     await drag({ x: 150, y: 60 }, { x: 150, y: 260 }, { held: ['Alt'], steps: 16 })
     const [copy] = await selection()
     const cn = copy !== undefined ? await node(copy) : null
-    check('Alt+drag of it gives an instance', cn?.type === 'INSTANCE' && near((await box(copy)).y, 200, 1), JSON.stringify(cn && [cn.type, await box(copy)]))
+    check('Alt+drag of it gives an instance', cn?.kind === 'instance' && near((await box(copy)).y, 200, 1), JSON.stringify(cn && [cn.kind, await box(copy)]))
     const b = await box(copy)
     await quiet(async () => {
       await deselect()
@@ -942,7 +942,7 @@ try {
     await until(async () => (await inspect()).layers === layers + 1, 30)
     const [id] = await selection()
     const n = id !== undefined ? await node(id) : null
-    check('a closed, filled vector', n?.type === 'VECTOR' && (n.fills?.length ?? 0) > 0, JSON.stringify(n && [n.type, n.fills]))
+    check('a closed, filled vector', n?.kind === 'vector' && (n.fills?.length ?? 0) > 0, JSON.stringify(n && [n.kind, n.fills]))
     await quiet(async () => {
       await page.keyboard.press('Escape')
       await settle(200)
@@ -963,7 +963,7 @@ try {
       await settle(300)
     })
     const [open] = await selection()
-    check('Enter ends an open path', open !== undefined && String(open) !== String(id) && (await node(open)).type === 'VECTOR', JSON.stringify([open, (await inspect()).editing]))
+    check('Enter ends an open path', open !== undefined && String(open) !== String(id) && (await node(open)).kind === 'vector', JSON.stringify([open, (await inspect()).editing]))
     await quiet(async () => {
       await page.keyboard.press('Enter')
       await page.keyboard.press('Escape')

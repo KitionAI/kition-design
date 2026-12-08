@@ -99,7 +99,7 @@ const label = async (id) => {
 }
 const menuItem = (text) => kit.locator('.kui-layer [role="menu"]').getByText(text, { exact: true }).first()
 /** The text layer in `parent` (its first one). */
-const textIn = async (parent) => (await kids(parent)).find((k) => k.type === 'TEXT')?.id
+const textIn = async (parent) => (await kids(parent)).find((k) => k.kind === 'text')?.id
 
 try {
   // 1. A page of its own, the view at 75 %.
@@ -115,7 +115,7 @@ try {
   await drag({ x: 0, y: 0 }, { x: 375, y: 812 })
   const SCREEN = (await selection())[0]
   const screen = SCREEN !== undefined ? await node(SCREEN) : null
-  expect('F and a drag make the 375 x 812 screen, selected', screen?.type === 'FRAME' && screen.width === 375 && screen.height === 812, JSON.stringify(screen && [screen.type, screen.width, screen.height]))
+  expect('F and a drag make the 375 x 812 screen, selected', screen?.kind === 'frame' && screen.width === 375 && screen.height === 812, JSON.stringify(screen && [screen.kind, screen.width, screen.height]))
   const centre = await toPage(187, 406)
   expect('the screen stays where it was drawn', centre.x > hand.surface.x && centre.x < hand.surface.x + hand.surface.width && centre.y > hand.surface.y && centre.y < hand.surface.y + hand.surface.height)
   await key(`${mod}+r`)
@@ -141,7 +141,7 @@ try {
   await key('Escape')
   const TITLE = (await selection())[0]
   const title = TITLE !== undefined ? await node(TITLE) : null
-  expect('the title is a text in the screen, still selected after Escape', title?.type === 'TEXT' && title.characters === 'Welcome back' && parentOf(title) === String(SCREEN), JSON.stringify(title && [title.type, title.characters, parentOf(title)]))
+  expect('the title is a text in the screen, still selected after Escape', title?.kind === 'text' && title.characters === 'Welcome back' && parentOf(title) === String(SCREEN), JSON.stringify(title && [title.kind, title.characters, parentOf(title)]))
   expect('the new text is dark on the white screen', JSON.stringify(title?.fills?.[0]?.color) !== '{"rgb":"#FFFFFF"}', JSON.stringify(title?.fills))
   await field('design-font-size', 28)
   expect('the keys are the canvas\'s after the font size', await selected(TITLE))
@@ -154,7 +154,7 @@ try {
   await key('f')
   await drag({ x: 480, y: 0 }, { x: 807, y: 48 })
   const INPUT = (await selection())[0]
-  expect('the input frame is 327 x 48', (await node(INPUT)).type === 'FRAME' && (await node(INPUT)).width === 327 && (await node(INPUT)).height === 48, JSON.stringify(await box(INPUT)))
+  expect('the input frame is 327 x 48', (await node(INPUT)).kind === 'frame' && (await node(INPUT)).width === 327 && (await node(INPUT)).height === 48, JSON.stringify(await box(INPUT)))
   await press(T('design-stroke-add'))
   await field('design-design-radius', 8)
   await key('t')
@@ -175,7 +175,7 @@ try {
   await type('Input')
   await key('Enter')
   await key(`${mod}+Alt+k`)
-  expect('Alt+Cmd+K makes it the Input component', (await node(INPUT)).type === 'COMPONENT' && (await node(INPUT)).name === 'Input', JSON.stringify([(await node(INPUT)).type, (await node(INPUT)).name]))
+  expect('Alt+Cmd+K makes it the Input component', (await node(INPUT)).kind === 'component' && (await node(INPUT)).name === 'Input', JSON.stringify([(await node(INPUT)).kind, (await node(INPUT)).name]))
 
   // 6. Two instances into the screen by Alt+drag from the component's label; their texts are
   // overridden (a double-click reaches the text, Cmd+A, the words, Escape); each fills the width.
@@ -184,7 +184,7 @@ try {
     await dragAt(await label(INPUT), await toPage(190, y), { held: ['Alt'], steps: 24 })
     const id = (await selection())[0]
     const n = id !== undefined ? await node(id) : null
-    expect(`Alt+drag of the component drops an instance into the screen (${instances.length + 1})`, n?.type === 'INSTANCE' && parentOf(n) === String(SCREEN), JSON.stringify(n && [n.type, parentOf(n)]))
+    expect(`Alt+drag of the component drops an instance into the screen (${instances.length + 1})`, n?.kind === 'instance' && parentOf(n) === String(SCREEN), JSON.stringify(n && [n.kind, parentOf(n)]))
     instances.push(id)
   }
   for (const [i, words] of [[0, 'Email'], [1, 'Password']]) {
@@ -262,7 +262,7 @@ try {
   await dragAt(await toPage(l.x + l.w / 2, l.y + l.h / 2), await toPage(190, 420), { held: ['Alt'], steps: 24 })
   const BUTTON = (await selection())[0]
   const bn = BUTTON !== undefined ? await node(BUTTON) : null
-  expect('Alt+drag of the Default variant drops an instance into the screen', bn?.type === 'INSTANCE' && parentOf(bn) === String(SCREEN), JSON.stringify(bn && [bn.type, bn.name, parentOf(bn)]))
+  expect('Alt+drag of the Default variant drops an instance into the screen', bn?.kind === 'instance' && parentOf(bn) === String(SCREEN), JSON.stringify(bn && [bn.kind, bn.name, parentOf(bn)]))
   await press(T('design-design-sizingH'))
   await press(menuItem('Fill container'))
 
@@ -289,19 +289,19 @@ try {
   const children = await kids(SCREEN)
   const shape = await Promise.all(children.map(async (k) => {
     const n = await node(k.id)
-    const text = n.type === 'INSTANCE' ? await textIn(k.id) : null
-    return { type: n.type, name: n.name, text: n.type === 'TEXT' ? n.characters : text ? (await node(text)).characters : null, fill: n.sizing?.horizontal ?? null }
+    const text = n.kind === 'instance' ? await textIn(k.id) : null
+    return { kind: n.kind, name: n.name, text: n.kind === 'text' ? n.characters : text ? (await node(text)).characters : null, fill: n.sizing?.horizontal ?? null }
   }))
   step('the screen: 375 x 812, vertical, padding 24, gap 16, centred', final.width === 375 && final.height === 812 && final.layout?.mode === 'vertical' && final.layout?.gap === 16 && JSON.stringify(final.layout?.padding) === '[24,24,24,24]' && final.layout?.mainAlign === 'center' && final.layout?.crossAlign === 'center', JSON.stringify([final.width, final.height, final.layout]))
   const wanted = [
-    ['TEXT', 'Welcome back', 'hug'],
-    ['INSTANCE', 'Email', 'fill'],
-    ['INSTANCE', 'Password', 'fill'],
-    ['INSTANCE', 'Sign in', 'fill'],
+    ['text', 'Welcome back', 'hug'],
+    ['instance', 'Email', 'fill'],
+    ['instance', 'Password', 'fill'],
+    ['instance', 'Sign in', 'fill'],
   ]
   // In the auto layout's order, top to bottom (the query lists children bottom-most first or not:
   // either way the order is the flow's).
-  const seq = shape.map((s) => [s.type, s.text, s.fill])
+  const seq = shape.map((s) => [s.kind, s.text, s.fill])
   const ordered = JSON.stringify(seq) === JSON.stringify(wanted) || JSON.stringify([...seq].reverse()) === JSON.stringify(wanted)
   step('its layers: the title (its own width), Email, Password, Sign in, the instances filling the width', ordered, JSON.stringify(shape))
   const written = await page.evaluate((files) => {

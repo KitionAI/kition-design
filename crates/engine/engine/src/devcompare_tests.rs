@@ -128,7 +128,7 @@ fn added_removed_moved_and_reordered_layers() {
     assert!(texts(&c, sc.dot).contains(&"parent Badge → Screen".to_string()), "{:?}", texts(&c, sc.dot));
     // Removed layers come from the snapshot, with their names.
     let removed = c.changes.iter().find(|l| l.id == sc.title).unwrap();
-    assert_eq!((removed.name.as_str(), removed.type_name), ("Title", "TEXT"));
+    assert_eq!((removed.name.as_str(), removed.kind), ("Title", "text"));
     // Reordering among the layers both versions have.
     let mut s = Session::new();
     let sc = screen(&mut s);
@@ -183,7 +183,7 @@ fn the_compare_command_and_its_errors() {
     assert_eq!(v["snapshot"], json!(true));
     assert_eq!(v["changes"][0]["id"], json!(sc.button));
     assert_eq!(v["changes"][0]["change"], json!("changed"));
-    assert_eq!(v["changes"][0]["type"], json!("RECTANGLE"));
+    assert_eq!(v["changes"][0]["kind"], json!("rectangle"));
     assert_eq!(v["changes"][0]["properties"][0]["text"], json!("fill #FF0000 → #E03030"));
     assert!(s.ui_requests.iter().any(|u| u.kind == "view.devCompare" && u.data["id"] == json!(sc.frame)));
     // Only frames and sections marked ready for dev.

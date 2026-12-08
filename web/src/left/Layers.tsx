@@ -248,7 +248,7 @@ export function Layers() {
       shareHover(null)
       askDrops()
       const row = rowsNow.current.find((r) => String(r.id) === start.from)
-      const label = ids.length === 1 ? (row?.name || (row ? t(kindLabel(row.type, row.kind)) : '')) : t('{n} layers', { n: ids.length })
+      const label = ids.length === 1 ? (row?.name || (row ? t(kindLabel(row.kind, row.iconKey)) : '')) : t('{n} layers', { n: ids.length })
       setLeft({ drag: { from: Number(start.from), ids, label, x: start.event.clientX, y: start.event.clientY, page: null } })
       // The page row under the pointer (marked: a drop there moves the layers to that page), and
       // whether the row under it refuses the drop; the tree aims before this listener hears the pointer.
@@ -460,7 +460,7 @@ export function Layers() {
     const swept = sweep?.ids.includes(row.id) ? sweep : null
     const hidden = swept && !swept.lock ? swept.on : !row.visible
     const locked = swept?.lock ? swept.on : row.locked
-    const name = row.name || t(kindLabel(row.type, row.kind))
+    const name = row.name || t(kindLabel(row.kind, row.iconKey))
     return {
       key: String(row.id),
       label: name,
@@ -475,7 +475,7 @@ export function Layers() {
       data: {
         'row-id': row.id,
         child: inSelected || undefined,
-        component: row.component || row.kind === 'slot' || undefined,
+        component: row.component || row.iconKey === 'slot' || undefined,
         dimmed: row.dimmed || undefined,
         set: hidden || locked || row.lockedAbove || undefined,
         'design-prefer': row.id === preferred || undefined,

@@ -265,7 +265,7 @@ fn matches(name: &str, q: &str) -> bool {
 ///                         hidden,       // kept out of publishing (name starts with . or _)
 ///                         defaultVariant, // a set's default variant (what its tile draws; nodeThumbnail it), else the id
 ///                         page, variants }] }],   // variants: a set's variant count
-///   styles: [{ id, name, type: "paint"|"text"|"effect"|"grid", folder, label, description }],
+///   styles: [{ id, name, kind: "paint"|"text"|"effect"|"grid", folder, label, description }],
 ///   libraries: [{ id, name, path,     // each enabled library, in the document's order
 ///                 error,              // why its file can't be read now, or null
 ///                 folders, styles }], // its published components and styles, as above; tile
@@ -364,7 +364,7 @@ fn style_row(s: &kition_design_doc::Style, paints: bool) -> Value {
         Some((f, l)) => (f.trim().to_owned(), l.trim().to_owned()),
         None => (String::new(), s.name.trim().to_owned()),
     };
-    let mut row = json!({ "id": s.id, "name": s.name, "type": s.kind.type_name(), "folder": folder, "label": label, "description": s.description });
+    let mut row = json!({ "id": s.id, "name": s.name, "kind": s.kind.type_name(), "folder": folder, "label": label, "description": s.description });
     if paints && let kition_design_doc::StyleKind::Paint { paints } = &s.kind {
         row["paints"] = serde_json::to_value(paints).unwrap_or(Value::Null);
     }
@@ -788,11 +788,8 @@ pub fn destinations(doc: &DesignDocument, params: &Value) -> Result<Value, Strin
         }
         other => return Err(format!("invalid-params: `kind` is navigate, overlay, changeTo or scrollTo, not {other:?}")),
     };
-    let list: Vec<Value> = ids
-        .into_iter()
-        .take(MAX_LISTED)
-        .filter_map(|id| d.node(id).map(|n| json!({ "id": id, "name": n.name, "type": n.kind.type_name() })))
-        .collect();
+    let list: Vec<Value> =
+        ids.into_iter().take(MAX_LISTED).filter_map(|id| d.node(id).map(|n| json!({ "id": id, "name": n.name, "kind": n.kind.word() }))).collect();
     Ok(json!({ "kind": kind, "destinations": list }))
 }
 
@@ -806,7 +803,7 @@ pub fn destinations(doc: &DesignDocument, params: &Value) -> Result<Value, Strin
 /// ```text
 /// { ok, error: null or message, at: null or char offset of a parse error,
 ///   display: the expression written back as the editor shows it (null when it does not parse),
-///   type: "color"|"number"|"string"|"boolean" or null,
+///   kind: "color"|"number"|"string"|"boolean" or null,
 ///   expr: the expression JSON a prototype action stores (`proto.action.*`'s `expr`/`condition`), or null }
 /// ```
 pub fn parse_expression(doc: &DesignDocument, params: &Value) -> Result<Value, String> {
@@ -821,7 +818,7 @@ pub fn parse_expression(doc: &DesignDocument, params: &Value) -> Result<Value, S
     };
     let e = match Expr::parse(text, vars) {
         Ok(e) => e,
-        Err(err) => return Ok(json!({ "ok": false, "error": err.message, "at": err.at, "display": null, "type": null, "expr": null })),
+        Err(err) => return Ok(json!({ "ok": false, "error": err.message, "at": err.at, "display": null, "kind": null, "expr": null })),
     };
     let checked = match expect {
         "condition" => e.check_condition(vars),
@@ -838,7 +835,7 @@ pub fn parse_expression(doc: &DesignDocument, params: &Value) -> Result<Value, S
         "error": checked.err(),
         "at": null,
         "display": e.display(vars),
-        "type": ty,
+        "kind": ty,
         "expr": serde_json::to_value(&e).unwrap_or(Value::Null),
     }))
 }

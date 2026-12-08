@@ -6,7 +6,7 @@
 import { useMemo } from 'react'
 import { useDesignKit, useQuery } from '../kit/hooks'
 
-export type NodeJson = Record<string, unknown> & { id: number; type: string; name?: string }
+export type NodeJson = Record<string, unknown> & { id: number; kind: string; name?: string }
 
 export type TextRun = { start: number; end: number; style: Record<string, unknown> }
 
@@ -53,5 +53,5 @@ export function textRange(inspect: { textEdit: { id: number; caret: number; anch
 
 /** Memoises the ids of the selected layers of the given types. */
 export function useIdsOfType(data: SelectionData | null, types: string[]): number[] {
-  return useMemo(() => (data ? data.nodes.filter((n) => types.includes(n.type)).map((n) => n.id) : []), [data, types])
+  return useMemo(() => (data ? data.nodes.filter((n) => types.includes(n.kind)).map((n) => n.id) : []), [data, types])
 }

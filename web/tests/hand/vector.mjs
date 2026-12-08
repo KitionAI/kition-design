@@ -101,7 +101,7 @@ try {
     await until(async () => (await inspect()).layers === layers + 1, 30)
     const id = (await selection())[0]
     const n = id ? await node(id) : null
-    step('pen-close three clicks and a click on the first point make one closed vector', (await inspect()).layers === layers + 1 && n?.type === 'VECTOR', JSON.stringify([n?.type, (await inspect()).layers - layers]))
+    step('pen-close three clicks and a click on the first point make one closed vector', (await inspect()).layers === layers + 1 && n?.kind === 'vector', JSON.stringify([n?.kind, (await inspect()).layers - layers]))
     step('pen-close the closed path is filled', (n?.fills?.length ?? 0) > 0, JSON.stringify(n?.fills))
     step('pen-close the pen stays chosen', (await inspect()).tool === 'pen' && (await inspect()).editing === 'none', JSON.stringify([(await inspect()).tool, (await inspect()).editing]))
     await press('Escape')

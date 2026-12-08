@@ -26,8 +26,8 @@ export type Section = { title: string; rows: Prop[] }
 type Category = { id: string; name: string; color: string; count: number }
 type Annotation = { id: number; index: number; label: string; name: string; category: { id: string; name: string; color: string } | null; properties: Array<Prop & { property: string }> }
 type Redline = { from: number; fromName: string; index: number; to?: number | null; toName?: string | null; side?: string | null; labels: string[] }
-type SelectionNode = { id: number; name: string; type: string; devStatus?: string; devChanged?: boolean }
-type LayerRow = { id: number; type: string; children?: LayerRow[] }
+type SelectionNode = { id: number; name: string; kind: string; devStatus?: string; devChanged?: boolean }
+type LayerRow = { id: number; kind: string; children?: LayerRow[] }
 
 /** The pinnable properties (engine `annotations::PINNABLE`): id, label, inspected section, row label. */
 const PINNABLE: Array<[string, string, string, string | null]> = [
@@ -311,7 +311,7 @@ function useTree() {
     const walk = (rows: LayerRow[], parent: number | null) => {
       for (const row of rows) {
         parentOf.set(row.id, parent)
-        typeOf.set(row.id, row.type)
+        typeOf.set(row.id, row.kind)
         if (row.children) walk(row.children, row.id)
       }
     }
@@ -320,7 +320,7 @@ function useTree() {
   }, [layers])
 }
 
-const FRAME_LIKE = new Set(['FRAME', 'COMPONENT', 'COMPONENT_SET'])
+const FRAME_LIKE = new Set(['frame', 'component', 'componentSet'])
 
 function LayerInspect({ ids }: { ids: number[] }) {
   const { t } = useDesignKit()
@@ -336,17 +336,17 @@ function LayerInspect({ ids }: { ids: number[] }) {
   const tree = useTree()
   const hasStatus = (id: number) => {
     const type = tree.typeOf.get(id)
-    if (type === 'SECTION') return true
+    if (type === 'section') return true
     if (!type || !FRAME_LIKE.has(type)) return false
     const parent = tree.parentOf.get(id)
-    return parent == null || tree.typeOf.get(parent) === 'SECTION'
+    return parent == null || tree.typeOf.get(parent) === 'section'
   }
   const statusShown = nodes.length > 0 && ids.every((id) => tree.typeOf.has(id) && hasStatus(id))
   const props = useQuery<{ sections: Section[] }>('devInspect', { id: first, colorFormat: dev.colorFormat })
   const sections = props?.sections ?? []
   const color = COLOR_FORMATS.find((item) => item.value === dev.colorFormat) ?? COLOR_FORMATS[0]
   const insideInstance = useMemo(() => {
-    for (let at = tree.parentOf.get(first); at != null; at = tree.parentOf.get(at)) if (tree.typeOf.get(at) === 'INSTANCE') return true
+    for (let at = tree.parentOf.get(first); at != null; at = tree.parentOf.get(at)) if (tree.typeOf.get(at) === 'instance') return true
     return false
   }, [first, tree])
   return (
@@ -362,7 +362,7 @@ function LayerInspect({ ids }: { ids: number[] }) {
       </Row>
       <InspectSections sections={sections} />
       <Assets ids={ids} />
-      <CodeSections id={first} type={tree.typeOf.get(first) ?? node?.type ?? ''} />
+      <CodeSections id={first} type={tree.typeOf.get(first) ?? node?.kind ?? ''} />
     </>
   )
 }
@@ -670,7 +670,7 @@ function AssetRow({ asset }: { asset: { id: number; name: string; exports: strin
 
 type Playground = { code: string; component: number; set?: number | null; properties: Array<{ name: string; kind: string; value: unknown; options?: string[] }> }
 
-const COMPONENTISH = new Set(['COMPONENT', 'COMPONENT_SET', 'INSTANCE'])
+const COMPONENTISH = new Set(['component', 'componentSet', 'instance'])
 
 function CodeSections({ id, type }: { id: number; type: string }) {
   const { t } = useDesignKit()

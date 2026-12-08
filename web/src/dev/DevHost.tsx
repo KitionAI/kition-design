@@ -94,14 +94,14 @@ function VersionBanner({ version }: { version: { id: string; name: string; time:
 /** The focus view's bar (`dev_mode::focus_bar`), from `dev.focusState`. */
 function FocusBar({ focus }: { focus: FocusState }) {
   const { t, run } = useDesignKit()
-  const node = useQuery<{ type: string }>('node', { id: focus.id })
+  const node = useQuery<{ kind: string }>('node', { id: focus.id })
   const color = statusColor(focus.status, focus.changed)
   const label = focus.status === 'readyForDev' ? t(focus.changed ? 'Changed' : 'Ready for dev') : focus.status === 'completed' ? t('Completed') : null
   const at = focus.index
   return (
     <div className="design-dev-banner" data-testid="design-focus-bar">
       <span className="design-dev-banner-icon">
-        {node?.type === 'SECTION' ? <SectionIcon size={14} /> : <FrameIcon size={14} />}
+        {node?.kind === 'section' ? <SectionIcon size={14} /> : <FrameIcon size={14} />}
       </span>
       <span className="design-dev-banner-name">{focus.name}</span>
       {label && color ? (

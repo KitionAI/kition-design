@@ -391,7 +391,7 @@ try {
     const copy = (await selection())[0]
     const n = copy !== undefined ? await node(copy) : null
     const parent = n?.parent && typeof n.parent === 'object' ? n.parent.id : n?.parent
-    step('variant out of its set Alt+drag gives an instance in the frame it is dropped in', n?.type === 'INSTANCE' && String(parent) === String(screenId), JSON.stringify(n && { type: n.type, parent }))
+    step('variant out of its set Alt+drag gives an instance in the frame it is dropped in', n?.kind === 'instance' && String(parent) === String(screenId), JSON.stringify(n && { type: n.kind, parent }))
     const after = await box(set)
     step('variant out of its set the set keeps its size and its two variants', near(after.w, setBox.w, 0.5) && near(after.h, setBox.h, 0.5) && (await node(set)).childCount === 2, `${show(setBox)} -> ${show(after)}`)
     // Another Button on another page, then the Assets panel.
@@ -438,7 +438,7 @@ try {
     const pasted = (await selection())[0]
     const n = pasted !== undefined ? await node(pasted) : null
     const parent = n?.parent && typeof n.parent === 'object' ? n.parent.id : n?.parent
-    step('pasted instance Paste here away from the selected set pastes on the page, at the point', n?.type === 'INSTANCE' && String(parent) !== String(set) && near(n.absoluteBounds.x, 600, 1) && near(n.absoluteBounds.y, 1000, 1), JSON.stringify(n && { type: n.type, parent, bounds: n.absoluteBounds, escaped }))
+    step('pasted instance Paste here away from the selected set pastes on the page, at the point', n?.kind === 'instance' && String(parent) !== String(set) && near(n.absoluteBounds.x, 600, 1) && near(n.absoluteBounds.y, 1000, 1), JSON.stringify(n && { type: n.kind, parent, bounds: n.absoluteBounds, escaped }))
     await click(900, 1200)
     await click(680, 1020)
     step('pasted instance a click at its centre selects it', pasted !== undefined && JSON.stringify(await selection()) === JSON.stringify([pasted]), JSON.stringify(await selection()))

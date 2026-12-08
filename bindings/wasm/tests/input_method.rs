@@ -14,7 +14,7 @@ use serde_json::{Value, json};
 fn editing(caret: usize) -> (DesignDocument, Value) {
     let mut doc = DesignDocument::create("Design.kdesign", 400, 300).unwrap();
     let rows = doc.query("layers", &json!({})).unwrap();
-    let frame = rows["rows"].as_array().unwrap().iter().find(|r| r["type"] == "FRAME").unwrap()["id"].clone();
+    let frame = rows["rows"].as_array().unwrap().iter().find(|r| r["kind"] == "frame").unwrap()["id"].clone();
     doc.execute("text.add", json!({ "text": "one two", "x": 40, "y": 40, "parent": frame, "props": { "fontSize": 16 } })).unwrap();
     let id = doc.inspect().unwrap()["selection"][0].clone();
     doc.execute("text.edit.begin", json!({ "id": id, "caret": caret })).unwrap();

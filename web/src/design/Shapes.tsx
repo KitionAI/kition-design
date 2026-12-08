@@ -19,7 +19,7 @@ export function ArcSection() {
   const start = usePropField(ids, 'arcStart')
   const sweep = usePropField(ids, 'arcSweep', { map: (v) => Math.min(100, Math.max(-100, v)) * 3.6 })
   const ratio = usePropField(ids, 'arcInner', { map: (v) => Math.min(0.99, Math.max(0, v / 100)) })
-  if (!nodes.length || !nodes.every((n) => n.type === 'ELLIPSE')) return null
+  if (!nodes.length || !nodes.every((n) => n.kind === 'ellipse')) return null
   const arc = (n: NodeJson) => n.arc ?? FULL
   const s = common(nodes, (n) => round2((((arc(n).start % 360) + 360) % 360)))
   const w = common(nodes, (n) => round2((arc(n).sweep / 360) * 100))
@@ -48,8 +48,8 @@ export function PointsSection() {
   const { nodes, ids } = useDesign()
   const count = usePropField(ids, 'pointCount', { map: (v) => Math.min(120, Math.max(3, Math.round(v))) })
   const ratio = usePropField(ids, 'innerRadius', { map: (v) => Math.min(1, Math.max(0.001, v / 100)) })
-  if (!nodes.length || !nodes.every((n) => n.type === 'POLYGON' || n.type === 'STAR')) return null
-  const stars = nodes.every((n) => n.type === 'STAR')
+  if (!nodes.length || !nodes.every((n) => n.kind === 'polygon' || n.kind === 'star')) return null
+  const stars = nodes.every((n) => n.kind === 'star')
   const c = common(nodes, (n) => n.pointCount ?? 3)
   const r = stars ? common(nodes, (n) => Math.round((n.innerRadius ?? 0) * 1000) / 10) : null
   return (

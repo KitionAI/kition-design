@@ -24,7 +24,7 @@ import { useShortcuts } from './keymap'
 import { ContextMenu as Menu } from '@kition/tessera/ui'
 import { menuReturn } from '../kit/focus'
 
-type HitLayer = { id: number; name: string; type: string; depth: number }
+type HitLayer = { id: number; name: string; kind: string; depth: number }
 type ContextItem = { separator: true } | { command: string; label: string; shortcut: string | null; enabled: boolean; checked: boolean; ui: boolean; params?: Record<string, unknown>; submenu?: ContextItem[] }
 type ContextAnswer = { ids: number[]; items: ContextItem[]; selectLayer: HitLayer[] | null }
 
@@ -128,7 +128,7 @@ function ContextMenu({ request }: { request: ContextMenuRequest }) {
           label: t('Select layer'),
           testId: 'design-context-select-layer',
           items: under.map((layer) => ({
-            label: layer.name || layer.type.toLowerCase(),
+            label: layer.name || layer.kind,
             indent: Math.min(layer.depth, MAX_INDENT) * 12,
             checked: selected.has(layer.id),
             onSelect: () => void run('select.set', { ids: [layer.id] }),

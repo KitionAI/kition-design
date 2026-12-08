@@ -261,7 +261,7 @@ pub(super) fn set(s: &mut Session, p: &Value) -> Result<Value> {
             skipped.entry(*i).or_insert_with(|| props.clone()).retain(|k, _| !keys.contains(&k.as_str()));
         }
         let names: Vec<String> =
-            others.iter().take(10).filter_map(|i| doc.node(*i)).map(|n| format!("{} “{}” ({})", n.id, n.name, n.kind.type_name())).collect();
+            others.iter().take(10).filter_map(|i| doc.node(*i)).map(|n| format!("{} “{}” ({})", n.id, n.name, n.kind.word())).collect();
         let more = if others.len() > names.len() { format!(" and {} more", others.len() - names.len()) } else { String::new() };
         warnings.push(format!(
             "{} skipped on {}{more}: {why}",

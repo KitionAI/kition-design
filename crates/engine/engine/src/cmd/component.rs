@@ -248,7 +248,7 @@ pub fn specs() -> Vec<CommandSpec> {
         spec!(
             "component.list",
             "List components",
-            "{} → [{id, name, type, page, instances, folder (the Assets panel's folders: page, frames, slash names), label, library?}]",
+            "{} → [{id, name, kind, page, instances, folder (the Assets panel's folders: page, frames, slash names), label, library?}]",
             false,
             |s, _| {
                 let doc = s.doc()?;
@@ -257,7 +257,7 @@ pub fn specs() -> Vec<CommandSpec> {
                     .filter(|n| matches!(n.kind, NodeKind::Component { .. } | NodeKind::ComponentSet { .. }))
                     .map(|n| {
                         let (folder, label) = crate::library::asset_folder(doc, n.id);
-                        let mut v = json!({"id": n.id, "name": n.name, "type": n.kind.type_name(), "page": doc.page_of(n.id), "instances": instances_of(doc, n.id).len(), "folder": folder, "label": label});
+                        let mut v = json!({"id": n.id, "name": n.name, "kind": n.kind.word(), "page": doc.page_of(n.id), "instances": instances_of(doc, n.id).len(), "folder": folder, "label": label});
                         if let Some(lib) = crate::library::library_of(doc, n.id) {
                             v["library"] = json!(lib);
                             v["page"] = Value::Null;

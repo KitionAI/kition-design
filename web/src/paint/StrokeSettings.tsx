@@ -221,7 +221,7 @@ export function StrokeSettings({ data }: { data: SelectionData }) {
   const weight = v(common<number>(data, 'strokeWeight'))
   const align = v(common<string>(data, 'strokeAlign'))
   const sides = v(common<number[] | null>(data, 'strokeSides'))
-  const sided = data.nodes.every((n) => ['FRAME', 'COMPONENT', 'COMPONENT_SET', 'INSTANCE', 'RECTANGLE'].includes(n.type))
+  const sided = data.nodes.every((n) => ['frame', 'component', 'componentSet', 'instance', 'rectangle'].includes(n.kind))
   const weightProp = useNumberProp(ids, 'strokeWeight', t('Stroke weight'), (id) => Number(data.nodes.find((n) => n.id === id)?.strokeWeight ?? 0))
   const [sidesMenu, setSidesMenu] = useState<Element | null>(null)
   const w = weight ?? 1
@@ -307,7 +307,7 @@ function Advanced({ data }: { data: SelectionData }) {
   const brushPreset = BRUSHES.find(([id]) => id === brush?.preset)
   const join = data.mixed.includes('strokeJoin') ? null : (v(common<string>(data, 'strokeJoin')) ?? 'miter')
   const miter = v(common<number>(data, 'miterAngle')) ?? 28.96
-  const open = data.nodes.every((n) => n.type === 'LINE' || n.type === 'VECTOR')
+  const open = data.nodes.every((n) => n.kind === 'line' || n.kind === 'vector')
   // The engine answers camelCase (`lineArrow`); `node.set` takes either case.
   const caps = (key: string) => {
     if (data.mixed.includes(key)) return null

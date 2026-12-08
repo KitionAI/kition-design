@@ -97,7 +97,7 @@ fn node_json_carries_the_keys_the_design_panel_reads() {
     doc.execute("component.addVariant", json!({ "id": a })).unwrap();
     let set = doc.ds_parent(&a);
     let set_node = node(&doc, &set);
-    assert_eq!(set_node["type"], "COMPONENT_SET");
+    assert_eq!(set_node["kind"], "componentSet");
     assert_eq!(set_node["description"], "");
 }
 

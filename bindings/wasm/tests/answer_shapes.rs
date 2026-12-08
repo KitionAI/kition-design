@@ -95,7 +95,7 @@ fn issue_3_layer_tree() {
     let top = tree.iter().find(|n| n["id"] == screen).unwrap();
     assert_eq!(top["name"], json!("Screen"));
     assert_eq!(top["children"][0]["name"], json!("Row"), "{top}");
-    assert_eq!(top["children"][0]["children"][0]["type"], json!("TEXT"), "{top}");
+    assert_eq!(top["children"][0]["children"][0]["kind"], json!("text"), "{top}");
     // node.get: the node's children, and every node's childCount.
     let got = run(&mut doc, "node.get", json!({ "id": screen }));
     assert_eq!(got["childCount"], json!(1), "{got}");

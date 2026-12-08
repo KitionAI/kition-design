@@ -52,7 +52,7 @@ export function ExportSection() {
   const mixed = shared === null && nodes.length > 1
   const list = shared ?? []
   const jobs = useQuery<{ jobs: Job[] }>('exportSettings', { ids })?.jobs ?? []
-  const text = nodes.every((n) => n.type === 'TEXT')
+  const text = nodes.every((n) => n.kind === 'text')
   const layers = [...new Set(jobs.map((j) => j.id))]
   const name = layers.length === 1 ? (nodes.find((n) => n.id === layers[0])?.name ?? '') : ''
   // The layers by their own export settings, as the engine has them when the export runs.

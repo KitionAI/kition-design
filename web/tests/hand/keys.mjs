@@ -390,7 +390,7 @@ try {
       return { x: surface.x + ((a[0] + c[0]) / 2 - v.x) * v.zoom, y: surface.y + ((a[1] + c[1]) / 2 - v.y) * v.zoom, name: label.name }
     }
     const doc = await designKit(() => window.designKit.query('document', { depth: 1 }))
-    const target = doc.pages[0].children.find((c) => c.type === 'FRAME')
+    const target = doc.pages[0].children.find((c) => c.kind === 'frame')
     const at = await labelAt(target.id)
     await page.mouse.dblclick(at.x, at.y)
     const field = kit.getByTestId('design-label-rename')
@@ -454,7 +454,7 @@ try {
   // regressions/issue-hand-shift-space-preview: Shift+Space previews the selected frame
   // in the canvas, as the shortcuts dialog says (the Space of the hand took it).
   await part('Shift+Space', async () => {
-    const frame = (await inspect()).tree.find((n) => n.type === 'FRAME')
+    const frame = (await inspect()).tree.find((n) => n.kind === 'frame')
     await page.mouse.click(empty.x, empty.y)
     await run('select.set', { ids: [frame.id] })
     await page.waitForTimeout(300)

@@ -89,7 +89,7 @@ fn frames_shapes_and_text_survive_save_and_reopen() {
     assert_eq!(card["name"], "Card");
     assert_eq!(card["children"].as_array().unwrap().len(), 3, "{card}");
     assert!(inspect(&s, t).to_string().contains("Hello, design"));
-    assert_eq!((inspect(&s, r)["type"].clone(), inspect(&s, e)["x"].as_f64()), (json!("RECTANGLE"), Some(240.0)), "moved by 40");
+    assert_eq!((inspect(&s, r)["kind"].clone(), inspect(&s, e)["x"].as_f64()), (json!("rectangle"), Some(240.0)), "moved by 40");
     survives_save_and_reopen(&mut s, "frames-shapes-text");
 }
 
@@ -104,7 +104,7 @@ fn components_and_instances_survive_save_and_reopen() {
     let a = node(&ok(&mut s, "instance.add", json!({"component": comp, "x": 0, "y": 200})));
     let b = node(&ok(&mut s, "instance.add", json!({"component": comp, "x": 200, "y": 200})));
     ok(&mut s, "node.set", json!({"id": b, "props": {"name": "Secondary"}}));
-    assert_eq!(inspect(&s, a)["type"], "INSTANCE", "{}", inspect(&s, a));
+    assert_eq!(inspect(&s, a)["kind"], "instance", "{}", inspect(&s, a));
     assert_eq!(inspect(&s, b)["name"], "Secondary");
     survives_save_and_reopen(&mut s, "components");
 }

@@ -84,7 +84,7 @@ function useTextScrub(ids: number[], label: string, make: (v: number) => Record<
 
 export function TypographySection({ data }: { data: SelectionData }) {
   const { t } = useDesignKit()
-  const ids = data.nodes.filter((n) => n.type === 'TEXT').map((n) => n.id)
+  const ids = data.nodes.filter((n) => n.kind === 'text').map((n) => n.id)
   const styles = textStyles(data, ids)
   const writer = useTextWriter(ids)
   const linked = data.nodes.filter((n) => ids.includes(n.id)).map((n) => (n.styles as Record<string, string> | undefined)?.text ?? null)
@@ -408,7 +408,7 @@ function PathRow({ data, ids }: { data: SelectionData; ids: number[] }) {
   const paths = nodes.map((n) => n.textPath as { start?: number; startOffset?: number; flip?: boolean } | undefined)
   if (paths.some((p) => !p)) {
     const other = data.nodes.find((n) => !ids.includes(n.id))
-    if (ids.length === 1 && data.ids.length === 2 && other && ['VECTOR', 'LINE', 'ELLIPSE', 'RECTANGLE', 'POLYGON', 'STAR', 'BOOLEAN_OPERATION'].includes(other.type)) {
+    if (ids.length === 1 && data.ids.length === 2 && other && ['vector', 'line', 'ellipse', 'rectangle', 'polygon', 'star', 'booleanOp'].includes(other.kind)) {
       return (
         <Row>
           <Button size="2xs" onClick={() => void run('text.onPath', { ids: data.ids })} data-testid="design-text-on-path">

@@ -189,7 +189,7 @@ try {
 
   // 6. Rename layers: two layers, F2 (the keymap's second key), a pattern, one undo step.
   const doc = await designKit(() => window.designKit.query('document', { depth: 1 }))
-  const frames = doc.pages[0].children.filter((child) => child.type === 'FRAME').slice(0, 2)
+  const frames = doc.pages[0].children.filter((child) => child.kind === 'frame').slice(0, 2)
   await designKit((ids) => window.designKit.run('select.set', { ids }), frames.map((f) => f.id))
   await page.mouse.move(canvas.x + canvas.width - 40, canvas.y + 40)
   await frame().evaluate(() => document.querySelector('[data-testid="kit-canvas-surface"]')?.focus())
@@ -207,7 +207,7 @@ try {
   const preview = await kit.getByTestId('design-rename-preview').textContent()
   step('the preview numbers them', preview.includes('Screen 1') && preview.includes('Screen 2'), preview)
   await kit.getByTestId('design-rename-apply').click()
-  const names = async () => (await designKit(() => window.designKit.query('document', { depth: 1 }))).pages[0].children.filter((c) => c.type === 'FRAME').map((c) => c.name)
+  const names = async () => (await designKit(() => window.designKit.query('document', { depth: 1 }))).pages[0].children.filter((c) => c.kind === 'frame').map((c) => c.name)
   await until(async () => (await names()).filter((name) => /^Screen \d$/.test(name)).length === 2)
   step('Rename renames both', (await names()).filter((name) => /^Screen \d$/.test(name)).length === 2, (await names()).join(','))
   await designKit(() => window.designKit.run('edit.undo'))

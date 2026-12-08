@@ -19,7 +19,7 @@ const PREFERRED = 'preferred:'
 
 type Prop = { name: string; kind: 'variant' | 'boolean' | 'text' | 'instanceSwap' | 'slot'; default?: unknown; options?: string[]; value?: unknown; preferred?: number[] }
 type PropsAnswer = { component: number | null; set: number | null; conflicts: unknown[]; properties: Prop[] }
-type ComponentEntry = { id: number; name: string; page: number; type: string; folder?: string[] }
+type ComponentEntry = { id: number; name: string; page: number; kind: string; folder?: string[] }
 
 const TYPE_ICON: Record<Prop['kind'], IconComponent> = { boolean: EyeIcon, text: TypeIcon, instanceSwap: DiamondIcon, variant: ComponentSetIcon, slot: SquareDashedPlusIcon }
 
@@ -32,8 +32,8 @@ function PropTypeIcon({ type, size, className }: { type: Prop['kind']; size: num
 /** Local components and sets; `swappable` leaves out the variants inside sets (swap menus list their sets). */
 function useLocalComponents() {
   const all = useQuery<ComponentEntry[]>('components') ?? []
-  const sets = new Set(all.filter((c) => c.type === 'COMPONENT_SET').map((c) => c.name))
-  const swappable = all.filter((c) => c.type === 'COMPONENT_SET' || !(c.folder?.length && sets.has(c.folder[c.folder.length - 1])))
+  const sets = new Set(all.filter((c) => c.kind === 'componentSet').map((c) => c.name))
+  const swappable = all.filter((c) => c.kind === 'componentSet' || !(c.folder?.length && sets.has(c.folder[c.folder.length - 1])))
   return { all, swappable }
 }
 
@@ -47,16 +47,16 @@ export function ComponentBlocks() {
   const owner = answer.component?.owningComponent ?? null
   return (
     <>
-      {n.type === 'INSTANCE' ? <InstanceBlock node={n} nested={nested} /> : null}
-      {n.type === 'COMPONENT' || n.type === 'COMPONENT_SET' ? (
+      {n.kind === 'instance' ? <InstanceBlock node={n} nested={nested} /> : null}
+      {n.kind === 'component' || n.kind === 'componentSet' ? (
         <>
           <PropertiesBlock node={n} />
           <Description node={n} />
         </>
       ) : null}
       {nested && n.slot ? <SlotBlock node={n} /> : null}
-      {n.type !== 'INSTANCE' && nested ? <Overrides node={n} /> : null}
-      {n.type !== 'COMPONENT' && n.type !== 'COMPONENT_SET' && !nested && owner !== null && owner !== n.id ? <BindBlock node={n} owner={owner} /> : null}
+      {n.kind !== 'instance' && nested ? <Overrides node={n} /> : null}
+      {n.kind !== 'component' && n.kind !== 'componentSet' && !nested && owner !== null && owner !== n.id ? <BindBlock node={n} owner={owner} /> : null}
     </>
   )
 }
@@ -428,9 +428,9 @@ function BindBlock({ node: n, owner }: { node: NodeJson; owner: number }) {
   const { t, run } = useDesignKit()
   const answer = useQuery<PropsAnswer>('componentProperties', { id: owner })
   const fields: Array<[string, string, string, IconComponent]> = [['visible', 'Visibility', 'boolean', EyeIcon]]
-  if (n.type === 'TEXT') fields.push(['characters', 'Text', 'text', TypeIcon])
-  if (n.type === 'INSTANCE') fields.push(['mainComponent', 'Instance', 'instanceSwap', DiamondIcon])
-  if (n.type === 'FRAME') fields.push(['slot', 'Slot', 'slot', SquareDashedPlusIcon])
+  if (n.kind === 'text') fields.push(['characters', 'Text', 'text', TypeIcon])
+  if (n.kind === 'instance') fields.push(['mainComponent', 'Instance', 'instanceSwap', DiamondIcon])
+  if (n.kind === 'frame') fields.push(['slot', 'Slot', 'slot', SquareDashedPlusIcon])
   const defs = answer?.properties ?? []
   return (
     <div data-testid="design-design-bind">

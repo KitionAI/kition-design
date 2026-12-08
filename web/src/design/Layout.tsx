@@ -107,7 +107,7 @@ function Dimensions({ hasAl, nested }: { hasAl: boolean; nested: boolean }) {
   const hs = common(nodes, hOf)
   const locked = common(nodes, (n) => n.constrainProportions === true) ?? false
   const parentAl = answer.allParentsAutoLayout === true
-  const isText = nodes.every((n) => n.type === 'TEXT')
+  const isText = nodes.every((n) => n.kind === 'text')
   const canFill = parentAl && nodes.every((n) => n.absolute !== true)
   const canLimit = hasAl || canFill
   return (

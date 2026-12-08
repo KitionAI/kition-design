@@ -29,7 +29,7 @@ function useRunAt(cx: Cx) {
 
 /** `proto.destinations` kinds per action. */
 type DestKind = 'navigate' | 'overlay' | 'changeTo' | 'scrollTo'
-type DestAnswer = { kind: string; destinations: Array<{ id: number; name: string; type: string }> }
+type DestAnswer = { kind: string; destinations: Array<{ id: number; name: string; kind: string }> }
 
 /** The destinations a default action of kind `label` needs, from `proto.destinations`. */
 function useDests(cx: Cx) {

@@ -8,7 +8,7 @@ pub(super) fn layers_at(s: &mut Session, p: &Value) -> Result<Value> {
     let result = crate::booleans::result_outline(doc, &sel);
     let layers: Vec<Value> = kition_design_doc::geometry::layers_at(doc, s.page()?, kition_design_geom::Point::new(x, y), 2.0 / zoom, Some(&result))
         .into_iter()
-        .filter_map(|(id, depth)| doc.node(id).map(|n| json!({"id": id, "name": n.name, "type": n.kind.type_name(), "depth": depth})))
+        .filter_map(|(id, depth)| doc.node(id).map(|n| json!({"id": id, "name": n.name, "kind": n.kind.word(), "depth": depth})))
         .collect();
     Ok(json!({"layers": layers}))
 }

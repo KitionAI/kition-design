@@ -148,7 +148,7 @@ try {
     let id = await added(layers + 1)
     let b = id == null ? null : await box(id)
     const image = id == null ? null : await node(id)
-    step('a pasted image is a new image layer', image?.fills?.[0]?.type === 'image' && (await inspect()).layers === layers + 1, JSON.stringify({ layers: (await inspect()).layers, fills: image?.fills?.map((f) => f.type) }))
+    step('a pasted image is a new image layer', image?.fills?.[0]?.kind === 'image' && (await inspect()).layers === layers + 1, JSON.stringify({ layers: (await inspect()).layers, fills: image?.fills?.map((f) => f.type) }))
     step('the image keeps its size and sits in the middle of the view', !!b && near(b.width, 40) && near(b.height, 30) && near(b.x + b.width / 2, middle.x) && near(b.y + b.height / 2, middle.y), JSON.stringify({ b, middle }))
     step('the pasted image is named so', image?.name === 'Pasted image', JSON.stringify(image?.name))
     // SVG text: an editable frame, in the middle of the view.
@@ -159,7 +159,7 @@ try {
     id = await added(layers + 1)
     const svg = id == null ? null : await node(id)
     b = svg?.absoluteBounds
-    step('pasted SVG text becomes an editable frame', svg?.type === 'FRAME' && (await inspect()).layers >= layers + 1, JSON.stringify({ type: svg?.type, layers: (await inspect()).layers }))
+    step('pasted SVG text becomes an editable frame', svg?.kind === 'frame' && (await inspect()).layers >= layers + 1, JSON.stringify({ kind: svg?.kind, layers: (await inspect()).layers }))
     step('the SVG sits in the middle of the view', !!b && near(b.width, 60) && near(b.x + b.width / 2, middle.x, 3) && near(b.y + b.height / 2, middle.y, 3), JSON.stringify({ b, middle }))
     // Plain text: a text layer saying it.
     await click(900, 380)
@@ -168,7 +168,7 @@ try {
     await paste({ text: words })
     id = await added(layers + 1)
     const text = id == null ? null : await node(id)
-    step('pasted text becomes a text layer', text?.type === 'TEXT' && text.characters === words, JSON.stringify({ type: text?.type, characters: text?.characters }))
+    step('pasted text becomes a text layer', text?.kind === 'text' && text.characters === words, JSON.stringify({ kind: text?.kind, characters: text?.characters }))
     // Each paste is one undo step.
     await page.keyboard.press(`${mod}+z`)
     step('one undo takes a paste away', await until(async () => (await inspect()).layers === layers, 40), `${(await inspect()).layers} vs ${layers}`)
@@ -268,7 +268,7 @@ try {
     id = await added(layers + 1)
     const svgWhere = await hand.toDoc(svgPoint.x, svgPoint.y)
     b = id == null ? null : await box(id)
-    step('a dropped SVG is a frame whose top-left is where it landed', !!b && (await node(id)).type === 'FRAME' && near(b.x, svgWhere.x) && near(b.y, svgWhere.y), JSON.stringify({ b, svgWhere }))
+    step('a dropped SVG is a frame whose top-left is where it landed', !!b && (await node(id)).kind === 'frame' && near(b.x, svgWhere.x) && near(b.y, svgWhere.y), JSON.stringify({ b, svgWhere }))
     layers = (await inspect()).layers
     await drop([{ name: 'Other.kdesign', type: '', data: Buffer.from('not opened here').toString('base64') }], await toPage(600, 300))
     await settle(400)
@@ -323,14 +323,14 @@ try {
     layers = (await inspect()).layers
     await page.keyboard.press(`${mod}+v`)
     id = await added(layers + 1)
-    step('and Cmd+V pastes the layers again (the SVG is the editor\'s own)', (await inspect()).layers === layers + 1 && (await node(id)).type === 'RECTANGLE', JSON.stringify({ layers: (await inspect()).layers, type: id == null ? null : (await node(id)).type }))
+    step('and Cmd+V pastes the layers again (the SVG is the editor\'s own)', (await inspect()).layers === layers + 1 && (await node(id)).kind === 'rectangle', JSON.stringify({ layers: (await inspect()).layers, type: id == null ? null : (await node(id)).kind }))
     await frame().evaluate(() => navigator.clipboard.writeText('Written elsewhere'))
     await click(700, 380)
     layers = (await inspect()).layers
     await page.keyboard.press(`${mod}+v`)
     id = await added(layers + 1)
     const text = id == null ? null : await node(id)
-    step('Cmd+V pastes text another app copied as a text layer', text?.type === 'TEXT' && text.characters === 'Written elsewhere', JSON.stringify({ type: text?.type, characters: text?.characters }))
+    step('Cmd+V pastes text another app copied as a text layer', text?.kind === 'text' && text.characters === 'Written elsewhere', JSON.stringify({ kind: text?.kind, characters: text?.characters }))
     // While a text is edited: Cmd+C puts the characters on the system clipboard, Cmd+V types its text.
     await page.keyboard.press('Enter')
     await until(async () => (await inspect()).editing === 'text', 40)

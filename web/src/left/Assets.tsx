@@ -28,7 +28,7 @@ import { menuReturn } from '../kit/focus'
 /** One tile of `query('assets.list')` (bindings/wasm/src/lists.rs `assets_list`). */
 type Tile = { id: number; name: string; label: string; set: boolean; hidden: boolean; defaultVariant: number; page: number; variants: number }
 type Folder = { name: string; tiles: Tile[] }
-type StyleRow = { id: string; name: string; type: string; folder: string; label: string; description: string; paints?: unknown[] }
+type StyleRow = { id: string; name: string; kind: string; folder: string; label: string; description: string; paints?: unknown[] }
 /** An enabled library's section of `assets.list` (tile ids are the library's). */
 type LibrarySection = { id: string; name: string; path: string; error: string | null; folders: Folder[]; styles: StyleRow[] }
 type Listing = {
@@ -400,7 +400,7 @@ function AssetList() {
         rows={rows.map((style) => ({
           key: style.id,
           label: style.name,
-          lead: style.type === 'paint' ? <span className="design-left-swatch" style={{ background: paintCss(library ? style.paints?.[0] : paintOf.get(style.id)) }} /> : style.type === 'text' ? <TypeIcon size={14} /> : style.type === 'effect' ? <SparkleIcon size={14} /> : <Grid3x3Icon size={14} />,
+          lead: style.kind === 'paint' ? <span className="design-left-swatch" style={{ background: paintCss(library ? style.paints?.[0] : paintOf.get(style.id)) }} /> : style.kind === 'text' ? <TypeIcon size={14} /> : style.kind === 'effect' ? <SparkleIcon size={14} /> : <Grid3x3Icon size={14} />,
           className: 'design-assets-style',
           data: { tip: t('{name}\nClick to apply to the selection', { name: style.name }) },
           testId: library ? `design-assets-style-${library}-${style.id}` : `design-assets-style-${style.id}`,

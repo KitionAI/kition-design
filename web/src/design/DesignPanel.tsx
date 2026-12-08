@@ -57,7 +57,7 @@ export function DesignPanel() {
       </div>
     )
   }
-  const anyText = design.nodes.some((n) => n.type === 'TEXT')
+  const anyText = design.nodes.some((n) => n.kind === 'text')
   return (
     <DesignContext.Provider value={design}>
       <div className="design-design" data-testid="design-design-panel" data-selection={design.answer.kind ?? 'Mixed'}>
@@ -77,7 +77,7 @@ export function DesignPanel() {
         <VariableModesSection />
         <PaintSections text={anyText} />
         <SelectionColorsSection />
-        {design.nodes.every((n) => ['FRAME', 'COMPONENT', 'COMPONENT_SET', 'INSTANCE'].includes(n.type)) ? (
+        {design.nodes.every((n) => ['frame', 'component', 'componentSet', 'instance'].includes(n.kind)) ? (
           <>
             <LayoutGridSection />
             <Separator />

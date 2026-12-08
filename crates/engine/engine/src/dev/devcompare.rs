@@ -63,8 +63,8 @@ impl ChangeKind {
 pub struct LayerChange {
     pub id: NodeId,
     pub name: String,
-    #[serde(rename = "type")]
-    pub type_name: &'static str,
+    /// The layer's kind (`frame`, `text`, ...).
+    pub kind: &'static str,
     pub change: ChangeKind,
     /// How deep under the compared layer it is (0: the layer itself).
     pub depth: usize,
@@ -174,7 +174,7 @@ impl Walk<'_> {
     fn whole(&mut self, doc: &Document, id: NodeId, depth: usize, change: ChangeKind) {
         let Some(n) = doc.node(id) else { return };
         let layers = doc.subtree(id).len().min(MAX_SNAPSHOT_NODES * 2);
-        self.push(LayerChange { id, name: n.name.clone(), type_name: n.kind.type_name(), change, depth, layers, properties: Vec::new() });
+        self.push(LayerChange { id, name: n.name.clone(), kind: n.kind.word(), change, depth, layers, properties: Vec::new() });
     }
 
     /// Layer `id` (in both versions) and what's under it: its own changes, then its children as they
@@ -191,7 +191,7 @@ impl Walk<'_> {
             self.push(LayerChange {
                 id,
                 name: now.name.clone(),
-                type_name: now.kind.type_name(),
+                kind: now.kind.word(),
                 change: ChangeKind::Changed,
                 depth,
                 layers: 1,

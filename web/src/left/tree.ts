@@ -9,7 +9,7 @@ import { CircleIcon, ComponentIcon, ComponentSetIcon, DiamondIcon, FileIcon, Fra
 export type EngineRow = {
   id: number
   name: string
-  type: string
+  kind: string
   icon: string
   hidden: boolean
   locked: boolean
@@ -28,9 +28,10 @@ export type LayersAnswer = { page: number; rows: EngineRow[]; truncated?: boolea
 export type Row = {
   id: number
   name: string
-  type: string
-  /** The engine's icon key (`EngineRow.icon`: `frame`, `slot`, `union`, ...). */
+  /** The layer's kind (`frame`, `booleanOp`, ...). */
   kind: string
+  /** The engine's icon key (`EngineRow.icon`: `frame`, `slot`, `union`, ...). */
+  iconKey: string
   icon: IconComponent
   depth: number
   hasKids: boolean
@@ -89,31 +90,31 @@ export const iconOf = (icon: string): IconComponent => ICONS[icon] ?? FrameIcon
 
 /** The kind label upstream shows for a layer without a name (`NodeKind::label`). */
 const LABELS: Record<string, string> = {
-  PAGE: 'Page',
-  FRAME: 'Frame',
-  GROUP: 'Group',
-  SECTION: 'Section',
-  RECTANGLE: 'Rectangle',
-  ELLIPSE: 'Ellipse',
-  POLYGON: 'Polygon',
-  STAR: 'Star',
-  LINE: 'Line',
-  VECTOR: 'Vector',
-  TEXT: 'Text',
-  COMPONENT: 'Component',
-  COMPONENT_SET: 'Component set',
-  INSTANCE: 'Instance',
-  SLICE: 'Slice',
+  page: 'Page',
+  frame: 'Frame',
+  group: 'Group',
+  section: 'Section',
+  rectangle: 'Rectangle',
+  ellipse: 'Ellipse',
+  polygon: 'Polygon',
+  star: 'Star',
+  line: 'Line',
+  vector: 'Vector',
+  text: 'Text',
+  component: 'Component',
+  componentSet: 'Component set',
+  instance: 'Instance',
+  slice: 'Slice',
 }
 
 const OPS: Record<string, string> = { union: 'Union', subtract: 'Subtract', intersect: 'Intersect', exclude: 'Exclude' }
 
-export function kindLabel(type: string, icon: string): string {
-  if (type === 'BOOLEAN_OPERATION') return OPS[icon] ?? 'Union'
-  return LABELS[type] ?? 'Layer'
+export function kindLabel(kind: string, icon: string): string {
+  if (kind === 'booleanOp') return OPS[icon] ?? 'Union'
+  return LABELS[kind] ?? 'Layer'
 }
 
-const FRAME_LIKE = new Set(['FRAME', 'COMPONENT', 'COMPONENT_SET', 'INSTANCE'])
+const FRAME_LIKE = new Set(['frame', 'component', 'componentSet', 'instance'])
 
 /** Where `node.reparent` puts the dragged layers for one drop zone (`layers.dropInfo`). */
 export type DropSpot = { parent: number; index?: number }
@@ -152,17 +153,17 @@ export function buildTree(answer: LayersAnswer): Tree {
       byId.set(row.id, {
         id: row.id,
         name: row.name,
-        type: row.type,
-        kind: row.icon,
+        kind: row.kind,
+        iconKey: row.icon,
         icon: iconOf(row.icon),
         depth,
-        hasKids: row.hasChildren || row.type === 'BOOLEAN_OPERATION',
+        hasKids: row.hasChildren || row.kind === 'booleanOp',
         dimmed: row.dimmed,
         visible: !row.hidden,
         locked: row.locked,
         lockedAbove: row.lockedAbove,
         component: row.component,
-        bold: depth === 0 && (FRAME_LIKE.has(row.type) || row.type === 'SECTION'),
+        bold: depth === 0 && (FRAME_LIKE.has(row.kind) || row.kind === 'section'),
         parent,
         ancestors,
       })
@@ -199,7 +200,7 @@ export function matchingRows(tree: Tree, query: string): Row[] {
     for (let i = kids.length - 1; i >= 0 && out.length < 5000; i -= 1) {
       const row = tree.byId.get(kids[i])
       if (!row) continue
-      const name = row.name || kindLabel(row.type, '')
+      const name = row.name || kindLabel(row.kind, '')
       if (name.toLowerCase().includes(query)) out.push({ ...row, depth: 0, hasKids: false })
       walk(row.id)
     }

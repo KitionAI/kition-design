@@ -261,7 +261,7 @@ fn layer(doc: &Document, key: &str, value: &Value) -> Result<(NodeId, NodeId), S
         return Err(format!("invalid-params: {id} is a page: give it as `pageId`"));
     }
     if key == "frame" && !node.kind.is_frame_like() {
-        return Err(format!("invalid-params: target.frame {id} is a {}, not a frame: give it as `objectId`", node.kind.type_name()));
+        return Err(format!("invalid-params: target.frame {id} is a {}, not a frame: give it as `objectId`", node.kind.word()));
     }
     let page = doc.page_of(id).filter(|page| doc.pages.contains(page)).ok_or_else(|| format!("not-found: layer {id} is on no page"))?;
     Ok((id, page))
@@ -443,7 +443,7 @@ fn layer_json(d: &Document, id: NodeId, index: usize, z: usize, left: &mut usize
         return None;
     }
     *left -= 1;
-    let mut out = json!({ "id": id, "name": node.name, "type": node.kind.type_name(), "index": index, "z": z });
+    let mut out = json!({ "id": id, "name": node.name, "kind": node.kind.word(), "index": index, "z": z });
     if !node.visible {
         out["hidden"] = json!(true);
     }

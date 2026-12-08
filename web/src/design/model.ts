@@ -11,7 +11,7 @@ import { BLACK, type Color, type KdmColor, readColor, toHex } from '../paint/col
 export type NodeJson = {
   id: number
   name: string
-  type: string
+  kind: string
   x?: number
   y?: number
   width?: number
@@ -125,7 +125,7 @@ export type SelectionAnswer = {
   ids: number[]
   count: number
   kind: string | null
-  types?: string[]
+  kinds?: string[]
   nodes: NodeJson[]
   parentAutoLayout?: boolean
   canAlign?: boolean
@@ -146,21 +146,21 @@ export type SelectionAnswer = {
   canCombineVariants?: boolean
 }
 
-export const FRAME_LIKE = new Set(['FRAME', 'COMPONENT', 'COMPONENT_SET', 'INSTANCE'])
-export const CORNER_RADIUS = new Set(['RECTANGLE', 'FRAME', 'COMPONENT', 'COMPONENT_SET', 'INSTANCE', 'POLYGON', 'STAR', 'VECTOR', 'SECTION'])
-const NO_OWN_CORNERS = new Set(['POLYGON', 'STAR', 'VECTOR'])
+export const FRAME_LIKE = new Set(['frame', 'component', 'componentSet', 'instance'])
+export const CORNER_RADIUS = new Set(['rectangle', 'frame', 'component', 'componentSet', 'instance', 'polygon', 'star', 'vector', 'section'])
+const NO_OWN_CORNERS = new Set(['polygon', 'star', 'vector'])
 /** Kinds that draw through (pass-through blend by default). */
-const GROUPING = new Set(['FRAME', 'GROUP', 'COMPONENT', 'COMPONENT_SET', 'INSTANCE', 'SECTION', 'BOOLEAN_OPERATION'])
+const GROUPING = new Set(['frame', 'group', 'component', 'componentSet', 'instance', 'section', 'booleanOp'])
 
-export const isFrameLike = (n: NodeJson) => FRAME_LIKE.has(n.type)
-export const hasCornerRadius = (n: NodeJson) => CORNER_RADIUS.has(n.type)
-export const hasIndependentCorners = (n: NodeJson) => hasCornerRadius(n) && !NO_OWN_CORNERS.has(n.type)
-export const hasCornerSmoothing = (n: NodeJson) => hasCornerRadius(n) && n.type !== 'VECTOR'
+export const isFrameLike = (n: NodeJson) => FRAME_LIKE.has(n.kind)
+export const hasCornerRadius = (n: NodeJson) => CORNER_RADIUS.has(n.kind)
+export const hasIndependentCorners = (n: NodeJson) => hasCornerRadius(n) && !NO_OWN_CORNERS.has(n.kind)
+export const hasCornerSmoothing = (n: NodeJson) => hasCornerRadius(n) && n.kind !== 'vector'
 
 /** A node's own values with their defaults filled in. */
 export const opacityOf = (n: NodeJson) => n.opacity ?? 1
 export const visibleOf = (n: NodeJson) => n.hidden !== true
-export const blendOf = (n: NodeJson) => n.blend ?? (GROUPING.has(n.type) ? 'passThrough' : 'normal')
+export const blendOf = (n: NodeJson) => n.blend ?? (GROUPING.has(n.kind) ? 'passThrough' : 'normal')
 export const radiiOf = (n: NodeJson): [number, number, number, number] => {
   const r = n.cornerRadius
   if (Array.isArray(r)) return [r[0] ?? 0, r[1] ?? 0, r[2] ?? 0, r[3] ?? 0]
@@ -194,7 +194,7 @@ export function shared<T, I>(items: readonly I[], f: (item: I) => T): { mixed: b
 }
 
 /** The layer is an instance or sits in one. */
-export const inInstance = (n: NodeJson) => n.type === 'INSTANCE' || n.insideInstance === true
+export const inInstance = (n: NodeJson) => n.kind === 'instance' || n.insideInstance === true
 
 export { round2 }
 

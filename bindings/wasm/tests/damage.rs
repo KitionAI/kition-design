@@ -15,7 +15,7 @@ use serde_json::json;
 fn design() -> DesignDocument {
     let mut doc = DesignDocument::create("Design.kdesign", 400, 300).unwrap();
     let rows = doc.query("layers", &json!({})).unwrap();
-    let frame = rows["rows"].as_array().unwrap().iter().find(|r| r["type"] == "FRAME").unwrap()["id"].clone();
+    let frame = rows["rows"].as_array().unwrap().iter().find(|r| r["kind"] == "frame").unwrap()["id"].clone();
     let fill = |hex: &str| json!({ "fills": [{ "kind": "solid", "color": { "rgb": hex } }] });
     doc.execute("shape.rectangle", json!({ "x": 20, "y": 20, "width": 100, "height": 80, "parent": frame, "props": fill("#3070E0") })).unwrap();
     doc.execute("shape.ellipse", json!({ "x": 200, "y": 40, "width": 90, "height": 60, "parent": frame, "props": fill("#E03030") })).unwrap();
