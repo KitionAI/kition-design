@@ -224,8 +224,8 @@ tool id `` + `key`.
 | --- | --- | --- | --- |
 | `author` | string |  |  |
 | `body` | text | plain text |  |
-| `created` | string |  | When it was written, ISO 8601 UTC. |
-| `edited` | integer |  | optional, ≥ 0, When its text was last edited, Unix seconds. |
+| `created` | string |  | optional, When it was written, ISO 8601 UTC (left out: unknown). |
+| `edited` | string |  | optional, When its text was last edited, ISO 8601 UTC (left out: never). |
 | `key` | integer |  | optional, read-only |
 | `name` | string |  | optional |
 | `reactions` | json | array of [`Reaction`](#reaction) | optional, Emoji reactions and who left them. |
@@ -316,6 +316,7 @@ tool id `` + `key`.
 | `effects` | list | `Effect` |  |
 | `fills` | list | `Paint` |  |
 | `frame` | json | [`Frame`](#frame) | optional, position, Where the layer is and its size. |
+| `hidden` | boolean |  | optional, "hidden" |
 | `instance` | json | [`InstanceOverrides`](#instanceoverrides) | optional, Instances and component properties. |
 | `key` | integer |  | optional, read-only, The layer's id, the one the kit's tools give it. |
 | `kind` | json | [`NodeKind`](#nodekind) | What the layer is, and what that kind of layer holds. |
@@ -329,7 +330,6 @@ tool id `` + `key`.
 | `stroke` | json | [`StrokeProps`](#strokeprops) | optional, The stroke geometry its stroke paints share. |
 | `strokes` | list | `Paint` |  |
 | `text` | text | rich text (marks below) | A text layer's characters and a final line break, each character's style as marks. |
-| `visible` | boolean |  | optional, "visible" |
 
 `Node.text` marks:
 
@@ -701,7 +701,7 @@ One effect of a layer, told apart by `kind`.
 
 | Member | Value | Unit | Default | Meaning |
 | --- | --- | --- | --- | --- |
-| `visible` | boolean |  | required |  |
+| `hidden` | boolean |  |  |  |
 
 Told apart by `kind`:
 
@@ -725,7 +725,7 @@ Also has every member of [`NodeKind`](#nodekind).
 | `name` | string |  | required |  |
 | `parent` | integer |  |  | A layer: its `key`. |
 | `children` | array of integer |  |  |  |
-| `visible` | boolean |  | `true` |  |
+| `hidden` | boolean |  | `false` |  |
 | `locked` | boolean |  | `false` |  |
 | `opacity` | number | fraction | `1` |  |
 | `blend` | [`BlendMode`](#blendmode) |  |  |  |
@@ -908,9 +908,9 @@ Instances and component properties.
 | `trigger` | [`Trigger`](#trigger) |  | required |  |
 | `actions` | array of [`Action`](#action) |  | required |  |
 | `transition` | [`Transition`](#transition) |  | required |  |
-| `durationMs` | integer | milliseconds | required |  |
+| `duration` | integer | milliseconds | required |  |
 | `easing` | [`Easing`](#easing) |  | required |  |
-| `delayMs` | integer | milliseconds |  | Mouse enter, leave, down and up: how long after the gesture the actions run. |
+| `delay` | integer | milliseconds |  | Mouse enter, leave, down and up: how long after the gesture the actions run. |
 
 ### `LayoutGrid`
 
@@ -923,7 +923,7 @@ Instances and component properties.
 | `offset` | number | pixels | required |  |
 | `align` | one of `stretch`, `min`, `center`, `max` |  | required |  |
 | `color` | [`Color`](#color) |  | required |  |
-| `visible` | boolean |  | required |  |
+| `hidden` | boolean |  |  |  |
 
 ### `LetterSpacing`
 
@@ -1019,7 +1019,7 @@ Told apart by `kind`:
 - `star`: `count`: integer; `innerRatio`: number
 - `line`: no further members
 - `vector`: `network`: [`VectorNetwork`](#vectornetwork)
-- `text`: `style`: [`TextStyle`](#textstyle); `autoResize`: one of `widthAndHeight`, `height`, `none`, `truncate` (optional); `alignH`: one of `left`, `center`, `right`, `justified` (optional); `alignV`: one of `top`, `middle`, `bottom` (optional); `paragraphSpacing`: number (optional); `paragraphIndent`: number (optional); `list`: one of `none`, `bulleted`, `numbered` (optional); `listSpacing`: number (optional); `hangingPunctuation`: boolean (optional); `hangingList`: boolean (optional); `leadingTrim`: one of `none`, `capHeight` (optional); `maxLines`: integer (optional); `features`: object of boolean (optional); `path`: [`TextPath`](#textpath) (optional)
+- `text`: `style`: [`TextStyle`](#textstyle); `autoResize`: one of `widthAndHeight`, `height`, `none`, `truncate` (optional); `align`: one of `left`, `center`, `right`, `justify` (optional); `verticalAlign`: one of `top`, `center`, `bottom` (optional); `paragraphSpacing`: number (optional); `paragraphIndent`: number (optional); `list`: one of `none`, `bulleted`, `numbered` (optional); `listSpacing`: number (optional); `hangingPunctuation`: boolean (optional); `hangingList`: boolean (optional); `leadingTrim`: one of `none`, `capHeight` (optional); `maxLines`: integer (optional); `features`: object of boolean (optional); `path`: [`TextPath`](#textpath) (optional)
 - `booleanOp`: `op`: one of `union`, `subtract`, `intersect`, `exclude`
 - `component`: `description`: string; `props`: object of [`PropDef`](#propdef)
 - `componentSet`: `description`: string
@@ -1076,7 +1076,7 @@ A layer's registers, as the fields of a `Node` object hold them.
 | Member | Value | Unit | Default | Meaning |
 | --- | --- | --- | --- | --- |
 | `name` | string |  |  |  |
-| `visible` | boolean |  |  |  |
+| `hidden` | boolean |  |  |  |
 | `locked` | boolean |  |  |  |
 | `opacity` | number | fraction |  |  |
 | `kind` | [`NodeKind`](#nodekind) |  | required |  |
@@ -1100,7 +1100,7 @@ One fill or stroke paint, told apart by `kind`.
 | Member | Value | Unit | Default | Meaning |
 | --- | --- | --- | --- | --- |
 | `opacity` | number | fraction | required | 0 to 1. |
-| `visible` | boolean |  | required |  |
+| `hidden` | boolean |  |  |  |
 | `blend` | [`BlendMode`](#blendmode) |  | required |  |
 | `colorAlpha` | number | fraction | `1` | The part of `opacity` that is the alpha of a typed solid colour (a colour variable bound to the paint replaces this part only). |
 
@@ -1123,7 +1123,7 @@ Told apart by `kind`:
 
 | Member | Value | Unit | Default | Meaning |
 | --- | --- | --- | --- | --- |
-| `bleed` | number | points | required | Bleed around each page (one point per px). |
+| `bleed` | number | pixels | required | Bleed around each page (a PDF page has one point per px). |
 | `cropMarks` | boolean |  | required |  |
 | `bleedMarks` | boolean |  | required |  |
 | `cmyk` | boolean |  | required | CMYK colour instead of RGB. |
@@ -1295,7 +1295,7 @@ Told apart by `kind`:
 - `mouseLeave`: no further members
 - `mouseDown`: no further members
 - `mouseUp`: no further members
-- `afterDelay`: `ms`: integer
+- `afterDelay`: `delay`: integer
 - `keyPress`: `key`: string
 
 ### `UnitPoint`
