@@ -43,6 +43,11 @@ pub(super) fn scrolling(n: &mut Node, j: &Value) {
     };
 }
 
+/// The file's device rotation: `CCW_90` is held turned (landscape), anything else upright.
+fn device_rotation(v: &str) -> DeviceRotation {
+    if v.trim().eq_ignore_ascii_case("ccw_90") { DeviceRotation::Landscape } else { DeviceRotation::Portrait }
+}
+
 /// A page's prototype device (and its rotation) and background, when the file sets them.
 pub(super) fn page_settings(c: &Value) -> Option<PrototypeSettings> {
     let device = c.get("prototypeDevice").filter(|d| d.is_object());
@@ -53,7 +58,7 @@ pub(super) fn page_settings(c: &Value) -> Option<PrototypeSettings> {
     let mut s = PrototypeSettings::default();
     if let Some(d) = device {
         s.device = device_name(d).to_string();
-        s.rotation = text(d, "rotation").and_then(DeviceRotation::parse).unwrap_or_default();
+        s.rotation = text(d, "rotation").map(device_rotation).unwrap_or_default();
         // A custom size keeps its screen (turned: its sides swap, as it doesn't turn here).
         if let Some((w, h)) = custom_size(d) {
             s.device = PrototypeSettings::CUSTOM_DEVICE.into();

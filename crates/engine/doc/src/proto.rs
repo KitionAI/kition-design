@@ -836,13 +836,24 @@ pub enum DeviceRotation {
 }
 
 impl DeviceRotation {
-    /// From a command or file value: `portrait` / `landscape`, or the angle in degrees, clockwise
-    /// (0, -90: landscape is a quarter turn counter-clockwise).
+    /// From the stored word: `portrait` or `landscape`.
     pub fn parse(v: &str) -> Option<Self> {
-        match v.trim().to_ascii_lowercase().as_str() {
-            "portrait" | "0" | "none" => Some(Self::Portrait),
-            "landscape" | "-90" | "ccw_90" => Some(Self::Landscape),
+        match v {
+            "portrait" => Some(Self::Portrait),
+            "landscape" => Some(Self::Landscape),
             _ => None,
+        }
+    }
+
+    /// From the angle in degrees, the x axis toward the y axis positive: 0 is portrait, -90
+    /// (a quarter turn counter-clockwise) landscape.
+    pub fn from_degrees(degrees: f64) -> Option<Self> {
+        if degrees == 0.0 {
+            Some(Self::Portrait)
+        } else if degrees == -90.0 {
+            Some(Self::Landscape)
+        } else {
+            None
         }
     }
 }

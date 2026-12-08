@@ -180,7 +180,9 @@ fn settings(s: &mut Session, p: &Value) -> Result<Value> {
     let dev = string(p, "device");
     let rot = match p.get("rotation") {
         None | Some(Value::Null) => None,
-        Some(v) => Some(rotation_of(v).ok_or_else(|| bad(cmd, "rotation: portrait|landscape"))?),
+        Some(v) => {
+            Some(rotation_of(v).ok_or_else(|| bad(cmd, format!("rotation: got {v}; allowed: \"portrait\", \"landscape\", or 0 or -90 (degrees)")))?)
+        }
     };
     let side = |key: &str| -> Result<Option<f64>> {
         match p.get(key) {
@@ -260,11 +262,11 @@ pub fn respond(doc: &mut Document, frame: NodeId, (w, h): (f64, f64)) {
 /// The presenter's scale options (`proto.presentOptions {scale}`).
 pub const PRESENT_SCALES: [&str; 4] = ["fit", "fitWidth", "fill", "actual"];
 
-/// A device rotation from a command value: `portrait` / `landscape`, or 0 / 90 degrees.
+/// A device rotation from a command value: `portrait` / `landscape`, or 0 / -90 degrees.
 fn rotation_of(v: &Value) -> Option<DeviceRotation> {
     match v {
         Value::String(s) => DeviceRotation::parse(s),
-        Value::Number(n) => n.as_f64().and_then(|a| DeviceRotation::parse(&format!("{a}"))),
+        Value::Number(n) => n.as_f64().and_then(DeviceRotation::from_degrees),
         _ => None,
     }
 }
