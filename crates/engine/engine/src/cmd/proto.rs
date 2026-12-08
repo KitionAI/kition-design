@@ -187,7 +187,11 @@ fn settings(s: &mut Session, p: &Value) -> Result<Value> {
     let side = |key: &str| -> Result<Option<f64>> {
         match p.get(key) {
             None | Some(Value::Null) => Ok(None),
-            Some(v) => v.as_f64().and_then(PrototypeSettings::custom_side).map(Some).ok_or_else(|| bad(cmd, format!("`{key}`: got {v}; allowed 1 to 10000 (px)"))),
+            Some(v) => v
+                .as_f64()
+                .and_then(PrototypeSettings::custom_side)
+                .map(Some)
+                .ok_or_else(|| bad(cmd, format!("`{key}`: got {v}; allowed 1 to 10000 (px)"))),
         }
     };
     let (w, h) = (side("width")?, side("height")?);

@@ -456,7 +456,9 @@ pub fn apply(cmd: &str, doc: &mut Document, id: NodeId, props: &Map<String, Valu
                 let b = v.as_str().and_then(kition_design_color::BlendMode::from_name).ok_or_else(|| bad(cmd, "unknown blend mode"))?;
                 doc.get_mut(id)?.blend = b;
             }
-            "fills" => set_paints(doc.get_mut(id)?, true, paints_of(v).ok_or_else(|| bad(cmd, "`fills` must be paints or colours"))?),
+            "fills" => {
+                set_paints(doc.get_mut(id)?, true, paints_of(v).ok_or_else(|| bad(cmd, crate::params::not_paints("fills", "paints or colours", v)))?)
+            }
             "fill" => {
                 if paint_none(v) {
                     set_paints(doc.get_mut(id)?, true, vec![]);
@@ -465,7 +467,11 @@ pub fn apply(cmd: &str, doc: &mut Document, id: NodeId, props: &Map<String, Valu
                     set_paints(doc.get_mut(id)?, true, vec![Paint::solid(c)]);
                 }
             }
-            "strokes" => set_paints(doc.get_mut(id)?, false, paints_of(v).ok_or_else(|| bad(cmd, "`strokes` must be paints or colours"))?),
+            "strokes" => set_paints(
+                doc.get_mut(id)?,
+                false,
+                paints_of(v).ok_or_else(|| bad(cmd, crate::params::not_paints("strokes", "paints or colours", v)))?,
+            ),
             "stroke" => {
                 if paint_none(v) {
                     set_paints(doc.get_mut(id)?, false, vec![]);
@@ -1083,7 +1089,11 @@ pub fn apply_text_style(cmd: &str, t: &mut TextData, start: usize, end: usize, k
             t.restyle(start, end, |s| s.link = l.clone());
         }
         "textFills" => {
-            let p = if v.is_null() { None } else { Some(paints_of(v).ok_or_else(|| bad(cmd, "textFills: paints"))?) };
+            let p = if v.is_null() {
+                None
+            } else {
+                Some(paints_of(v).ok_or_else(|| bad(cmd, crate::params::not_paints("textFills", "paints or colours", v)))?)
+            };
             t.restyle(start, end, |s| s.fills = p.clone());
         }
         _ => {}

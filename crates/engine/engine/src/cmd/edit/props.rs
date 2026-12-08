@@ -381,7 +381,7 @@ pub(super) fn paint_list(s: &mut Session, p: &Value, fills: bool, add: bool) -> 
         let list = if fills { &mut n.fills } else { &mut n.strokes };
         if add {
             let paint = match get(p, "paint").or_else(|| get(p, "color")) {
-                Some(v) => paint_of(v).ok_or_else(|| bad(cmd, "invalid paint"))?,
+                Some(v) => paint_of(v).ok_or_else(|| bad(cmd, crate::params::not_paints("paint", "a paint or a colour", v)))?,
                 None if fills && frameish => kition_design_color::Paint::solid(kition_design_color::Color::WHITE),
                 None if fills => kition_design_color::Paint::solid(kition_design_color::Color::DEFAULT_SHAPE),
                 None => kition_design_color::Paint::solid(kition_design_color::Color::BLACK),
@@ -401,7 +401,7 @@ pub(super) fn paint_set(s: &mut Session, p: &Value, fills: bool) -> Result<Value
     let ids = req_targets(cmd, s, p)?;
     let idx = opt_index(cmd, p, "index")?;
     let new_paint = match get(p, "paint") {
-        Some(v) => Some(paint_of(v).ok_or_else(|| bad(cmd, "invalid paint"))?),
+        Some(v) => Some(paint_of(v).ok_or_else(|| bad(cmd, crate::params::not_paints("paint", "a paint or a colour", v)))?),
         None => None,
     };
     let col = match get(p, "color") {

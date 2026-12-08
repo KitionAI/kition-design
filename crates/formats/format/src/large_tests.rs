@@ -180,11 +180,11 @@ fn defaults_are_left_out_and_come_back() {
 fn files_with_every_field_spelled_out_still_open() {
     // A layer with every member that has a value written out, defaults included (unset members
     // are left out: the stored form never writes null).
-    let old = r#"{"format":"kdesign","version":1,"imageIndex":[],"name":"Old","pages":[1],"nextId":3,"currentPage":1,
+    let old = r##"{"format":"kdesign","version":1,"imageIndex":[],"name":"Old","pages":[1],"nextId":3,"currentPage":1,
         "nodes":{
           "1":{"id":1,"name":"Page 1","kind":"page","children":[2],"hidden":false,"locked":false,"opacity":1.0,"blend":"passThrough","transform":[1.0,0.0,0.0,1.0,0.0,0.0],"width":0.0,"height":0.0,"fills":[],"strokes":[],"effects":[]},
           "2":{"id":2,"name":"Card background","kind":"rectangle","parent":1,"children":[],"hidden":false,"locked":false,"opacity":1.0,"blend":"normal","transform":[1.0,0.0,0.0,1.0,0.0,0.0],"width":160.0,"height":64.0,"fills":[{"kind":"solid","color":{"rgb":"#EEF4FF"},"opacity":1.0,"hidden":false,"blend":"normal"}],"strokes":[],"stroke":{"weight":1.0,"align":"inside","capStart":"none","capEnd":"none","join":"miter","miterLimit":4.0,"dashes":[]},"effects":[],"corners":{"radii":[0.0,0.0,0.0,0.0],"smoothing":0.0},"constraints":{"horizontal":"left","vertical":"top"},"childLayout":{"sizingH":"fixed","sizingV":"fixed","absolute":false,"gridColumnSpan":0,"gridRowSpan":0},"clip":false,"isMask":false,"grids":[],"exports":[],"interactions":[],"overflow":"none","scrollPosition":"scrolls","styles":{},"bound":{},"varModes":{},"constrainProportions":false,"overrides":[],"propRefs":{},"pluginData":{}}
-        }}"#;
+        }}"##;
     let (d, issues) = from_json(old).unwrap();
     assert!(issues.is_empty(), "{issues:?}");
     let n: &Node = d.node(kition_design_doc::NodeId(2)).unwrap();

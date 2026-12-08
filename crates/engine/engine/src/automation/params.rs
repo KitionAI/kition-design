@@ -260,6 +260,18 @@ fn normalize_paintish(v: &mut Value, depth: usize) {
     }
 }
 
+/// The refusal of `key`'s value `v` that is no paint: what was given and how a colour is written.
+pub fn not_paints(key: &str, what: &str, v: &Value) -> String {
+    let mut got = v.to_string();
+    if got.chars().count() > 120 {
+        got = got.chars().take(120).collect::<String>() + "…";
+    }
+    format!(
+        "`{key}` must be {what}; got {got}; a paint is {{\"kind\": \"solid\", \"color\": …}}, a gradient, an image or a pattern, and {}",
+        kition_design_color::kdm::HOW
+    )
+}
+
 /// A paint from JSON: a colour (`kdm.Color`, solid), a full paint object or its shorthand
 /// ([`normalize_paint`]).
 pub fn paint_of(v: &Value) -> Option<Paint> {
