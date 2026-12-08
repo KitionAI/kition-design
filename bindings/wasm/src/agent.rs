@@ -101,8 +101,8 @@ pub fn commands(open: bool) -> Vec<KitCommand> {
         KitCommand {
             id: INSPECT.to_owned(),
             title: "List page layers".to_owned(),
-            description: "Lists the layers of any page (by id or index), or one layer and the layers in it (by its id), without going to that page: each with its id, name, type, `index` (its place among its siblings, 0 the first child: the bottom unless its frame stacks the first on top) and `z` (its place in paint order, 0 at the bottom), topmost first as the Layers panel shows them.".to_owned(),
-            params: Some("{id? (page or layer id) | index? (page, from 0)} → {id, index, name, page, layers: [{id, name, type, index, z, hidden?, children?, childCount?}], truncated}".to_owned()),
+            description: "Lists the layers of any page (by id or index), or one layer and the layers in it (by its id), without going to that page: each with its id, name, kind, `index` (its place among its siblings, 0 the first child: the bottom unless its frame stacks the first on top) and `z` (its place in paint order, 0 at the bottom), topmost first as the Layers panel shows them.".to_owned(),
+            params: Some("{id? (page or layer id) | index? (page, from 0)} → {id, index, name, page, layers: [{id, name, kind, index, z, hidden?, children?, childCount?}], truncated}".to_owned()),
             schema: Some(inspect_schema),
             output_schema: Some(json!({
                 "type": "object",

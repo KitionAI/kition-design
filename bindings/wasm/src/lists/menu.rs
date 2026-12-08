@@ -124,7 +124,7 @@ fn shortcut(id: &str) -> Option<String> {
 ///             params?,                 // what to run it with (Paste here: { x, y } in page space at `at`)
 ///             submenu?: [Item] }       // Copy as: Copy as CSS, SVG, PNG, Copy link
 ///           or { separator: true }],
-///   selectLayer: [{ id, name, type, depth }] or null }   // the layers under `at` (upstream's "Select layer" submenu)
+///   selectLayer: [{ id, name, kind, depth }] or null }   // the layers under `at` (upstream's "Select layer" submenu)
 /// ```
 ///
 /// `enabled`: the kit offers the command and the host has not disabled it (upstream's `available`:

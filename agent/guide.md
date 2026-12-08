@@ -80,7 +80,7 @@ the call. A command that falls back to those inputs needs the corresponding cont
 
 - `design_inspect` without `target` lists the pages: `{id, index, name, layers}` each.
 - `design_inspect {target: {"pageId": id}}` lists that page's layers without going to it, in
-  `part.layers`: each `{id, name, type, index, z, children?}`. To list one layer and what is in it,
+  `part.layers`: each `{id, name, kind, index, z, children?}`. To list one layer and what is in it,
   run [`page.inspect`](/kits/design/commands/page.inspect/) `{id: <layer id>}`.
 - With `preview: true` it draws `target`: a page (`pageId` or `page`), a layer (`objectId`, or a
   diagnostic's `path`), a frame (`frame`), or an `area` `{x, y, width, height}` of a page in page

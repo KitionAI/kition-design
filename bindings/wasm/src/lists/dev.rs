@@ -85,7 +85,7 @@ fn shot(d: &Document, id: NodeId, max_side: f64) -> Option<(kition_design_geom::
 /// editor reads it from the host's checkpoint):
 ///
 /// ```text
-/// { …Comparison,          // the engine's dev.compare: id, name, changed, snapshot, changes: [{ id, name, type, change, depth, layers, properties }], added, removed, modified, truncated
+/// { …Comparison,          // the engine's dev.compare: id, name, changed, snapshot, changes: [{ id, name, kind, change, depth, layers, properties }], added, removed, modified, truncated
 ///   version,              // the replica version of the snapshot compared with, or null
 ///   before: Side or null, // null: the before is not known (no snapshot)
 ///   after: Side or null }

@@ -8,12 +8,12 @@
 //! | name | params | answer |
 //! | --- | --- | --- |
 //! | `layers.dropInfo` | `{ ids?: [id], moving?: [id] }` | `{ page, rows: [DropRow], truncated }` ([`drop_info`]) |
-//! | `assets.list` | `{ query? }` | `{ folders: [{ name, tiles: [Tile] }], styles: [{ id, name, type, folder, label }], libraries: [Library] }` ([`assets_list`]) |
+//! | `assets.list` | `{ query? }` | `{ folders: [{ name, tiles: [Tile] }], styles: [{ id, name, kind, folder, label }], libraries: [Library] }` ([`assets_list`]) |
 //! | `drop.preview` | `{ x, y, id?, alt? }` | `{ parent, dropTarget, index, line, gridCell, swap }` ([`drop_preview`]) |
 //! | `library.list` | `{ assets? }` | `library.list` (`{ libraries, published }`; a library whose file can't be read answers an `error`) |
 //! | `library.updates` | — | `library.updates` |
 //! | `library.files` | — | `{ files: [{ id, name, path }] }`: the library files to read and lend ([`crate::libraries::files`]) |
-//! | `styles.libraries` | `{ type? }` | `{ copies, libraries: [{ id, name, error, styles }] }` ([`library_rows::styles`]) |
+//! | `styles.libraries` | `{ kind? }` | `{ copies, libraries: [{ id, name, error, styles }] }` ([`library_rows::styles`]) |
 //! | `variables.libraries` | — | `{ copies, libraries: [{ id, name, error, collections, variables }] }` ([`library_rows::variables`]) |
 //! | `variables.pickFor` | `{ ids?, field?, kind?, query?, target?, variable?, style? }` | `{ scope, groups: [Group] }` ([`pick_for`]) |
 //! | `menu.context` | `{ ids?, at?: { x, y } }` | `{ ids, items: [Item], selectLayer }` ([`menu::context`]) |
@@ -27,8 +27,8 @@
 //! | `codeLinks` | `{ id? }` | `{ id, owner, links: [CodeLink] }` ([`code_links`]) |
 //! | `annotation.callouts` | `{ page? }` | `{ callouts: [{ …annotation, bounds }] }` ([`callouts`]) |
 //! | `version.previewState` | — | `{ id, name, time, version }` or `null` |
-//! | `proto.destinations` | `{ id?, kind? }` | `{ kind, destinations: [{ id, name, type }] }` ([`destinations`]) |
-//! | `proto.parseExpression` | `{ text, expect?, variable?, kind? }` | `{ ok, error, at, display, type, expr }` ([`parse_expression`]) |
+//! | `proto.destinations` | `{ id?, kind? }` | `{ kind, destinations: [{ id, name, kind }] }` ([`destinations`]) |
+//! | `proto.parseExpression` | `{ text, expect?, variable?, kind? }` | `{ ok, error, at, display, kind, expr }` ([`parse_expression`]) |
 //!
 //! Extras: `devCompareRender(params)` and `playgroundPreview(params)` answer PNG bytes
 //! ([`dev::compare_render`], [`dev::playground_preview`]); `recordAction(key)` remembers an action
@@ -748,7 +748,7 @@ pub fn callouts(doc: &DesignDocument, params: &Value) -> Result<Value, String> {
 
 /// `proto.destinations { id?, kind? }`: what an action of `kind` on layer `id` (default the first
 /// selected layer) can point at, as upstream's interaction editor lists them
-/// (`panels/proto_panel.rs`): `{ kind, destinations: [{ id, name, type }] }`.
+/// (`panels/proto_panel.rs`): `{ kind, destinations: [{ id, name, kind }] }`.
 ///
 /// - `navigate` (default): the page's top-level frames, then its sections.
 /// - `overlay` (Open overlay, Swap overlay): the top-level frames.

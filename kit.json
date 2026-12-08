@@ -217,7 +217,7 @@
     "player": {
       "params": ["command: string", "params: string"],
       "returns": "string",
-      "description": "The prototype player (start, stop, state, tick, event, restart, back, closeOverlay, scrollTo, resize, inspect) as JSON { handled, changed, missed, cursor, links, transition, state }, inspect as { id, name, bounds, clip, sections }; never changes the document (bindings/wasm/src/player.rs)"
+      "description": "The prototype player (start, stop, state, tick, event, restart, back, closeOverlay, scrollTo, resize, inspect) as JSON { handled, changed, missed, cursor, links, transition, state }, inspect as { id, name, area, clip, sections }; never changes the document (bindings/wasm/src/player.rs)"
     },
     "playerRender": {
       "params": ["params: string"],

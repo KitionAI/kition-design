@@ -34,12 +34,12 @@ open (no migration).
 | Type | Fields (kind) | From the engine |
 | --- | --- | --- |
 | `Design` (root, id `design`) | `settings` (map), `nodes` (tree of `Node`), `styles` (list of `Style`), `collections` (list of `Collection`), `variables` (list of `Variable`), `images` (list of `Image`), `libraries` (list of `Library`), `libraryStore` (tree of `Node`), `libraryCopies` (list of `LibraryCopy`) | `Document` |
-| `Node` | `key` (integer, read-only and optional: the layer's tool id, below), `name` (string), `visible`, `locked` (boolean), `opacity` (number), `kind` (json), `frame` (json), `text` (text with marks, section 2.4), `fills`, `strokes` (lists of `Paint`), `effects` (list of `Effect`), `stroke`, `corners`, `layout`, `childLayout`, `constraints`, `prototype`, `bindings`, `instance`, `dev`, `props` (json), `mirrors` (integer; all registers but `kind` optional) | `Node` |
+| `Node` | `key` (integer, read-only and optional: the layer's tool id, below), `name` (string), `hidden`, `locked` (boolean), `opacity` (number), `kind` (json), `frame` (json), `text` (text with marks, section 2.4), `fills`, `strokes` (lists of `Paint`), `effects` (list of `Effect`), `stroke`, `corners`, `layout`, `childLayout`, `constraints`, `prototype`, `bindings`, `instance`, `dev`, `props` (json), `mirrors` (integer; all registers but `kind` optional) | `Node` |
 | `Paint`, `Effect` | `paint` / `effect` (json: the engine's paint or effect), `bound` (map: the variable bound to a field inside it, by that field: `color`, `stops/1/color`, `radius`) | `Paint`, `Effect` and the `fills/<i>/…`, `strokes/<i>/…`, `effects/<i>/…` keys of `Node.bound` |
 | `Style` | `key`, `name` (string), `value` (json), `props` (json, optional) | `Style` |
 | `Collection` | `key`, `name` (string), `modes` (list of `Mode`), `props` (json, optional) | `Collection` |
 | `Mode` | `key`, `name` (string) | `Mode` |
-| `Variable` | `key`, `name`, `collection`, `type` (string), `values` (map), `props` (json, optional) | `Variable` |
+| `Variable` | `key`, `name`, `collection`, `resolvedType` (string), `values` (map), `props` (json, optional) | `Variable` |
 | `Library` | `key` (string: the library's id), `name`, `path` (string), `version` (integer; all but `key` optional) | `LibraryLink` (`Libraries.enabled`) |
 | `LibraryCopy` | `kind` (string: `component`, `style`, `collection` or `variable`), `local` (string: the copy's root layer id or local id), `record` (json: the engine's record) | `ImportedComponent`, `ImportedRecord` (`Libraries.components`, `styles`, `collections`, `variables`) |
 | `Image` | `key` (string: the image's id, which paints name; the SHA-256 of its bytes when the engine had them), `asset` (blob: the shared asset reference `{"asset":"kition-asset:<sha256>","mime","size"}`, M30), `width` and `height` (integers: its pixel size) | `ImageData` |
@@ -79,7 +79,7 @@ existing type later).
   | `dev` | Dev Mode status, note, annotations, measurements, code links, resources, the ready-for-dev snapshot | the Dev Mode panel's unit |
   | `props` | the rest (blend, clip, mask, grids, guides, exports, boolean op, constrain proportions, `exposed`, plugin data, board items, and keys a newer engine writes) | rarely edited at once |
 
-  `name`, `visible`, `locked` and `opacity` stand alone: any combination is valid. The engine's
+  `name`, `hidden`, `locked` and `opacity` stand alone: any combination is valid. The engine's
   serde form of a node is the source: a key the bridge does not know goes into `props`, so
   nothing is lost.
 - **Paints and effects are objects** (`crates/kdm/kdm-model/src/items.rs`). `Node.fills` and

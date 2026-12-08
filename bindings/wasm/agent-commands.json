@@ -1008,7 +1008,7 @@
   }
  },
  "component.list": {
-  "description": "Answers the file's components with their type, page, instance count, Assets panel folder and library.",
+  "description": "Answers the file's components with their kind, page, instance count, Assets panel folder and library.",
   "output": {
    "type": "array"
   }
@@ -1047,7 +1047,7 @@
   }
  },
  "component.properties": {
-  "description": "Answers the properties of a component, set or instance with their types and values.",
+  "description": "Answers the properties of a component, set or instance with their kinds and values.",
   "output": {
    "additionalProperties": true,
    "properties": {
@@ -2612,7 +2612,7 @@
   "description": "Removes auto layout from the selected or given frames, keeping their children where they are."
  },
  "layout.setTrack": {
-  "description": "Sets the sizing (fixed, hug or fill) of one column or row track of a grid auto layout.",
+  "description": "Sets the kind (fixed, hug or fill) and value of one column or row track of a grid auto layout.",
   "params": {
    "value": {
     "type": "number"
@@ -3052,7 +3052,7 @@
   }
  },
  "node.get": {
-  "description": "Answers one layer's properties by id: its type, geometry, paints, effects, layout and children.",
+  "description": "Answers one layer's properties by id: its kind, geometry, paints, effects, layout and children.",
   "output": {
    "type": "json"
   }
@@ -3774,7 +3774,7 @@
   }
  },
  "select.layersAt": {
-  "description": "Answers every layer under a page point, front-most first, with its id, name, type and depth.",
+  "description": "Answers every layer under a page point, front-most first, with its id, name, kind and depth.",
   "output": {
    "additionalProperties": true,
    "properties": {
@@ -4953,7 +4953,7 @@
   "output": {
    "additionalProperties": true,
    "properties": {
-    "anchor": {
+    "origin": {
      "type": "string"
     }
    },
@@ -5100,7 +5100,7 @@
   }
  },
  "transform.resize": {
-  "description": "Resizes the selected or given layers to a width and/or height, keeping an anchor point fixed."
+  "description": "Resizes the selected or given layers to a width and/or height, keeping an origin point fixed (one of nine positions)."
  },
  "transform.rotate": {
   "description": "Rotates the selected or given layers by degrees about a pivot (default the rotation origin or centre).",

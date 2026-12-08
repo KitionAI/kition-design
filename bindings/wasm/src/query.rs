@@ -16,7 +16,7 @@
 //! | `instanceExposed` | `{ id? }` | `instance.exposed` |
 //! | `prototype` | — | `{ interactions: [{ id, name, interactions }], flows, settings, frames: [{ id, name }] }` |
 //! | `components` | — | `component.list` |
-//! | `styles` | `{ type? }` | `style.list` |
+//! | `styles` | `{ kind? }` | `style.list` |
 //! | `variables` | — | `variable.list` |
 //! | `devInspect` | `{ id?, colorFormat? }` | `inspect.properties` |
 //! | `code` | `{ id?, language?, unit?, rootFontSize? }` | `inspect.code` |
@@ -212,7 +212,7 @@ fn layers(doc: &DesignDocument, params: &Value) -> Result<Value, String> {
 /// The Design panel's view of the selection: every selected layer's properties as the engine's
 /// `node_json` gives them (the keys `node.set` takes), the values they share (`common`) and the
 /// keys whose values differ (`mixed`, upstream's "Mixed"), with what the panel's sections decide
-/// on: `kind` (the type label, or "Mixed"), whether a parent has auto layout (`parentAutoLayout`:
+/// on: `kind` (the layers' stored kind word, or `mixed`), `kinds`, whether a parent has auto layout (`parentAutoLayout`:
 /// constraints give way to auto layout sizing), `canAlign`, the boolean operation shown,
 /// `text` (the character styles of a single text layer or of the edited text's selected range:
 /// `{ id, runs: [{ start, end, style }] }`), `component` (for a layer in a component or an

@@ -43,7 +43,7 @@ pub fn build(doc: &Document, target: NodeId, values: &Map<String, Value>) -> Res
 }
 
 /// The properties of the playground's instance `inst` in `copy` (as `component.properties` lists
-/// an instance's): `{component, set, properties: [{name, type, options?, value}]}`.
+/// an instance's): `{component, set, properties: [{name, kind, options?, value}]}`.
 pub fn properties(copy: &Document, inst: NodeId) -> Value {
     crate::cmd::component::describe_props(copy, inst)
 }
@@ -52,7 +52,7 @@ pub fn specs() -> Vec<CommandSpec> {
     vec![spec!(
         "component.playground",
         "Component playground",
-        "{id? (an instance, a component or a component set; default the selection), properties? {name: value} (variant, boolean, text and instance-swap properties, as instance.setProperties takes them), language? css|html|react|leptos|vue|swiftui|compose|arkui (default react), path? (write the preview there as a PNG), scale? (the PNG's, default 2)} → {component, properties: [{name, type, options?, value}], language, code, width, height, path?}  the component with those property values, tried on a copy: its code and its look. Nothing in the document changes",
+        "{id? (an instance, a component or a component set; default the selection), properties? {name: value} (variant, boolean, text and instance-swap properties, as instance.setProperties takes them), language? css|html|react|leptos|vue|swiftui|compose|arkui (default react), path? (write the preview there as a PNG), scale? (the PNG's, default 2)} → {component, properties: [{name, kind, options?, value}], language, code, width, height, path?}  the component with those property values, tried on a copy: its code and its look. Nothing in the document changes",
         false,
         |s, p| {
             let cmd = "component.playground";

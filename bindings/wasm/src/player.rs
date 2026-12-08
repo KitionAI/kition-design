@@ -105,7 +105,7 @@
 //! prototype changed included), as the Inspect tab lists them:
 //!
 //! ```text
-//! { id: null } or { id, name, bounds: Box, clip: Box,   // screen units; clip: the active screen's area
+//! { id: null } or { id, name, area?: Box, clip: Box,   // screen units; clip: the active screen's area
 //!   sections: [{ title, rows: [{ label, value, color?, token? }] }] }
 //! ```
 //!

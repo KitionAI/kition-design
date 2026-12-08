@@ -24,7 +24,7 @@ Every entry carries the ZIP's fixed date, so the same content is the same entrie
 no history, no view of the design (the page shown, the zoom, the selection), no thumbnail and no
 image bytes: an image is an `Image` object whose `asset` is an asset reference
 (`{"asset": "kition-asset:<sha256>", "mime": "image/png", "size": …}`, `KitModel` M30) with the
-bitmap's `width` and `height` in pixels, and the host keeps the bytes. Any other entry with a safe
+bitmap's `pixelWidth` and `pixelHeight` in pixels, and the host keeps the bytes. Any other entry with a safe
 name is kept byte for byte and written back after these.
 
 A reader refuses a file, opening nothing, with one of three codes: `not-a-design` (no stored
@@ -66,9 +66,9 @@ remove paints at once. A gradient fill whose second stop is bound to the variabl
 ```json
 { "$type": "Paint",
   "paint": { "kind": "gradient", "shape": "linear", "from": [0, 0.5], "to": [1, 0.5], "width": [0, 1],
-             "stops": [{ "position": 0, "color": { "r": 0, "g": 0, "b": 0, "a": 1 } },
-                       { "position": 1, "color": { "r": 1, "g": 1, "b": 1, "a": 1 } }],
-             "opacity": 1, "visible": true, "blend": "normal" },
+             "stops": [{ "position": 0, "color": { "rgb": "#000000" } },
+                       { "position": 1, "color": { "rgb": "#FFFFFF" } }],
+             "opacity": 1, "blend": "normal" },
   "bound": { "stops/1/color": "accent" } }
 ```
 
@@ -92,7 +92,7 @@ id (`{"kind": "color", "color": {…}}`, `number`, `string`, `boolean`, or `{"ki
 **Prototype.** A layer's interactions are in `prototype.interactions`: a trigger, actions, a
 transition, a duration and an easing, each told apart by `kind`
 (`{"trigger": {"kind": "onClick"}, "actions": [{"kind": "navigate", "dest": 12}], "transition":
-{"kind": "dissolve"}, "durationMs": 300, "easing": {"kind": "easeOut"}}`); a page's flows and
+{"kind": "dissolve"}, "duration": 300, "easing": {"kind": "easeOut"}}`); a page's flows and
 device are in its `kind`.
 
 **Comments.** A thread is a `CommentThread` object and each of its messages a `Comment` object
@@ -116,28 +116,27 @@ copy's record).
 
 - **Lengths and positions are pixels**, the canvas's own unit: a design has no physical size until
   it is exported (a frame's `width`, a stroke's `weight`, a gap, a padding, a corner radius, a blur
-  radius, a font size, the `e` and `f` of a transform). An `Image`'s `width` and `height` are the
-  bitmap's pixels. A PDF export's `bleed` is in points, one point per pixel.
+  radius, a font size, the `e` and `f` of a transform). An `Image`'s `pixelWidth` and `pixelHeight` are
+  the bitmap's pixels. A PDF export's `bleed` is pixels too, one point per pixel in the PDF.
 - **Angles are degrees**, clockwise (a glass effect's `lightAngle`; an image paint's `rotation`,
   a multiple of 90; an ellipse's arc `start` and `sweep`, 360 being the whole ellipse, written as
   the shortest decimal that reads back as the arc the design holds, so that a file saved again
   holds the same number).
-- **Ratios are fractions**, 1 being 100%: opacity, a colour's components, gradient stop positions
+- **Ratios are fractions**, 1 being 100%: opacity, a colour's `alpha` and `rgbFloat` channels, gradient stop positions
   and handles (in the layer's unit box), image adjustments (-1 to 1), a star's `innerRatio`, an
   arc's `inner`, corner smoothing, a tile or export scale, a width profile's positions and scales,
   and a line height, letter spacing, decoration thickness or offset given as a share of the font
   size (`{"kind": "ratio", "ratio": 1.5}`: 150%, kept to 15 significant digits).
-- **Durations and delays are whole milliseconds** (`durationMs`, `delayMs`, an `afterDelay`
-  trigger's `ms`, a paused timer's `left`); **dates are ISO 8601 UTC** (a comment's `created`, a
+- **Durations and delays are whole milliseconds** (`duration`, `delay`, an `afterDelay`
+  trigger's `delay`, a paused timer's `left`); **dates are ISO 8601 UTC** (a comment's `created` and `edited`, a
   running timer's `ends`, with milliseconds).
 - The kit's other values: a grid track's `value` is pixels when it is fixed and a share of the free
   space when it fills; a brush's `spacing` and `scatter` and a stroke's `miterLimit` are multiples
   of the stroke weight; a variable font axis value is in the axis's own units; an easing spring's
   `mass`, `stiffness` and `damping` and a bezier's control points are unitless.
 
-Where the stored form departs from `KitModel` M29:
-
-- a `Comment`'s `edited` is Unix seconds (an integer field; `created` is the date).
+The stored form follows `KitModel` M29: a `Comment`'s `created` and `edited` are ISO 8601 dates, each
+left out when unknown.
 
 ## Kept members
 
@@ -1403,8 +1402,8 @@ word is bold:
       "$type": "Node",
       "key": 1,
       "name": "Page 1",
-      "kind": { "kind": "page", "background": { "r": 0.96, "g": 0.96, "b": 0.96, "a": 1 }, "flows": [], "guides": [],
-                "prototype": { "device": "None", "background": { "r": 0.12, "g": 0.12, "b": 0.12, "a": 1 }, "rotation": "portrait" } },
+      "kind": { "kind": "page", "background": { "rgb": "#F5F5F5" }, "flows": [], "guides": [],
+                "prototype": { "device": "None", "background": { "rgb": "#1E1E1E" }, "rotation": "portrait" } },
       "frame": { "width": 0, "height": 0 }
     },
     "f1": {
@@ -1419,7 +1418,7 @@ word is bold:
     },
     "a1": {
       "$type": "Paint",
-      "paint": { "kind": "solid", "color": { "r": 1, "g": 1, "b": 1, "a": 1 }, "opacity": 1, "visible": true, "blend": "normal" }
+      "paint": { "kind": "solid", "color": { "rgb": "#FFFFFF" }, "opacity": 1, "blend": "normal" }
     },
     "t1": {
       "$type": "Node",
