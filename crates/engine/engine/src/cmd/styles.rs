@@ -1193,6 +1193,14 @@ fn apply_bindings_matching(doc: &mut Document, only: Option<&std::collections::B
                 prop_sets.push((name.to_string(), val));
                 continue;
             }
+            // A visibility binding: the variable says whether the layer shows; the layer is set
+            // through `hidden`.
+            if field == "visible" {
+                if let VariableValue::Boolean(shown) = val {
+                    sets.insert("hidden".into(), json!(!shown));
+                }
+                continue;
+            }
             let jv = match &val {
                 VariableValue::Color(c) => json!(c.to_css_hex()),
                 // Opacity variables hold percentages.

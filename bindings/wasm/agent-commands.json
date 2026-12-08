@@ -1659,13 +1659,13 @@
    "bleed": {
     "oneOf": [
      {
-      "type": "number"
+      "type": "number",
+      "unit": "px"
      },
      {
       "type": "string"
      }
     ],
-    "unit": "px",
     "description": "Formats: pdf. The bleed in px (a PDF page has one point per px), or a length with a unit (\"3mm\", \"0.125in\", \"9pt\"), up to 144 px."
    },
    "bleedMarks": {
