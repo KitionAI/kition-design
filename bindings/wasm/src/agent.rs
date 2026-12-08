@@ -49,7 +49,7 @@ pub fn output() -> Value {
             "pageName": { "type": "string", "required": true },
             "drew": { "type": "string", "required": true, "description": "What the view is: `page` (its content), `layer` (one layer where it is on its page) or `area` (an area of the page)." },
             "objectId": { "type": "json", "required": true, "description": "The layer drawn (a layer or frame view), else null." },
-            "bounds": { "type": "json", "required": true, "description": "The canvas area drawn, in page coordinates: {x, y, width, height}." },
+            "area": { "type": "json", "required": true, "description": "The canvas area drawn, in page coordinates: {x, y, width, height} (what `target.area` takes)." },
         },
     })
 }
@@ -394,7 +394,7 @@ fn render(doc: &DesignDocument, params: &Value) -> Result<Value, String> {
         "pageName": d.node(page).map(|node| node.name.clone()).unwrap_or_default(),
         "drew": drew,
         "objectId": object,
-        "bounds": { "x": area.x0, "y": area.y0, "width": area.width(), "height": area.height() },
+        "area": { "x": area.x0, "y": area.y0, "width": area.width(), "height": area.height() },
     }))
 }
 

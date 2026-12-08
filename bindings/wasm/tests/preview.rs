@@ -65,7 +65,7 @@ fn the_preview_is_real_and_framed_to_the_content() {
     let (answer, image, _) = render(&mut doc, json!({}));
     // The page holds one 400 x 300 frame at the canvas origin.
     assert_eq!((image.width, image.height), (400, 300));
-    assert_eq!(answer["bounds"], json!({ "x": 0.0, "y": 0.0, "width": 400.0, "height": 300.0 }));
+    assert_eq!(answer["area"], json!({ "x": 0.0, "y": 0.0, "width": 400.0, "height": 300.0 }));
     assert_eq!((answer["page"].as_u64(), answer["scale"].as_f64()), (Some(1), Some(1.0)));
     assert!(colours(&image).len() > 4, "a uniform preview: {:?}", colours(&image).len());
     // The rectangle at (40, 40) is the brand purple; the frame around it is white.
@@ -83,7 +83,7 @@ fn a_target_draws_that_layer_or_page() {
     let (frame, rect) = ids(&doc);
     let (answer, layer, _) = render(&mut doc, json!({ "target": { "path": format!("layer:{rect}"), "page": 1 } }));
     assert_eq!((layer.width, layer.height), (160, 100));
-    assert_eq!(answer["bounds"], json!({ "x": 40.0, "y": 40.0, "width": 160.0, "height": 100.0 }));
+    assert_eq!(answer["area"], json!({ "x": 40.0, "y": 40.0, "width": 160.0, "height": 100.0 }));
     assert_eq!(colours(&layer), BTreeSet::from([[0x56, 0x45, 0xD4, 255]]), "the rectangle fills its own preview");
     let (_, by_object, _) = render(&mut doc, json!({ "target": { "objectId": rect.to_string() } }));
     assert_eq!(by_object.rgba, layer.rgba);

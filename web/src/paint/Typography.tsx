@@ -339,8 +339,7 @@ function ParagraphRows({ data, ids, styles, writer }: { data: SelectionData; ids
   const nodes = data.nodes.filter((n) => ids.includes(n.id))
   const resize = uniform(nodes, (n) => String(n.textAutoResize ?? 'none'))
   const align = uniform(nodes, (n) => String(n.textAlign ?? 'left'))
-  // The engine names the middle `middle` (older answers: `center`).
-  const alignV = uniform(nodes, (n) => (n.textAlignVertical === 'center' ? 'middle' : String(n.textAlignVertical ?? 'top')))
+  const alignV = uniform(nodes, (n) => String(n.textAlignVertical ?? 'top'))
   const ps = uniform(nodes, (n) => Number(n.paragraphSpacing ?? 0))
   const [settings, setSettings] = useState<Element | null>(null)
   const set = (props: Record<string, unknown>) => void run('node.set', { ids, props })
@@ -381,7 +380,7 @@ function ParagraphRows({ data, ids, styles, writer }: { data: SelectionData; ids
             { value: 'left', label: t('Align left'), icon: TextAlignStartIcon },
             { value: 'center', label: t('Align center'), icon: TextAlignCenterIcon },
             { value: 'right', label: t('Align right'), icon: TextAlignEndIcon },
-            { value: 'justified', label: t('Justify'), icon: TextAlignJustifyIcon },
+            { value: 'justify', label: t('Justify'), icon: TextAlignJustifyIcon },
           ])}
           onChange={(textAlign) => set({ textAlign })}
           testId="design-text-align" groupTestId="design-text-align"
@@ -390,7 +389,7 @@ function ParagraphRows({ data, ids, styles, writer }: { data: SelectionData; ids
           value={alignV}
           segments={tipped([
             { value: 'top', label: t('Align top'), icon: TextAlignTopIcon },
-            { value: 'middle', label: t('Align middle'), icon: TextAlignMiddleIcon },
+            { value: 'center', label: t('Align middle'), icon: TextAlignMiddleIcon },
             { value: 'bottom', label: t('Align bottom'), icon: TextAlignBottomIcon },
           ])}
           onChange={(textAlignVertical) => set({ textAlignVertical })}

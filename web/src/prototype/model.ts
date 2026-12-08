@@ -57,9 +57,9 @@ export type Interaction = {
   trigger: Trigger
   actions: Action[]
   transition: Transition
-  durationMs: number
+  duration: number
   easing: Easing
-  delayMs?: number
+  delay?: number
 }
 
 export type Flow = { start: number; name: string; description?: string }

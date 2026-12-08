@@ -268,7 +268,7 @@ impl Kit {
 
     /// Clicking `from` goes to frame `to` in the prototype.
     pub fn link(&mut self, from: NodeId, to: NodeId) -> Result<()> {
-        let params = json!({"id": from.0, "action": {"kind": "navigate", "dest": to.0}, "transition": {"kind": "dissolve"}, "durationMs": 200});
+        let params = json!({"id": from.0, "action": {"kind": "navigate", "dest": to.0}, "transition": {"kind": "dissolve"}, "duration": 200});
         self.run("proto.interaction.add", params).map(drop)
     }
 

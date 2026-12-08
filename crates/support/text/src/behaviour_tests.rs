@@ -119,7 +119,7 @@ fn paragraph_spacing_and_indent() {
         (TextAlignH::Left, 24.0, "left: the first line starts 24 px in"),
         (TextAlignH::Center, 0.0, "documented: indent applies to left-aligned text only"),
         (TextAlignH::Right, 0.0, "right-aligned (left-to-right paragraph): no indent"),
-        (TextAlignH::Justified, 0.0, "justified isn't left-aligned: no indent"),
+        (TextAlignH::Justify, 0.0, "justified isn't left-aligned: no indent"),
     ] {
         let mut t = text(&format!("{words}\n{words}"), TextAutoResize::Height);
         t.paragraph_indent = 24.0;

@@ -84,7 +84,7 @@
 //!   from, to,                 // the presented frame before and after
 //!   overlay: null | id,       // the overlay opened, swapped in or closed
 //!   transition: { type: instant|dissolve|smartAnimate|moveIn|moveOut|push|slideIn|slideOut, direction? },
-//!   smartAnimate: bool, duration: seconds, durationMs, easing,      // easing as the file stores it
+//!   smartAnimate: bool, duration (ms), easing,      // easing as the file stores it
 //!   follow: null | { x, y, length } }   // On drag: the unit vector the pointer moves along and the distance that completes it
 //! ```
 //!
@@ -1190,8 +1190,7 @@ impl Player {
             "overlay": p.overlay,
             "transition": p.transition,
             "smartAnimate": p.transition == Transition::SmartAnimate,
-            "duration": p.dur,
-            "durationMs": (p.dur * 1000.0).round(),
+            "duration": (p.dur * 1000.0).round(),
             "easing": p.easing,
             "follow": p.follow.map(|(x, y, length)| json!({ "x": x, "y": y, "length": length })),
         })

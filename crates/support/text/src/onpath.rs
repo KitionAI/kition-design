@@ -68,7 +68,7 @@ impl OnPath {
 /// decorations are dropped.
 pub(crate) fn place(out: &mut TextLayout, tp: &TextPath, align: TextAlignH) {
     let shift = match align {
-        TextAlignH::Left | TextAlignH::Justified => 0.0,
+        TextAlignH::Left | TextAlignH::Justify => 0.0,
         TextAlignH::Center => out.width / 2.0,
         TextAlignH::Right => out.width,
     };

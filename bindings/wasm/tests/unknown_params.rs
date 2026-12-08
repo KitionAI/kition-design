@@ -44,7 +44,7 @@ fn the_editors_parameters_are_named_in_the_schemas() {
             json!({ "ids": [1], "index": 0, "contentsOnly": true, "includeBoundingBox": true, "svgOutlineText": false, "svgIdAttribute": true, "svgSimplifyStroke": false }),
         ),
         ("proto.interaction.add", json!({ "ids": [1], "trigger": { "kind": "onClick" }, "action": { "kind": "back" } })),
-        ("proto.interaction.set", json!({ "ids": [1], "index": 0, "durationMs": 300 })),
+        ("proto.interaction.set", json!({ "ids": [1], "index": 0, "duration": 300 })),
         ("proto.interaction.remove", json!({ "ids": [1], "index": 0 })),
         ("proto.action.add", json!({ "ids": [1], "index": 0, "path": [1], "action": { "kind": "back" } })),
         ("proto.action.set", json!({ "ids": [1], "index": 0, "path": [0], "action": { "kind": "back" } })),

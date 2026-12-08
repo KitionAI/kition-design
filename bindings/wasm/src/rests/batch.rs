@@ -297,7 +297,7 @@ fn node_input(doc: &Document, id: NodeId, path: &str, collected: &mut Rest<'_>) 
         "fontVariations" => &["kind.style.variations", "text"],
         "lineHeight" => &["kind.style.lineHeight", "text"],
         "letterSpacing" => &["kind.style.letterSpacing", "text"],
-        "textAlign" => &["kind.alignH"],
+        "textAlign" => &["kind.align"],
         "textAutoResize" => &["kind.autoResize"],
         "maxLines" => &["kind.maxLines"],
         "textPath" => &["kind.path"],

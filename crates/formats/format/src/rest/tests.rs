@@ -341,7 +341,7 @@ fn text_styles_and_runs() {
     assert_eq!(td.style.line_height, LineHeight::Auto);
     assert_eq!(td.style.letter_spacing, LetterSpacing::Percent(0.0));
     assert_eq!((td.style.case, td.style.decoration), (TextCase::Upper, TextDecoration::Underline));
-    assert_eq!((td.align_h, td.align_v, td.auto_resize), (TextAlignH::Center, TextAlignV::Middle, TextAutoResize::Height));
+    assert_eq!((td.align_h, td.align_v, td.auto_resize), (TextAlignH::Center, TextAlignV::Center, TextAutoResize::Height));
     assert_eq!((td.paragraph_spacing, td.paragraph_indent), (8.0, 4.0));
     assert_eq!(td.leading_trim, kition_design_doc::LeadingTrim::CapHeight);
     assert_eq!(td.features.get("liga"), Some(&false));

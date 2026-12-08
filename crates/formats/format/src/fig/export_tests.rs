@@ -179,8 +179,8 @@ fn text_data(r: &mut Lcg) -> TextData {
     if td.auto_resize == TextAutoResize::Truncate {
         td.max_lines = 2;
     }
-    td.align_h = r.pick(&[TextAlignH::Left, TextAlignH::Center, TextAlignH::Right, TextAlignH::Justified]);
-    td.align_v = r.pick(&[TextAlignV::Top, TextAlignV::Middle, TextAlignV::Bottom]);
+    td.align_h = r.pick(&[TextAlignH::Left, TextAlignH::Center, TextAlignH::Right, TextAlignH::Justify]);
+    td.align_v = r.pick(&[TextAlignV::Top, TextAlignV::Center, TextAlignV::Bottom]);
     td.paragraph_spacing = r.f(0.0, 8.0);
     let n = td.char_count();
     for _ in 0..r.below(3) {

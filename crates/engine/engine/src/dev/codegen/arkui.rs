@@ -94,7 +94,7 @@ fn arkui_layer(ctx: &Ctx, n: &Node, depth: usize, out: &mut String, extra: &[Str
                 TextAlignH::Left => {}
                 TextAlignH::Center => mods.push(".textAlign(TextAlign.Center)".into()),
                 TextAlignH::Right => mods.push(".textAlign(TextAlign.End)".into()),
-                TextAlignH::Justified => mods.push(".textAlign(TextAlign.JUSTIFY)".into()),
+                TextAlignH::Justify => mods.push(".textAlign(TextAlign.JUSTIFY)".into()),
             }
             // Aligning needs a box to align in: the text layer's own width.
             if !matches!(t.align_h, TextAlignH::Left) {

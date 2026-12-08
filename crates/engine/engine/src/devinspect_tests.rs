@@ -62,7 +62,7 @@ fn properties_group_layout_auto_layout_paints_and_tokens() {
 fn typography_section_for_text() {
     let mut s = Session::new();
     let t = id(s.execute("text.add", &json!({"text": "Hello", "x": 0, "y": 0})).unwrap());
-    s.execute("node.set", &json!({"id": t, "props": {"fontSize": 18, "textAlignHorizontal": "center"}})).unwrap();
+    s.execute("node.set", &json!({"id": t, "props": {"fontSize": 18, "textAlign": "center"}})).unwrap();
     let p = properties(s.doc().unwrap(), t);
     assert_eq!(row(&p, "Typography", "Size").value, "18");
     assert!(p.iter().any(|s| s.title == "Typography"));

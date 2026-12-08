@@ -121,7 +121,13 @@ pub fn specs() -> Vec<CommandSpec> {
             true,
             scale_cmd
         ),
-        spec!("transform.resize", "Resize", "{ids?, width?, height?, anchor? (tl|t|tr|l|c|r|bl|b|br)}", true, resize_cmd),
+        spec!(
+            "transform.resize",
+            "Resize",
+            "{ids?, width?, height?, origin? (topLeft|top|topRight|left|center|right|bottomLeft|bottom|bottomRight; default topLeft)}",
+            true,
+            resize_cmd
+        ),
     ]
 }
 
@@ -541,7 +547,15 @@ fn scale_cmd(s: &mut Session, p: &Value) -> Result<Value> {
 
 pub(crate) fn resize_cmd(s: &mut Session, p: &Value) -> Result<Value> {
     let ids = req_targets("transform.resize", s, p)?;
-    let (col, row) = string(p, "anchor").and_then(|a| crate::tools::anchor_of(&a)).unwrap_or((0, 0));
+    let (col, row) = match string(p, "origin") {
+        None => (0, 0),
+        Some(a) => crate::tools::anchor_of(&a).ok_or_else(|| {
+            bad(
+                "transform.resize",
+                format!("`origin`: got `{a}`; one of topLeft, top, topRight, left, center, right, bottomLeft, bottom, bottomRight"),
+            )
+        })?,
+    };
     let (ax, ay) = (f64::from(col) / 2.0, f64::from(row) / 2.0);
     let doc = s.doc_mut()?;
     let before = super::styles::bound_before(doc, &ids);

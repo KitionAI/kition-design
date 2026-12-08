@@ -115,7 +115,7 @@ function Basics({ data, ids, styles, writer }: { data: SelectionData; ids: numbe
   const list = uniform(nodes, (n) => String(n.listStyle ?? (Array.isArray(n.lineTypes) && new Set(n.lineTypes as string[]).size === 1 ? (n.lineTypes as string[])[0] : n.lineTypes ? 'mixed' : 'none')).toLowerCase())
   const listSpacing = uniform(nodes, (n) => Number(n.listSpacing ?? 0))
   const indent = uniform(nodes, (n) => Number(n.paragraphIndent ?? 0))
-  const startAligned = uniform(nodes, (n) => !['center', 'justified'].includes(String(n.textAlign ?? 'left')))
+  const startAligned = uniform(nodes, (n) => !['center', 'justify'].includes(String(n.textAlign ?? 'left')))
   const trim = uniform(nodes, (n) => String(n.leadingTrim ?? 'none'))
   const resize = uniform(nodes, (n) => String(n.textAutoResize ?? 'none'))
   const truncating = uniform(nodes, (n) => n.textAutoResize === 'truncate' || (n.textAutoResize === 'height' && Number(n.maxLines ?? 0) > 0))

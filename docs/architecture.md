@@ -109,8 +109,8 @@ see, beside the stored kind (`frame`, `booleanOp`).
   size until it is exported); angles are degrees, clockwise (an ellipse's arc too: the engine
   holds radians and converts when it stores); opacity, gradient stop positions, image adjustments
   and a line height or letter spacing given as a share of the font size are fractions (1 is
-  100 %; the engine holds the share as a percentage); durations and delays are whole milliseconds (`durationMs`,
-  `delayMs`, an `afterDelay` trigger's `ms`).
+  100 %; the engine holds the share as a percentage); durations and delays are whole milliseconds (`duration`,
+  `delay`, an `afterDelay` trigger's `delay`).
 - **Images.** An `Image` object is the image's `key` (the id paints name it by: an image paint's
   `image` member; the SHA-256 of the bytes when the engine had them), its `asset`, the shared asset
   reference `{"asset":"kition-asset:<sha256>","mime":"image/png","size":<bytes>}` (M30), and its

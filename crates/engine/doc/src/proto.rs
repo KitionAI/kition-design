@@ -28,6 +28,8 @@ pub enum Trigger {
     MouseDown,
     MouseUp,
     AfterDelay {
+        /// How long after the screen opens it fires (ms).
+        #[serde(rename = "delay")]
         ms: u32,
     },
     KeyPress {
@@ -755,12 +757,12 @@ pub struct Interaction {
     pub actions: Vec<Action>,
     #[serde(default)]
     pub transition: Transition,
-    #[serde(default = "default_duration")]
+    #[serde(rename = "duration", default = "default_duration")]
     pub duration_ms: u32,
     #[serde(default)]
     pub easing: Easing,
     /// Mouse enter, leave, down and up: how long after the gesture the actions run (ms).
-    #[serde(default, skip_serializing_if = "is_zero")]
+    #[serde(rename = "delay", default, skip_serializing_if = "is_zero")]
     pub delay_ms: u32,
 }
 

@@ -1512,7 +1512,7 @@ const ROWS: &[Row] = &[
     // transform.resize: $D resized about its centre; child $LI follows its constraints
     r(
         "transform.resize",
-        r##"{"ids": ["$D"], "width": 1000, "height": 800, "anchor": "c"}"##,
+        r##"{"ids": ["$D"], "width": 1000, "height": 800, "origin": "center"}"##,
         &[],
         "",
         &[("$D", "frame,childLayout", false), ("$LI", "constraints,frame", true)],
@@ -4433,7 +4433,7 @@ const ROWS: &[Row] = &[
     // proto.interaction.set: `interaction` replaces interaction 0 whole (the current one is read only for being there); its navigate to $X must exist
     r(
         "proto.interaction.set",
-        r##"{"id": "$R", "index": 0, "interaction": {"trigger": {"kind": "onClick"}, "actions": [{"kind": "navigate", "dest": "$X"}], "transition": {"kind": "dissolve"}, "durationMs": 200}}"##,
+        r##"{"id": "$R", "index": 0, "interaction": {"trigger": {"kind": "onClick"}, "actions": [{"kind": "navigate", "dest": "$X"}], "transition": {"kind": "dissolve"}, "duration": 200}}"##,
         &[],
         "",
         &[("$R", "prototype.interactions", false), ("$X", "-", false)],
@@ -6369,7 +6369,7 @@ const ROWS: &[Row] = &[
     // proto.interaction.set: without id: the selection's interaction at the index replaced whole (its navigate to $X must exist)
     r(
         "proto.interaction.set",
-        r##"{"index": 0, "interaction": {"trigger": {"kind": "onClick"}, "actions": [{"kind": "navigate", "dest": "$X"}], "transition": {"kind": "dissolve"}, "durationMs": 200}}"##,
+        r##"{"index": 0, "interaction": {"trigger": {"kind": "onClick"}, "actions": [{"kind": "navigate", "dest": "$X"}], "transition": {"kind": "dissolve"}, "duration": 200}}"##,
         &["$R"],
         "selection",
         &[("$R", "prototype.interactions", false), ("$X", "-", false)],

@@ -11,11 +11,11 @@ impl<'d> Exporter<'d> {
                 TextAlignH::Left => "LEFT",
                 TextAlignH::Center => "CENTER",
                 TextAlignH::Right => "RIGHT",
-                TextAlignH::Justified => "JUSTIFIED",
+                TextAlignH::Justify => "JUSTIFIED",
             },
             match td.align_v {
                 TextAlignV::Top => "TOP",
-                TextAlignV::Middle => "CENTER",
+                TextAlignV::Center => "CENTER",
                 TextAlignV::Bottom => "BOTTOM",
             },
         );

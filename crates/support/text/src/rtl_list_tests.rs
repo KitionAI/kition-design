@@ -133,7 +133,7 @@ fn right_to_left_paragraph_indent_is_on_the_right() {
 #[test]
 fn left_aligned_and_justified_right_to_left_lists_keep_the_marker_after_the_text() {
     let words = [SHALOM, OLAM, TOV, SHALOM, OLAM, TOV, SHALOM].join(" ");
-    for align in [TextAlignH::Left, TextAlignH::Justified, TextAlignH::Center] {
+    for align in [TextAlignH::Left, TextAlignH::Justify, TextAlignH::Center] {
         let l = layout_in(&text(&words, ListStyle::Numbered, align), 160.0);
         if !drawable(&l) {
             return;
@@ -143,7 +143,7 @@ fn left_aligned_and_justified_right_to_left_lists_keep_the_marker_after_the_text
         assert!(m[0].x > right, "{align:?}: {} > {right}", m[0].x);
         assert!(m[1].x + m[1].advance <= 160.0 + 0.5, "{align:?}");
         assert!(left >= -1e-6, "{align:?}: {left}");
-        if align == TextAlignH::Justified {
+        if align == TextAlignH::Justify {
             // A justified line fills the box up to the gutter.
             assert!(left.abs() < 0.5, "{left}");
         }

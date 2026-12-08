@@ -457,8 +457,8 @@ pub fn layout(text: &TextData, box_width: Option<f64>, box_height: Option<f64>) 
     };
     // Hanging punctuation: at the start edge of left-aligned and justified lines, at the end edge
     // of right-aligned and justified ones (left-to-right paragraphs).
-    let hang_start = text.hanging_punctuation && matches!(text.align_h, TextAlignH::Left | TextAlignH::Justified);
-    let hang_end = text.hanging_punctuation && matches!(text.align_h, TextAlignH::Right | TextAlignH::Justified);
+    let hang_start = text.hanging_punctuation && matches!(text.align_h, TextAlignH::Left | TextAlignH::Justify);
+    let hang_end = text.hanging_punctuation && matches!(text.align_h, TextAlignH::Right | TextAlignH::Justify);
 
     // Line breaking.
     let wrap = match text.auto_resize {
@@ -613,7 +613,7 @@ pub fn layout(text: &TextData, box_width: Option<f64>, box_height: Option<f64>) 
         // Justify: extra space per gap.
         let gaps = items.get(*s..vis_end).unwrap_or(&[]).iter().filter(|it| it.stretches()).count();
         let justify_extra = match (text.align_h, wrap) {
-            (TextAlignH::Justified, Some(maxw)) if !para_end && !break_after(*e) && gaps > 0 => {
+            (TextAlignH::Justify, Some(maxw)) if !para_end && !break_after(*e) && gaps > 0 => {
                 ((maxw - line_indent + hang_l + hang_r - width) / gaps as f64).max(0.0)
             }
             _ => 0.0,
@@ -804,7 +804,7 @@ pub fn layout(text: &TextData, box_width: Option<f64>, box_height: Option<f64>) 
     for li in 0..out.lines.len() {
         let Some(line) = out.lines.get(li) else { continue };
         let dx = match text.align_h {
-            TextAlignH::Left | TextAlignH::Justified => 0.0,
+            TextAlignH::Left | TextAlignH::Justify => 0.0,
             TextAlignH::Center => (align_width - line.width) / 2.0,
             TextAlignH::Right => align_width - line.width,
         };

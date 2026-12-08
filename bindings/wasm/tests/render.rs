@@ -78,7 +78,7 @@ fn the_default_view_is_the_first_page_never_the_current_one() {
     assert_eq!((answer["width"].clone(), answer["height"].clone()), (json!(400), json!(300)));
     let (answer, _) = render(&mut d.doc, json!({ "target": { "pageId": d.page2 } }));
     assert_eq!((answer["page"].clone(), answer["pageName"].clone()), (json!(2), json!("Second")));
-    assert_eq!(answer["bounds"], json!({ "x": 1000.0, "y": 0.0, "width": 300.0, "height": 200.0 }));
+    assert_eq!(answer["area"], json!({ "x": 1000.0, "y": 0.0, "width": 300.0, "height": 200.0 }));
     let (answer, _) = render(&mut d.doc, json!({ "target": { "objectId": d.c } }));
     assert_eq!((answer["drew"].clone(), answer["objectId"].clone(), answer["pageId"].clone()), (json!("layer"), json!(d.c), json!(d.page2)));
     let (answer, _) = render(&mut d.doc, json!({ "target": { "pageId": d.page2, "area": { "x": 1000, "y": 0, "width": 120, "height": 80 } } }));

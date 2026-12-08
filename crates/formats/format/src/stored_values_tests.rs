@@ -481,7 +481,7 @@ fn values_are_written_as_the_format_says() {
     assert_eq!(
         clicks,
         &json!({ "trigger": { "kind": "onClick" }, "actions": [{ "kind": "navigate", "dest": made.other.0 }],
-            "transition": { "kind": "dissolve" }, "durationMs": 300, "easing": { "kind": "easeOut" } }),
+            "transition": { "kind": "dissolve" }, "duration": 300, "easing": { "kind": "easeOut" } }),
         "{clicks}"
     );
     let accent = objects(&content, "Variable").into_iter().find(|v| v["key"] == "accent").unwrap();
@@ -546,7 +546,7 @@ fn every_stored_value() -> (Document, Made) {
         });
         t.auto_resize = TextAutoResize::Height;
         t.align_h = TextAlignH::Center;
-        t.align_v = TextAlignV::Middle;
+        t.align_v = TextAlignV::Center;
         t.paragraph_spacing = 4.0;
         t.paragraph_indent = 8.0;
         t.list_spacing = 2.0;

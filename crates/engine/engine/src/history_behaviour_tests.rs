@@ -144,7 +144,7 @@ fn pins_follow_their_layer() {
         ),
         (
             "transform.resize",
-            json!({"ids": [k.f], "width": 600, "anchor": "tl"}),
+            json!({"ids": [k.f], "width": 600, "origin": "topLeft"}),
             [(150.0, 210.0), (300.0, 60.0), (900.0, 500.0)],
             "silent: resizing from the top-left keeps the pins at their offset from the frame's corner (pinned)",
         ),

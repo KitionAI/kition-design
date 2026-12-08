@@ -84,7 +84,7 @@ fn paragraph_and_spacing() {
     assert_eq!(td.style.line_height, LineHeight::Pixels(24.0));
     assert_eq!(td.paragraph_spacing, 8.0);
     assert_eq!(td.style.letter_spacing, LetterSpacing::Pixels(0.5));
-    for (code, want) in [(0, TextAlignH::Left), (1, TextAlignH::Right), (3, TextAlignH::Justified), (4, TextAlignH::Left)] {
+    for (code, want) in [(0, TextAlignH::Left), (1, TextAlignH::Right), (3, TextAlignH::Justify), (4, TextAlignH::Left)] {
         let mut t = text("A", 0.0, 0.0, 100.0, 20.0, "x", &[(0, 1, "Helvetica", 14.0, BLACK)]);
         t["attributedString"]["attributes"][0]["attributes"]["paragraphStyle"]["alignment"] = json!(code);
         let (doc, _) = open(vec![t]);
@@ -101,7 +101,7 @@ fn behaviour_and_vertical_alignment() {
         let (doc, _) = open(vec![t]);
         assert_eq!(data(&doc, "T").auto_resize, want, "behaviour {b}");
     }
-    for (v, want) in [(0, TextAlignV::Top), (1, TextAlignV::Middle), (2, TextAlignV::Bottom)] {
+    for (v, want) in [(0, TextAlignV::Top), (1, TextAlignV::Center), (2, TextAlignV::Bottom)] {
         let mut t = text("V", 0.0, 0.0, 100.0, 60.0, "x", &[(0, 1, "Helvetica", 14.0, BLACK)]);
         t["textBehaviour"] = json!(2);
         t["style"]["textStyle"] = json!({"_class": "textStyle", "verticalAlignment": v, "encodedAttributes": {}});

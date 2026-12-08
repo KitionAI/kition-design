@@ -1,4 +1,4 @@
-//! Delays on mouse triggers and manual overlay offsets through commands: `delayMs` and the open
+//! Delays on mouse triggers and manual overlay offsets through commands: `delay` and the open
 //! overlay action's `offset`, what they apply to, undo, the REST and `.fig` mappings, junk values.
 
 use serde_json::{Value, json};
@@ -24,7 +24,7 @@ fn delays_belong_to_mouse_triggers() {
         s.execute("proto.interaction.clear", &json!({"ids": [a]})).unwrap();
         s.execute(
             "proto.interaction.add",
-            &json!({"id": a, "trigger": {"kind": trigger}, "action": {"kind": "navigate", "dest": b}, "delayMs": delay}),
+            &json!({"id": a, "trigger": {"kind": trigger}, "action": {"kind": "navigate", "dest": b}, "delay": delay}),
         )
         .unwrap();
         first(s, a).delay_ms
@@ -44,7 +44,7 @@ fn delays_belong_to_mouse_triggers() {
     }
     // Patched, then lost with a trigger it doesn't apply to; each edit is one undo step.
     add(&mut s, "mouseEnter", json!(0));
-    s.execute("proto.interaction.set", &json!({"id": a, "index": 0, "delayMs": 450})).unwrap();
+    s.execute("proto.interaction.set", &json!({"id": a, "index": 0, "delay": 450})).unwrap();
     assert_eq!(first(&s, a).delay_ms, 450);
     s.execute("proto.interaction.set", &json!({"id": a, "index": 0, "trigger": {"kind": "onClick"}})).unwrap();
     assert_eq!(first(&s, a).delay_ms, 0);
@@ -52,9 +52,9 @@ fn delays_belong_to_mouse_triggers() {
     assert_eq!((first(&s, a).trigger, first(&s, a).delay_ms), (Trigger::MouseEnter, 450));
     // Stored without the field when there is none, so older files read the same.
     let json = serde_json::to_value(first(&s, a)).unwrap();
-    assert_eq!(json["delayMs"], 450);
-    s.execute("proto.interaction.set", &json!({"id": a, "index": 0, "delayMs": 0})).unwrap();
-    assert!(serde_json::to_value(first(&s, a)).unwrap().get("delayMs").is_none());
+    assert_eq!(json["delay"], 450);
+    s.execute("proto.interaction.set", &json!({"id": a, "index": 0, "delay": 0})).unwrap();
+    assert!(serde_json::to_value(first(&s, a)).unwrap().get("delay").is_none());
 }
 
 #[test]
@@ -134,7 +134,7 @@ fn junk_values_are_refused_not_fatal() {
         let (a, b) = (frame(&mut s, 0.0), frame(&mut s, 200.0));
         let nav = json!({"kind": "navigate", "dest": b});
         let adds = [
-            json!({"id": a, "trigger": {"kind": "mouseEnter"}, "action": nav, "delayMs": j}),
+            json!({"id": a, "trigger": {"kind": "mouseEnter"}, "action": nav, "delay": j}),
             json!({"id": a, "action": {"kind": "openOverlay", "dest": b, "position": "manual", "offset": j}}),
             json!({"id": a, "action": {"kind": "openOverlay", "dest": b, "position": "manual", "offset": [j, j]}}),
         ];
@@ -143,7 +143,7 @@ fn junk_values_are_refused_not_fatal() {
             assert!(!matches!(r, Err(EngineError::Internal { .. })), "{p}: {r:?}");
         }
         s.execute("proto.interaction.add", &json!({"id": b, "trigger": {"kind": "mouseUp"}, "action": {"kind": "back"}})).unwrap();
-        let r = s.execute("proto.interaction.set", &json!({"id": b, "index": 0, "delayMs": j}));
+        let r = s.execute("proto.interaction.set", &json!({"id": b, "index": 0, "delay": j}));
         assert!(!matches!(r, Err(EngineError::Internal { .. })), "set {j}: {r:?}");
         for n in [a, b] {
             for it in &s.doc().unwrap().node(n).unwrap().interactions {

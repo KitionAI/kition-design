@@ -146,7 +146,7 @@ fn resizing_a_section_leaves_its_contents() {
     assert_eq!(wb(&s, sec), (-100.0, 0.0, 900.0, 600.0));
     assert_eq!(wb(&s, f), before, "a handle drag");
     // Anchored resizes too.
-    ex(&mut s, "transform.resize", json!({"ids": [sec], "width": 500, "anchor": "r"}));
+    ex(&mut s, "transform.resize", json!({"ids": [sec], "width": 500, "origin": "right"}));
     assert_eq!(wb(&s, f), before, "transform.resize");
 }
 

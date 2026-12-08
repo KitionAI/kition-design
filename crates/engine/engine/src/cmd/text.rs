@@ -239,7 +239,7 @@ pub fn specs() -> Vec<CommandSpec> {
         spec!("format.alignLeft", "Align left", "{ids?}", true, |s, p| para(s, p, |t| t.align_h = TextAlignH::Left)),
         spec!("format.alignCenter", "Align center", "{ids?}", true, |s, p| para(s, p, |t| t.align_h = TextAlignH::Center)),
         spec!("format.alignRight", "Align right", "{ids?}", true, |s, p| para(s, p, |t| t.align_h = TextAlignH::Right)),
-        spec!("format.justify", "Justify", "{ids?}", true, |s, p| para(s, p, |t| t.align_h = TextAlignH::Justified)),
+        spec!("format.justify", "Justify", "{ids?}", true, |s, p| para(s, p, |t| t.align_h = TextAlignH::Justify)),
         spec!("format.increaseFontSize", "Increase font size", "{ids?}", true, |s, p| style(s, p, |st| st.font_size =
             (st.font_size + 1.0).min(5000.0))),
         spec!("format.decreaseFontSize", "Decrease font size", "{ids?}", true, |s, p| style(s, p, |st| st.font_size = (st.font_size - 1.0).max(1.0))),

@@ -328,7 +328,7 @@ fn interaction_schema(id: &str) -> serde_json::Value {
             "additionalProperties": true,
             "description": "{kind: instant|dissolve|smartAnimate|moveIn|moveOut|push|slideIn|slideOut, direction?: left|right|top|bottom}.",
         },
-        "durationMs": { "type": "number", "description": "The transition's length in milliseconds." },
+        "duration": { "type": "number", "description": "The transition's length in milliseconds." },
         "easing": {
             "oneOf": [
                 { "type": "string", "enum": ["linear", "easeIn", "easeOut", "easeInOut", "easeInBack", "easeOutBack", "easeInOutBack", "gentle", "quick", "bouncy", "slow"] },
@@ -336,7 +336,7 @@ fn interaction_schema(id: &str) -> serde_json::Value {
             ],
             "description": "A named easing (its word, or {kind: <word>}), or {kind: customBezier, x1, y1, x2, y2} or {kind: customSpring, mass, stiffness, damping}.",
         },
-        "delayMs": { "type": "number", "description": "Mouse enter, leave, down and up: how long after the gesture the actions run, up to 600000." },
+        "delay": { "type": "number", "description": "Mouse enter, leave, down and up: how long after the gesture the actions run, up to 600000." },
         "dest": { "type": "integer", "description": "A frame id: with id alone, a click that navigates there." },
     })
 }

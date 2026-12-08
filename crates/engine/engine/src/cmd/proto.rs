@@ -13,7 +13,7 @@ pub fn specs() -> Vec<CommandSpec> {
         spec!(
             "proto.interaction.add",
             "Add interaction",
-            "{id?, ids?, trigger? {kind: onClick|onHover|onPress|onDrag|mouseEnter|mouseLeave|mouseDown|mouseUp|afterDelay {ms}|keyPress {key (a key or a combination: Shift+K, Ctrl+Alt+Delete; or a controller button: Gamepad A|B|X|Y|LB|RB|LT|RT|View|Menu|LS|RS|Up|Down|Left|Right|Home)}}, action?: {kind: navigate {preserveScroll?}|back|scrollTo {offset? [x, y] (where the layer ends up from the top-left)}|openOverlay {position?, anchor? screen|triggerInside|triggerOutside (default screen; the trigger ones measure the position preset on the layer that opens the overlay: outside puts top presets above it and bottom presets below it, edges lined up), offset? [x, y] (position manual: the overlay's top-left from the top-left of the layer that opens it; without it, right below that layer), closeOnOutside? (default true), background?}|swapOverlay|closeOverlay|openUrl {url}|changeTo|setVariable {variable, value | expression (text, e.g. \"count + 1\")}|setVariableMode {collection, mode}|conditional {blocks [{condition? | expression? (text, e.g. \"count >= 3\"), actions}]}, dest?}, actions? [..], transition? {kind: instant|dissolve|smartAnimate|moveIn|moveOut|push|slideIn|slideOut, direction?: left|right|top|bottom}, durationMs?, easing? linear|easeIn|easeOut|easeInOut|easeInBack|easeOutBack|easeInOutBack|gentle|quick|bouncy|slow|{kind: customBezier, x1, y1, x2, y2}|{kind: customSpring, mass, stiffness, damping}}, delayMs? (mouse enter, leave, down and up: how long after the gesture the actions run, up to 600000), dest? (a frame id: with id alone, a click that navigates there)} — or {id, dest} for a click-navigate. Returns {index}",
+            "{id?, ids?, trigger? {kind: onClick|onHover|onPress|onDrag|mouseEnter|mouseLeave|mouseDown|mouseUp|afterDelay {delay (ms)}|keyPress {key (a key or a combination: Shift+K, Ctrl+Alt+Delete; or a controller button: Gamepad A|B|X|Y|LB|RB|LT|RT|View|Menu|LS|RS|Up|Down|Left|Right|Home)}}, action?: {kind: navigate {preserveScroll?}|back|scrollTo {offset? [x, y] (where the layer ends up from the top-left)}|openOverlay {position?, anchor? screen|triggerInside|triggerOutside (default screen; the trigger ones measure the position preset on the layer that opens the overlay: outside puts top presets above it and bottom presets below it, edges lined up), offset? [x, y] (position manual: the overlay's top-left from the top-left of the layer that opens it; without it, right below that layer), closeOnOutside? (default true), background?}|swapOverlay|closeOverlay|openUrl {url}|changeTo|setVariable {variable, value | expression (text, e.g. \"count + 1\")}|setVariableMode {collection, mode}|conditional {blocks [{condition? | expression? (text, e.g. \"count >= 3\"), actions}]}, dest?}, actions? [..], transition? {kind: instant|dissolve|smartAnimate|moveIn|moveOut|push|slideIn|slideOut, direction?: left|right|top|bottom}, duration? (ms), easing? linear|easeIn|easeOut|easeInOut|easeInBack|easeOutBack|easeInOutBack|gentle|quick|bouncy|slow|{kind: customBezier, x1, y1, x2, y2}|{kind: customSpring, mass, stiffness, damping}}, delay? (ms; mouse enter, leave, down and up: how long after the gesture the actions run, up to 600000), dest? (a frame id: with id alone, a click that navigates there)} — or {id, dest} for a click-navigate. Returns {index}",
             true,
             add
         ),
@@ -48,7 +48,7 @@ pub fn specs() -> Vec<CommandSpec> {
         spec!(
             "proto.interaction.set",
             "Edit interaction",
-            "{id?, ids?, index, interaction {..}} replaces it; or patch fields: {id?, ids?, index, trigger?, action? (first action), actions?, transition?, durationMs?, easing?, delayMs?}",
+            "{id?, ids?, index, interaction {..}} replaces it; or patch fields: {id?, ids?, index, trigger?, action? (first action), actions?, transition?, duration? (ms), easing?, delay? (ms)}",
             true,
             set
         ),
@@ -366,16 +366,16 @@ pub(crate) fn canonical_expr(vars: &Variables, e: &mut Expr, depth: usize) {
 }
 
 fn duration(p: &Value) -> Option<u32> {
-    num(p, "durationMs").or_else(|| num(p, "durationMs")).map(|d| d.clamp(0.0, 60_000.0) as u32)
+    num(p, "duration").map(|d| d.clamp(0.0, 60_000.0) as u32)
 }
 
-/// The delay of a mouse enter, leave, down or up trigger (`delayMs`), capped.
+/// The delay of a mouse enter, leave, down or up trigger (`delay`, ms), capped.
 fn delay(cmd: &str, p: &Value) -> Result<Option<u32>> {
-    match get(p, "delayMs").or_else(|| get(p, "delayMs")) {
+    match get(p, "delay") {
         None | Some(Value::Null) => Ok(None),
         Some(v) => match f64_of(v).filter(|d| d.is_finite() && *d >= 0.0) {
             Some(d) => Ok(Some(d.min(f64::from(MAX_DELAY_MS)).round() as u32)),
-            None => Err(bad(cmd, "delayMs: milliseconds, 0 or more")),
+            None => Err(bad(cmd, "delay: milliseconds, 0 or more")),
         },
     }
 }
@@ -531,7 +531,7 @@ mod tests {
         let r = s
             .execute(
                 "proto.interaction.add",
-                &json!({"id": a, "trigger": {"kind": "keyPress", "key": "Space"}, "action": {"kind": "back"}, "transition": {"kind": "moveIn"}, "durationMs": 450, "easing": "bouncy"}),
+                &json!({"id": a, "trigger": {"kind": "keyPress", "key": "Space"}, "action": {"kind": "back"}, "transition": {"kind": "moveIn"}, "duration": 450, "easing": "bouncy"}),
             )
             .unwrap();
         assert_eq!(r["index"], 1);

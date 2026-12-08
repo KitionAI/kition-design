@@ -510,16 +510,21 @@ pub fn specs() -> Vec<CommandSpec> {
         spec!(
             "tool.scaleAnchor",
             "Scale anchor",
-            "{anchor?: tl|t|tr|l|c|r|bl|b|br} (the point of the selection that stays put when the Scale tool scales; omit to read it)",
+            "{origin?: topLeft|top|topRight|left|center|right|bottomLeft|bottom|bottomRight} (the point of the selection that stays put when the Scale tool scales; omit to read it)",
             false,
             |s, p| {
-                if let Some(a) = string(p, "anchor") {
-                    s.tool.scale_anchor = crate::tools::anchor_of(&a).ok_or_else(|| bad("tool.scaleAnchor", format!("unknown anchor `{a}`")))?;
+                if let Some(a) = string(p, "origin") {
+                    s.tool.scale_anchor = crate::tools::anchor_of(&a).ok_or_else(|| {
+                        bad(
+                            "tool.scaleAnchor",
+                            format!("`origin`: got `{a}`; one of topLeft, top, topRight, left, center, right, bottomLeft, bottom, bottomRight"),
+                        )
+                    })?;
                     if let Ok(ds) = s.ds_mut() {
                         ds.revision += 1;
                     }
                 }
-                Ok(json!({"anchor": crate::tools::anchor_name(s.tool.scale_anchor)}))
+                Ok(json!({"origin": crate::tools::anchor_name(s.tool.scale_anchor)}))
             }
         ),
         spec!("tool.move", "Move", "{}", false, |s, _| tool(s, ToolId::Move)),

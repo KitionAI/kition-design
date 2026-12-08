@@ -625,7 +625,7 @@ fn typography(doc: &Document, n: &Node, t: &TextData) -> Section {
         TextAlignH::Left => "left",
         TextAlignH::Center => "center",
         TextAlignH::Right => "right",
-        TextAlignH::Justified => "justified",
+        TextAlignH::Justify => "justify",
     };
     rows.push(prop("Align", align));
     if s.decoration != TextDecoration::None {

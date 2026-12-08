@@ -239,7 +239,7 @@ pub enum TextAlignH {
     Left,
     Center,
     Right,
-    Justified,
+    Justify,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Default)]
@@ -247,7 +247,7 @@ pub enum TextAlignH {
 pub enum TextAlignV {
     #[default]
     Top,
-    Middle,
+    Center,
     Bottom,
 }
 
@@ -470,9 +470,9 @@ pub struct TextData {
     pub runs: Vec<StyleRun>,
     #[serde(skip_serializing_if = "crate::node::is_default")]
     pub auto_resize: TextAutoResize,
-    #[serde(skip_serializing_if = "crate::node::is_default")]
+    #[serde(rename = "align", skip_serializing_if = "crate::node::is_default")]
     pub align_h: TextAlignH,
-    #[serde(skip_serializing_if = "crate::node::is_default")]
+    #[serde(rename = "verticalAlign", skip_serializing_if = "crate::node::is_default")]
     pub align_v: TextAlignV,
     #[serde(skip_serializing_if = "crate::node::is_default")]
     pub paragraph_spacing: f64,

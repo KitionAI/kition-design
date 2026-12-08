@@ -65,7 +65,7 @@ fn a_click_navigates_back_returns_and_the_document_never_changes() {
     let (mut doc, a, button, b) = design();
     doc.execute(
         "proto.interaction.add",
-        json!({ "id": button, "dest": b, "transition": { "kind": "push", "direction": "left" }, "durationMs": 400, "easing": "linear" }),
+        json!({ "id": button, "dest": b, "transition": { "kind": "push", "direction": "left" }, "duration": 400, "easing": "linear" }),
     )
     .unwrap();
     doc.mark_saved();
@@ -90,7 +90,7 @@ fn a_click_navigates_back_returns_and_the_document_never_changes() {
     let t = &clicked["transition"];
     assert_eq!((t["kind"].as_str(), &t["from"], &t["to"]), (Some("navigate"), &a, &b));
     assert_eq!(t["transition"], json!({ "kind": "push", "direction": "left" }));
-    assert_eq!(t["durationMs"], 400.0);
+    assert_eq!(t["duration"], 400.0);
     assert_eq!(t["easing"], json!({ "kind": "linear" }));
 
     let back = doc.player("back", &json!({})).unwrap();
@@ -111,7 +111,7 @@ fn render_draws_the_screen_and_a_transition_at_any_point() {
     let (mut doc, a, button, b) = design();
     doc.execute(
         "proto.interaction.add",
-        json!({ "id": button, "dest": b, "transition": { "kind": "dissolve" }, "durationMs": 300, "easing": "linear" }),
+        json!({ "id": button, "dest": b, "transition": { "kind": "dissolve" }, "duration": 300, "easing": "linear" }),
     )
     .unwrap();
     start(&mut doc, &a);
@@ -135,7 +135,7 @@ fn after_delay_fires_on_the_editors_clock() {
     let (mut doc, a, _, b) = design();
     doc.execute(
         "proto.interaction.add",
-        json!({ "id": a, "trigger": { "kind": "afterDelay", "ms": 500 }, "action": { "kind": "navigate", "dest": b } }),
+        json!({ "id": a, "trigger": { "kind": "afterDelay", "delay": 500 }, "action": { "kind": "navigate", "dest": b } }),
     )
     .unwrap();
     let started = start(&mut doc, &a);
@@ -423,7 +423,7 @@ fn transition_pictures_keep_within_their_budget() {
     let b = doc.execute("frame.add", json!({ "x": 5000, "y": 0, "width": 4000, "height": 4000 })).unwrap()["id"].clone();
     doc.execute(
         "proto.interaction.add",
-        json!({ "id": button, "dest": b, "transition": { "kind": "push", "direction": "left" }, "durationMs": 400, "easing": "linear" }),
+        json!({ "id": button, "dest": b, "transition": { "kind": "push", "direction": "left" }, "duration": 400, "easing": "linear" }),
     )
     .unwrap();
     start(&mut doc, &a);

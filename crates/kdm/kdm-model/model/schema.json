@@ -272,8 +272,8 @@
         "author": { "kind": "string" },
         "name": { "kind": "string", "optional": true },
         "body": { "kind": "text" },
-        "created": { "kind": "string", "sample": false, "description": "When it was written, ISO 8601 UTC." },
-        "edited": { "kind": "integer", "optional": true, "minimum": 0, "sample": false, "description": "When its text was last edited, Unix seconds." },
+        "created": { "kind": "string", "optional": true, "sample": false, "description": "When it was written, ISO 8601 UTC (left out: unknown)." },
+        "edited": { "kind": "string", "optional": true, "sample": false, "description": "When its text was last edited, ISO 8601 UTC (left out: never)." },
         "reactions": { "kind": "json", "optional": true, "items": { "type": "Reaction" }, "description": "Emoji reactions and who left them." },
         "key": { "kind": "integer", "optional": true, "readOnly": true }
       }
@@ -869,9 +869,9 @@
         "trigger": { "type": "Trigger" },
         "actions": { "items": { "type": "Action" } },
         "transition": { "type": "Transition" },
-        "durationMs": { "kind": "integer", "unit": "ms" },
+        "duration": { "kind": "integer", "unit": "ms" },
         "easing": { "type": "Easing" },
-        "delayMs": {
+        "delay": {
           "kind": "integer",
           "unit": "ms",
           "description": "Mouse enter, leave, down and up: how long after the gesture the actions run.",
@@ -968,7 +968,7 @@
         "ellipse": {
           "members": {
             "start": { "kind": "number", "unit": "deg", "description": "Where the arc starts, clockwise from the right." },
-            "sweep": { "kind": "number", "unit": "deg", "description": "How far the arc runs, clockwise (negative: counter-clockwise; 360: the whole ellipse)." },
+            "sweep": { "kind": "number", "unit": "deg", "description": "How far the arc runs: positive from the x axis toward the y axis (down the screen), negative the other way; 360: the whole ellipse." },
             "inner": { "kind": "number", "unit": "ratio", "description": "The hole, as a fraction of the radius." }
           }
         },
@@ -985,8 +985,8 @@
           "members": {
             "style": { "type": "TextStyle", "description": "The base style: what an empty text and new text take." },
             "autoResize": { "values": ["widthAndHeight", "height", "none", "truncate"], "default": "widthAndHeight" },
-            "alignH": { "values": ["left", "center", "right", "justified"], "default": "left" },
-            "alignV": { "values": ["top", "middle", "bottom"], "default": "top" },
+            "align": { "values": ["left", "center", "right", "justify"], "default": "left" },
+            "verticalAlign": { "values": ["top", "center", "bottom"], "default": "top" },
             "paragraphSpacing": { "kind": "number", "unit": "px", "default": 0 },
             "paragraphIndent": { "kind": "number", "unit": "px", "default": 0 },
             "list": { "values": ["none", "bulleted", "numbered"], "description": "The list style of paragraphs without a `list` mark.", "default": "none" },
@@ -1136,7 +1136,7 @@
     },
     "PrintSettings": {
       "members": {
-        "bleed": { "kind": "number", "unit": "pt", "description": "Bleed around each page (one point per px)." },
+        "bleed": { "kind": "number", "unit": "px", "description": "Bleed around each page (a PDF page has one point per px)." },
         "cropMarks": { "kind": "boolean" },
         "bleedMarks": { "kind": "boolean" },
         "cmyk": { "kind": "boolean", "description": "CMYK colour instead of RGB." }
@@ -1294,7 +1294,7 @@
         "mouseLeave": { "members": {} },
         "mouseDown": { "members": {} },
         "mouseUp": { "members": {} },
-        "afterDelay": { "members": { "ms": { "kind": "integer", "unit": "ms" } } },
+        "afterDelay": { "members": { "delay": { "kind": "integer", "unit": "ms" } } },
         "keyPress": { "members": { "key": { "kind": "string", "description": "The key and its modifiers, such as `Shift+K`." } } }
       }
     },

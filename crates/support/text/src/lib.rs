@@ -121,7 +121,7 @@ pub fn layout_node(n: &Node) -> Option<(std::sync::Arc<TextLayout>, f64)> {
     let dy = match (t.auto_resize, t.align_v) {
         (TextAutoResize::WidthAndHeight | TextAutoResize::Height, _) => 0.0,
         (_, TextAlignV::Top) => 0.0,
-        (_, TextAlignV::Middle) => (n.height - l.height) / 2.0,
+        (_, TextAlignV::Center) => (n.height - l.height) / 2.0,
         (_, TextAlignV::Bottom) => n.height - l.height,
     };
     Some((l, dy))

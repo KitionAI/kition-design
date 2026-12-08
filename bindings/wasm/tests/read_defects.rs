@@ -63,7 +63,7 @@ fn duplicating_a_layer_as_a_page_is_refused() {
 }
 
 /// `proto.interaction.set` replaces the interaction at `index` with `interaction`, or patches its
-/// `trigger`, `actions`, `transition`, `durationMs`, `easing`, `delayMs` (its notation says so);
+/// `trigger`, `actions`, `transition`, `duration`, `easing`, `delay` (its notation says so);
 /// the schema named only `id` and `index`, so every call that set something was refused.
 #[test]
 fn an_interaction_can_be_set_by_its_parameters() {
@@ -72,11 +72,11 @@ fn an_interaction_can_be_set_by_its_parameters() {
     let button = id(&doc.execute("shape.rectangle", json!({ "x": 0, "y": 0, "width": 10, "height": 10, "parent": page })).unwrap());
     let screen = id(&doc.execute("frame.add", json!({ "parent": page, "x": 500, "y": 0, "width": 50, "height": 50 })).unwrap());
     doc.execute("proto.interaction.add", json!({ "id": button, "dest": screen })).unwrap();
-    let whole = json!({ "trigger": { "kind": "onHover" }, "actions": [{ "kind": "navigate", "dest": screen }], "durationMs": 200 });
+    let whole = json!({ "trigger": { "kind": "onHover" }, "actions": [{ "kind": "navigate", "dest": screen }], "duration": 200 });
     doc.execute("proto.interaction.set", json!({ "id": button, "index": 0, "interaction": whole })).unwrap();
     doc.execute(
         "proto.interaction.set",
-        json!({ "id": button, "index": 0, "transition": { "kind": "dissolve" }, "durationMs": 300, "easing": "easeIn" }),
+        json!({ "id": button, "index": 0, "transition": { "kind": "dissolve" }, "duration": 300, "easing": "easeIn" }),
     )
     .unwrap();
 }

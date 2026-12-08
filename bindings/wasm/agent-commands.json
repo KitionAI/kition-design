@@ -1665,7 +1665,8 @@
       "type": "string"
      }
     ],
-    "description": "Formats: pdf. The bleed in points, or a length with a unit (\"3mm\", \"0.125in\", \"9pt\"), up to 144 pt."
+    "unit": "px",
+    "description": "Formats: pdf. The bleed in px (a PDF page has one point per px), or a length with a unit (\"3mm\", \"0.125in\", \"9pt\"), up to 144 px."
    },
    "bleedMarks": {
     "type": "boolean",
@@ -1920,7 +1921,7 @@
   "output": {
    "additionalProperties": true,
    "properties": {
-    "bounds": {
+    "area": {
      "additionalProperties": true,
      "properties": {
       "height": {
@@ -3476,8 +3477,9 @@
  "proto.interaction.add": {
   "description": "Adds a prototype interaction to a layer: a trigger (click, hover, drag, key, delay and more), actions and a transition.",
   "params": {
-   "durationMs": {
-    "type": "number"
+   "duration": {
+    "type": "number",
+    "unit": "ms"
    }
   }
  },

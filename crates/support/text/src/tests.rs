@@ -275,7 +275,7 @@ fn vertical_alignment_in_fixed_box() {
     let mut n = kition_design_doc::Node::new(kition_design_doc::NodeId(1), kition_design_doc::NodeKind::Text(t.clone()), "t", 100.0, 100.0);
     let (l, dy) = layout_node(&n).unwrap();
     assert!((dy + l.height - 100.0).abs() < 1e-6);
-    t.align_v = kition_design_doc::TextAlignV::Middle;
+    t.align_v = kition_design_doc::TextAlignV::Center;
     n.kind = kition_design_doc::NodeKind::Text(t.clone());
     let (l, dy) = layout_node(&n).unwrap();
     assert!((dy - (100.0 - l.height) / 2.0).abs() < 1e-6);
@@ -574,7 +574,7 @@ fn justified_lines_dont_widen_zero_width_spaces() {
         assert!(b > a, "{why}: chars need advances");
         let w = a + (b - a) / 2.0;
         let left = lay_out(s, TextAlignH::Left, Some(w));
-        let just = lay_out(s, TextAlignH::Justified, Some(w));
+        let just = lay_out(s, TextAlignH::Justify, Some(w));
         assert!(just.lines.len() >= 2 && just.lines[0].char_end == word, "{why}: {:?}", just.lines);
         let space = s.chars().position(|c| c == ' ');
         let extra = w - left.lines[0].width;

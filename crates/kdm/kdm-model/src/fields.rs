@@ -381,11 +381,8 @@ pub fn unix_time_ms(text: &str) -> Option<u64> {
     chrono::DateTime::parse_from_rfc3339(text).ok().and_then(|t| u64::try_from(t.timestamp_millis()).ok())
 }
 
-/// [`iso_time`] back to Unix seconds (0 when it is neither form).
+/// [`iso_time`] back to Unix seconds (0 when it is not an ISO 8601 time: unknown).
 pub fn unix_time(text: &str) -> u64 {
-    if let Ok(seconds) = text.parse::<u64>() {
-        return seconds;
-    }
     chrono::DateTime::parse_from_rfc3339(text).ok().and_then(|t| u64::try_from(t.timestamp()).ok()).unwrap_or(0)
 }
 
@@ -411,14 +408,14 @@ pub fn thread_props(c: &Comment, layer: Option<&str>) -> Value {
 /// One message's registers (without `body`, a text field).
 pub fn message_fields(m: &Message) -> KdmResult<Fields> {
     let reactions = if m.reactions.is_empty() { Value::Null } else { serde_json::to_value(&m.reactions).map_err(kdm_err)? };
-    let edited = if m.edited == 0 { Value::Null } else { json!(m.edited) };
+    let time = |seconds: u64| if seconds == 0 { Value::Null } else { json!(iso_time(seconds)) };
     let key = if m.id == 0 { Value::Null } else { json!(m.id) };
     let name = if m.name.is_empty() { Value::Null } else { json!(m.name) };
     Ok(vec![
         ("author", json!(m.author)),
         ("name", name),
-        ("created", json!(iso_time(m.created))),
-        ("edited", edited),
+        ("created", time(m.created)),
+        ("edited", time(m.edited)),
         ("reactions", reactions),
         ("key", key),
     ])
@@ -432,7 +429,7 @@ pub fn message_from(registers: &BTreeMap<&str, Value>, body: String) -> Message 
         name: text("name"),
         text: body,
         created: unix_time(&text("created")),
-        edited: registers.get("edited").and_then(Value::as_u64).unwrap_or(0),
+        edited: unix_time(&text("edited")),
         reactions: registers.get("reactions").and_then(|v| serde_json::from_value(v.clone()).ok()).unwrap_or_default(),
     }
 }

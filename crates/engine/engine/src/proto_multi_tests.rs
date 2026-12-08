@@ -16,7 +16,7 @@ fn edit_and_replace_interactions_on_several_layers() {
     let count = |s: &Session, i| s.doc().unwrap().node(i).unwrap().interactions.len();
     // Added to both, edited on both.
     s.execute("proto.interaction.add", &json!({"ids": [a, b], "dest": next})).unwrap();
-    s.execute("proto.interaction.set", &json!({"ids": [a, b], "index": 0, "durationMs": 450})).unwrap();
+    s.execute("proto.interaction.set", &json!({"ids": [a, b], "index": 0, "duration": 450})).unwrap();
     for i in [a, b] {
         assert_eq!(s.doc().unwrap().node(i).unwrap().interactions[0].duration_ms, 450);
     }

@@ -218,7 +218,7 @@ pub(crate) fn css_decls(doc: &Document, n: &Node, t: &mut Tokens, hug: (bool, bo
             TextAlignH::Left => {}
             TextAlignH::Center => put("text-align", "center".into()),
             TextAlignH::Right => put("text-align", "right".into()),
-            TextAlignH::Justified => put("text-align", "justify".into()),
+            TextAlignH::Justify => put("text-align", "justify".into()),
         }
         match s.case {
             TextCase::Original => {}

@@ -136,7 +136,7 @@ function TriggerRows({ interaction, patch, node, index }: { interaction: Interac
           data={dropdownTip(options, triggerKind(trigger))}
         />
       </Row>
-      {trigger.kind === 'mouseEnter' || trigger.kind === 'mouseLeave' || trigger.kind === 'mouseDown' || trigger.kind === 'mouseUp' ? delayField(interaction.delayMs ?? 0, (v) => patch({ delayMs: v })) : null}
+      {trigger.kind === 'mouseEnter' || trigger.kind === 'mouseLeave' || trigger.kind === 'mouseDown' || trigger.kind === 'mouseUp' ? delayField(interaction.delay ?? 0, (v) => patch({ delay: v })) : null}
       {trigger.kind === 'afterDelay' ? delayField(trigger.ms, (v) => patch({ trigger: { kind: 'afterDelay', ms: v } })) : null}
       {trigger.kind === 'keyPress' ? (
         <Row>
@@ -193,9 +193,9 @@ function useScrub(ids: number[], index: number, fields: (value: number) => Recor
 function AnimationRows({ interaction, patch, ids, index }: { interaction: Interaction; patch: Patch; ids: number[]; index: number }) {
   const { t } = useDesignKit()
   const { transition, easing } = interaction
-  const duration = interaction.durationMs
+  const duration = interaction.duration
   const clampDuration = (v: number) => Math.round(Math.min(10000, Math.max(1, v)))
-  const durationScrub = useScrub(ids, index, (v) => ({ durationMs: clampDuration(v) }))
+  const durationScrub = useScrub(ids, index, (v) => ({ duration: clampDuration(v) }))
   const transitionOptions = TRANSITIONS.flatMap(([value, label], i) => [...(i === 3 ? [{ separator: true as const }] : []), { value, label: t(label) }])
   const easingMenu = useDropdownButton({ label: t(easingLabel(easing)), width: 'calc(100% - 80px)', offset: 4, ariaLabel: t('Easing'), testId: 'design-proto-easing' })
   const easingItems = (): MenuEntry[] => {
@@ -238,7 +238,7 @@ function AnimationRows({ interaction, patch, ids, index }: { interaction: Intera
                 {`${Math.round(easingSeconds(easing, duration) * 1000)} ms`}
               </span>
             ) : (
-              <NumberField {...fieldProps(duration, { suffix: 'ms', precision: 0 })} label={t('Duration')} lead={false} width={72} step={10} min={1} max={10000} {...fieldActions((edit) => patch({ durationMs: clampDuration(numberOf(edit, duration)) }), durationScrub)} testId="design-proto-duration" />
+              <NumberField {...fieldProps(duration, { suffix: 'ms', precision: 0 })} label={t('Duration')} lead={false} width={72} step={10} min={1} max={10000} {...fieldActions((edit) => patch({ duration: clampDuration(numberOf(edit, duration)) }), durationScrub)} testId="design-proto-duration" />
             )}
           </Row>
           <CustomEasingFields easing={easing} patch={patch} ids={ids} index={index} />

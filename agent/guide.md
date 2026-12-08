@@ -86,7 +86,7 @@ the call. A command that falls back to those inputs needs the corresponding cont
   diagnostic's `path`), a frame (`frame`), or an `area` `{x, y, width, height}` of a page in page
   coordinates. Without `target` it draws the first page, never the one the person is on. `scale`
   (at most 2) and `maxSize` (the longest side in pixels) set its size. `preview` in the answer says
-  what was drawn (`page`, `pageId`, `pageName`, `drew`, `objectId`, `bounds`). The same call
+  what was drawn (`page`, `pageId`, `pageName`, `drew`, `objectId`, `area`: the area drawn, which `target.area` takes). The same call
   answers the same picture.
 
 ## Conventions
@@ -97,7 +97,7 @@ the call. A command that falls back to those inputs needs the corresponding cont
 - **Coordinates** are pixels, `x` growing right and `y` growing down. `x` and `y` of
   [`node.add`](/kits/design/commands/node.add/), [`text.add`](/kits/design/commands/text.add/) and
   [`node.set`](/kits/design/commands/node.set/) are **relative to the parent frame** (groups don't count).
-  [`select.area`](/kits/design/commands/select.area/), a preview's `area` and its `bounds` are in **page
+  [`select.area`](/kits/design/commands/select.area/), and a preview's `area` (in `target` and in the answer) are in **page
   coordinates**. `rotation` is in degrees, `opacity` runs from 0 to 1.
 - **Stacking.** A parent stores its children bottom first: `index` 0 (as
   [`node.reorder`](/kits/design/commands/node.reorder/) and [`node.reparent`](/kits/design/commands/node.reparent/)

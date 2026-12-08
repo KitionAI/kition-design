@@ -33,7 +33,7 @@ pub fn anchor_of(name: &str) -> Option<(u8, u8)> {
 
 /// The name of anchor `(column, row)`.
 pub fn anchor_name(a: (u8, u8)) -> &'static str {
-    ANCHORS.get(usize::from(a.1.min(2)) * 3 + usize::from(a.0.min(2))).copied().unwrap_or("tl")
+    ANCHORS.get(usize::from(a.1.min(2)) * 3 + usize::from(a.0.min(2))).copied().unwrap_or("topLeft")
 }
 
 /// The fill new text takes to be readable where it is drawn, in `parent`: white on a dark
@@ -48,7 +48,7 @@ pub(crate) fn readable_text_fills(doc: &Document, parent: NodeId) -> Option<Vec<
     dark.unwrap_or(false).then(|| vec![kition_design_color::Paint::solid(kition_design_color::Color::WHITE)])
 }
 
-const ANCHORS: [&str; 9] = ["tl", "t", "tr", "l", "c", "r", "bl", "b", "br"];
+const ANCHORS: [&str; 9] = ["topLeft", "top", "topRight", "left", "center", "right", "bottomLeft", "bottom", "bottomRight"];
 
 const HANDLE_PX: f64 = 5.0;
 

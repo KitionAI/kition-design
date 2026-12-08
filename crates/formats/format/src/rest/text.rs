@@ -54,11 +54,11 @@ fn paragraph(s: &Value, td: &mut TextData) {
     td.align_h = match text(s, "textAlignHorizontal") {
         Some("CENTER") => TextAlignH::Center,
         Some("RIGHT") => TextAlignH::Right,
-        Some("JUSTIFIED") => TextAlignH::Justified,
+        Some("JUSTIFIED") => TextAlignH::Justify,
         _ => TextAlignH::Left,
     };
     td.align_v = match text(s, "textAlignVertical") {
-        Some("CENTER") => TextAlignV::Middle,
+        Some("CENTER") => TextAlignV::Center,
         Some("BOTTOM") => TextAlignV::Bottom,
         _ => TextAlignV::Top,
     };

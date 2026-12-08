@@ -46,14 +46,14 @@ fn undo_len(s: &Session) -> usize {
 
 #[test]
 fn anchors_round_trip() {
-    for (i, name) in ["tl", "t", "tr", "l", "c", "r", "bl", "b", "br"].into_iter().enumerate() {
+    for (i, name) in ["topLeft", "top", "topRight", "left", "center", "right", "bottomLeft", "bottom", "bottomRight"].into_iter().enumerate() {
         let a = anchor_of(name).unwrap();
         assert_eq!(a, ((i % 3) as u8, (i / 3) as u8));
         assert_eq!(anchor_name(a), name);
     }
-    assert_eq!(anchor_of(" BR "), Some((2, 2)));
+    assert_eq!(anchor_of(" BottomRight "), Some((2, 2)));
     assert_eq!(anchor_of("middle"), None);
-    assert_eq!(anchor_name((9, 9)), "br");
+    assert_eq!(anchor_name((9, 9)), "bottomRight");
 }
 
 #[test]
@@ -123,13 +123,13 @@ fn the_anchor_and_alt_choose_what_stays_put() {
     let r = rect(&mut s, 0.0, 0.0, 100.0, 50.0);
     ex(&mut s, "select.set", json!({"ids": [r]}));
     ex(&mut s, "tool.scale", json!({}));
-    assert_eq!(ex(&mut s, "tool.scaleAnchor", json!({"anchor": "c"}))["anchor"], json!("c"));
-    assert_eq!(ex(&mut s, "tool.scaleAnchor", json!({}))["anchor"], json!("c"), "reads it back");
-    assert!(s.execute("tool.scaleAnchor", &json!({"anchor": "nowhere"})).is_err());
+    assert_eq!(ex(&mut s, "tool.scaleAnchor", json!({"origin": "center"}))["origin"], json!("center"));
+    assert_eq!(ex(&mut s, "tool.scaleAnchor", json!({}))["origin"], json!("center"), "reads it back");
+    assert!(s.execute("tool.scaleAnchor", &json!({"origin": "nowhere"})).is_err());
     drag(&mut s, (100.0, 50.0), (150.0, 75.0), false);
     assert_rect(bounds(&s, r), [-50.0, -25.0, 150.0, 75.0]);
     // Alt scales from the centre whatever the anchor.
-    ex(&mut s, "tool.scaleAnchor", json!({"anchor": "tl"}));
+    ex(&mut s, "tool.scaleAnchor", json!({"origin": "topLeft"}));
     drag(&mut s, (150.0, 75.0), (125.0, 62.5), true);
     assert_rect(bounds(&s, r), [-25.0, -12.5, 125.0, 62.5]);
 }

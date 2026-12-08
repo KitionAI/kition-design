@@ -395,7 +395,7 @@ try {
   const spacingValue = () => designKit(() => (document.querySelector('[data-testid="design-paragraph-spacing"] input')?.value ?? document.querySelector('[data-testid="design-paragraph-spacing"]')?.textContent ?? 'none').trim())
   step('paragraph spacing shows the layer\'s value', await until(async () => (await spacingValue()) === '14'), await spacingValue())
   step('vertical alignment shows the layer\'s value', await until(async () => (await kit.getByTestId('design-text-align-v-bottom').getAttribute('aria-pressed')) === 'true' || (await kit.getByTestId('design-text-align-v-bottom').getAttribute('aria-checked')) === 'true'))
-  await kit.getByTestId('design-text-align-v-middle').click()
+  await kit.getByTestId('design-text-align-v-center').click()
   step('the middle button sets it', await until(async () => ['middle', 'center'].includes((await node(TITLE)).textAlignVertical)), String((await node(TITLE)).textAlignVertical))
 
   await kit.getByTestId('design-font-family').click()

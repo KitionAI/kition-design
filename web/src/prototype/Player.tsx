@@ -56,8 +56,8 @@ export type PlayerTransition = {
   overlay: number | null
   transition: { kind: string; direction?: string }
   smartAnimate: boolean
+  /** ms */
   duration: number
-  durationMs: number
   easing: unknown
   follow: { x: number; y: number; length: number } | null
 }
@@ -372,7 +372,7 @@ export function Player({ start, width, height, hotspotHints, deviceFrame, scaleM
    */
   const animate = useCallback(
     (tr: PlayerTransition, before: PlayerState | null) => {
-      const ms = tr.durationMs
+      const ms = tr.duration
       const previous = anim.current
       if (!(ms > 0) || (tr.transition.kind === 'instant' && tr.kind !== 'scroll')) {
         anim.current = null
