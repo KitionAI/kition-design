@@ -387,3 +387,42 @@ fn values_read_and_written_back_change_nothing() {
         assert_eq!(ex(&mut s, "node.get", json!({"id": layer})), read, "and reads back the same");
     }
 }
+
+/// A gradient fill and every form of a line height and a letter spacing (auto, pixels, a ratio of
+/// the font size) read by node.get go back to node.set unchanged and change nothing.
+#[test]
+fn gradients_and_text_spacing_read_and_written_back_change_nothing() {
+    let mut s = Session::new();
+    let r = rect(&mut s, 10.0, 20.0, 80.0, 40.0, None);
+    set(
+        &mut s,
+        &[r],
+        json!({"fills": [{"kind": "linearGradient", "stops": [{"rgb": "#FF0000"}, {"rgb": "#0000FF"}], "from": [0, 0.5], "to": [1, 0.5]}]}),
+    );
+    let t = id(&ex(&mut s, "node.add", json!({"kind": "text", "text": "Hello", "x": 0, "y": 100})));
+    let spacings = [
+        json!({"lineHeight": "auto", "letterSpacing": 1.5}),
+        json!({"lineHeight": 24, "letterSpacing": "2%"}),
+        json!({"lineHeight": "150%", "letterSpacing": -0.5}),
+    ];
+    let mut cases: Vec<(NodeId, &[&str])> = vec![(r, &["fills"])];
+    for _ in &spacings {
+        cases.push((t, &["lineHeight", "letterSpacing"]));
+    }
+    for (i, (layer, keys)) in cases.into_iter().enumerate() {
+        if i > 0 {
+            set(&mut s, &[t], spacings[i - 1].clone());
+        }
+        let read = ex(&mut s, "node.get", json!({"id": layer}));
+        let before = s.doc().unwrap().clone();
+        for key in keys {
+            let stored = if *key == "fills" { read.get(*key).is_some_and(Value::is_array) } else { read.get(*key).is_some_and(Value::is_object) };
+            assert!(stored, "node.get reads `{key}` in its stored form: {read}");
+            let mut props = serde_json::Map::new();
+            props.insert((*key).to_owned(), read[*key].clone());
+            set(&mut s, &[layer], Value::Object(props));
+            assert_eq!(s.doc().unwrap().node(layer), before.node(layer), "`{key}` written back as read ({}) changes nothing", read[*key]);
+        }
+        assert_eq!(ex(&mut s, "node.get", json!({"id": layer})), read, "and reads back the same");
+    }
+}

@@ -196,8 +196,9 @@ pub fn node_json(doc: &Document, id: NodeId, depth: usize) -> Value {
             if !t.style.variations.is_empty() {
                 o.insert("fontVariations".into(), json!(t.style.variations));
             }
-            o.insert("lineHeight".into(), json!(t.style.line_height.label()));
-            o.insert("letterSpacing".into(), json!(t.style.letter_spacing.label()));
+            // The stored forms (`{kind: auto|pixels|ratio, ...}`), which node.set takes back.
+            o.insert("lineHeight".into(), serde_json::to_value(t.style.line_height).unwrap_or(Value::Null));
+            o.insert("letterSpacing".into(), serde_json::to_value(t.style.letter_spacing).unwrap_or(Value::Null));
             o.insert("textAlign".into(), json!(t.align_h));
             o.insert("textAutoResize".into(), json!(t.auto_resize));
             if t.max_lines > 0 {
