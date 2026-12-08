@@ -134,7 +134,7 @@ function writeLater(text: Promise<string | null>): Promise<boolean> {
 
 /** The text another app gets for layers `ids`: their characters when all are text layers, else their SVG. */
 async function layersText(designKit: DesignKit, ids: number[]): Promise<{ text: string | null; characters: string | null }> {
-  const nodes = await Promise.all(ids.map((id) => designKit.query<{ type?: string; characters?: string }>('node', { id }).catch(() => null)))
+  const nodes = await Promise.all(ids.map((id) => designKit.query<{ kind?: string; characters?: string }>('node', { id }).catch(() => null)))
   if (nodes.length && nodes.every((node) => node?.kind === 'text' && typeof node.characters === 'string')) {
     const characters = nodes.map((node) => node?.characters ?? '').join('\n')
     return { text: characters, characters }

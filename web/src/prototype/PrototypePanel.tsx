@@ -351,8 +351,8 @@ function ScrollSection({ ids, first, tree }: { ids: number[]; first: number; tre
   const selection = useQuery<{ nodes: Array<{ id: number; overflow?: string; scrollPosition?: string }> }>('selection')
   const node = tree?.nodes.get(first)
   const parent = node?.parent != null ? tree?.nodes.get(node.parent) : undefined
-  const inFrame = isFrameLike(parent?.type)
-  const isFrame = isFrameLike(node?.type)
+  const inFrame = isFrameLike(parent?.kind)
+  const isFrame = isFrameLike(node?.kind)
   if (!inFrame && !isFrame) return null
   const shown = (prop: 'overflow' | 'scrollPosition', fallback: string) => {
     const values = ids.map((id) => selection?.nodes.find((n) => n.id === id)?.[prop] ?? fallback)
