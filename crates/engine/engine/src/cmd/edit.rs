@@ -262,7 +262,7 @@ pub fn specs() -> Vec<CommandSpec> {
         spec!("stroke.add", "Add stroke", "{ids?, paint? (default black)}", true, |s, p| paint_list(s, p, false, true)),
         spec!("fill.remove", "Remove fill", "{ids?, index}", true, |s, p| paint_list(s, p, true, false)),
         spec!("stroke.remove", "Remove stroke", "{ids?, index}", true, |s, p| paint_list(s, p, false, false)),
-        spec!("fill.set", "Set fill", "{ids?, index?, paint | color, opacity?, hidden?, blend?}", true, |s, p| paint_set(s, p, true)),
+        spec!("fill.set", "Set fill", "{ids?, index?, paint | color, opacity? (0 to 1), hidden?, blend?}", true, |s, p| paint_set(s, p, true)),
         spec!("stroke.set", "Set stroke", "{ids?, index?, paint | color, opacity?, hidden?, blend?}", true, |s, p| paint_set(s, p, false)),
         spec!("fill.copy", "Copy fill", "{id?, ids? (the first layer), index? (default the top fill)}", false, |s, p| paint_copy(s, p, true)),
         spec!("fill.paste", "Paste fill", "{ids?, index? (replace the fill there; without: add one)}", true, |s, p| paint_paste(s, p, true)),

@@ -408,6 +408,12 @@ pub(super) fn paint_set(s: &mut Session, p: &Value, fills: bool) -> Result<Value
         Some(v) => Some(crate::params::color_res(cmd, "color", v)?),
         None => None,
     };
+    // An opacity is a ratio, 0 to 1 (never a percentage).
+    let opacity = match num(p, "opacity") {
+        Some(o) if (0.0..=1.0).contains(&o) => Some(o as f32),
+        Some(o) => return Err(bad(cmd, format!("`opacity` is {o}: it is a ratio from 0 to 1 (0.5 is half)"))),
+        None => None,
+    };
     let doc = s.doc_mut()?;
     for i in ids {
         let n = doc.get_mut(i)?;
@@ -432,8 +438,8 @@ pub(super) fn paint_set(s: &mut Session, p: &Value, fills: bool) -> Result<Value
                 slot.color_alpha = c.a;
             }
         }
-        if let Some(o) = num(p, "opacity") {
-            slot.opacity = (if o > 1.0 { o / 100.0 } else { o }).clamp(0.0, 1.0) as f32;
+        if let Some(o) = opacity {
+            slot.opacity = o;
             slot.color_alpha = 1.0;
         }
         if let Some(v) = boolean(p, "hidden") {
