@@ -140,9 +140,9 @@ function useHoverDistances(root: React.RefObject<HTMLDivElement | null>, view: K
 function Callouts({ view, selection }: { view: KitCanvasView; selection: number[] }) {
   const dev = useDev()
   // The page's annotations with their layers' bounds in document pixels (`annotation.callouts`).
-  const answer = useQuery<{ callouts: Array<Annotation & { bounds: Rect | null; visible: boolean }> }>('annotation.callouts', {})
+  const answer = useQuery<{ callouts: Array<Annotation & { bounds: Rect | null; hidden: boolean }> }>('annotation.callouts', {})
   const annotations = useMemo(() => {
-    const all = (answer?.callouts ?? []).filter((a) => a.visible && a.bounds)
+    const all = (answer?.callouts ?? []).filter((a) => !a.hidden && a.bounds)
     return all.filter((a) => (dev.categories === 'all' ? true : dev.categories === 'none' ? !a.category : a.category?.id === dev.categories))
   }, [answer, dev.categories])
   const ids = useMemo(() => [...new Set(annotations.map((a) => a.id))], [annotations])

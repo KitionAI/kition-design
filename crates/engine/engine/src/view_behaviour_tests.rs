@@ -646,7 +646,7 @@ fn layers_snap_to_layout_grids() {
         (json!([cols]), 0.0, true, (-1.0, 0.0), "docs silent on snapping: layers snap to the columns' edges (pinned)"),
         (json!([cols, rows]), 0.0, true, (-1.0, -1.0), "several layout grids on one frame combine (both snap)"),
         (
-            json!([{"kind": "columns", "count": 5, "gutter": 20, "visible": false}]),
+            json!([{"kind": "columns", "count": 5, "gutter": 20, "hidden": true}]),
             0.0,
             true,
             (0.0, 0.0),

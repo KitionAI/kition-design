@@ -69,7 +69,7 @@ fn scene(s: &mut Session) -> Scene {
     let lk = rect(s, 500.0, 100.0, None);
     ex(s, "object.toggleLock", json!({"ids": [lk], "locked": true}));
     let hid = rect(s, 500.0, 200.0, None);
-    ex(s, "object.toggleVisible", json!({"ids": [hid], "visible": false}));
+    ex(s, "object.toggleVisible", json!({"ids": [hid], "hidden": true}));
     let empty = id(&ex(s, "frame.add", json!({"x": 600, "y": 0, "width": 80, "height": 80})));
     ex(s, "edit.deselectAll", json!({}));
     Scene { f, g, a, b, c, n, d, u, r, r2, lk, hid, empty }

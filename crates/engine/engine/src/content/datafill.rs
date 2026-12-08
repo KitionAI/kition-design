@@ -17,7 +17,7 @@ pub fn specs() -> Vec<CommandSpec> {
     vec![spec!(
         "data.fill",
         "Fill copies with data",
-        "{id (the frame to repeat), rows: [{<layer name>: text | {text?, fill? (#rrggbb), visible?, fit? (true or text.fit's {maxLines?, minSize?, orphans?}: size the text to its box)}, name? (the copy's name)}] (every layer with that name in the copy; up to 500 rows), gap? (between copies, placed in a row to the right; default 100), formats? ([{name?, width, height}]: each row once per size, the copy resized so its auto layout reflows and named <name>-<format name>; e.g. feed 1080×1350, story 1080×1920, square 1080×1080), dir? (export each copy there as <name>.<format>), format? (png|jpg|webp|svg|pdf; default png), scale? (png, jpg, webp; default 1)}  one undo step  → {ids (the copies, in row order), missing (keys no layer is named), files? (paths written, one per copy: same file names get a numbered suffix), errors? ([{id, path, error}] for exports that failed; the copies stay)}",
+        "{id (the frame to repeat), rows: [{<layer name>: text | {text?, fill? (#rrggbb), hidden?, fit? (true or text.fit's {maxLines?, minSize?, orphans?}: size the text to its box)}, name? (the copy's name)}] (every layer with that name in the copy; up to 500 rows), gap? (between copies, placed in a row to the right; default 100), formats? ([{name?, width, height}]: each row once per size, the copy resized so its auto layout reflows and named <name>-<format name>; e.g. feed 1080×1350, story 1080×1920, square 1080×1080), dir? (export each copy there as <name>.<format>), format? (png|jpg|webp|svg|pdf; default png), scale? (png, jpg, webp; default 1)}  one undo step  → {ids (the copies, in row order), missing (keys no layer is named), files? (paths written, one per copy: same file names get a numbered suffix), errors? ([{id, path, error}] for exports that failed; the copies stay)}",
         false,
         fill
     )]
@@ -156,7 +156,7 @@ fn fill_layers(s: &mut Session, copy: NodeId, (key, value): (&str, &Value), miss
         Value::Object(o) => (
             o.get("text").map(text_of),
             o.get("fill").and_then(Value::as_str),
-            o.get("visible").and_then(Value::as_bool),
+            o.get("hidden").and_then(Value::as_bool),
             o.get("fit").cloned().filter(|f| !matches!(f, Value::Bool(false) | Value::Null)),
         ),
         v => (Some(text_of(v)), None, None, None),
@@ -174,7 +174,7 @@ fn fill_layers(s: &mut Session, copy: NodeId, (key, value): (&str, &Value), miss
             s.execute("node.set", &json!({"id": t, "props": {"fills": [f]}}))?;
         }
         if let Some(v) = visible {
-            s.execute("node.set", &json!({"id": t, "props": {"visible": v}}))?;
+            s.execute("node.set", &json!({"id": t, "props": {"hidden": v}}))?;
         }
     }
     // `fit: true` or `{maxLines?, minSize?, orphans?}`: size the text to its box.

@@ -82,10 +82,10 @@ try {
   step('typing an opacity sets it', Math.abs((await node(SAVE)).fills[0].opacity - 0.5) < 0.01)
 
   await kit.getByTestId('design-fill-0-visible').click()
-  await until(async () => (await node(SAVE)).fills[0].visible === false)
-  step('the eye hides the paint', (await node(SAVE)).fills[0].visible === false)
+  await until(async () => (await node(SAVE)).fills[0].hidden === true)
+  step('the eye hides the paint', (await node(SAVE)).fills[0].hidden === true)
   await kit.getByTestId('design-fill-0-visible').click()
-  await until(async () => (await node(SAVE)).fills[0].visible !== false)
+  await until(async () => (await node(SAVE)).fills[0].hidden !== true)
 
   // ---- The colour picker ----
   await kit.getByTestId('design-fill-0-swatch').click()

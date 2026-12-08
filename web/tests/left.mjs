@@ -114,12 +114,12 @@ try {
   // Eye and padlock.
   await layer(79).hover()
   await kit.getByTestId('design-layer-eye-79').click()
-  await until(async () => (await node(79)).visible === false)
-  step('the eye hides the layer', (await node(79)).visible === false)
+  await until(async () => (await node(79)).hidden === true)
+  step('the eye hides the layer', (await node(79)).hidden === true)
   step('a hidden layer keeps its eye shown', await kit.getByTestId('design-layer-eye-79').isVisible())
   await kit.getByTestId('design-layer-eye-79').click()
-  await until(async () => (await node(79)).visible !== false)
-  step('and shows it again', (await node(79)).visible !== false)
+  await until(async () => (await node(79)).hidden !== true)
+  step('and shows it again', (await node(79)).hidden !== true)
 
   // A padlock sweep across the rows of Home — Light: one step.
   await kit.getByTestId('design-layer-toggle-68').count()
@@ -235,8 +235,8 @@ try {
   await until(async () => (await menu.count()) === 1)
   step('right-click opens the layer menu', (await menu.count()) === 1 && (await kit.getByTestId('design-clipboard-copy').count()) === 1)
   await kit.getByTestId('design-context-object.toggleVisible').click()
-  await until(async () => (await node(79)).visible === false)
-  step('its Show/Hide hides the layer', (await node(79)).visible === false)
+  await until(async () => (await node(79)).hidden === true)
+  step('its Show/Hide hides the layer', (await node(79)).hidden === true)
   await designKit(() => window.designKit.run('edit.undo'))
 
   // Filter.

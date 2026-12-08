@@ -16,7 +16,7 @@ use super::{Rest, node_id};
 
 /// What a pick of the container under a point reads of every layer (`cmd/comment.rs:602`
 /// frame_at: visible containers, their world box, topmost first).
-const PICKS: &[&str] = &["frame", "kind", "visible", "~hierarchy"];
+const PICKS: &[&str] = &["frame", "kind", "hidden", "~hierarchy"];
 
 /// The fields `object.convertToGroup` replaces or reads on the converted frame
 /// (`cmd/structure.rs:265-283`).
@@ -158,10 +158,10 @@ fn flow(rest: &mut Rest<'_>, node: NodeId) {
         }
         let siblings: &[&str] = if p.layout.is_some() {
             rest.need(parent.0, &["frame", "layout", "childLayout"], false);
-            &["frame", "visible", "childLayout"]
+            &["frame", "hidden", "childLayout"]
         } else if p.kind.bounds_follow_children() {
             rest.need(parent.0, &["frame", "kind"], false);
-            &["frame", "visible"]
+            &["frame", "hidden"]
         } else {
             break;
         };
@@ -383,7 +383,7 @@ fn into(rest: &mut Rest<'_>, parent: NodeId) {
     if p.layout.is_some() {
         placed(rest, parent, &["kind", "frame", "layout", "childLayout"]);
         for child in p.children.clone() {
-            rest.need(child.0, &["frame", "visible", "childLayout"], true);
+            rest.need(child.0, &["frame", "hidden", "childLayout"], true);
         }
     } else {
         placed(rest, parent, &["kind", "frame"]);
@@ -534,13 +534,13 @@ fn tool_place(rest: &mut Rest<'_>) {
     if is_page(doc, parent) {
         rest.only(parent.0, &[], false);
     } else {
-        rest.need(parent.0, &["frame", "layout", "visible", "locked", "kind"], false);
+        rest.need(parent.0, &["frame", "layout", "hidden", "locked", "kind"], false);
         for ancestor in doc.ancestors(parent).into_iter().filter(|a| !is_page(doc, *a)) {
             rest.need(ancestor.0, &["frame"], false);
         }
         if doc.node(parent).is_some_and(|p| p.layout.is_some()) {
             for child in doc.node(parent).map(|p| p.children.clone()).unwrap_or_default() {
-                rest.need(child.0, &["frame", "visible", "childLayout"], true);
+                rest.need(child.0, &["frame", "hidden", "childLayout"], true);
             }
         }
     }
@@ -548,12 +548,12 @@ fn tool_place(rest: &mut Rest<'_>) {
         let enclosed = kition_design_engine::tools::enclosed_layers(doc, parent, area, tool == ToolId::Section, &[]);
         if !is_page(doc, parent) {
             for child in doc.node(parent).map(|p| p.children.clone()).unwrap_or_default() {
-                rest.need(child.0, &["visible", "locked", "kind", "frame"], false);
+                rest.need(child.0, &["hidden", "locked", "kind", "frame"], false);
             }
         }
         for layer in enclosed {
             rest.under.objects.push(json!(layer.0));
-            placed(rest, layer, &["visible", "locked", "kind", "frame"]);
+            placed(rest, layer, &["hidden", "locked", "kind", "frame"]);
         }
     }
 }
@@ -623,9 +623,9 @@ fn object(rest: &mut Rest<'_>) {
             for &target in &targets {
                 let Some(n) = doc.node(target) else { continue };
                 let (own, children): (&[&str], &[&str]) = if n.layout.is_some() {
-                    (&["kind", "layout", "childLayout", "frame", "~hierarchy"], &["frame", "visible", "childLayout"])
+                    (&["kind", "layout", "childLayout", "frame", "~hierarchy"], &["frame", "hidden", "childLayout"])
                 } else {
-                    (&["kind", "layout", "frame", "~hierarchy"], &["frame", "visible"])
+                    (&["kind", "layout", "frame", "~hierarchy"], &["frame", "hidden"])
                 };
                 set(rest, narrowed, target, own, false);
                 for child in n.children.clone() {
@@ -663,7 +663,7 @@ fn object(rest: &mut Rest<'_>) {
             let narrowed = clear(rest, &targets);
             for &target in &targets {
                 let place = in_flow(doc, target);
-                set(rest, narrowed, target, &["visible"], place);
+                set(rest, narrowed, target, &["hidden"], place);
                 flow(rest, target);
             }
         }
@@ -799,7 +799,7 @@ fn hide_others(rest: &mut Rest<'_>, selection: &[NodeId]) {
         if tops.contains(&child) {
             rest.need(child.0, &[], true);
         } else {
-            rest.need(child.0, &["visible"], true);
+            rest.need(child.0, &["hidden"], true);
         }
     }
 }
@@ -897,7 +897,7 @@ fn pin(rest: &mut Rest<'_>, page: NodeId) {
             let found = frame_at(doc, page, x, y);
             if let Some(found) = found {
                 rest.under.objects.push(json!(found.0));
-                placed(rest, found, &["frame", "visible", "kind"]);
+                placed(rest, found, &["frame", "hidden", "kind"]);
             }
         }
     }
@@ -1088,7 +1088,7 @@ fn board(rest: &mut Rest<'_>) {
                 if let Some(p) = doc.node(parent).filter(|p| p.layout.is_some()) {
                     rest.need(parent.0, &["frame", "layout", "childLayout"], false);
                     for child in p.children.clone() {
-                        rest.need(child.0, &["frame", "visible", "childLayout"], true);
+                        rest.need(child.0, &["frame", "hidden", "childLayout"], true);
                     }
                 }
             }

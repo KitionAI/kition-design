@@ -251,7 +251,7 @@ fn hotspots_priority_and_click_through() {
     for id in [card, button, edge, away, hidden] {
         ex(&mut s, "proto.interaction.add", json!({"id": id, "dest": b}));
     }
-    ex(&mut s, "node.set", json!({"id": hidden, "props": {"visible": false}}));
+    ex(&mut s, "node.set", json!({"id": hidden, "props": {"hidden": true}}));
     let doc = s.doc().unwrap();
     let hot = hotspots(doc, a);
     let ids: Vec<NodeId> = hot.iter().map(|h| h.0).collect();

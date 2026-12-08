@@ -274,7 +274,7 @@ fn hotspots_are_the_visible_layers_with_interactions_clipped_by_their_frames() {
     for id in [half, hidden] {
         s.execute("proto.interaction.add", &json!({"id": id, "dest": b})).unwrap();
     }
-    s.execute("node.set", &json!({"id": hidden, "props": {"visible": false}})).unwrap();
+    s.execute("node.set", &json!({"id": hidden, "props": {"hidden": true}})).unwrap();
     s.execute("node.set", &json!({"id": a, "props": {"clip": true}})).unwrap();
     let doc = s.doc().unwrap();
     let hs = hotspots(doc, a);

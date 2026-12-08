@@ -172,7 +172,7 @@ fn flatten(rest: &mut Rest<'_>, targets: &[NodeId]) {
             if layer != *node {
                 // Groups and frames flatten to their visible layers' outlines (`render/src/draw.rs:338`).
                 outline(rest, layer);
-                rest.need(layer.0, &["visible"], false);
+                rest.need(layer.0, &["hidden"], false);
             }
         }
     }
@@ -204,7 +204,7 @@ fn outline_stroke(rest: &mut Rest<'_>, targets: &[NodeId]) {
             rest.need(node.0, &["fills"], false);
         }
         if !(closed && n.fills.iter().any(|f| f.visible)) {
-            rest.need(node.0, &["opacity", "props.blend", "effects", "constraints", "childLayout", "visible", "locked"], false);
+            rest.need(node.0, &["opacity", "props.blend", "effects", "constraints", "childLayout", "hidden", "locked"], false);
             rest.threads(node);
         } else {
             world(rest, node);
@@ -271,7 +271,7 @@ fn create(rest: &mut Rest<'_>) {
     if p.layout.is_some() {
         rest.need(parent.0, &["layout", "frame", "childLayout"], false);
         for child in p.children.iter().copied() {
-            rest.need(child.0, &["frame", "visible", "childLayout"], true);
+            rest.need(child.0, &["frame", "hidden", "childLayout"], true);
         }
     }
     // A parent that grows re-flows its own auto layout parent or refits its group.
@@ -405,7 +405,7 @@ fn shape_builder(rest: &mut Rest<'_>, targets: &[NodeId], merge: bool) {
     }
     for &node in &shapes {
         outline(rest, node);
-        rest.need(node.0, &["visible", "locked", "strokes", "stroke", "~hierarchy"], true);
+        rest.need(node.0, &["hidden", "locked", "strokes", "stroke", "~hierarchy"], true);
         world(rest, node);
         for ancestor in doc.ancestors(node) {
             if doc.node(ancestor).is_some_and(|n| !n.is_page()) {

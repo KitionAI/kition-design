@@ -37,7 +37,7 @@ fn each_row_fills_a_copy_in_one_undo_step() {
         "data.fill",
         json!({"id": f, "rows": [
             {"name": "Slide 1", "Title": "Site em 7 dias", "Price": 5500},
-            {"name": "Slide 2", "Title": "WhatsApp com IA", "Badge": {"visible": false}},
+            {"name": "Slide 2", "Title": "WhatsApp com IA", "Badge": {"hidden": true}},
             {"Title": "Agenda sozinha", "Badge": {"fill": "#7C5CFF"}, "Subtitle": "nope"}
         ]}),
     );

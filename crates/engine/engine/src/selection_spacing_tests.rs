@@ -77,10 +77,10 @@ fn unsafe_selections_and_invalid_axes_are_rejected_without_changes() {
     let mut s = Session::new();
     let a = rect(&mut s, 0., 0., 50., 40., None);
     let b = rect(&mut s, 70., 0., 50., 40., None);
-    for props in [json!({"locked":true}), json!({"visible":false})] {
+    for props in [json!({"locked":true}), json!({"hidden":true})] {
         s.execute("node.set", &json!({"id":b,"props":props})).unwrap();
         assert!(s.execute("arrange.spacing", &json!({"ids":[a,b],"horizontal":5})).is_err());
-        s.execute("node.set", &json!({"id":b,"props":{"locked":false,"visible":true}})).unwrap();
+        s.execute("node.set", &json!({"id":b,"props":{"locked":false,"hidden":false}})).unwrap();
     }
     for args in [
         json!({"ids":[a,b],"vertical":5}),

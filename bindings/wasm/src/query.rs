@@ -7,7 +7,7 @@
 //! | name | params | answer |
 //! | --- | --- | --- |
 //! | `pages` | — | `{ current, pages: [{ id, name, current, divider, layers }] }` |
-//! | `layers` | `{ expanded?: [id], all?: bool }` | `{ page, rows: [Row] }`, `Row` = `{ id, name, type, icon, visible, locked, lockedAbove, dimmed, component, mask, selected, hasChildren, expanded, children?: [Row] }`; children are listed for `expanded` ids, the ancestors of the selection, and everything with `all` |
+//! | `layers` | `{ expanded?: [id], all?: bool }` | `{ page, rows: [Row] }`, `Row` = `{ id, name, type, icon, hidden, locked, lockedAbove, dimmed, component, mask, selected, hasChildren, expanded, children?: [Row] }`; children are listed for `expanded` ids, the ancestors of the selection, and everything with `all` |
 //! | `selection` | — | the Design panel's selection: `{ ids, count, kind, types, nodes, common, mixed, parentAutoLayout, canAlign, booleanOperation, text, component, page, parents, allParentsAutoLayout, insideInstance, hasStatus, canAddVariant, canCombineVariants }` (see [`selection`], [`crate::panels::selection_facts`]) |
 //! | `node` | `{ id, depth? }` | the engine's `node_json` for one layer with the panels' keys ([`crate::panels::node_json`]) |
 //! | `document` | `{ depth?, allPages? }` | the engine's document summary (`inspect::document`) |
@@ -181,7 +181,7 @@ fn layers(doc: &DesignDocument, params: &Value) -> Result<Value, String> {
             "name": n.name,
             "type": n.kind.type_name(),
             "icon": icon(w.d, id),
-            "visible": n.visible,
+            "hidden": !n.visible,
             "locked": n.locked,
             "lockedAbove": locked_above,
             "dimmed": dimmed || !n.visible,

@@ -77,7 +77,7 @@
       "fields": {
         "key": { "kind": "integer", "optional": true, "readOnly": true, "description": "The layer's id, the one the kit's tools give it." },
         "name": { "kind": "string", "optional": true },
-        "visible": { "kind": "boolean", "optional": true, "label": "visible" },
+        "hidden": { "kind": "boolean", "optional": true, "label": "hidden" },
         "locked": { "kind": "boolean", "optional": true, "label": "locked" },
         "opacity": { "kind": "number", "optional": true, "minimum": 0, "maximum": 1 },
         "kind": { "kind": "json", "sample": false, "type": "NodeKind", "description": "What the layer is, and what that kind of layer holds." },
@@ -587,7 +587,7 @@
       }
     },
     "EffectValue": {
-      "members": { "visible": { "kind": "boolean" } },
+      "members": { "hidden": { "kind": "boolean", "optional": true } },
       "tag": "kind",
       "variants": {
         "dropShadow": {
@@ -675,7 +675,7 @@
         "name": { "kind": "string" },
         "parent": { "kind": "integer", "description": "A layer: its `key`.", "optional": true },
         "children": { "items": { "kind": "integer", "description": "A layer: its `key`." }, "optional": true },
-        "visible": { "kind": "boolean", "default": true },
+        "hidden": { "kind": "boolean", "default": false },
         "locked": { "kind": "boolean", "default": false },
         "opacity": { "kind": "number", "unit": "ratio", "default": 1 },
         "blend": { "type": "BlendMode", "optional": true },
@@ -888,7 +888,7 @@
         "offset": { "kind": "number", "unit": "px" },
         "align": { "values": ["stretch", "min", "center", "max"] },
         "color": { "type": "Color" },
-        "visible": { "kind": "boolean" }
+        "hidden": { "kind": "boolean", "optional": true }
       }
     },
     "LetterSpacing": {
@@ -1049,7 +1049,7 @@
     "NodeRegisters": {
       "members": {
         "name": { "kind": "string", "optional": true },
-        "visible": { "kind": "boolean", "optional": true },
+        "hidden": { "kind": "boolean", "optional": true },
         "locked": { "kind": "boolean", "optional": true },
         "opacity": { "kind": "number", "unit": "ratio", "optional": true },
         "kind": { "type": "NodeKind" },
@@ -1071,7 +1071,7 @@
     "PaintValue": {
       "members": {
         "opacity": { "kind": "number", "unit": "ratio", "description": "0 to 1." },
-        "visible": { "kind": "boolean" },
+        "hidden": { "kind": "boolean", "optional": true },
         "blend": { "type": "BlendMode" },
         "colorAlpha": {
           "kind": "number",

@@ -18,9 +18,9 @@ import { fieldDone } from '../kit/focus'
 const openGrids = new Set<number>()
 
 const DEFAULTS: Record<LayoutGrid['kind'], LayoutGrid> = {
-  grid: { kind: 'grid', size: 10, count: 5, gutter: 20, offset: 0, align: 'stretch', color: { r: 1, g: 0, b: 0, a: 0.1 }, visible: true },
-  columns: { kind: 'columns', size: 0, count: 5, gutter: 20, offset: 0, align: 'stretch', color: { r: 1, g: 0, b: 0, a: 0.1 }, visible: true },
-  rows: { kind: 'rows', size: 0, count: 5, gutter: 20, offset: 0, align: 'stretch', color: { r: 1, g: 0, b: 0, a: 0.1 }, visible: true },
+  grid: { kind: 'grid', size: 10, count: 5, gutter: 20, offset: 0, align: 'stretch', color: { r: 1, g: 0, b: 0, a: 0.1 } },
+  columns: { kind: 'columns', size: 0, count: 5, gutter: 20, offset: 0, align: 'stretch', color: { r: 1, g: 0, b: 0, a: 0.1 } },
+  rows: { kind: 'rows', size: 0, count: 5, gutter: 20, offset: 0, align: 'stretch', color: { r: 1, g: 0, b: 0, a: 0.1 } },
 }
 
 const autoCount = (g: LayoutGrid) => g.count === 0 && g.align !== 'stretch'
@@ -81,7 +81,7 @@ export function LayoutGridSection() {
                   testId={`design-design-grid-${i}-kind`}
                 />
               </span>
-              <IconButton size="2xs" icon={g.visible ? EyeIcon : EyeOffIcon} label={t('Toggle')} data-tip={t('Toggle')} onClick={() => write(change(i, (x) => ({ ...x, visible: !x.visible })))} data-testid={`design-design-grid-${i}-visible`} tooltip="none" />
+              <IconButton size="2xs" icon={!g.hidden ? EyeIcon : EyeOffIcon} label={t('Toggle')} data-tip={t('Toggle')} onClick={() => write(change(i, (x) => ({ ...x, hidden: !x.hidden })))} data-testid={`design-design-grid-${i}-visible`} tooltip="none" />
               <IconButton
                 size="2xs"
                 icon={MinusIcon}

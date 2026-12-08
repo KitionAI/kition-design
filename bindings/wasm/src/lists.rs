@@ -712,8 +712,8 @@ pub fn code_links(doc: &DesignDocument, params: &Value) -> Result<Value, String>
 
 /// `annotation.callouts { page? }`: the annotations Dev Mode draws on the canvas, in layer order:
 /// `{ callouts: [{ id, name, index, label, properties, category?, bounds: { x, y, width, height }
-/// or null, visible }] }` (`annotation.list`'s rows with the annotated layer's bounds in document
-/// pixels; `visible` false for a layer hidden itself or inside a hidden one). `page` defaults to
+/// or null, hidden }] }` (`annotation.list`'s rows with the annotated layer's bounds in document
+/// pixels; `hidden` true for a layer hidden itself or inside a hidden one). `page` defaults to
 /// the current page (other pages' bounds are their own page space).
 pub fn callouts(doc: &DesignDocument, params: &Value) -> Result<Value, String> {
     let ds = doc.ds()?;
@@ -733,7 +733,7 @@ pub fn callouts(doc: &DesignDocument, params: &Value) -> Result<Value, String> {
         for (index, a) in n.annotations.iter().enumerate() {
             let mut v = kition_design_engine::annotations::annotation_json(d, id, index, a);
             v["bounds"] = bounds.clone().unwrap_or(Value::Null);
-            v["visible"] = json!(visible);
+            v["hidden"] = json!(!visible);
             out.push(v);
         }
     }

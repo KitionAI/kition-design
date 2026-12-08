@@ -19,6 +19,31 @@ pub use hsx::*;
 pub use lch::{Lch, Oklch};
 pub use profile::{ColorProfile, ProfileConversion};
 
+/// Serde for a `visible` flag that is stored, read and taken as its opposite, `hidden`: `true`
+/// when the thing is hidden, left out when it shows. Use it as
+/// `#[serde(rename = "hidden", with = "kition_design_color::hidden", default = "kition_design_color::hidden::shown", skip_serializing_if = "kition_design_color::hidden::is_shown")]`.
+pub mod hidden {
+    use serde::{Deserialize, Deserializer, Serializer};
+
+    pub fn serialize<S: Serializer>(visible: &bool, s: S) -> Result<S::Ok, S::Error> {
+        s.serialize_bool(!*visible)
+    }
+
+    pub fn deserialize<'de, D: Deserializer<'de>>(d: D) -> Result<bool, D::Error> {
+        bool::deserialize(d).map(|hidden| !hidden)
+    }
+
+    /// Shown, when `hidden` is left out.
+    pub fn shown() -> bool {
+        true
+    }
+
+    /// Shown: `hidden` is left out.
+    pub fn is_shown(visible: &bool) -> bool {
+        *visible
+    }
+}
+
 /// A non-premultiplied sRGB colour with alpha, components in `0..=1`. Deserializes from
 /// `{r, g, b, a}`, `[r, g, b(, a)]`, or a CSS/hex string (`"#0D99FF"`, `"rgba(…)"`).
 #[derive(Clone, Copy, Debug, PartialEq, Serialize)]
@@ -645,7 +670,8 @@ pub struct Paint {
     pub kind: PaintKind,
     #[serde(default = "one")]
     pub opacity: f32,
-    #[serde(default = "yes")]
+    /// Shown; stored as `hidden`.
+    #[serde(rename = "hidden", with = "hidden", default = "hidden::shown", skip_serializing_if = "hidden::is_shown")]
     pub visible: bool,
     #[serde(default)]
     pub blend: BlendMode,
@@ -661,10 +687,6 @@ impl PartialEq for Paint {
     fn eq(&self, other: &Self) -> bool {
         self.kind == other.kind && self.opacity == other.opacity && self.visible == other.visible && self.blend == other.blend
     }
-}
-
-fn yes() -> bool {
-    true
 }
 
 fn is_one(x: &f32) -> bool {

@@ -121,10 +121,10 @@ fn invalid_selections_and_targets_do_not_edit_the_document() {
         assert!(s.execute("arrange.reorder", &args).is_err());
         assert_eq!(s.doc().unwrap(), &before);
     }
-    for props in [json!({"locked":true}), json!({"visible":false})] {
+    for props in [json!({"locked":true}), json!({"hidden":true})] {
         s.execute("node.set", &json!({"id":b,"props":props})).unwrap();
         assert!(ReorderLayout::new(s.doc().unwrap(), &[a, b]).is_none());
-        s.execute("node.set", &json!({"id":b,"props":{"locked":false,"visible":true}})).unwrap();
+        s.execute("node.set", &json!({"id":b,"props":{"locked":false,"hidden":false}})).unwrap();
     }
     let d = rect(&mut s, 0., 70., 50., 40., None);
     assert!(ReorderLayout::new(s.doc().unwrap(), &[a, b, d]).is_none(), "an incomplete grid has no slots");

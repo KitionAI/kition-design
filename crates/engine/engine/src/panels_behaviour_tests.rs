@@ -163,7 +163,7 @@ fn dragging_into_frames_groups_and_auto_layout() {
         assert_eq!(*s.doc().unwrap(), before, "{why}: nothing changed");
     }
     // Silent (pinned): hidden and locked layers move like any other; a locked frame takes drops.
-    ex(&mut s, "object.toggleVisible", json!({"ids": [k.d], "visible": false}));
+    ex(&mut s, "object.toggleVisible", json!({"ids": [k.d], "hidden": true}));
     ex(&mut s, "object.toggleLock", json!({"ids": [k.f], "locked": true}));
     ex(&mut s, "node.reparent", json!({"ids": [k.b, k.d], "parent": k.f}));
     // `b` was above the frame on the page, so it stays above `d` (stacking order kept).

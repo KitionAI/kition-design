@@ -247,7 +247,7 @@ fn adding_auto_layout_to_a_stroked_frame_keeps_its_size() {
     set(&mut s, r, json!({"x": 20, "y": 13}));
     // A hidden child and one placed absolutely take no part in the inference.
     let hidden = rect(&mut s, f, 5.0, 5.0, "#FF0000");
-    set(&mut s, hidden, json!({"x": 300, "y": 40, "visible": false}));
+    set(&mut s, hidden, json!({"x": 300, "y": 40, "hidden": true}));
     s.execute("layout.add", &json!({"ids": [f]})).unwrap();
     let al = s.doc().unwrap().node(f).unwrap().layout.clone().unwrap();
     assert!(al.strokes_included, "new auto layout still counts inside strokes");

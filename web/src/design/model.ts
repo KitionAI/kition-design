@@ -15,7 +15,7 @@ export type NodeJson = {
   width?: number
   height?: number
   rotation?: number
-  visible?: boolean
+  hidden?: boolean
   locked?: boolean
   opacity?: number
   blend?: string
@@ -98,7 +98,7 @@ export type LayoutGrid = {
   offset: number
   align: 'stretch' | 'min' | 'center' | 'max'
   color: Rgba
-  visible: boolean
+  hidden?: boolean
 }
 
 export type ExportSize = { by: 'scale' | 'width' | 'height'; value: number }
@@ -156,7 +156,7 @@ export const hasCornerSmoothing = (n: NodeJson) => hasCornerRadius(n) && n.type 
 
 /** A node's own values with their defaults filled in. */
 export const opacityOf = (n: NodeJson) => n.opacity ?? 1
-export const visibleOf = (n: NodeJson) => n.visible !== false
+export const visibleOf = (n: NodeJson) => n.hidden !== true
 export const blendOf = (n: NodeJson) => n.blend ?? (GROUPING.has(n.type) ? 'passThrough' : 'normal')
 export const radiiOf = (n: NodeJson): [number, number, number, number] => {
   const r = n.cornerRadius

@@ -439,7 +439,13 @@ pub struct Node {
     pub parent: Option<NodeId>,
     #[serde(default, skip_serializing_if = "is_default")]
     pub children: Vec<NodeId>,
-    #[serde(default = "yes", skip_serializing_if = "is_yes")]
+    /// Shown; stored as `hidden`.
+    #[serde(
+        rename = "hidden",
+        with = "kition_design_color::hidden",
+        default = "kition_design_color::hidden::shown",
+        skip_serializing_if = "kition_design_color::hidden::is_shown"
+    )]
     pub visible: bool,
     #[serde(default, skip_serializing_if = "is_default")]
     pub locked: bool,
@@ -572,9 +578,6 @@ fn identity() -> Affine {
 /// Whether `v` is its type's default (what `#[serde(default)]` reads back for a missing field).
 pub(crate) fn is_default<T: Default + PartialEq>(v: &T) -> bool {
     *v == T::default()
-}
-fn is_yes(v: &bool) -> bool {
-    *v == yes()
 }
 fn is_one(v: &f32) -> bool {
     *v == one()

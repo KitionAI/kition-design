@@ -244,7 +244,7 @@ impl<'r, 'a> Hold<'r, 'a> {
             }
             self.layer(parent, if p.layout.is_some() { &["layout", "frame", "childLayout"] } else { &["layout", "frame"] }, false);
             for sibling in p.children.iter().copied().filter(|c| *c != at) {
-                self.layer(sibling, &["frame", "visible", "childLayout"], true);
+                self.layer(sibling, &["frame", "hidden", "childLayout"], true);
             }
             at = parent;
         }
@@ -265,7 +265,7 @@ impl<'r, 'a> Hold<'r, 'a> {
         while let Some(p) = doc.node(at).filter(|n| follows(n)) {
             self.layer(at, if p.layout.is_some() { &["layout", "frame", "childLayout"] } else { &["layout", "frame"] }, false);
             for child in p.children.iter().copied().filter(|c| Some(*c) != from) {
-                self.layer(child, &["frame", "visible", "childLayout"], true);
+                self.layer(child, &["frame", "hidden", "childLayout"], true);
             }
             from = Some(at);
             let Some(parent) = p.parent else { break };
@@ -305,7 +305,7 @@ fn register(key: &str) -> &'static str {
     match key {
         "width" | "height" => "frame",
         "opacity" => "opacity",
-        "visible" => "visible",
+        "visible" => "hidden",
         "strokeWeight" | "strokeTopWeight" | "strokeRightWeight" | "strokeBottomWeight" | "strokeLeftWeight" => "stroke",
         k if k.ends_with("Radius") => "corners",
         k if k.starts_with("padding") || k == "gap" || k == "itemSpacing" || k == "counterAxisSpacing" => "layout",

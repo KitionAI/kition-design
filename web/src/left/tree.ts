@@ -11,7 +11,7 @@ export type EngineRow = {
   name: string
   type: string
   icon: string
-  visible: boolean
+  hidden: boolean
   locked: boolean
   lockedAbove: boolean
   dimmed: boolean
@@ -158,7 +158,7 @@ export function buildTree(answer: LayersAnswer): Tree {
         depth,
         hasKids: row.hasChildren || row.type === 'BOOLEAN_OPERATION',
         dimmed: row.dimmed,
-        visible: row.visible,
+        visible: !row.hidden,
         locked: row.locked,
         lockedAbove: row.lockedAbove,
         component: row.component,

@@ -11,7 +11,7 @@ use sha2::{Digest, Sha256};
 use crate::DesignDocument;
 
 const COVERS: &[&str] =
-    &["frame", "kind", "visible", "locked", "props", "fills", "strokes", "stroke", "corners", "layout", "childLayout", "~bounds", "~hierarchy"];
+    &["frame", "kind", "hidden", "locked", "props", "fills", "strokes", "stroke", "corners", "layout", "childLayout", "~bounds", "~hierarchy"];
 const REFERENCES: &[&str] = &["name", "resolvedType", "collection"];
 
 fn tool_place_area(
@@ -114,7 +114,7 @@ impl Holds {
         for ancestor in std::iter::once(node).chain(doc.ancestors(node)) {
             if doc.node(ancestor).is_some_and(|n| n.layout.is_some() || n.kind.bounds_follow_children()) {
                 for child in doc.subtree(ancestor) {
-                    self.fields(child, &["frame", "kind", "visible", "layout", "childLayout", "constraints", "stroke", "strokes"], true);
+                    self.fields(child, &["frame", "kind", "hidden", "layout", "childLayout", "constraints", "stroke", "strokes"], true);
                 }
             }
         }
@@ -123,7 +123,7 @@ impl Holds {
     fn resize(&mut self, doc: &Document, node: NodeId) {
         self.geometry(doc, node);
         for child in doc.subtree(node) {
-            self.fields(child, &["frame", "kind", "constraints", "layout", "childLayout", "visible", "stroke", "strokes", "~hierarchy"], true);
+            self.fields(child, &["frame", "kind", "constraints", "layout", "childLayout", "hidden", "stroke", "strokes", "~hierarchy"], true);
         }
     }
 
@@ -145,7 +145,7 @@ fn property(key: &str) -> Option<&'static [&'static str]> {
     Some(match key {
         "name" => &["name"],
         "locked" => &["locked"],
-        "visible" => &["visible"],
+        "hidden" => &["hidden"],
         "opacity" => &["opacity", "~boundVariables"],
         "blend" | "blendMode" => &["props.blend"],
         "fills" | "fill" => &["fills", "~boundVariables", "~styleLinks"],
@@ -889,10 +889,10 @@ pub(super) fn inputs(design: &DesignDocument, command: &str, params: &Value) -> 
             for node in tool_place_inputs(design, doc, params).unwrap_or_default() {
                 under.objects.push(json!(node.0));
                 holds.geometry(doc, node);
-                holds.fields(node, &["visible", "locked", "~hierarchy"], true);
+                holds.fields(node, &["hidden", "locked", "~hierarchy"], true);
             }
             under.covers = Some(kition_kit::Covers {
-                fields: ["frame", "kind", "visible", "locked", "props.board", "instance", "mirrors", "~bounds", "~hierarchy"]
+                fields: ["frame", "kind", "hidden", "locked", "props.board", "instance", "mirrors", "~bounds", "~hierarchy"]
                     .iter()
                     .map(|field| (*field).into())
                     .collect(),
@@ -912,7 +912,7 @@ pub(super) fn inputs(design: &DesignDocument, command: &str, params: &Value) -> 
                             holds.fields(node, &["instance", "mirrors", "kind"], true);
                         }
                         if keys.iter().any(|key| {
-                            matches!(key.as_str(), "x" | "y" | "rotation" | "width" | "height" | "w" | "h" | "visible" | "strokes" | "stroke")
+                            matches!(key.as_str(), "x" | "y" | "rotation" | "width" | "height" | "w" | "h" | "hidden" | "strokes" | "stroke")
                         }) {
                             holds.geometry(doc, node);
                         }

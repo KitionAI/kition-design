@@ -433,8 +433,8 @@ pub(super) fn paint_set(s: &mut Session, p: &Value, fills: bool) -> Result<Value
             slot.opacity = (if o > 1.0 { o / 100.0 } else { o }).clamp(0.0, 1.0) as f32;
             slot.color_alpha = 1.0;
         }
-        if let Some(v) = boolean(p, "visible") {
-            slot.visible = v;
+        if let Some(v) = boolean(p, "hidden") {
+            slot.visible = !v;
         }
         if let Some(b) = blend(p, "blend") {
             slot.blend = b;

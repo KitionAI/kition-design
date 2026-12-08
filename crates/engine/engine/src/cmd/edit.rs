@@ -207,7 +207,7 @@ pub fn specs() -> Vec<CommandSpec> {
             true,
             batch_rename
         ),
-        spec!("object.toggleVisible", "Show/Hide selection", "{ids?, visible?}", true, |s, p| toggle(s, p, "visible")),
+        spec!("object.toggleVisible", "Show/Hide selection", "{ids?, hidden?}", true, |s, p| toggle(s, p, "hidden")),
         spec!("object.toggleLock", "Lock/Unlock selection", "{ids?, locked?}", true, |s, p| toggle(s, p, "locked")),
         spec!("object.hideOthers", "Hide other layers", "{}", true, hide_others),
         spec!(
@@ -262,8 +262,8 @@ pub fn specs() -> Vec<CommandSpec> {
         spec!("stroke.add", "Add stroke", "{ids?, paint? (default black)}", true, |s, p| paint_list(s, p, false, true)),
         spec!("fill.remove", "Remove fill", "{ids?, index}", true, |s, p| paint_list(s, p, true, false)),
         spec!("stroke.remove", "Remove stroke", "{ids?, index}", true, |s, p| paint_list(s, p, false, false)),
-        spec!("fill.set", "Set fill", "{ids?, index?, paint | color, opacity?, visible?, blend?}", true, |s, p| paint_set(s, p, true)),
-        spec!("stroke.set", "Set stroke", "{ids?, index?, paint | color, opacity?, visible?, blend?}", true, |s, p| paint_set(s, p, false)),
+        spec!("fill.set", "Set fill", "{ids?, index?, paint | color, opacity?, hidden?, blend?}", true, |s, p| paint_set(s, p, true)),
+        spec!("stroke.set", "Set stroke", "{ids?, index?, paint | color, opacity?, hidden?, blend?}", true, |s, p| paint_set(s, p, false)),
         spec!("fill.copy", "Copy fill", "{id?, ids? (the first layer), index? (default the top fill)}", false, |s, p| paint_copy(s, p, true)),
         spec!("fill.paste", "Paste fill", "{ids?, index? (replace the fill there; without: add one)}", true, |s, p| paint_paste(s, p, true)),
         spec!(
@@ -332,7 +332,7 @@ pub fn specs() -> Vec<CommandSpec> {
         spec!(
             "grid.add",
             "Add layout grid",
-            "{ids?, grid?: {kind?: grid|columns|rows, size?: px, count?: u32, gutter?: px, offset?: px, align?: stretch|min|center|max, color?: {r: f64, g: f64, b: f64, a?: f64}, visible?: bool}}",
+            "{ids?, grid?: {kind?: grid|columns|rows, size?: px, count?: u32, gutter?: px, offset?: px, align?: stretch|min|center|max, color?: {r: f64, g: f64, b: f64, a?: f64}, hidden?: bool}}",
             true,
             |s, p| {
                 let g: LayoutGrid = parse("grid.add", p, "grid")?.unwrap_or_default();

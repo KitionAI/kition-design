@@ -171,7 +171,7 @@ fn main_edits(doc: &Document, ds: &DesignSystem) -> Vec<(&'static str, Value)> {
         ("node.set", json!({"ids": [glyph], "props": {"width": 18, "height": 18}})),
         ("node.set", json!({"ids": [glyph], "props": {"x": 2, "y": 3}})),
         ("node.set", json!({"ids": [label], "props": {"fontSize": 17}})),
-        ("node.set", json!({"ids": [label], "props": {"visible": false}})),
+        ("node.set", json!({"ids": [label], "props": {"hidden": true}})),
         ("node.set", json!({"ids": [title], "props": {"name": "Heading"}})),
         ("arrange.sendToBack", json!({"ids": [body]})),
         ("edit.delete", json!({"ids": [body]})),

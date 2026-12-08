@@ -328,7 +328,7 @@ export function Layers() {
     const command = now.lock ? 'object.toggleLock' : 'object.toggleVisible'
     // One row: its own state toggles (a padlock inherited from a group locks the row itself).
     if (now.ids.length === 1) void run(command, { ids: now.ids })
-    else void run(command, now.lock ? { ids: now.ids, locked: now.on } : { ids: now.ids, visible: !now.on })
+    else void run(command, now.lock ? { ids: now.ids, locked: now.on } : { ids: now.ids, hidden: now.on })
   }
 
   const toggle = async (row: Row, deep: boolean) => {

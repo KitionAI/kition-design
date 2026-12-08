@@ -226,15 +226,16 @@ pub(super) fn toggle(s: &mut Session, p: &Value, what: &str) -> Result<Value> {
     let ids = req_targets("object.toggle", s, p)?;
     let doc = s.doc_mut()?;
     let explicit = boolean(p, what);
-    // If any is visible, hide all (and vice versa).
+    // Without a value: hide them all when every one shows, else show them all; lock them all
+    // unless every one is locked, else unlock them.
     let value = explicit.unwrap_or_else(|| match what {
-        "visible" => !ids.iter().all(|i| doc.node(*i).is_some_and(|n| n.visible)),
+        "hidden" => ids.iter().all(|i| doc.node(*i).is_some_and(|n| n.visible)),
         _ => !ids.iter().all(|i| doc.node(*i).is_some_and(|n| n.locked)),
     });
     for i in &ids {
         let n = doc.get_mut(*i)?;
-        if what == "visible" {
-            n.visible = value;
+        if what == "hidden" {
+            n.visible = !value;
         } else {
             n.locked = value;
         }

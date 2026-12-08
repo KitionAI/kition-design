@@ -22,7 +22,7 @@ fn old_noise_and_texture_files_still_open() {
     let EffectKind::Noise(n) = &e.kind else { panic!("{e:?}") };
     assert_eq!((n.mode, n.size, n.density, n.size_y), (NoiseMode::Mono, 1.0, 0.3, None));
     assert_eq!(n.color.a, 0.5);
-    let e: Effect = serde_json::from_str(r#"{"kind":"texture","size":2.0,"radius":3.0,"visible":false}"#).unwrap();
+    let e: Effect = serde_json::from_str(r#"{"kind":"texture","size":2.0,"radius":3.0,"hidden":true}"#).unwrap();
     let EffectKind::Texture(t) = &e.kind else { panic!("{e:?}") };
     assert_eq!((t.size, t.radius, t.clip_to_shape, e.visible), (2.0, 3.0, false, false));
     // Camel-case names (as in the REST API) are read too.

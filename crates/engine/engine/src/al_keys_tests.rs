@@ -46,7 +46,7 @@ fn along_the_flow_skips_hidden_and_absolute_siblings() {
     let mut s = Session::new();
     let row = al(&mut s, None, "horizontal", 400.0, 40.0);
     let [a, hidden, b, free] = [0; 4].map(|_| rect(&mut s, row, 40.0, 20.0));
-    set(&mut s, hidden, json!({"visible": false}));
+    set(&mut s, hidden, json!({"hidden": true}));
     set(&mut s, free, json!({"absolute": true}));
     // Right swaps with the next placed sibling; the hidden and absolute layers keep their slots.
     arrow(&mut s, &[a], 1, 0);

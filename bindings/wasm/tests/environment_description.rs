@@ -16,7 +16,7 @@ fn environment_description_names_objects_and_bounds_sampling() {
     }
     assert_eq!(types["Comment"]["label"], "body");
     let fields = &types["Node"]["fields"];
-    assert_eq!(fields["visible"]["label"], "visible");
+    assert_eq!(fields["hidden"]["label"], "hidden");
     assert_eq!(fields["locked"]["label"], "locked");
     assert_eq!(fields["opacity"]["minimum"].as_f64(), Some(0.0));
     assert_eq!(fields["opacity"]["maximum"].as_f64(), Some(1.0));

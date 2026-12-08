@@ -72,7 +72,7 @@ fn effects_refuse_keys_they_dont_have() {
     }
     let reported = crate::inspect::node_json(s.doc().unwrap(), r, 0)["effects"].clone();
     s.execute("node.set", &json!({"ids": [r], "props": {"effects": reported}})).unwrap();
-    let camel = json!({"kind": "dropShadow", "offset": [0, 1], "showBehind": true, "visible": true});
+    let camel = json!({"kind": "dropShadow", "offset": [0, 1], "showBehind": true, "hidden": false});
     let snake = json!({"kind": "innerShadow", "offset": [0, 1], "showBehind": false});
     s.execute("node.set", &json!({"ids": [r], "props": {"effects": [camel, snake]}})).unwrap();
 }

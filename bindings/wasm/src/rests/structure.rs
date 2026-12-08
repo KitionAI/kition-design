@@ -140,7 +140,7 @@ fn group_fields(group: &str) -> Option<&'static [&'static str]> {
         "strokes" => &["strokes", "stroke", "bindings"],
         "effects" => &["effects", "bindings"],
         "opacity" => &["opacity", "props.blend"],
-        "visible" => &["visible"],
+        "hidden" => &["hidden"],
         "name" => &["name"],
         "corners" => &["corners"],
         "characters" => &["kind"],
@@ -441,7 +441,7 @@ fn component(rest: &mut Rest<'_>) {
                     if p.is_some_and(|p| p.layout.is_some()) {
                         rest.need(parent.0, &["layout", "frame"], false);
                         for child in p.map(|p| p.children.clone()).unwrap_or_default() {
-                            rest.need(child.0, &["frame", "visible", "childLayout"], true);
+                            rest.need(child.0, &["frame", "hidden", "childLayout"], true);
                         }
                     }
                     if p.is_some_and(|p| p.kind.bounds_follow_children()) {
@@ -607,7 +607,7 @@ fn component(rest: &mut Rest<'_>) {
                     if let Some(component) = components::owning_component(doc, layer) {
                         rest.need(component.0, &["kind"], false);
                     }
-                    rest.need(layer.0, &["visible"], false);
+                    rest.need(layer.0, &["hidden"], false);
                 }
                 // Copies of the layer in instances follow it.
                 for copy in doc.nodes().filter(|n| n.source == Some(layer)).map(|n| n.id).collect::<Vec<_>>() {
@@ -682,7 +682,7 @@ fn properties(rest: &mut Rest<'_>, targets: &[NodeId]) {
     match command {
         "component.addProperty" => {
             if let Some(layer) = layer {
-                rest.need(layer.0, &["visible", "kind", "instance"], true);
+                rest.need(layer.0, &["hidden", "kind", "instance"], true);
             }
             let variant = rest.params.get("type").and_then(Value::as_str).is_some_and(|t| t.eq_ignore_ascii_case("variant"));
             if variant && !set {
@@ -935,12 +935,12 @@ fn point(rest: &mut Rest<'_>) {
     let placing = command.ends_with(".place");
     if let Some(covers) = &mut rest.under.covers {
         let fields: &[&str] = if placing {
-            &["frame", "kind", "visible", "locked", "layout", "childLayout", "instance", "mirrors", "~bounds", "~hierarchy"]
+            &["frame", "kind", "hidden", "locked", "layout", "childLayout", "instance", "mirrors", "~bounds", "~hierarchy"]
         } else {
             &[
                 "frame",
                 "kind",
-                "visible",
+                "hidden",
                 "locked",
                 "props.clip",
                 "props.isMask",
@@ -979,12 +979,12 @@ fn point(rest: &mut Rest<'_>) {
         if is_page(rest, target) {
             rest.only(target.0, &[], false);
         } else {
-            rest.need(target.0, &["frame", "kind", "visible", "locked", "layout"], false);
+            rest.need(target.0, &["frame", "kind", "hidden", "locked", "layout"], false);
             super::layout::world(rest, target);
             if let Some(parent) = doc.node(target).filter(|n| n.layout.is_some() || n.kind.bounds_follow_children()) {
                 rest.need(target.0, &["frame", "layout", "childLayout", "~hierarchy"], true);
                 for child in &parent.children {
-                    rest.need(child.0, &["frame", "childLayout", "visible"], true);
+                    rest.need(child.0, &["frame", "childLayout", "hidden"], true);
                     if doc.node(*child).is_some_and(|n| n.kind.text().is_some()) {
                         rest.need(child.0, &["kind"], false);
                     }
@@ -993,7 +993,7 @@ fn point(rest: &mut Rest<'_>) {
             super::layout::settle(rest, target);
         }
     } else {
-        rest.need(target.0, &["kind", "frame", "instance", "visible", "locked", "bindings.varModes"], false);
+        rest.need(target.0, &["kind", "frame", "instance", "hidden", "locked", "bindings.varModes"], false);
         super::layout::world(rest, target);
         for layer in doc.subtree(target).into_iter().filter(|layer| *layer != target) {
             rest.need(layer.0, &["kind", "name", "instance", "mirrors"], true);

@@ -8,7 +8,7 @@ use crate::*;
 fn old_blur_files_open_as_uniform() {
     let e: Effect = serde_json::from_str(r#"{"kind":"layerBlur","radius":6.0}"#).unwrap();
     assert_eq!(e.kind, EffectKind::LayerBlur(Blur::uniform(6.0)));
-    let e: Effect = serde_json::from_str(r#"{"kind":"backgroundBlur","radius":3.0,"visible":false}"#).unwrap();
+    let e: Effect = serde_json::from_str(r#"{"kind":"backgroundBlur","radius":3.0,"hidden":true}"#).unwrap();
     assert_eq!((e.blur().map(|b| (b.radius, b.blur_type)), e.visible), (Some((3.0, BlurType::Uniform)), false));
 }
 

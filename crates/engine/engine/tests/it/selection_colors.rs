@@ -30,7 +30,7 @@ fn aggregate_descendants_deduplicate_roots_and_ignore_images_and_hidden_paints()
     assert_eq!(colors.len(), 2);
     assert_eq!(group(&s, &[parent, a], "FF0000").targets.len(), 2);
     run(&mut s, "fill.add", json!({"id":a,"paint":Paint::image("synthetic",kition_design_color::ImageScaleMode::Fill)}));
-    run(&mut s, "fill.add", json!({"id":a,"paint":{"kind":"solid","color":"#0000ff","visible":false}}));
+    run(&mut s, "fill.add", json!({"id":a,"paint":{"kind":"solid","color":"#0000ff","hidden":true}}));
     assert_eq!(collect(s.doc().unwrap(), &[parent]).len(), 2);
     run(&mut s, "select.set", json!({"ids":[parent]}));
     assert_eq!(run(&mut s, "select.colors", json!({}))["colors"].as_array().unwrap().len(), 2);

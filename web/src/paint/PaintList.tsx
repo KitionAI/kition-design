@@ -206,7 +206,7 @@ function PaintRow({ data, fills, index, paint, drag }: { data: SelectionData; fi
             />
           </span>
         </div>
-        <IconButton size="2xs" icon={paint.visible ? EyeIcon : EyeOffIcon} label={t('Toggle visibility')} data-tip={t('Toggle visibility')} onClick={() => void run(cmd, { ids, index, visible: !paint.visible })} data-testid={`${testId}-visible`} tooltip="none" />
+        <IconButton size="2xs" icon={paint.visible ? EyeIcon : EyeOffIcon} label={t('Toggle visibility')} data-tip={t('Toggle visibility')} onClick={() => void run(cmd, { ids, index, hidden: paint.visible })} data-testid={`${testId}-visible`} tooltip="none" />
         <IconButton
           size="2xs"
           icon={MinusIcon}

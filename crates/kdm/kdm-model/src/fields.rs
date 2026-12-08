@@ -21,7 +21,7 @@ pub type Fields = Vec<(&'static str, Value)>;
 /// Node registers holding one serde key each: `(register, key)`.
 const SINGLE: &[(&str, &str)] = &[
     ("name", "name"),
-    ("visible", "visible"),
+    ("hidden", "hidden"),
     ("locked", "locked"),
     ("opacity", "opacity"),
     ("stroke", "stroke"),
@@ -49,7 +49,7 @@ pub(crate) const SNAPSHOT: &str = "snapshot";
 /// Every register a node object has, in schema order (`key` and `kind` are required).
 pub const NODE_REGISTERS: &[&str] = &[
     "name",
-    "visible",
+    "hidden",
     "locked",
     "opacity",
     "kind",
@@ -71,7 +71,7 @@ pub const NODE_REGISTERS: &[&str] = &[
 /// [`crate::items::LISTS`]).
 pub const NODE_FIELDS: &[&str] = &[
     "name",
-    "visible",
+    "hidden",
     "locked",
     "opacity",
     "kind",

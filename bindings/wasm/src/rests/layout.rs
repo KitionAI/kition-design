@@ -30,12 +30,12 @@ fn flow_child(rest: &mut Rest<'_>, parent: &Node, child: NodeId) {
     let Some(c) = rest.doc.node(child) else { return };
     let mut fields = vec!["frame"];
     if parent.layout.is_some() {
-        fields.extend(["visible", "childLayout"]);
+        fields.extend(["hidden", "childLayout"]);
         if c.kind.text().is_some() {
             fields.push("kind");
         }
     } else if c.is_mask {
-        fields.extend(["visible", "props.isMask"]);
+        fields.extend(["hidden", "props.isMask"]);
     }
     rest.need(child.0, &fields, true);
 }
@@ -361,7 +361,7 @@ fn nudged(rest: &mut Rest<'_>) {
     }
     for &i in &ids {
         let reflows = doc.node(i).and_then(|n| n.parent).and_then(|p| doc.node(p)).is_some_and(follows);
-        rest.only(i.0, &[if reflows { "frame" } else { "frame.transform" }, "visible", "childLayout"], true);
+        rest.only(i.0, &[if reflows { "frame" } else { "frame.transform" }, "hidden", "childLayout"], true);
     }
     for &i in &ids {
         let Some(parent) = doc.node(i).and_then(|n| n.parent) else { continue };
@@ -594,13 +594,13 @@ fn layout_added(rest: &mut Rest<'_>) {
             let Some(n) = doc.node(i) else { continue };
             for c in n.children.iter().copied() {
                 let text = doc.node(c).is_some_and(|c| c.kind.text().is_some());
-                rest.need(c.0, if text { &["frame", "visible", "childLayout", "kind"] } else { &["frame", "visible", "childLayout"] }, true);
+                rest.need(c.0, if text { &["frame", "hidden", "childLayout", "kind"] } else { &["frame", "hidden", "childLayout"] }, true);
             }
             settle(rest, i);
         }
     } else {
         for &i in &ids {
-            rest.only(i.0, &["kind", "layout", "frame", "visible", "childLayout"], true);
+            rest.only(i.0, &["kind", "layout", "frame", "hidden", "childLayout"], true);
         }
         for &i in &ids {
             world(rest, i);

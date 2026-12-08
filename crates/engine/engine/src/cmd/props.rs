@@ -12,7 +12,7 @@ use crate::{Result, bad};
 pub const STROKE_SIDES: [&str; 4] = ["strokeTopWeight", "strokeRightWeight", "strokeBottomWeight", "strokeLeftWeight"];
 
 /// Keys `node.set` understands (documented for agents).
-pub const KEYS: &str = "name, visible, locked, opacity (0-1), blend, x, y (relative to the parent frame; groups don't count), width, height, rotation (degrees), \
+pub const KEYS: &str = "name, hidden, locked, opacity (0-1), blend, x, y (relative to the parent frame; groups don't count), width, height, rotation (degrees), \
 fills (paints or colours; gradients as {kind: linearGradient|radialGradient|angularGradient|diamondGradient, stops: [\"#hex\", ...], from?, to?} too), fill (colour, or \"none\"/null: no fill), strokes, stroke (colour, or \"none\"/null: no stroke), strokeWeight, strokeAlign (inside|center|outside), strokeSides [t,r,b,l], strokeTopWeight / strokeRightWeight / strokeBottomWeight / strokeLeftWeight (one side; turns on individual strokes), \
 strokeCap / startCap / endCap, strokeJoin, miterAngle (degrees: sharper joins bevel; or miterLimit as a ratio), dashes [..], widthProfile (preset uniform|wedge|taper|eye|rounded|pinch, [[t, scale], ...] or null), brush (preset id, {preset, spacing, sizeJitter, rotationJitter, scatter, seed} or null), cornerRadius (n or [tl,tr,br,bl]), cornerSmoothing (0-1), effects, \
 clip, isMask, layout (null|horizontal|vertical|grid|{...}), gap, crossGap, padding (n or [t,r,b,l]), paddingTop/Right/Bottom/Left, \
@@ -445,7 +445,7 @@ pub fn apply(cmd: &str, doc: &mut Document, id: NodeId, props: &Map<String, Valu
                 n.transform = kition_design_geom::set_rotation_about_center(n.transform, n.width, n.height, deg);
             }
             "name" => doc.get_mut(id)?.name = string_val(v).ok_or_else(|| bad(cmd, "`name` must be a string"))?,
-            "visible" => doc.get_mut(id)?.visible = v.as_bool().ok_or_else(|| bad(cmd, "`visible` must be a boolean"))?,
+            "hidden" => doc.get_mut(id)?.visible = !v.as_bool().ok_or_else(|| bad(cmd, "`hidden` must be a boolean"))?,
             "locked" => doc.get_mut(id)?.locked = v.as_bool().ok_or_else(|| bad(cmd, "`locked` must be a boolean"))?,
             "opacity" => {
                 let o = f64_of(v).ok_or_else(|| bad(cmd, "`opacity` must be a number"))?;
@@ -962,7 +962,7 @@ pub fn override_group(k: &str) -> &'static str {
         | "brush" | "strokeBrush" => "strokes",
         "effects" => "effects",
         "opacity" | "blend" | "blendMode" => "opacity",
-        "visible" => "visible",
+        "hidden" => "visible",
         "name" => "name",
         "characters" | "text" => "characters",
         "features" | "fontFeatures" | "openTypeFeatures" | "listStyle" | "indentation" | "listSpacing" | "maxLines" | "variationSettings"
@@ -1240,7 +1240,7 @@ pub fn describe(doc: &Document, id: NodeId) -> Value {
         "x": c[4], "y": c[5],
         "width": n.width, "height": n.height,
         "rotation": kition_design_geom::round_to(kition_design_geom::rotation_degrees(n.transform), 3),
-        "visible": n.visible, "locked": n.locked,
+        "hidden": !n.visible, "locked": n.locked,
         "opacity": n.opacity, "blend": n.blend,
     });
     if let Some(b) = doc.world_bounds(id) {

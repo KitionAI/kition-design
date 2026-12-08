@@ -188,7 +188,7 @@ try {
   await byTest('design-design-blend-multiply').click()
   step('the blend menu sets the blend mode', await until(async () => String((await node(RECT)).blend).toLowerCase() === 'multiply'), String((await node(RECT)).blend))
   await byTest('design-design-visibility').click()
-  step('Show/Hide hides the layer', await until(async () => (await node(RECT)).visible === false))
+  step('Show/Hide hides the layer', await until(async () => (await node(RECT)).hidden === true))
   await undo()
 
   // Parent facts from the engine: the status block, Position inside an instance.

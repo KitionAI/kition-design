@@ -226,7 +226,7 @@ fn queries_answer_the_panels() {
     assert_eq!(pages["pages"][0]["current"], true);
     let layers = doc.query("layers", &json!({})).unwrap();
     let frame = &layers["rows"][0];
-    assert_eq!((frame["type"].as_str(), frame["icon"].as_str(), frame["visible"].as_bool()), (Some("FRAME"), Some("frame"), Some(true)));
+    assert_eq!((frame["type"].as_str(), frame["icon"].as_str(), frame["hidden"].as_bool()), (Some("FRAME"), Some("frame"), Some(false)));
     assert_eq!(frame["expanded"], false, "collapsed until expanded");
     let id = frame["id"].clone();
     let open = doc.query("layers", &json!({ "expanded": [id] })).unwrap();

@@ -108,9 +108,9 @@ fn a_mask_covers_every_layer_above_it_in_its_parent() {
         assert_eq!(rgb(&s, f, x, y), want, "({x}, {y})");
     }
     // A hidden mask masks nothing (silent on whether it's drawn: it isn't).
-    ex(&mut s, "node.set", json!({"id": m, "props": {"visible": false}}));
+    ex(&mut s, "node.set", json!({"id": m, "props": {"hidden": true}}));
     assert_eq!(rgb(&s, f, 10, 50), RED);
-    ex(&mut s, "node.set", json!({"id": m, "props": {"visible": true}}));
+    ex(&mut s, "node.set", json!({"id": m, "props": {"hidden": false}}));
     // Silent on a second mask higher up: pinned, it starts its own masked run (the green band is
     // masked by it alone).
     let m2 = rect(&mut s, 120.0, 0.0, 50.0, 100.0, "#888888", Some(f));

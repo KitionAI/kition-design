@@ -28,7 +28,7 @@ fn click(s: &mut Session, x: f64, y: f64) {
 fn scene(s: &mut Session) -> (NodeId, NodeId, NodeId, NodeId) {
     let shown = id(&ex(s, "shape.rectangle", json!({"x": 0, "y": 0, "width": 100, "height": 100})));
     let hidden = id(&ex(s, "shape.rectangle", json!({"x": 200, "y": 0, "width": 100, "height": 100})));
-    ex(s, "node.set", json!({"id": hidden, "visible": false}));
+    ex(s, "node.set", json!({"id": hidden, "hidden": true}));
     let ellipse = id(&ex(s, "shape.ellipse", json!({"x": 0, "y": 200, "width": 100, "height": 100})));
     let a = id(&ex(s, "shape.rectangle", json!({"x": 200, "y": 200, "width": 20, "height": 20})));
     let b = id(&ex(s, "shape.rectangle", json!({"x": 280, "y": 280, "width": 20, "height": 20})));

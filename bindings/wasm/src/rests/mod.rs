@@ -175,7 +175,7 @@ impl<'a> Rest<'a> {
             }
             self.need(parent.0, &["layout", "childLayout", "frame", "kind"], false);
             for sibling in p.children.iter().copied().filter(|c| *c != at) {
-                self.need(sibling.0, &["frame", "visible", "childLayout"], true);
+                self.need(sibling.0, &["frame", "hidden", "childLayout"], true);
             }
             at = parent;
         }

@@ -240,7 +240,7 @@ fn what_an_export_covers() {
     // Hidden layers paint nothing and take no room.
     let holder = frame(&mut s, 600.0, 800.0, 100.0, 100.0, false);
     let hidden = rect(&mut s, 50.0, 50.0, 200.0, 200.0, "#00FF00", Some(holder));
-    set(&mut s, &[hidden], json!({"visible": false}));
+    set(&mut s, &[hidden], json!({"hidden": true}));
     assert_eq!(size(&mut s, holder), (100, 100), "a hidden layer doesn't make the export larger");
     let lone = export(&mut s, json!({"ids": [hidden]}));
     assert!(pixels(&lone).pixels().all(|p| p[3] == 0), "docs silent: exporting a hidden layer gives an empty image of its size");
@@ -329,7 +329,7 @@ fn several_layers_and_frames_to_pdf() {
     let f1 = frame(&mut s, 0.0, 500.0, 100.0, 100.0, true);
     let f2 = frame(&mut s, 200.0, 500.0, 100.0, 100.0, true);
     let f3 = frame(&mut s, 400.0, 500.0, 100.0, 100.0, true);
-    set(&mut s, &[f3], json!({"visible": false}));
+    set(&mut s, &[f3], json!({"hidden": true}));
     let r = ex(&mut s, "file.export", json!({"format": "pdf", "pages": "all"}));
     assert_eq!(r["pages"], 2, "every visible top-level frame is one page; other layers and hidden frames are left out");
     // A PDF of several frames from the export settings: one page each.

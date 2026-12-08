@@ -464,7 +464,7 @@ fn values_are_written_as_the_format_says() {
         first["paint"],
         json!({ "kind": "image", "image": made.hash, "scaleMode": "crop", "scale": 1, "rotation": 0, "filters": {
             "exposure": 0, "contrast": 0.25, "saturation": 0, "temperature": 0, "tint": 0, "highlights": 0, "shadows": 0 },
-            "opacity": 1, "visible": true, "blend": "normal" }),
+            "opacity": 1, "blend": "normal" }),
         "{}",
         first["paint"]
     );

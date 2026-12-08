@@ -10,9 +10,9 @@ fn rect(s: &mut Session) -> crate::NodeId {
     id_of(&s.execute("shape.rectangle", &json!({"x": 0, "y": 0, "width": 80, "height": 60})).unwrap()["id"]).unwrap()
 }
 
-/// `width` applies (geometry keys go first), then `visible` fails validation.
+/// `width` applies (geometry keys go first), then `hidden` fails validation.
 fn partially_applicable(s: &mut Session, id: crate::NodeId) -> crate::Result<serde_json::Value> {
-    s.execute("node.set", &json!({"id": id, "width": 123, "visible": "yes"}))
+    s.execute("node.set", &json!({"id": id, "width": 123, "hidden": "yes"}))
 }
 
 #[test]

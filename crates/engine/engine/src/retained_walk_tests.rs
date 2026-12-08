@@ -134,7 +134,7 @@ fn step(s: &mut Session, page: NodeId, view: &mut View, rng: &mut Rng) -> String
         2 => ("node.set", json!({"id": n, "width": rng.range(4.0, 160.0).round(), "height": rng.range(4.0, 120.0).round()})),
         3 => ("node.set", json!({"id": n, "rotation": rng.range(-90.0, 90.0).round()})),
         4 => ("node.set", json!({"id": n, "opacity": (rng.range(0.1, 1.0) * 100.0).round() / 100.0})),
-        5 => ("node.set", json!({"id": n, "visible": !doc.node(n).is_some_and(|x| x.visible)})),
+        5 => ("node.set", json!({"id": n, "hidden": doc.node(n).is_some_and(|x| x.visible)})),
         6 => {
             let siblings = doc.node(n).and_then(|x| x.parent).and_then(|p| doc.node(p)).map_or(1, |p| p.children.len());
             ("node.reorder", json!({"id": n, "index": rng.below(siblings)}))

@@ -28,7 +28,7 @@ pub fn node_json(doc: &Document, id: NodeId, depth: usize) -> Value {
             o.insert("absoluteBounds".into(), json!({"x": round(b.x0), "y": round(b.y0), "width": round(b.width()), "height": round(b.height())}));
         }
         if !n.visible {
-            o.insert("visible".into(), json!(false));
+            o.insert("hidden".into(), json!(true));
         }
         if n.locked {
             o.insert("locked".into(), json!(true));
@@ -343,7 +343,7 @@ fn paints(p: &[kition_design_color::Paint]) -> Value {
                         v["blend"] = json!(x.blend);
                     }
                     if !x.visible {
-                        v["visible"] = json!(false);
+                        v["hidden"] = json!(true);
                     }
                     v
                 }

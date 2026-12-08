@@ -1323,7 +1323,7 @@
        "type": {
         "type": "string"
        },
-       "visible": {
+       "hidden": {
         "type": "boolean"
        }
       },
@@ -2065,7 +2065,7 @@
     "type": {
      "type": "string"
     },
-    "visible": {
+    "hidden": {
      "type": "boolean"
     }
    },

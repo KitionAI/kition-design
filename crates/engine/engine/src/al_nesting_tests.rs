@@ -208,7 +208,7 @@ fn slots_skip_children_that_ignore_auto_layout() {
     set(&mut s, badge, json!({"absolute": true}));
     s.execute("node.reorder", &json!({"id": badge, "index": 0})).unwrap();
     let hidden = rect(&mut s, Some(row), 0.0, 0.0, 20.0, 20.0);
-    set(&mut s, hidden, json!({"visible": false}));
+    set(&mut s, hidden, json!({"hidden": true}));
     s.execute("node.reorder", &json!({"id": hidden, "index": 0})).unwrap();
     s.execute("edit.deselectAll", &json!({})).unwrap();
     assert_eq!(kids(&s, row), vec![hidden, badge, a, b]);

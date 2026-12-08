@@ -328,7 +328,7 @@ fn overridable_properties_stay_through_main_edits_and_reset() {
             |n| n.effects.len().to_string(),
             "\"add, edit, or remove any shadow or blur effects\"",
         ),
-        ("visibility", Layer::Bg, "visible", json!({"visible": false}), None, |n| n.visible.to_string(), "hidden layers stand in for removed ones"),
+        ("visibility", Layer::Bg, "visible", json!({"hidden": true}), None, |n| n.visible.to_string(), "hidden layers stand in for removed ones"),
         ("layer name", Layer::Bg, "name", json!({"name": "Back"}), Some(json!({"name": "Bg2"})), |n| n.name.clone(), "\"change the layer name\""),
         (
             "text content",
@@ -869,7 +869,7 @@ fn hidden_exposed_instances_hide_their_properties() {
     assert_eq!(ex(&mut s, "instance.exposed", json!({"id": i}))["instances"].as_array().unwrap().len(), 1);
     // "Hidden nested instances hide their attached properties."
     let t = copy_of(&s, i, nested);
-    ex(&mut s, "node.set", json!({"id": t, "props": {"visible": false}}));
+    ex(&mut s, "node.set", json!({"id": t, "props": {"hidden": true}}));
     assert_eq!(ex(&mut s, "instance.exposed", json!({"id": i}))["instances"], json!([]));
 }
 

@@ -45,7 +45,7 @@ fn layer_trees_import_the_connected_components_they_call_once_at_the_top() {
         instance(&mut s, c, parent);
     }
     let hidden = instance(&mut s, toast, row);
-    ex(&mut s, "node.set", json!({"id": hidden, "props": {"visible": false}}));
+    ex(&mut s, "node.set", json!({"id": hidden, "props": {"hidden": true}}));
 
     let react = code(&mut s, screen, "react");
     assert!(react.starts_with("import { Badge } from \"@acme/ui\";\nimport { Button } from \"@acme/buttons\";\nimport \"./"), "{react}");

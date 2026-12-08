@@ -855,17 +855,17 @@ const TEXT_FLOW_PARENT: &str = "layout,frame,childLayout";
 // review: geometric world_bounds is not painted ~bounds (doc/src/lib.rs:721).
 // Reviewed after comparison against canvas/drop.rs: drop_parent walks geometry/hierarchy and
 // instance-slot metadata; auto_layout_slot reads each child's absolute flag. No paints or props.
-const DROP_PICKS: &str = "visible,locked,kind,layout,childLayout,frame,instance,mirrors,~hierarchy";
+const DROP_PICKS: &str = "hidden,locked,kind,layout,childLayout,frame,instance,mirrors,~hierarchy";
 // review: effects never participate in hit testing; painted ~bounds is excess.
 // Reviewed against doc/geometry.rs: hit_test reads shape/stroke coverage, clipping and masks,
 // then swap_target follows the hit's ancestors. Other props and child sizing are not inputs.
-const SWAP_PICKS: &str = "visible,locked,kind,frame,corners,fills,strokes,stroke,props.clip,props.isMask,~hierarchy";
+const SWAP_PICKS: &str = "hidden,locked,kind,frame,corners,fills,strokes,stroke,props.clip,props.isMask,~hierarchy";
 // review: frame_at uses local_rect and world_bounds, neither includes effects.
 // Reviewed against cmd/create.rs: frame_at uses board identity and slot metadata, then geometry;
 // the tool does not hit-test paint. The selected parent's own layout is held separately.
-const TOOL_PICKS: &str = "visible,locked,kind,frame,props.board,instance,mirrors,~hierarchy";
+const TOOL_PICKS: &str = "hidden,locked,kind,frame,props.board,instance,mirrors,~hierarchy";
 // Reviewed against cmd/comment.rs: anchoring walks visible containers' local rectangles.
-const COMMENT_PICKS: &str = "visible,kind,frame,~hierarchy";
+const COMMENT_PICKS: &str = "hidden,kind,frame,~hierarchy";
 
 const ROWS: &[Row] = &[
     // ---- Reading 1 ----
@@ -894,7 +894,7 @@ const ROWS: &[Row] = &[
         r##"{"parent": "$F"}"##,
         &[],
         "mode",
-        &[("$F", "kind,frame,layout,childLayout", true), ("$A", "frame,visible,childLayout", true), ("$T", "frame,visible,childLayout", true)],
+        &[("$F", "kind,frame,layout,childLayout", true), ("$A", "frame,hidden,childLayout", true), ("$T", "frame,hidden,childLayout", true)],
     ),
     // edit.paste with one plain frame selected: pastes into $X, centred on its world box
     s(
@@ -951,7 +951,7 @@ const ROWS: &[Row] = &[
         r##"{"ids": ["$A"]}"##,
         &[],
         "mode",
-        &[("$A", "*", true), ("$F", "frame,layout,childLayout", false), ("$T", "frame,visible,childLayout", true)],
+        &[("$A", "*", true), ("$F", "frame,layout,childLayout", false), ("$T", "frame,hidden,childLayout", true)],
     ),
     // edit.delete of a top-level layer: removes it (it only has to exist)
     r("edit.delete", r##"{"ids": ["$E"]}"##, &[], "", &[("$E", "-", false)]),
@@ -961,7 +961,7 @@ const ROWS: &[Row] = &[
         r##"{"ids": ["$A"]}"##,
         &[],
         "",
-        &[("$A", "-", true), ("$F", "frame,layout,childLayout", false), ("$T", "frame,visible,childLayout", true)],
+        &[("$A", "-", true), ("$F", "frame,layout,childLayout", false), ("$T", "frame,hidden,childLayout", true)],
     ),
     // edit.delete of a layer with a comment pin: the thread $Th is re-pinned to page coordinates from $R's world transform
     r("edit.delete", r##"{"ids": ["$R"]}"##, &[], "", &[("$R", "frame.transform", true), ("$Th", "anchor", false)]),
@@ -977,7 +977,7 @@ const ROWS: &[Row] = &[
             ("$KT", "kind,text", true),
             ("$IT", "kind,text", true),
             ("$F", "frame,layout,childLayout", false),
-            ("$A", "frame,visible,childLayout", true),
+            ("$A", "frame,hidden,childLayout", true),
         ],
     ),
     // UNSURE: edit.replace in layer names: reads every page layer's name (and text), renames $R "Box" -> "Crate"; $LI's inner layers are unlisted
@@ -1061,12 +1061,12 @@ const ROWS: &[Row] = &[
         "",
         &[
             ("$F", "kind,layout,childLayout,frame,~hierarchy", false),
-            ("$A", "frame,visible,childLayout", true),
-            ("$T", "frame,visible,childLayout", true),
+            ("$A", "frame,hidden,childLayout", true),
+            ("$T", "frame,hidden,childLayout", true),
         ],
     ),
     // object.resizeToFit on a plain frame: $D's box becomes its visible children's box ($LI), and the children move back by the offset
-    r("object.resizeToFit", r##"{"ids": ["$D"]}"##, &[], "", &[("$D", "kind,layout,frame,~hierarchy", false), ("$LI", "frame,visible", true)]),
+    r("object.resizeToFit", r##"{"ids": ["$D"]}"##, &[], "", &[("$D", "kind,layout,frame,~hierarchy", false), ("$LI", "frame,hidden", true)]),
     // object.mask on one layer: toggles its mask flag (read and replaced)
     r("object.mask", r##"{"ids": ["$E"]}"##, &[], "", &[("$E", "props.isMask", false)]),
     // object.mask on several: groups them as arrange.group does ("Mask group"), and the bottom child ($E) becomes the mask
@@ -1130,14 +1130,14 @@ const ROWS: &[Row] = &[
     // object.rasterize: renders $E (everything that paints it, its export bounds), puts an image rectangle at its index+1 in its parent (world box through the parent), takes its name, removes $E
     r("object.rasterize", r##"{"ids": ["$E"]}"##, &[], "", &[("$E", "*", true)]),
     // object.toggleVisible without a value: reads whether all targets are visible and replaces visible
-    r("object.toggleVisible", r##"{"ids": ["$E"]}"##, &[], "", &[("$E", "visible", false)]),
+    r("object.toggleVisible", r##"{"ids": ["$E"]}"##, &[], "", &[("$E", "hidden", false)]),
     // object.toggleVisible with a value on an auto layout child: replaces visible; $F re-flows ($T moves up)
     r(
         "object.toggleVisible",
-        r##"{"ids": ["$A"], "visible": false}"##,
+        r##"{"ids": ["$A"], "hidden": true}"##,
         &[],
         "",
-        &[("$A", "visible", true), ("$F", "frame,layout,childLayout", false), ("$T", "frame,visible,childLayout", true)],
+        &[("$A", "hidden", true), ("$F", "frame,layout,childLayout", false), ("$T", "frame,hidden,childLayout", true)],
     ),
     // object.toggleLock: reads and replaces locked (locking clears the selection)
     r("object.toggleLock", r##"{"ids": ["$E"]}"##, &[], "", &[("$E", "locked", false)]),
@@ -1150,16 +1150,16 @@ const ROWS: &[Row] = &[
         &[
             ("$P1", "~hierarchy", false),
             ("$E", "-", true),
-            ("$D", "visible", true),
-            ("$R", "visible", true),
-            ("$F", "visible", true),
-            ("$G", "visible", true),
-            ("$V", "visible", true),
-            ("$K", "visible", true),
-            ("$I", "visible", true),
-            ("$X", "visible", true),
-            ("$S", "visible", true),
-            ("$Set", "visible", true),
+            ("$D", "hidden", true),
+            ("$R", "hidden", true),
+            ("$F", "hidden", true),
+            ("$G", "hidden", true),
+            ("$V", "hidden", true),
+            ("$K", "hidden", true),
+            ("$I", "hidden", true),
+            ("$X", "hidden", true),
+            ("$S", "hidden", true),
+            ("$Set", "hidden", true),
         ],
     ),
     // object.removeFill on a plain layer: clears fills (replaced)
@@ -1201,10 +1201,10 @@ const ROWS: &[Row] = &[
     // command.batch: runs each step through the engine (not bracketed) as one undo step; rests on what its steps rest on
     r(
         "command.batch",
-        r##"{"commands": [{"command": "object.rename", "params": {"ids": ["$E"], "name": "Oval"}}, {"command": "object.toggleVisible", "params": {"ids": ["$V"], "visible": false}}]}"##,
+        r##"{"commands": [{"command": "object.rename", "params": {"ids": ["$E"], "name": "Oval"}}, {"command": "object.toggleVisible", "params": {"ids": ["$V"], "hidden": true}}]}"##,
         &[],
         "",
-        &[("$E", "name", false), ("$V", "visible", false)],
+        &[("$E", "name", false), ("$V", "hidden", false)],
     ),
     // Pinned from the declaration after review: the nested batch regression independently
     // verifies that the leaf's target and name premise apply through a second batch level.
@@ -1301,7 +1301,7 @@ const ROWS: &[Row] = &[
         r##"{"ids": ["$R", "$E"], "direction": "vertical"}"##,
         &[],
         "",
-        &[("$R", "kind,layout,frame,visible,childLayout", true), ("$E", "kind,layout,frame,visible,childLayout", true)],
+        &[("$R", "kind,layout,frame,hidden,childLayout", true), ("$E", "kind,layout,frame,hidden,childLayout", true)],
     ),
     // layout.remove: $F loses its layout; coherent sizing of $F (hug->fixed) and its children (fill->fixed, text auto-resize)
     r(
@@ -1318,7 +1318,7 @@ const ROWS: &[Row] = &[
         r##"{"ids": ["$D"]}"##,
         &[],
         "",
-        &[("$D", "kind,frame,layout,childLayout,~hierarchy", false), ("$LI", "frame,visible,childLayout", true)],
+        &[("$D", "kind,frame,layout,childLayout,~hierarchy", false), ("$LI", "frame,hidden,childLayout", true)],
     ),
     // arrange.bringToFront: $R moves to the top of $P1's child list (reads its parent and the parent's child count)
     r("arrange.bringToFront", r##"{"ids": ["$R"]}"##, &[], "", &[("$R", "-", true), ("$P1", "~hierarchy", false)]),
@@ -1367,7 +1367,7 @@ const ROWS: &[Row] = &[
         r##"{"type": "rectangle", "parent": "$F", "width": 10, "height": 10}"##,
         &[],
         "",
-        &[("$F", "layout,frame,childLayout", false), ("$A", "frame,visible,childLayout", true), ("$T", "frame,visible,childLayout,kind,text", true)],
+        &[("$F", "layout,frame,childLayout", false), ("$A", "frame,hidden,childLayout", true), ("$T", "frame,hidden,childLayout,kind,text", true)],
     ),
     // node.add: parent $G (group): x/y in the group's frame-relative space; the group refits to its children
     r(
@@ -1421,7 +1421,7 @@ const ROWS: &[Row] = &[
     // frame.swapOrientation: $D resized; its child $LI follows its constraints
     r("frame.swapOrientation", r##"{"ids": ["$D"]}"##, &[], "", &[("$D", "frame,childLayout", false), ("$LI", "constraints,frame", true)]),
     // transform.nudge: selection ($R via on), non-flowing: local translation by dx * nudge preference; parent checked for auto layout flow
-    r("transform.nudge", r##"{"dx": 1, "dy": 0}"##, &["$R"], "selection,mode", &[("$R", "frame.transform,visible,childLayout", true)]),
+    r("transform.nudge", r##"{"dx": 1, "dy": 0}"##, &["$R"], "selection,mode", &[("$R", "frame.transform,hidden,childLayout", true)]),
     // transform.nudge: selection ($A via on) flows in $F (step = nudge preference): moves one place along the flow (swaps with $T in $F's child list); re-flow
     r(
         "transform.nudge",
@@ -1429,9 +1429,9 @@ const ROWS: &[Row] = &[
         &["$A"],
         "selection,mode",
         &[
-            ("$A", "frame,visible,childLayout", true),
+            ("$A", "frame,hidden,childLayout", true),
             ("$F", "layout,frame,childLayout,~hierarchy", false),
-            ("$T", "frame,visible,childLayout,kind,text", true),
+            ("$T", "frame,hidden,childLayout,kind,text", true),
         ],
     ),
     // transform.nudgeSize: selection ($R via on): width += nudge preference, via resize_cmd (top-left kept, sizing fixed)
@@ -1457,8 +1457,8 @@ const ROWS: &[Row] = &[
         "",
         &[
             ("$F", "frame,layout,childLayout,props.constrainProportions,~hierarchy", false),
-            ("$A", "frame,visible,childLayout,constraints", true),
-            ("$T", "frame,visible,childLayout,constraints,kind,text", true),
+            ("$A", "frame,hidden,childLayout,constraints", true),
+            ("$T", "frame,hidden,childLayout,constraints,kind,text", true),
         ],
     ),
     // node.reparent: $E into $X on top (world position kept: reads $E's and $X's world transforms)
@@ -1591,7 +1591,7 @@ const ROWS: &[Row] = &[
         &[
             ("$T", "kind,text,frame.width,frame.height,childLayout,bindings.bound,bindings.styles", true),
             ("$F", TEXT_FLOW_PARENT, false),
-            ("$A", "frame,visible,childLayout", true),
+            ("$A", "frame,hidden,childLayout", true),
         ],
     ),
     // format.bold: no ids -> the selection; same reads on the selected text
@@ -1603,7 +1603,7 @@ const ROWS: &[Row] = &[
         &[
             ("$T", "kind,text,frame.width,frame.height,childLayout,bindings.bound,bindings.styles", true),
             ("$F", TEXT_FLOW_PARENT, false),
-            ("$A", "frame,visible,childLayout", true),
+            ("$A", "frame,hidden,childLayout", true),
         ],
     ),
     // format.bold: ids names container $F: toggle checks $F itself (not text), restyles the texts in its subtree ($T)
@@ -1616,7 +1616,7 @@ const ROWS: &[Row] = &[
             ("$F", "~hierarchy", false),
             ("$T", "kind,text,frame.width,frame.height,childLayout,bindings.bound,bindings.styles", true),
             ("$F", TEXT_FLOW_PARENT, false),
-            ("$A", "frame,visible,childLayout", true),
+            ("$A", "frame,hidden,childLayout", true),
         ],
     ),
     // format.bold: $KT inside main $K: restyle propagates to instance $I's $IT unless overridden
@@ -1646,7 +1646,7 @@ const ROWS: &[Row] = &[
         &[
             ("$T", "kind,text,frame.width,frame.height,childLayout,bindings.bound,bindings.styles", true),
             ("$F", TEXT_FLOW_PARENT, false),
-            ("$A", "frame,visible,childLayout", true),
+            ("$A", "frame,hidden,childLayout", true),
         ],
     ),
     // format.italic: ids names $T; toggle on italic of every span; writes all runs; auto-size + reflow
@@ -1658,7 +1658,7 @@ const ROWS: &[Row] = &[
         &[
             ("$T", "kind,text,frame.width,frame.height,childLayout,bindings.bound,bindings.styles", true),
             ("$F", TEXT_FLOW_PARENT, false),
-            ("$A", "frame,visible,childLayout", true),
+            ("$A", "frame,hidden,childLayout", true),
         ],
     ),
     // format.italic: edit session: chars 0..2 of the edited layer, toggle on italic of every span over that range
@@ -1671,7 +1671,7 @@ const ROWS: &[Row] = &[
         &[
             ("$T", "kind,text,frame.width,frame.height,childLayout,bindings.bound,bindings.styles", true),
             ("$F", TEXT_FLOW_PARENT, false),
-            ("$A", "frame,visible,childLayout", true),
+            ("$A", "frame,hidden,childLayout", true),
         ],
     ),
     // format.underline: ids names $T; toggle on decoration==underline; writes all runs; auto-size + reflow
@@ -1683,7 +1683,7 @@ const ROWS: &[Row] = &[
         &[
             ("$T", "kind,text,frame.width,frame.height,childLayout,bindings.bound,bindings.styles", true),
             ("$F", TEXT_FLOW_PARENT, false),
-            ("$A", "frame,visible,childLayout", true),
+            ("$A", "frame,hidden,childLayout", true),
         ],
     ),
     // format.underline: edit session: chars 0..2 of the edited layer, toggle on decoration==underline over that range
@@ -1696,7 +1696,7 @@ const ROWS: &[Row] = &[
         &[
             ("$T", "kind,text,frame.width,frame.height,childLayout,bindings.bound,bindings.styles", true),
             ("$F", TEXT_FLOW_PARENT, false),
-            ("$A", "frame,visible,childLayout", true),
+            ("$A", "frame,hidden,childLayout", true),
         ],
     ),
     // format.strikethrough: ids names $T; toggle on decoration==strikethrough; writes all runs; auto-size + reflow
@@ -1708,7 +1708,7 @@ const ROWS: &[Row] = &[
         &[
             ("$T", "kind,text,frame.width,frame.height,childLayout,bindings.bound,bindings.styles", true),
             ("$F", TEXT_FLOW_PARENT, false),
-            ("$A", "frame,visible,childLayout", true),
+            ("$A", "frame,hidden,childLayout", true),
         ],
     ),
     // format.strikethrough: edit session: chars 0..2 of the edited layer, toggle on decoration==strikethrough over that range
@@ -1721,7 +1721,7 @@ const ROWS: &[Row] = &[
         &[
             ("$T", "kind,text,frame.width,frame.height,childLayout,bindings.bound,bindings.styles", true),
             ("$F", TEXT_FLOW_PARENT, false),
-            ("$A", "frame,visible,childLayout", true),
+            ("$A", "frame,hidden,childLayout", true),
         ],
     ),
     // text.link: ids names $T; writes link on all runs (replaces existing links)
@@ -1733,7 +1733,7 @@ const ROWS: &[Row] = &[
         &[
             ("$T", "kind,text,frame.width,frame.height,childLayout,bindings.bound,bindings.styles", true),
             ("$F", TEXT_FLOW_PARENT, false),
-            ("$A", "frame,visible,childLayout", true),
+            ("$A", "frame,hidden,childLayout", true),
         ],
     ),
     // text.link: edit session: link on chars 0..2 of the edited layer
@@ -1746,7 +1746,7 @@ const ROWS: &[Row] = &[
         &[
             ("$T", "kind,text,frame.width,frame.height,childLayout,bindings.bound,bindings.styles", true),
             ("$F", TEXT_FLOW_PARENT, false),
-            ("$A", "frame,visible,childLayout", true),
+            ("$A", "frame,hidden,childLayout", true),
         ],
     ),
     // text.bulletList: ids names $T; toggle reads the paragraphs' common list; sets every paragraph's list
@@ -1758,7 +1758,7 @@ const ROWS: &[Row] = &[
         &[
             ("$T", "kind,text,frame.width,frame.height,childLayout,bindings.styles", true),
             ("$F", TEXT_FLOW_PARENT, false),
-            ("$A", "frame,visible,childLayout", true),
+            ("$A", "frame,hidden,childLayout", true),
         ],
     ),
     // text.bulletList: edit session: the paragraphs of the selected range of the edited layer
@@ -1771,7 +1771,7 @@ const ROWS: &[Row] = &[
         &[
             ("$T", "kind,text,frame.width,frame.height,childLayout,bindings.styles", true),
             ("$F", TEXT_FLOW_PARENT, false),
-            ("$A", "frame,visible,childLayout", true),
+            ("$A", "frame,hidden,childLayout", true),
         ],
     ),
     // text.numberList: ids names $T; toggle reads the paragraphs' common list; sets every paragraph's list
@@ -1783,7 +1783,7 @@ const ROWS: &[Row] = &[
         &[
             ("$T", "kind,text,frame.width,frame.height,childLayout,bindings.styles", true),
             ("$F", TEXT_FLOW_PARENT, false),
-            ("$A", "frame,visible,childLayout", true),
+            ("$A", "frame,hidden,childLayout", true),
         ],
     ),
     // text.numberList: edit session: the paragraphs of the selected range of the edited layer
@@ -1796,7 +1796,7 @@ const ROWS: &[Row] = &[
         &[
             ("$T", "kind,text,frame.width,frame.height,childLayout,bindings.styles", true),
             ("$F", TEXT_FLOW_PARENT, false),
-            ("$A", "frame,visible,childLayout", true),
+            ("$A", "frame,hidden,childLayout", true),
         ],
     ),
     // format.alignLeft: ids names $T (and texts in its subtree); writes align_h; normalize reflow
@@ -1827,7 +1827,7 @@ const ROWS: &[Row] = &[
         &[
             ("$T", "kind,text,frame.width,frame.height,childLayout,bindings.styles", true),
             ("$F", TEXT_FLOW_PARENT, false),
-            ("$A", "frame,visible,childLayout", true),
+            ("$A", "frame,hidden,childLayout", true),
         ],
     ),
     // format.alignCenter: edit session: the whole edited layer (ids ignored)
@@ -1840,7 +1840,7 @@ const ROWS: &[Row] = &[
         &[
             ("$T", "kind,text,frame.width,frame.height,childLayout,bindings.styles", true),
             ("$F", TEXT_FLOW_PARENT, false),
-            ("$A", "frame,visible,childLayout", true),
+            ("$A", "frame,hidden,childLayout", true),
         ],
     ),
     // format.alignRight: ids names $T (and texts in its subtree); writes align_h; normalize reflow
@@ -1852,7 +1852,7 @@ const ROWS: &[Row] = &[
         &[
             ("$T", "kind,text,frame.width,frame.height,childLayout,bindings.styles", true),
             ("$F", TEXT_FLOW_PARENT, false),
-            ("$A", "frame,visible,childLayout", true),
+            ("$A", "frame,hidden,childLayout", true),
         ],
     ),
     // format.alignRight: edit session: the whole edited layer (ids ignored)
@@ -1865,7 +1865,7 @@ const ROWS: &[Row] = &[
         &[
             ("$T", "kind,text,frame.width,frame.height,childLayout,bindings.styles", true),
             ("$F", TEXT_FLOW_PARENT, false),
-            ("$A", "frame,visible,childLayout", true),
+            ("$A", "frame,hidden,childLayout", true),
         ],
     ),
     // format.justify: ids names $T (and texts in its subtree); writes align_h; normalize reflow
@@ -1877,7 +1877,7 @@ const ROWS: &[Row] = &[
         &[
             ("$T", "kind,text,frame.width,frame.height,childLayout,bindings.styles", true),
             ("$F", TEXT_FLOW_PARENT, false),
-            ("$A", "frame,visible,childLayout", true),
+            ("$A", "frame,hidden,childLayout", true),
         ],
     ),
     // format.justify: edit session: the whole edited layer (ids ignored)
@@ -1890,7 +1890,7 @@ const ROWS: &[Row] = &[
         &[
             ("$T", "kind,text,frame.width,frame.height,childLayout,bindings.styles", true),
             ("$F", TEXT_FLOW_PARENT, false),
-            ("$A", "frame,visible,childLayout", true),
+            ("$A", "frame,hidden,childLayout", true),
         ],
     ),
     // format.increaseFontSize: ids names $T; reads each run's font size, +1; detaches changed bindings; auto-size + $F reflow
@@ -1902,7 +1902,7 @@ const ROWS: &[Row] = &[
         &[
             ("$T", "kind,text,frame.width,frame.height,childLayout,bindings.bound,bindings.styles", true),
             ("$F", TEXT_FLOW_PARENT, false),
-            ("$A", "frame,visible,childLayout", true),
+            ("$A", "frame,hidden,childLayout", true),
         ],
     ),
     // format.increaseFontSize: edit session: chars 0..2 of the edited layer (reads each run's font size, +1)
@@ -1915,7 +1915,7 @@ const ROWS: &[Row] = &[
         &[
             ("$T", "kind,text,frame.width,frame.height,childLayout,bindings.bound,bindings.styles", true),
             ("$F", TEXT_FLOW_PARENT, false),
-            ("$A", "frame,visible,childLayout", true),
+            ("$A", "frame,hidden,childLayout", true),
         ],
     ),
     // format.decreaseFontSize: ids names $T; reads each run's font size, -1; detaches changed bindings; auto-size + $F reflow
@@ -1927,7 +1927,7 @@ const ROWS: &[Row] = &[
         &[
             ("$T", "kind,text,frame.width,frame.height,childLayout,bindings.bound,bindings.styles", true),
             ("$F", TEXT_FLOW_PARENT, false),
-            ("$A", "frame,visible,childLayout", true),
+            ("$A", "frame,hidden,childLayout", true),
         ],
     ),
     // format.decreaseFontSize: edit session: chars 0..2 of the edited layer (reads each run's font size, -1)
@@ -1940,7 +1940,7 @@ const ROWS: &[Row] = &[
         &[
             ("$T", "kind,text,frame.width,frame.height,childLayout,bindings.bound,bindings.styles", true),
             ("$F", TEXT_FLOW_PARENT, false),
-            ("$A", "frame,visible,childLayout", true),
+            ("$A", "frame,hidden,childLayout", true),
         ],
     ),
     // text.weightUp: ids names $T; reads each run's weight and italic, next weight; detaches changed bindings; auto-size + $F reflow
@@ -1952,7 +1952,7 @@ const ROWS: &[Row] = &[
         &[
             ("$T", "kind,text,frame.width,frame.height,childLayout,bindings.bound,bindings.styles", true),
             ("$F", TEXT_FLOW_PARENT, false),
-            ("$A", "frame,visible,childLayout", true),
+            ("$A", "frame,hidden,childLayout", true),
         ],
     ),
     // text.weightUp: edit session: chars 0..2 of the edited layer (reads each run's weight and italic, next weight)
@@ -1965,7 +1965,7 @@ const ROWS: &[Row] = &[
         &[
             ("$T", "kind,text,frame.width,frame.height,childLayout,bindings.bound,bindings.styles", true),
             ("$F", TEXT_FLOW_PARENT, false),
-            ("$A", "frame,visible,childLayout", true),
+            ("$A", "frame,hidden,childLayout", true),
         ],
     ),
     // text.weightDown: ids names $T; reads each run's weight and italic, previous weight; detaches changed bindings; auto-size + $F reflow
@@ -1977,7 +1977,7 @@ const ROWS: &[Row] = &[
         &[
             ("$T", "kind,text,frame.width,frame.height,childLayout,bindings.bound,bindings.styles", true),
             ("$F", TEXT_FLOW_PARENT, false),
-            ("$A", "frame,visible,childLayout", true),
+            ("$A", "frame,hidden,childLayout", true),
         ],
     ),
     // text.weightDown: edit session: chars 0..2 of the edited layer (reads each run's weight and italic, previous weight)
@@ -1990,7 +1990,7 @@ const ROWS: &[Row] = &[
         &[
             ("$T", "kind,text,frame.width,frame.height,childLayout,bindings.bound,bindings.styles", true),
             ("$F", TEXT_FLOW_PARENT, false),
-            ("$A", "frame,visible,childLayout", true),
+            ("$A", "frame,hidden,childLayout", true),
         ],
     ),
     // text.lineHeightUp: ids names $T; reads each run's line height and font size, px +1; detaches changed bindings; auto-size + $F reflow
@@ -2002,7 +2002,7 @@ const ROWS: &[Row] = &[
         &[
             ("$T", "kind,text,frame.width,frame.height,childLayout,bindings.bound,bindings.styles", true),
             ("$F", TEXT_FLOW_PARENT, false),
-            ("$A", "frame,visible,childLayout", true),
+            ("$A", "frame,hidden,childLayout", true),
         ],
     ),
     // text.lineHeightUp: edit session: chars 0..2 of the edited layer (reads each run's line height and font size, px +1)
@@ -2015,7 +2015,7 @@ const ROWS: &[Row] = &[
         &[
             ("$T", "kind,text,frame.width,frame.height,childLayout,bindings.bound,bindings.styles", true),
             ("$F", TEXT_FLOW_PARENT, false),
-            ("$A", "frame,visible,childLayout", true),
+            ("$A", "frame,hidden,childLayout", true),
         ],
     ),
     // text.lineHeightDown: ids names $T; reads each run's line height and font size, px -1; detaches changed bindings; auto-size + $F reflow
@@ -2027,7 +2027,7 @@ const ROWS: &[Row] = &[
         &[
             ("$T", "kind,text,frame.width,frame.height,childLayout,bindings.bound,bindings.styles", true),
             ("$F", TEXT_FLOW_PARENT, false),
-            ("$A", "frame,visible,childLayout", true),
+            ("$A", "frame,hidden,childLayout", true),
         ],
     ),
     // text.lineHeightDown: edit session: chars 0..2 of the edited layer (reads each run's line height and font size, px -1)
@@ -2040,7 +2040,7 @@ const ROWS: &[Row] = &[
         &[
             ("$T", "kind,text,frame.width,frame.height,childLayout,bindings.bound,bindings.styles", true),
             ("$F", TEXT_FLOW_PARENT, false),
-            ("$A", "frame,visible,childLayout", true),
+            ("$A", "frame,hidden,childLayout", true),
         ],
     ),
     // text.trackingUp: ids names $T; reads each run's letter spacing and font size, +1%; detaches changed bindings; auto-size + $F reflow
@@ -2052,7 +2052,7 @@ const ROWS: &[Row] = &[
         &[
             ("$T", "kind,text,frame.width,frame.height,childLayout,bindings.bound,bindings.styles", true),
             ("$F", TEXT_FLOW_PARENT, false),
-            ("$A", "frame,visible,childLayout", true),
+            ("$A", "frame,hidden,childLayout", true),
         ],
     ),
     // text.trackingUp: edit session: chars 0..2 of the edited layer (reads each run's letter spacing and font size, +1%)
@@ -2065,7 +2065,7 @@ const ROWS: &[Row] = &[
         &[
             ("$T", "kind,text,frame.width,frame.height,childLayout,bindings.bound,bindings.styles", true),
             ("$F", TEXT_FLOW_PARENT, false),
-            ("$A", "frame,visible,childLayout", true),
+            ("$A", "frame,hidden,childLayout", true),
         ],
     ),
     // text.trackingDown: ids names $T; reads each run's letter spacing and font size, -1%; detaches changed bindings; auto-size + $F reflow
@@ -2077,7 +2077,7 @@ const ROWS: &[Row] = &[
         &[
             ("$T", "kind,text,frame.width,frame.height,childLayout,bindings.bound,bindings.styles", true),
             ("$F", TEXT_FLOW_PARENT, false),
-            ("$A", "frame,visible,childLayout", true),
+            ("$A", "frame,hidden,childLayout", true),
         ],
     ),
     // text.trackingDown: edit session: chars 0..2 of the edited layer (reads each run's letter spacing and font size, -1%)
@@ -2090,7 +2090,7 @@ const ROWS: &[Row] = &[
         &[
             ("$T", "kind,text,frame.width,frame.height,childLayout,bindings.bound,bindings.styles", true),
             ("$F", TEXT_FLOW_PARENT, false),
-            ("$A", "frame,visible,childLayout", true),
+            ("$A", "frame,hidden,childLayout", true),
         ],
     ),
     // text.caseOriginal: ids names $T; sets case; detaches changed bindings; auto-size + $F reflow
@@ -2121,7 +2121,7 @@ const ROWS: &[Row] = &[
         &[
             ("$T", "kind,text,frame.width,frame.height,childLayout,bindings.bound,bindings.styles", true),
             ("$F", TEXT_FLOW_PARENT, false),
-            ("$A", "frame,visible,childLayout", true),
+            ("$A", "frame,hidden,childLayout", true),
         ],
     ),
     // text.caseUpper: edit session: chars 0..2 of the edited layer (sets case)
@@ -2134,7 +2134,7 @@ const ROWS: &[Row] = &[
         &[
             ("$T", "kind,text,frame.width,frame.height,childLayout,bindings.bound,bindings.styles", true),
             ("$F", TEXT_FLOW_PARENT, false),
-            ("$A", "frame,visible,childLayout", true),
+            ("$A", "frame,hidden,childLayout", true),
         ],
     ),
     // text.caseLower: ids names $T; sets case; detaches changed bindings; auto-size + $F reflow
@@ -2146,7 +2146,7 @@ const ROWS: &[Row] = &[
         &[
             ("$T", "kind,text,frame.width,frame.height,childLayout,bindings.bound,bindings.styles", true),
             ("$F", TEXT_FLOW_PARENT, false),
-            ("$A", "frame,visible,childLayout", true),
+            ("$A", "frame,hidden,childLayout", true),
         ],
     ),
     // text.caseLower: edit session: chars 0..2 of the edited layer (sets case)
@@ -2159,7 +2159,7 @@ const ROWS: &[Row] = &[
         &[
             ("$T", "kind,text,frame.width,frame.height,childLayout,bindings.bound,bindings.styles", true),
             ("$F", TEXT_FLOW_PARENT, false),
-            ("$A", "frame,visible,childLayout", true),
+            ("$A", "frame,hidden,childLayout", true),
         ],
     ),
     // text.caseTitle: ids names $T; sets case; detaches changed bindings; auto-size + $F reflow
@@ -2171,7 +2171,7 @@ const ROWS: &[Row] = &[
         &[
             ("$T", "kind,text,frame.width,frame.height,childLayout,bindings.bound,bindings.styles", true),
             ("$F", TEXT_FLOW_PARENT, false),
-            ("$A", "frame,visible,childLayout", true),
+            ("$A", "frame,hidden,childLayout", true),
         ],
     ),
     // text.caseTitle: edit session: chars 0..2 of the edited layer (sets case)
@@ -2184,7 +2184,7 @@ const ROWS: &[Row] = &[
         &[
             ("$T", "kind,text,frame.width,frame.height,childLayout,bindings.bound,bindings.styles", true),
             ("$F", TEXT_FLOW_PARENT, false),
-            ("$A", "frame,visible,childLayout", true),
+            ("$A", "frame,hidden,childLayout", true),
         ],
     ),
     // UNSURE: text.add: no parent -> the current page; new text node on top (when the session knows the UI theme, ui_dark, the page background / parent fills are read to pick white text; not modelled here)
@@ -2199,7 +2199,7 @@ const ROWS: &[Row] = &[
         r##"{"text": "Hi", "x": 0, "y": 0, "parent": "$F"}"##,
         &[],
         "",
-        &[("$F", TEXT_FLOW_PARENT, false), ("$A", "frame,visible,childLayout", true), ("$T", "kind,text,frame,visible,childLayout", true)],
+        &[("$F", TEXT_FLOW_PARENT, false), ("$A", "frame,hidden,childLayout", true), ("$T", "kind,text,frame,hidden,childLayout", true)],
     ),
     // text.add: parent group $G: x/y in $G's frame space (ancestors' transforms), $G refits to its children
     // Reviewed after behavior tests: doc::box_children reads visibility only on masks, and
@@ -2221,7 +2221,7 @@ const ROWS: &[Row] = &[
             ("$V", "kind,frame,fills,effects,bindings.styles,bindings.bound", true),
             ("$T", "kind,text,frame,fills,effects,bindings.styles,bindings.bound", true),
             ("$F", TEXT_FLOW_PARENT, false),
-            ("$A", "frame,visible,childLayout", true),
+            ("$A", "frame,hidden,childLayout", true),
         ],
     ),
     // text.onPath: no params -> the selection (set by select.set): first selected text and first other layer
@@ -2235,7 +2235,7 @@ const ROWS: &[Row] = &[
             ("$V", "kind,frame,fills,effects,bindings.styles,bindings.bound", true),
             ("$T", "kind,text,frame,fills,effects,bindings.styles,bindings.bound", true),
             ("$F", TEXT_FLOW_PARENT, false),
-            ("$A", "frame,visible,childLayout", true),
+            ("$A", "frame,hidden,childLayout", true),
         ],
     ),
     // text.onPath: path is ellipse $E: geometry from its kind (arc params) and size; its fill + style $Brand move to $T
@@ -2248,7 +2248,7 @@ const ROWS: &[Row] = &[
             ("$E", "kind,frame,corners,fills,effects,bindings.styles,bindings.bound", true),
             ("$T", "kind,text,frame,fills,effects,bindings.styles,bindings.bound", true),
             ("$F", TEXT_FLOW_PARENT, false),
-            ("$A", "frame,visible,childLayout", true),
+            ("$A", "frame,hidden,childLayout", true),
         ],
     ),
     // text.pathOptions: text on a path: reads its path start/flip (kept when absent), writes them
@@ -2280,7 +2280,7 @@ const ROWS: &[Row] = &[
         &[
             ("$T", "kind,text,frame.width,frame.height,childLayout,bindings.bound,bindings.styles", true),
             ("$F", TEXT_FLOW_PARENT, false),
-            ("$A", "frame,visible,childLayout", true),
+            ("$A", "frame,hidden,childLayout", true),
         ],
     ),
     // text.caseSmallCaps: edit session: chars 0..2
@@ -2293,7 +2293,7 @@ const ROWS: &[Row] = &[
         &[
             ("$T", "kind,text,frame.width,frame.height,childLayout,bindings.bound,bindings.styles", true),
             ("$F", TEXT_FLOW_PARENT, false),
-            ("$A", "frame,visible,childLayout", true),
+            ("$A", "frame,hidden,childLayout", true),
         ],
     ),
     // text.case: ids names $T; sets case on all runs
@@ -2305,7 +2305,7 @@ const ROWS: &[Row] = &[
         &[
             ("$T", "kind,text,frame.width,frame.height,childLayout,bindings.bound,bindings.styles", true),
             ("$F", TEXT_FLOW_PARENT, false),
-            ("$A", "frame,visible,childLayout", true),
+            ("$A", "frame,hidden,childLayout", true),
         ],
     ),
     // text.case: edit session: chars 0..2
@@ -2318,7 +2318,7 @@ const ROWS: &[Row] = &[
         &[
             ("$T", "kind,text,frame.width,frame.height,childLayout,bindings.bound,bindings.styles", true),
             ("$F", TEXT_FLOW_PARENT, false),
-            ("$A", "frame,visible,childLayout", true),
+            ("$A", "frame,hidden,childLayout", true),
         ],
     ),
     // text.decoration: ids names $T; sets decoration (no toggle read)
@@ -2330,7 +2330,7 @@ const ROWS: &[Row] = &[
         &[
             ("$T", "kind,text,frame.width,frame.height,childLayout,bindings.bound,bindings.styles", true),
             ("$F", TEXT_FLOW_PARENT, false),
-            ("$A", "frame,visible,childLayout", true),
+            ("$A", "frame,hidden,childLayout", true),
         ],
     ),
     // text.decoration: edit session: chars 0..2
@@ -2343,7 +2343,7 @@ const ROWS: &[Row] = &[
         &[
             ("$T", "kind,text,frame.width,frame.height,childLayout,bindings.bound,bindings.styles", true),
             ("$F", TEXT_FLOW_PARENT, false),
-            ("$A", "frame,visible,childLayout", true),
+            ("$A", "frame,hidden,childLayout", true),
         ],
     ),
     // text.listStyle: ids names $T; every paragraph's list set (no toggle)
@@ -2355,7 +2355,7 @@ const ROWS: &[Row] = &[
         &[
             ("$T", "kind,text,frame.width,frame.height,childLayout,bindings.styles", true),
             ("$F", TEXT_FLOW_PARENT, false),
-            ("$A", "frame,visible,childLayout", true),
+            ("$A", "frame,hidden,childLayout", true),
         ],
     ),
     // text.listStyle: edit session: the paragraphs of the selected range
@@ -2368,7 +2368,7 @@ const ROWS: &[Row] = &[
         &[
             ("$T", "kind,text,frame.width,frame.height,childLayout,bindings.styles", true),
             ("$F", TEXT_FLOW_PARENT, false),
-            ("$A", "frame,visible,childLayout", true),
+            ("$A", "frame,hidden,childLayout", true),
         ],
     ),
     // text.paragraphIndent: ids names $T; writes paragraph indent
@@ -2380,7 +2380,7 @@ const ROWS: &[Row] = &[
         &[
             ("$T", "kind,text,frame.width,frame.height,childLayout,bindings.styles", true),
             ("$F", TEXT_FLOW_PARENT, false),
-            ("$A", "frame,visible,childLayout", true),
+            ("$A", "frame,hidden,childLayout", true),
         ],
     ),
     // text.paragraphIndent: edit session: the whole edited layer (ids ignored)
@@ -2393,7 +2393,7 @@ const ROWS: &[Row] = &[
         &[
             ("$T", "kind,text,frame.width,frame.height,childLayout,bindings.styles", true),
             ("$F", TEXT_FLOW_PARENT, false),
-            ("$A", "frame,visible,childLayout", true),
+            ("$A", "frame,hidden,childLayout", true),
         ],
     ),
     // text.paragraphSpacing: ids names $T; writes paragraph spacing
@@ -2405,7 +2405,7 @@ const ROWS: &[Row] = &[
         &[
             ("$T", "kind,text,frame.width,frame.height,childLayout,bindings.styles", true),
             ("$F", TEXT_FLOW_PARENT, false),
-            ("$A", "frame,visible,childLayout", true),
+            ("$A", "frame,hidden,childLayout", true),
         ],
     ),
     // text.maxLines: ids names $T; reads auto_resize, writes max lines and truncate mode
@@ -2417,7 +2417,7 @@ const ROWS: &[Row] = &[
         &[
             ("$T", "kind,text,frame.width,frame.height,childLayout,bindings.styles", true),
             ("$F", TEXT_FLOW_PARENT, false),
-            ("$A", "frame,visible,childLayout", true),
+            ("$A", "frame,hidden,childLayout", true),
         ],
     ),
     // text.setFeatures: no target param in the agent schema -> the selection ($T); merges into its features map
@@ -2430,7 +2430,7 @@ const ROWS: &[Row] = &[
         &[
             ("$T", "kind,text,frame.width,frame.height,childLayout,bindings.styles", true),
             ("$F", TEXT_FLOW_PARENT, false),
-            ("$A", "frame,visible,childLayout", true),
+            ("$A", "frame,hidden,childLayout", true),
         ],
     ),
     // text.setVariations: no target param in the agent schema -> the selection ($T); merges into each run's variations; detaches bindings
@@ -2443,7 +2443,7 @@ const ROWS: &[Row] = &[
         &[
             ("$T", "kind,text,frame.width,frame.height,childLayout,bindings.bound,bindings.styles", true),
             ("$F", TEXT_FLOW_PARENT, false),
-            ("$A", "frame,visible,childLayout", true),
+            ("$A", "frame,hidden,childLayout", true),
         ],
     ),
     // text.setVariations: edit session: chars 0..2 of the edited layer
@@ -2456,7 +2456,7 @@ const ROWS: &[Row] = &[
         &[
             ("$T", "kind,text,frame.width,frame.height,childLayout,bindings.bound,bindings.styles", true),
             ("$F", TEXT_FLOW_PARENT, false),
-            ("$A", "frame,visible,childLayout", true),
+            ("$A", "frame,hidden,childLayout", true),
         ],
     ),
     // text.set: id names $T; replaces all characters (keeps first style/paragraph), marks characters override; auto-size + reflow
@@ -2468,7 +2468,7 @@ const ROWS: &[Row] = &[
         &[
             ("$T", "kind,text,frame.width,frame.height,childLayout,bindings.bound,bindings.styles", true),
             ("$F", TEXT_FLOW_PARENT, false),
-            ("$A", "frame,visible,childLayout", true),
+            ("$A", "frame,hidden,childLayout", true),
         ],
     ),
     // text.set: no id -> the selection
@@ -2480,7 +2480,7 @@ const ROWS: &[Row] = &[
         &[
             ("$T", "kind,text,frame.width,frame.height,childLayout,bindings.bound,bindings.styles", true),
             ("$F", TEXT_FLOW_PARENT, false),
-            ("$A", "frame,visible,childLayout", true),
+            ("$A", "frame,hidden,childLayout", true),
         ],
     ),
     // text.set: $KT in main $K: characters propagate to instance text $IT unless overridden
@@ -2509,7 +2509,7 @@ const ROWS: &[Row] = &[
         &[
             ("$T", "kind,text,frame.width,frame.height,childLayout,bindings.bound,bindings.styles", true),
             ("$F", TEXT_FLOW_PARENT, false),
-            ("$A", "frame,visible,childLayout", true),
+            ("$A", "frame,hidden,childLayout", true),
         ],
     ),
     // text.style: fontFamily: keeps the nearest style the installed family has (reads each run's style)
@@ -2521,7 +2521,7 @@ const ROWS: &[Row] = &[
         &[
             ("$T", "kind,text,frame.width,frame.height,childLayout,bindings.bound,bindings.styles", true),
             ("$F", TEXT_FLOW_PARENT, false),
-            ("$A", "frame,visible,childLayout", true),
+            ("$A", "frame,hidden,childLayout", true),
         ],
     ),
     // text.edit.insert: edit session at caret 5: inserts at the caret/selection of the edited layer
@@ -2534,7 +2534,7 @@ const ROWS: &[Row] = &[
         &[
             ("$T", "kind,text,frame.width,frame.height,childLayout,bindings.styles", true),
             ("$F", TEXT_FLOW_PARENT, false),
-            ("$A", "frame,visible,childLayout", true),
+            ("$A", "frame,hidden,childLayout", true),
         ],
     ),
     // text.edit.insert: "- " typed at a paragraph start: reads the line's chars and paragraph list, turns it into a bulleted list
@@ -2547,7 +2547,7 @@ const ROWS: &[Row] = &[
         &[
             ("$T", "kind,text,frame.width,frame.height,childLayout,bindings.styles", true),
             ("$F", TEXT_FLOW_PARENT, false),
-            ("$A", "frame,visible,childLayout", true),
+            ("$A", "frame,hidden,childLayout", true),
         ],
     ),
     // text.edit.key: Backspace at caret 5 deletes the grapheme before it
@@ -2560,7 +2560,7 @@ const ROWS: &[Row] = &[
         &[
             ("$T", "kind,text,frame.width,frame.height,childLayout,bindings.styles", true),
             ("$F", TEXT_FLOW_PARENT, false),
-            ("$A", "frame,visible,childLayout", true),
+            ("$A", "frame,hidden,childLayout", true),
         ],
     ),
     // text.edit.key: Tab in a list item: the selected paragraphs one level deeper
@@ -2573,7 +2573,7 @@ const ROWS: &[Row] = &[
         &[
             ("$T", "kind,text,frame.width,frame.height,childLayout,bindings.styles", true),
             ("$F", TEXT_FLOW_PARENT, false),
-            ("$A", "frame,visible,childLayout", true),
+            ("$A", "frame,hidden,childLayout", true),
         ],
     ),
     // text.edit.key: Escape after emptying $T: ends the session and removes the empty layer; $F re-flows
@@ -2583,7 +2583,7 @@ const ROWS: &[Row] = &[
         r##"{"key": "Escape"}"##,
         &[],
         "mode",
-        &[("$T", "kind,text", true), ("$F", TEXT_FLOW_PARENT, false), ("$A", "frame,visible,childLayout", true)],
+        &[("$T", "kind,text", true), ("$F", TEXT_FLOW_PARENT, false), ("$A", "frame,hidden,childLayout", true)],
     ),
     // text.edit.key: Left: caret moves through the laid-out text; no design change
     s(
@@ -2604,7 +2604,7 @@ const ROWS: &[Row] = &[
         &[
             ("$T", "kind,text,frame.width,frame.height,childLayout,bindings.styles", true),
             ("$F", TEXT_FLOW_PARENT, false),
-            ("$A", "frame,visible,childLayout", true),
+            ("$A", "frame,hidden,childLayout", true),
         ],
     ),
     // text.listOutdent: edit session: selected list paragraphs at level 0 leave the list
@@ -2617,7 +2617,7 @@ const ROWS: &[Row] = &[
         &[
             ("$T", "kind,text,frame.width,frame.height,childLayout,bindings.styles", true),
             ("$F", TEXT_FLOW_PARENT, false),
-            ("$A", "frame,visible,childLayout", true),
+            ("$A", "frame,hidden,childLayout", true),
         ],
     ),
     // text.refit: ids names $T: re-measures auto-sizing text in the subtree, writes size when it differs
@@ -2668,8 +2668,8 @@ const ROWS: &[Row] = &[
         "",
         &[
             ("$G", "kind,frame,name,fills,strokes,stroke,effects,opacity,props.blend,~hierarchy", true),
-            ("$G1", "kind,frame,visible,corners", false),
-            ("$G2", "kind,frame,visible", false),
+            ("$G1", "kind,frame,hidden,corners", false),
+            ("$G2", "kind,frame,hidden", false),
         ],
     ),
     // vector.outlineStroke: open vector with a stroke (added first): its stroke area (kind, frame, strokes, stroke) becomes a vector filled with the strokes and standing in for it (name, opacity, blend, effects, styles, constraints, childLayout, visible, locked) at its place; the layer is removed
@@ -2681,7 +2681,7 @@ const ROWS: &[Row] = &[
         "",
         &[(
             "$V",
-            "kind,frame,strokes,stroke,name,opacity,props.blend,effects,bindings.styles,constraints,childLayout,visible,locked,~hierarchy",
+            "kind,frame,strokes,stroke,name,opacity,props.blend,effects,bindings.styles,constraints,childLayout,hidden,locked,~hierarchy",
             true,
         )],
     ),
@@ -2806,7 +2806,7 @@ const ROWS: &[Row] = &[
         r##"{"path": "M0 0 L10 10", "parent": "$F"}"##,
         &[],
         "",
-        &[("$F", TEXT_FLOW_PARENT, false), ("$A", "frame,visible,childLayout", true), ("$T", "frame,visible,childLayout", true)],
+        &[("$F", TEXT_FLOW_PARENT, false), ("$A", "frame,hidden,childLayout", true), ("$T", "frame,hidden,childLayout", true)],
     ),
     // vector.fillRule ($V closed first): sets the winding of every region of its network
     s(r##"[["vector.join", {"ids": ["$V"]}]]"##, "vector.fillRule", r##"{"ids": ["$V"], "rule": "evenOdd"}"##, &[], "", &[("$V", "kind", false)]),
@@ -3048,8 +3048,8 @@ const ROWS: &[Row] = &[
         &[],
         "",
         &[
-            ("$R", "kind,frame,corners,visible,locked,name,fills,strokes,stroke,effects,opacity,props.blend,~hierarchy", true),
-            ("$E", "kind,frame,visible,locked,strokes,stroke,~hierarchy", true),
+            ("$R", "kind,frame,corners,hidden,locked,name,fills,strokes,stroke,effects,opacity,props.blend,~hierarchy", true),
+            ("$E", "kind,frame,hidden,locked,strokes,stroke,~hierarchy", true),
             ("$Th", "anchor", false),
         ],
     ),
@@ -3062,8 +3062,8 @@ const ROWS: &[Row] = &[
         &[],
         "",
         &[
-            ("$R", "kind,frame,corners,visible,locked,strokes,stroke,~hierarchy", true),
-            ("$E", "kind,frame,visible,locked,strokes,stroke,~hierarchy", true),
+            ("$R", "kind,frame,corners,hidden,locked,strokes,stroke,~hierarchy", true),
+            ("$E", "kind,frame,hidden,locked,strokes,stroke,~hierarchy", true),
             ("$Th", "anchor", false),
         ],
     ),
@@ -3161,9 +3161,9 @@ const ROWS: &[Row] = &[
         "part",
         &[
             ("picks", DROP_PICKS, false),
-            ("$F", "frame,visible,locked,kind,layout,childLayout,~hierarchy", true),
-            ("$A", "frame,visible,childLayout", true),
-            ("$T", "frame,visible,childLayout,kind,text", true),
+            ("$F", "frame,hidden,locked,kind,layout,childLayout,~hierarchy", true),
+            ("$A", "frame,hidden,childLayout", true),
+            ("$T", "frame,hidden,childLayout,kind,text", true),
             ("$K", "*", false),
             ("$KT", "*", true),
         ],
@@ -3279,7 +3279,7 @@ const ROWS: &[Row] = &[
             ("picks", SWAP_PICKS, false),
             // sync_instance_depth preserves the instance's explicit variable modes before
             // applying the new main; the point/mode matrix demonstrates this dependency.
-            ("$I", "kind,instance,frame,visible,locked,bindings.varModes", false),
+            ("$I", "kind,instance,frame,hidden,locked,bindings.varModes", false),
             ("$IT", "kind,text,name,mirrors,instance", true),
             ("$Set", "name", false),
             ("$VS", "*", true),
@@ -3310,7 +3310,7 @@ const ROWS: &[Row] = &[
         r##"{"id": "$K", "name": "Show", "type": "boolean", "layer": "$KT"}"##,
         &[],
         "",
-        &[("$K", "kind", true), ("$KT", "visible,kind,text,instance", true), ("$I", "kind", false), ("$IT", "instance,mirrors", true)],
+        &[("$K", "kind", true), ("$KT", "hidden,kind,text,instance", true), ("$I", "kind", false), ("$IT", "instance,mirrors", true)],
     ),
     // component.addProperty: text without a layer: default is the name; instances get it
     // Reviewed after comparison: adding I's default property requests a rebuild (patch.rs:37-45),
@@ -3381,7 +3381,7 @@ const ROWS: &[Row] = &[
         r##"{"layer": "$KT", "property": "Show"}"##,
         &[],
         "",
-        &[("$KT", "kind,text,instance,visible", true), ("$K", "kind", false), ("$IT", "instance,mirrors", true)],
+        &[("$KT", "kind,text,instance,hidden", true), ("$K", "kind", false), ("$IT", "instance,mirrors", true)],
     ),
     // library.publish: every local component/set (whole subtrees), local style, local collection with its variables (+ alias closure) is snapshotted; names decide the default offer; the previous published library gives versions; writes only doc.published (~published, not stored)
     // Reviewed after behavior tests: library::publishable selects local asset identities, not
@@ -3500,7 +3500,7 @@ const ROWS: &[Row] = &[
             ("design", "libraryCopies", false),
             ("$LK", "*", true),
             ("picks", DROP_PICKS, false),
-            ("$D", "frame,visible,locked,kind,layout", false),
+            ("$D", "frame,hidden,locked,kind,layout", false),
         ],
     ),
     // library.swapAt: copy resolved as library.place, then instance.swapAt at the point with $LK (family: $LK's parent is the store, not a set)
@@ -3516,7 +3516,7 @@ const ROWS: &[Row] = &[
             ("design", "libraryCopies", false),
             ("$LK", "*", true),
             ("picks", SWAP_PICKS, false),
-            ("$I", "kind,instance,frame,visible,locked,bindings.varModes", false),
+            ("$I", "kind,instance,frame,hidden,locked,bindings.varModes", false),
             ("$IT", "kind,text,name,mirrors,instance", true),
         ],
     ),
@@ -3613,7 +3613,7 @@ const ROWS: &[Row] = &[
         r##"{"data": "iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAFElEQVR4nGP8z8DwnwEJMDGgAQBVBgICyX5rtAAAAABJRU5ErkJggg==", "parent": "$F"}"##,
         &[],
         "",
-        &[("$F", TEXT_FLOW_PARENT, false), ("$A", "frame,visible,childLayout", true), ("$T", "frame,visible,childLayout", true)],
+        &[("$F", TEXT_FLOW_PARENT, false), ("$A", "frame,hidden,childLayout", true), ("$T", "frame,hidden,childLayout", true)],
     ),
     // image.place with target $A: pushes an image fill on top of $A's fills and clears its fill style link (styles/bindings re-checked by normalize)
     r(
@@ -4536,7 +4536,7 @@ const ROWS: &[Row] = &[
         r##"{"anchor": {"point": {"x": 250, "y": 50}}, "body": "Here", "author": "Sam"}"##,
         &[],
         "part",
-        &[("$P1", "-", false), ("picks", COMMENT_PICKS, false), ("$F", "frame,visible,kind", true)],
+        &[("$P1", "-", false), ("picks", COMMENT_PICKS, false), ("$F", "frame,hidden,kind", true)],
     ),
     // comment.add: a layer id on the page: pinned to it, the point in its space
     r(
@@ -4562,7 +4562,7 @@ const ROWS: &[Row] = &[
         r##"{"id": "$Th", "anchor": {"point": {"x": 250, "y": 50}}}"##,
         &[],
         "",
-        &[("$Th", "anchor", false), ("picks", COMMENT_PICKS, false), ("$F", "frame,visible,kind", true)],
+        &[("$Th", "anchor", false), ("picks", COMMENT_PICKS, false), ("$F", "frame,hidden,kind", true)],
     ),
     // comment.move: anchor ids []: to the page at the point
     r("comment.move", r##"{"id": "$Th", "anchor": {"ids": [], "point": {"x": 1600, "y": 50}}}"##, &[], "", &[("$Th", "anchor", false)]),
@@ -4711,7 +4711,7 @@ const ROWS: &[Row] = &[
         r##"{"tool": "rectangle", "x": 720, "y": 512}"##,
         &[],
         "part,mode",
-        &[("picks", TOOL_PICKS, false), ("$D", "frame,layout,visible,locked,kind", false)],
+        &[("picks", TOOL_PICKS, false), ("$D", "frame,layout,hidden,locked,kind", false)],
     ),
     // tool.place frame at (300,600) in $D: as above, then take_enclosed checks $D's children (visible, unlocked, non-section, world bounds fully inside) to reparent into the new frame
     r(
@@ -4719,14 +4719,14 @@ const ROWS: &[Row] = &[
         r##"{"tool": "frame", "x": 300, "y": 600}"##,
         &[],
         "part,mode",
-        &[("picks", TOOL_PICKS, false), ("$D", "frame,layout,visible,locked,kind", false), ("$LI", "visible,locked,kind,frame", false)],
+        &[("picks", TOOL_PICKS, false), ("$D", "frame,layout,hidden,locked,kind", false), ("$LI", "hidden,locked,kind,frame", false)],
     ),
     // tool.place with the current tool (ellipse, chosen before) at (2000,2000): nothing under the corner, parent = current page
     s(r##"[["tool.set", {"tool": "ellipse"}]]"##, "tool.place", r##"{"x": 2000, "y": 2000}"##, &[], "part,mode", &[("picks", TOOL_PICKS, false)]),
     // tool.place section on empty canvas: parent = page (frame_at keeps only sections), take_enclosed over the page's top-level layers (visible, locked, kind, bounds)
     r("tool.place", r##"{"tool": "section", "x": 3000, "y": 3000}"##, &[], "part,mode", &[("picks", TOOL_PICKS, false)]),
     // tool.place star at the view centre: reopening fits the view on Page 1's content (DocState::new -> zoom_to_fit: centre of the union of top-level bounds, ~(720,512)), so the click box's corner (~670,462) is in $D (view cx/cy/zoom read)
-    r("tool.place", r##"{"tool": "star"}"##, &[], "part,mode", &[("picks", TOOL_PICKS, false), ("$D", "frame,layout,visible,locked,kind", false)]),
+    r("tool.place", r##"{"tool": "star"}"##, &[], "part,mode", &[("picks", TOOL_PICKS, false), ("$D", "frame,layout,hidden,locked,kind", false)]),
     // board.sticky on the current page: colour from the sticky tool, author from prefs/live name; nothing else read
     b(r##""##, "board.sticky", r##"{"x": 0, "y": 900, "text": "Idea"}"##, &[], "part,mode", &[]),
     // board.sticky with colour and author given: only the current page is read
@@ -5048,7 +5048,7 @@ const ROWS: &[Row] = &[
         ],
     ),
     // object.resizeToFit on the selection: $D's box becomes the box of its visible children
-    r("object.resizeToFit", r##"{}"##, &["$D"], "selection", &[("$D", "kind,layout,frame,~hierarchy", false), ("$LI", "frame,visible", true)]),
+    r("object.resizeToFit", r##"{}"##, &["$D"], "selection", &[("$D", "kind,layout,frame,~hierarchy", false), ("$LI", "frame,hidden", true)]),
     // object.mask on the selection (one layer): toggles its mask flag
     r("object.mask", r##"{}"##, &["$E"], "selection", &[("$E", "props.isMask", false)]),
     // object.releaseMask on the selection: mask flag off
@@ -5073,7 +5073,7 @@ const ROWS: &[Row] = &[
     // object.rasterize on the selection: renders $E into an image rectangle at its place, $E removed
     r("object.rasterize", r##"{}"##, &["$E"], "selection", &[("$E", "*", true)]),
     // object.toggleVisible on the selection: reads and replaces visible
-    r("object.toggleVisible", r##"{}"##, &["$E"], "selection", &[("$E", "visible", false)]),
+    r("object.toggleVisible", r##"{}"##, &["$E"], "selection", &[("$E", "hidden", false)]),
     // object.toggleLock on the selection: reads and replaces locked, then clears the selection
     r("object.toggleLock", r##"{}"##, &["$E"], "selection", &[("$E", "locked", false)]),
     // object.hideOthers with nothing selected: hides every top-level layer of the current page
@@ -5084,17 +5084,17 @@ const ROWS: &[Row] = &[
         "selection,part",
         &[
             ("$P1", "~hierarchy", false),
-            ("$D", "visible", true),
-            ("$R", "visible", true),
-            ("$E", "visible", true),
-            ("$F", "visible", true),
-            ("$G", "visible", true),
-            ("$V", "visible", true),
-            ("$K", "visible", true),
-            ("$I", "visible", true),
-            ("$X", "visible", true),
-            ("$S", "visible", true),
-            ("$Set", "visible", true),
+            ("$D", "hidden", true),
+            ("$R", "hidden", true),
+            ("$E", "hidden", true),
+            ("$F", "hidden", true),
+            ("$G", "hidden", true),
+            ("$V", "hidden", true),
+            ("$K", "hidden", true),
+            ("$I", "hidden", true),
+            ("$X", "hidden", true),
+            ("$S", "hidden", true),
+            ("$Set", "hidden", true),
         ],
     ),
     // object.removeFill on the selection: clears fills
@@ -5153,7 +5153,7 @@ const ROWS: &[Row] = &[
         r##"{}"##,
         &[],
         "selection",
-        &[("$D", "kind,frame,layout,childLayout,~hierarchy", false), ("$LI", "frame,visible,childLayout", true)],
+        &[("$D", "kind,frame,layout,childLayout,~hierarchy", false), ("$LI", "frame,hidden,childLayout", true)],
     ),
     // arrange.bringToFront: no ids -> the selection ($R) to the top of its parent
     s(
@@ -5314,7 +5314,7 @@ const ROWS: &[Row] = &[
         &[
             ("$T", "kind,text,frame.width,frame.height,childLayout,bindings.bound,bindings.styles", true),
             ("$F", TEXT_FLOW_PARENT, false),
-            ("$A", "frame,visible,childLayout", true),
+            ("$A", "frame,hidden,childLayout", true),
         ],
     ),
     // format.underline: no ids -> the selection ($T, and the texts in its subtree); same reads as the ids path; detaches changed bindings; auto-size + $F reflow
@@ -5327,7 +5327,7 @@ const ROWS: &[Row] = &[
         &[
             ("$T", "kind,text,frame.width,frame.height,childLayout,bindings.bound,bindings.styles", true),
             ("$F", TEXT_FLOW_PARENT, false),
-            ("$A", "frame,visible,childLayout", true),
+            ("$A", "frame,hidden,childLayout", true),
         ],
     ),
     // format.strikethrough: no ids -> the selection ($T, and the texts in its subtree); same reads as the ids path; detaches changed bindings; auto-size + $F reflow
@@ -5340,7 +5340,7 @@ const ROWS: &[Row] = &[
         &[
             ("$T", "kind,text,frame.width,frame.height,childLayout,bindings.bound,bindings.styles", true),
             ("$F", TEXT_FLOW_PARENT, false),
-            ("$A", "frame,visible,childLayout", true),
+            ("$A", "frame,hidden,childLayout", true),
         ],
     ),
     // text.link: no ids -> the selection ($T, and the texts in its subtree); same reads as the ids path; detaches changed bindings; auto-size + $F reflow
@@ -5353,7 +5353,7 @@ const ROWS: &[Row] = &[
         &[
             ("$T", "kind,text,frame.width,frame.height,childLayout,bindings.bound,bindings.styles", true),
             ("$F", TEXT_FLOW_PARENT, false),
-            ("$A", "frame,visible,childLayout", true),
+            ("$A", "frame,hidden,childLayout", true),
         ],
     ),
     // format.increaseFontSize: no ids -> the selection ($T, and the texts in its subtree); same reads as the ids path; detaches changed bindings; auto-size + $F reflow
@@ -5366,7 +5366,7 @@ const ROWS: &[Row] = &[
         &[
             ("$T", "kind,text,frame.width,frame.height,childLayout,bindings.bound,bindings.styles", true),
             ("$F", TEXT_FLOW_PARENT, false),
-            ("$A", "frame,visible,childLayout", true),
+            ("$A", "frame,hidden,childLayout", true),
         ],
     ),
     // format.decreaseFontSize: no ids -> the selection ($T, and the texts in its subtree); same reads as the ids path; detaches changed bindings; auto-size + $F reflow
@@ -5379,7 +5379,7 @@ const ROWS: &[Row] = &[
         &[
             ("$T", "kind,text,frame.width,frame.height,childLayout,bindings.bound,bindings.styles", true),
             ("$F", TEXT_FLOW_PARENT, false),
-            ("$A", "frame,visible,childLayout", true),
+            ("$A", "frame,hidden,childLayout", true),
         ],
     ),
     // text.weightUp: no ids -> the selection ($T, and the texts in its subtree); same reads as the ids path; detaches changed bindings; auto-size + $F reflow
@@ -5392,7 +5392,7 @@ const ROWS: &[Row] = &[
         &[
             ("$T", "kind,text,frame.width,frame.height,childLayout,bindings.bound,bindings.styles", true),
             ("$F", TEXT_FLOW_PARENT, false),
-            ("$A", "frame,visible,childLayout", true),
+            ("$A", "frame,hidden,childLayout", true),
         ],
     ),
     // text.weightDown: no ids -> the selection ($T, and the texts in its subtree); same reads as the ids path; detaches changed bindings; auto-size + $F reflow
@@ -5405,7 +5405,7 @@ const ROWS: &[Row] = &[
         &[
             ("$T", "kind,text,frame.width,frame.height,childLayout,bindings.bound,bindings.styles", true),
             ("$F", TEXT_FLOW_PARENT, false),
-            ("$A", "frame,visible,childLayout", true),
+            ("$A", "frame,hidden,childLayout", true),
         ],
     ),
     // text.lineHeightUp: no ids -> the selection ($T, and the texts in its subtree); same reads as the ids path; detaches changed bindings; auto-size + $F reflow
@@ -5418,7 +5418,7 @@ const ROWS: &[Row] = &[
         &[
             ("$T", "kind,text,frame.width,frame.height,childLayout,bindings.bound,bindings.styles", true),
             ("$F", TEXT_FLOW_PARENT, false),
-            ("$A", "frame,visible,childLayout", true),
+            ("$A", "frame,hidden,childLayout", true),
         ],
     ),
     // text.lineHeightDown: no ids -> the selection ($T, and the texts in its subtree); same reads as the ids path; detaches changed bindings; auto-size + $F reflow
@@ -5431,7 +5431,7 @@ const ROWS: &[Row] = &[
         &[
             ("$T", "kind,text,frame.width,frame.height,childLayout,bindings.bound,bindings.styles", true),
             ("$F", TEXT_FLOW_PARENT, false),
-            ("$A", "frame,visible,childLayout", true),
+            ("$A", "frame,hidden,childLayout", true),
         ],
     ),
     // text.trackingUp: no ids -> the selection ($T, and the texts in its subtree); same reads as the ids path; detaches changed bindings; auto-size + $F reflow
@@ -5444,7 +5444,7 @@ const ROWS: &[Row] = &[
         &[
             ("$T", "kind,text,frame.width,frame.height,childLayout,bindings.bound,bindings.styles", true),
             ("$F", TEXT_FLOW_PARENT, false),
-            ("$A", "frame,visible,childLayout", true),
+            ("$A", "frame,hidden,childLayout", true),
         ],
     ),
     // text.trackingDown: no ids -> the selection ($T, and the texts in its subtree); same reads as the ids path; detaches changed bindings; auto-size + $F reflow
@@ -5457,7 +5457,7 @@ const ROWS: &[Row] = &[
         &[
             ("$T", "kind,text,frame.width,frame.height,childLayout,bindings.bound,bindings.styles", true),
             ("$F", TEXT_FLOW_PARENT, false),
-            ("$A", "frame,visible,childLayout", true),
+            ("$A", "frame,hidden,childLayout", true),
         ],
     ),
     // text.caseOriginal: no ids -> the selection ($T, and the texts in its subtree); same reads as the ids path; detaches changed bindings; auto-size + $F reflow
@@ -5480,7 +5480,7 @@ const ROWS: &[Row] = &[
         &[
             ("$T", "kind,text,frame.width,frame.height,childLayout,bindings.bound,bindings.styles", true),
             ("$F", TEXT_FLOW_PARENT, false),
-            ("$A", "frame,visible,childLayout", true),
+            ("$A", "frame,hidden,childLayout", true),
         ],
     ),
     // text.caseLower: no ids -> the selection ($T, and the texts in its subtree); same reads as the ids path; detaches changed bindings; auto-size + $F reflow
@@ -5493,7 +5493,7 @@ const ROWS: &[Row] = &[
         &[
             ("$T", "kind,text,frame.width,frame.height,childLayout,bindings.bound,bindings.styles", true),
             ("$F", TEXT_FLOW_PARENT, false),
-            ("$A", "frame,visible,childLayout", true),
+            ("$A", "frame,hidden,childLayout", true),
         ],
     ),
     // text.caseTitle: no ids -> the selection ($T, and the texts in its subtree); same reads as the ids path; detaches changed bindings; auto-size + $F reflow
@@ -5506,7 +5506,7 @@ const ROWS: &[Row] = &[
         &[
             ("$T", "kind,text,frame.width,frame.height,childLayout,bindings.bound,bindings.styles", true),
             ("$F", TEXT_FLOW_PARENT, false),
-            ("$A", "frame,visible,childLayout", true),
+            ("$A", "frame,hidden,childLayout", true),
         ],
     ),
     // text.caseSmallCaps: no ids -> the selection ($T, and the texts in its subtree); same reads as the ids path; detaches changed bindings; auto-size + $F reflow
@@ -5519,7 +5519,7 @@ const ROWS: &[Row] = &[
         &[
             ("$T", "kind,text,frame.width,frame.height,childLayout,bindings.bound,bindings.styles", true),
             ("$F", TEXT_FLOW_PARENT, false),
-            ("$A", "frame,visible,childLayout", true),
+            ("$A", "frame,hidden,childLayout", true),
         ],
     ),
     // text.case: no ids -> the selection ($T, and the texts in its subtree); same reads as the ids path; detaches changed bindings; auto-size + $F reflow
@@ -5532,7 +5532,7 @@ const ROWS: &[Row] = &[
         &[
             ("$T", "kind,text,frame.width,frame.height,childLayout,bindings.bound,bindings.styles", true),
             ("$F", TEXT_FLOW_PARENT, false),
-            ("$A", "frame,visible,childLayout", true),
+            ("$A", "frame,hidden,childLayout", true),
         ],
     ),
     // text.decoration: no ids -> the selection ($T, and the texts in its subtree); same reads as the ids path; detaches changed bindings; auto-size + $F reflow
@@ -5545,7 +5545,7 @@ const ROWS: &[Row] = &[
         &[
             ("$T", "kind,text,frame.width,frame.height,childLayout,bindings.bound,bindings.styles", true),
             ("$F", TEXT_FLOW_PARENT, false),
-            ("$A", "frame,visible,childLayout", true),
+            ("$A", "frame,hidden,childLayout", true),
         ],
     ),
     // text.bulletList: no ids -> the selection ($T and its subtree); toggle reads the paragraphs' common list
@@ -5558,7 +5558,7 @@ const ROWS: &[Row] = &[
         &[
             ("$T", "kind,text,frame.width,frame.height,childLayout,bindings.styles", true),
             ("$F", TEXT_FLOW_PARENT, false),
-            ("$A", "frame,visible,childLayout", true),
+            ("$A", "frame,hidden,childLayout", true),
         ],
     ),
     // text.numberList: no ids -> the selection ($T and its subtree); toggle reads the paragraphs' common list
@@ -5571,7 +5571,7 @@ const ROWS: &[Row] = &[
         &[
             ("$T", "kind,text,frame.width,frame.height,childLayout,bindings.styles", true),
             ("$F", TEXT_FLOW_PARENT, false),
-            ("$A", "frame,visible,childLayout", true),
+            ("$A", "frame,hidden,childLayout", true),
         ],
     ),
     // format.alignLeft: no ids -> the selection ($T and its subtree); writes align
@@ -5594,7 +5594,7 @@ const ROWS: &[Row] = &[
         &[
             ("$T", "kind,text,frame.width,frame.height,childLayout,bindings.styles", true),
             ("$F", TEXT_FLOW_PARENT, false),
-            ("$A", "frame,visible,childLayout", true),
+            ("$A", "frame,hidden,childLayout", true),
         ],
     ),
     // format.alignRight: no ids -> the selection ($T and its subtree); writes align
@@ -5607,7 +5607,7 @@ const ROWS: &[Row] = &[
         &[
             ("$T", "kind,text,frame.width,frame.height,childLayout,bindings.styles", true),
             ("$F", TEXT_FLOW_PARENT, false),
-            ("$A", "frame,visible,childLayout", true),
+            ("$A", "frame,hidden,childLayout", true),
         ],
     ),
     // format.justify: no ids -> the selection ($T and its subtree); writes align
@@ -5620,7 +5620,7 @@ const ROWS: &[Row] = &[
         &[
             ("$T", "kind,text,frame.width,frame.height,childLayout,bindings.styles", true),
             ("$F", TEXT_FLOW_PARENT, false),
-            ("$A", "frame,visible,childLayout", true),
+            ("$A", "frame,hidden,childLayout", true),
         ],
     ),
     // text.listStyle: no ids -> the selection ($T and its subtree); sets every paragraph's list
@@ -5633,7 +5633,7 @@ const ROWS: &[Row] = &[
         &[
             ("$T", "kind,text,frame.width,frame.height,childLayout,bindings.styles", true),
             ("$F", TEXT_FLOW_PARENT, false),
-            ("$A", "frame,visible,childLayout", true),
+            ("$A", "frame,hidden,childLayout", true),
         ],
     ),
     // text.paragraphIndent: no ids -> the selection ($T and its subtree); writes indent
@@ -5646,7 +5646,7 @@ const ROWS: &[Row] = &[
         &[
             ("$T", "kind,text,frame.width,frame.height,childLayout,bindings.styles", true),
             ("$F", TEXT_FLOW_PARENT, false),
-            ("$A", "frame,visible,childLayout", true),
+            ("$A", "frame,hidden,childLayout", true),
         ],
     ),
     // text.paragraphSpacing: no ids -> the selection ($T and its subtree); writes spacing
@@ -5659,7 +5659,7 @@ const ROWS: &[Row] = &[
         &[
             ("$T", "kind,text,frame.width,frame.height,childLayout,bindings.styles", true),
             ("$F", TEXT_FLOW_PARENT, false),
-            ("$A", "frame,visible,childLayout", true),
+            ("$A", "frame,hidden,childLayout", true),
         ],
     ),
     // text.maxLines: no ids -> the selection ($T and its subtree); reads auto_resize, writes max lines/truncate
@@ -5672,7 +5672,7 @@ const ROWS: &[Row] = &[
         &[
             ("$T", "kind,text,frame.width,frame.height,childLayout,bindings.styles", true),
             ("$F", TEXT_FLOW_PARENT, false),
-            ("$A", "frame,visible,childLayout", true),
+            ("$A", "frame,hidden,childLayout", true),
         ],
     ),
     // text.paragraphSpacing: edit session: the whole edited layer (no ids)
@@ -5685,7 +5685,7 @@ const ROWS: &[Row] = &[
         &[
             ("$T", "kind,text,frame.width,frame.height,childLayout,bindings.styles", true),
             ("$F", TEXT_FLOW_PARENT, false),
-            ("$A", "frame,visible,childLayout", true),
+            ("$A", "frame,hidden,childLayout", true),
         ],
     ),
     // text.maxLines: edit session: the whole edited layer
@@ -5698,7 +5698,7 @@ const ROWS: &[Row] = &[
         &[
             ("$T", "kind,text,frame.width,frame.height,childLayout,bindings.styles", true),
             ("$F", TEXT_FLOW_PARENT, false),
-            ("$A", "frame,visible,childLayout", true),
+            ("$A", "frame,hidden,childLayout", true),
         ],
     ),
     // text.setFeatures: edit session: the whole edited layer (features are per layer)
@@ -5711,7 +5711,7 @@ const ROWS: &[Row] = &[
         &[
             ("$T", "kind,text,frame.width,frame.height,childLayout,bindings.styles", true),
             ("$F", TEXT_FLOW_PARENT, false),
-            ("$A", "frame,visible,childLayout", true),
+            ("$A", "frame,hidden,childLayout", true),
         ],
     ),
     // text.pathOptions: no ids -> the selected text on a path; reads its start/flip, writes them
@@ -5762,7 +5762,7 @@ const ROWS: &[Row] = &[
         &[
             ("$T", "kind,text,frame.width,frame.height,childLayout,bindings.bound,bindings.styles", true),
             ("$F", TEXT_FLOW_PARENT, false),
-            ("$A", "frame,visible,childLayout", true),
+            ("$A", "frame,hidden,childLayout", true),
         ],
     ),
     // text.style: inside a text edit session no id -> the selection, which begin made the edited layer (the edit range is NOT used)
@@ -5775,7 +5775,7 @@ const ROWS: &[Row] = &[
         &[
             ("$T", "kind,text,frame.width,frame.height,childLayout,bindings.bound,bindings.styles", true),
             ("$F", TEXT_FLOW_PARENT, false),
-            ("$A", "frame,visible,childLayout", true),
+            ("$A", "frame,hidden,childLayout", true),
         ],
     ),
     // text.fit: no ids -> the selected fixed-width text
@@ -5802,7 +5802,7 @@ const ROWS: &[Row] = &[
         &[
             ("$T", "kind,text,frame.width,frame.height,childLayout,bindings.bound,bindings.styles", true),
             ("$F", TEXT_FLOW_PARENT, false),
-            ("$A", "frame,visible,childLayout", true),
+            ("$A", "frame,hidden,childLayout", true),
         ],
     ),
     // ---- Reading 4: the fallback paths ----
@@ -5824,7 +5824,7 @@ const ROWS: &[Row] = &[
         "selection",
         &[(
             "$V",
-            "kind,frame,strokes,stroke,name,opacity,props.blend,effects,bindings.styles,constraints,childLayout,visible,locked,~hierarchy",
+            "kind,frame,strokes,stroke,name,opacity,props.blend,effects,bindings.styles,constraints,childLayout,hidden,locked,~hierarchy",
             true,
         )],
     ),
@@ -5915,8 +5915,8 @@ const ROWS: &[Row] = &[
         &[],
         "selection",
         &[
-            ("$R", "kind,frame,corners,visible,locked,name,fills,strokes,stroke,effects,opacity,props.blend,~hierarchy", true),
-            ("$E", "kind,frame,visible,locked,strokes,stroke,~hierarchy", true),
+            ("$R", "kind,frame,corners,hidden,locked,name,fills,strokes,stroke,effects,opacity,props.blend,~hierarchy", true),
+            ("$E", "kind,frame,hidden,locked,strokes,stroke,~hierarchy", true),
             ("$Th", "anchor", false),
         ],
     ),
@@ -5930,8 +5930,8 @@ const ROWS: &[Row] = &[
         &[],
         "selection",
         &[
-            ("$R", "kind,frame,corners,visible,locked,strokes,stroke,~hierarchy", true),
-            ("$E", "kind,frame,visible,locked,strokes,stroke,~hierarchy", true),
+            ("$R", "kind,frame,corners,hidden,locked,strokes,stroke,~hierarchy", true),
+            ("$E", "kind,frame,hidden,locked,strokes,stroke,~hierarchy", true),
             ("$Th", "anchor", false),
         ],
     ),
@@ -6147,7 +6147,7 @@ const ROWS: &[Row] = &[
         r##"{"name": "Show", "type": "boolean"}"##,
         &["$KT"],
         "selection",
-        &[("$K", "kind", true), ("$KT", "visible,kind,text,instance", true), ("$I", "kind", false), ("$IT", "instance,mirrors", true)],
+        &[("$K", "kind", true), ("$KT", "hidden,kind,text,instance", true), ("$I", "kind", false), ("$IT", "instance,mirrors", true)],
     ),
     // component.editProperty: no id: the selected component; text default replaced in its kind
     r("component.editProperty", r##"{"name": "Label", "default": "Hi"}"##, &["$K"], "selection", &[("$K", "kind", true)]),

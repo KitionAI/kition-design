@@ -66,7 +66,7 @@ fn overrides_survive_main_edits() {
     ex(&mut s, "node.set", json!({"id": ibg, "props": {"fill": "#00ff00", "stroke": "#0000ff", "strokeWeight": 2, "name": "Background"}}));
     ex(&mut s, "node.set", json!({"id": ibg, "props": {"effects": [{"kind": "dropShadow"}]}}));
     ex(&mut s, "text.set", json!({"id": ititle, "characters": "Overridden"}));
-    ex(&mut s, "node.set", json!({"id": idot, "props": {"visible": false}}));
+    ex(&mut s, "node.set", json!({"id": idot, "props": {"hidden": true}}));
     let ov = node(&s, ibg).overrides;
     for g in ["fills", "strokes", "effects", "name"] {
         assert!(ov.contains(g), "{g} in {ov:?}");
@@ -75,7 +75,7 @@ fn overrides_survive_main_edits() {
     ex(&mut s, "node.set", json!({"id": bg, "props": {"fill": "#123456", "cornerRadius": 8, "name": "Bg2", "strokeWeight": 5}}));
     ex(&mut s, "text.set", json!({"id": title, "characters": "Main text"}));
     ex(&mut s, "node.set", json!({"id": title, "props": {"fontSize": 30}}));
-    ex(&mut s, "node.set", json!({"id": dot, "props": {"fill": "#00ffff", "width": 10, "visible": true}}));
+    ex(&mut s, "node.set", json!({"id": dot, "props": {"fill": "#00ffff", "width": 10, "hidden": false}}));
     ex(&mut s, "node.set", json!({"id": c, "props": {"fill": "#fafafa"}}));
     healthy(&s);
     assert_eq!(copy_of(&s, i, bg), ibg, "ids are stable across syncs");
@@ -449,7 +449,7 @@ fn boolean_property_default_is_the_mains_visibility() {
     let i = idv(&ex(&mut s, "instance.add", json!({"component": c, "x": 300, "y": 0})));
     assert!(!node(&s, copy_of(&s, i, dot)).visible);
     // Without a default, the property takes the layer's visibility.
-    ex(&mut s, "node.set", json!({"id": bg, "props": {"visible": false}}));
+    ex(&mut s, "node.set", json!({"id": bg, "props": {"hidden": true}}));
     ex(&mut s, "component.addProperty", json!({"id": c, "name": "Show bg", "type": "boolean", "layer": bg}));
     assert_eq!(bool_default(&s, c, "Show bg"), Some(false));
     assert!(!node(&s, bg).visible);
@@ -466,7 +466,7 @@ fn boolean_property_default_is_the_mains_visibility() {
     assert!(!node(&s, dot).visible && !node(&s, title).visible);
     assert_eq!(bool_default(&s, c, "Dot"), Some(false));
     // Showing a bound layer on the main is the property's new default, for its other layers too.
-    ex(&mut s, "node.set", json!({"id": dot, "props": {"visible": true}}));
+    ex(&mut s, "node.set", json!({"id": dot, "props": {"hidden": false}}));
     assert_eq!(bool_default(&s, c, "Dot"), Some(true));
     assert!(node(&s, title).visible);
     let j = idv(&ex(&mut s, "instance.add", json!({"component": c, "x": 600, "y": 0})));
@@ -474,7 +474,7 @@ fn boolean_property_default_is_the_mains_visibility() {
     assert!(!node(&s, copy_of(&s, i, dot)).visible, "existing instances keep their values");
     // Hiding a layer inside an instance is an override there, not a new default.
     let jdot = copy_of(&s, j, dot);
-    ex(&mut s, "node.set", json!({"id": jdot, "props": {"visible": false}}));
+    ex(&mut s, "node.set", json!({"id": jdot, "props": {"hidden": true}}));
     assert_eq!(bool_default(&s, c, "Dot"), Some(true));
     assert!(node(&s, dot).visible);
     // Undo puts the default and the layers back together.
@@ -503,7 +503,7 @@ fn boolean_property_default_follows_across_variants() {
     ex(&mut s, "component.editProperty", json!({"id": set, "name": "Show label", "default": true}));
     assert!(labels.iter().all(|l| node(&s, *l).visible));
     // Hiding the label in one variant is the set's default: the other variant's label follows.
-    ex(&mut s, "node.set", json!({"id": labels[1], "props": {"visible": false}}));
+    ex(&mut s, "node.set", json!({"id": labels[1], "props": {"hidden": true}}));
     assert!(variants.iter().all(|v| bool_default(&s, *v, "Show label") == Some(false)));
     assert!(!node(&s, labels[0]).visible);
     let i = idv(&ex(&mut s, "instance.add", json!({"component": set, "x": 0, "y": 200})));

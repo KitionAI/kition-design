@@ -75,9 +75,9 @@ fn labels_of_frames_that_cant_be_picked_do_nothing() {
     s.pointer(&ev(PointerKind::Down, c)).unwrap();
     s.pointer(&ev(PointerKind::Up, c)).unwrap();
     assert!(s.selection().is_empty(), "a locked frame isn't picked by its label");
-    ex(&mut s, "node.set", json!({"id": f, "locked": false, "visible": false}));
+    ex(&mut s, "node.set", json!({"id": f, "locked": false, "hidden": true}));
     assert_eq!(label_at(s.doc().unwrap(), page, &s.tool.labels, c), None);
-    ex(&mut s, "node.set", json!({"id": f, "visible": true}));
+    ex(&mut s, "node.set", json!({"id": f, "hidden": false}));
     // Another page: the old page's labels don't apply.
     ex(&mut s, "page.add", json!({"name": "Two"}));
     let two = s.page().unwrap();

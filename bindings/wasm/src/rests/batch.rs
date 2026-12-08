@@ -253,7 +253,7 @@ fn node_input(doc: &Document, id: NodeId, path: &str, collected: &mut Rest<'_>) 
         "name" => &["name"],
         "type" => &["kind.kind"],
         "rotation" => &["frame.transform"],
-        "visible" => &["visible"],
+        "hidden" => &["hidden"],
         "locked" => &["locked"],
         "opacity" => &["opacity"],
         "blend" => &["props.blend"],
@@ -420,7 +420,7 @@ fn grid_input(doc: &Document, id: NodeId, collected: &mut Rest<'_>) {
     collected.need(parent.0, &["layout", "nodes"], false);
     if let Some(parent) = doc.node(parent) {
         for child in &parent.children {
-            collected.need(child.0, &["visible", "childLayout"], true);
+            collected.need(child.0, &["hidden", "childLayout"], true);
         }
     }
 }

@@ -2,7 +2,7 @@ format: 1
 id: regressions/issue-2
 feature: design.agent.observe
 intent: >-
-  Answers use the keys the inputs take: interactions in node.get have durationMs (not
+  Answers use the keys the inputs take: interactions in node.get have duration (not
   duration_ms), text styles in style.list fontFamily and fontSize; an ellipse's arc reads back in
   the degrees given, without float noise (250, not 250.00000000000003).
 layer: gate

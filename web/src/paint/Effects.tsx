@@ -20,7 +20,7 @@ import { swatchLook } from './Swatch'
 import { EyeIcon, EyeOffIcon, MinusIcon, PlusIcon, SparkleIcon, StylesIcon } from '@kition/tessera/icons/react'
 import { fieldDone } from '../kit/focus'
 
-export type EffectJson = Record<string, unknown> & { kind: string; visible?: boolean }
+export type EffectJson = Record<string, unknown> & { kind: string; hidden?: boolean }
 
 export const EFFECT_TYPES: Array<[string, string]> = [
   ['dropShadow', 'Drop shadow'],
@@ -123,7 +123,7 @@ function EffectRow({ data, index, effect, open, drag, onRemoved }: { data: Selec
     },
     ...(clipboardState().effect ? [{ label: t('Paste effect'), onSelect: () => void run('effect.paste', { ids, index }) }] : []),
   ], `${testId}-menu`)
-  const visible = effect.visible !== false
+  const visible = effect.hidden !== true
   return (
     <div className="design-paint-row" {...drag.row(index)} data-testid={testId}>
       <div onContextMenu={menu.open}>
@@ -141,7 +141,7 @@ function EffectRow({ data, index, effect, open, drag, onRemoved }: { data: Selec
             label={t('Type')}
             data={dropdownTip(EFFECT_TYPES.map(([id, l]) => ({ value: id, label: t(l) })), effect.kind)}
           />
-          <IconButton size="2xs" icon={visible ? EyeIcon : EyeOffIcon} label={t('Toggle')} data-tip={t('Toggle')} onClick={() => void run('effect.set', { ids, index, effect: { ...effect, visible: !visible } })} data-testid={`${testId}-visible`} tooltip="none" />
+          <IconButton size="2xs" icon={visible ? EyeIcon : EyeOffIcon} label={t('Toggle')} data-tip={t('Toggle')} onClick={() => void run('effect.set', { ids, index, effect: { ...effect, hidden: visible } })} data-testid={`${testId}-visible`} tooltip="none" />
           <IconButton
             size="2xs"
             icon={MinusIcon}
@@ -213,7 +213,7 @@ function EffectSettings({ data, index, effect }: { data: SelectionData; index: n
     case 'layerBlur':
     case 'backgroundBlur': {
       const progressive = effect.blurType === 'progressive'
-      const single = ids.length === 1 && effect.visible !== false && progressive
+      const single = ids.length === 1 && effect.hidden !== true && progressive
       return (
         <div className="design-effect-settings" data-testid={`design-effect-${index}-panel`}>
           <Row>

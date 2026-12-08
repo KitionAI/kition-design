@@ -28,14 +28,14 @@ export type Paint = {
 const num = (v: unknown, fallback: number) => (typeof v === 'number' && Number.isFinite(v) ? v : fallback)
 const point = (v: unknown, fallback: Point): Point => (Array.isArray(v) && v.length >= 2 ? [num(v[0], fallback[0]), num(v[1], fallback[1])] : fallback)
 
-const COMMON = new Set(['kind', 'opacity', 'visible', 'blend', 'colorAlpha', 'color'])
+const COMMON = new Set(['kind', 'opacity', 'hidden', 'blend', 'colorAlpha', 'color'])
 
 /** Reads one paint of the engine's JSON; null when it is not one. */
 export function readPaint(raw: unknown): Paint | null {
   if (!raw || typeof raw !== 'object') return null
   const v = raw as Record<string, unknown>
   const type = v.kind
-  const base = { opacity: num(v.opacity, 1), visible: v.visible !== false, blend: typeof v.blend === 'string' ? v.blend : 'normal' }
+  const base = { opacity: num(v.opacity, 1), visible: v.hidden !== true, blend: typeof v.blend === 'string' ? v.blend : 'normal' }
   if (type === 'solid') {
     const c = readColor(v.color) ?? BLACK
     return { ...base, type: 'solid', color: c, gradient: null, image: null, pattern: null }
@@ -64,7 +64,7 @@ const colorJson = (c: Color) => ({ r: c.r, g: c.g, b: c.b, a: c.a })
 
 /** The `paint` commands take. */
 export function paintJson(p: Paint): Record<string, unknown> {
-  const base = { opacity: p.opacity, visible: p.visible, blend: p.blend }
+  const base = { opacity: p.opacity, hidden: !p.visible, blend: p.blend }
   switch (p.type) {
     case 'solid':
       return { kind: 'solid', color: toCssHex(withAlpha(p.color, p.color.a)), ...base }

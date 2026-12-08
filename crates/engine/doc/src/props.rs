@@ -778,12 +778,14 @@ pub enum EffectKind {
 pub struct Effect {
     #[serde(flatten)]
     pub kind: EffectKind,
-    #[serde(default = "yes")]
+    /// Shown; stored as `hidden`.
+    #[serde(
+        rename = "hidden",
+        with = "kition_design_color::hidden",
+        default = "kition_design_color::hidden::shown",
+        skip_serializing_if = "kition_design_color::hidden::is_shown"
+    )]
     pub visible: bool,
-}
-
-fn yes() -> bool {
-    true
 }
 
 impl Effect {
@@ -1196,6 +1198,13 @@ pub struct LayoutGrid {
     pub offset: f64,
     pub align: GridAlign,
     pub color: Color,
+    /// Shown; stored as `hidden`.
+    #[serde(
+        rename = "hidden",
+        with = "kition_design_color::hidden",
+        default = "kition_design_color::hidden::shown",
+        skip_serializing_if = "kition_design_color::hidden::is_shown"
+    )]
     pub visible: bool,
 }
 
