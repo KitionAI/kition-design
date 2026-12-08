@@ -606,10 +606,10 @@ fn document_colors_are_counted_per_page() {
     }
     let v = s.execute("paint.documentColors", &json!({})).unwrap();
     let list: Vec<(String, u64)> =
-        v["colors"].as_array().unwrap().iter().map(|c| (c["color"].as_str().unwrap().to_string(), c["count"].as_u64().unwrap())).collect();
-    assert_eq!(list.first(), Some(&("0000FF".to_string(), 3)));
-    assert!(list.contains(&("FF0000".to_string(), 2)));
-    assert!(list.contains(&("00FF00".to_string(), 1)));
+        v["colors"].as_array().unwrap().iter().map(|c| (c["color"]["rgb"].as_str().unwrap().to_string(), c["count"].as_u64().unwrap())).collect();
+    assert_eq!(list.first(), Some(&("#0000FF".to_string(), 3)));
+    assert!(list.contains(&("#FF0000".to_string(), 2)));
+    assert!(list.contains(&("#00FF00".to_string(), 1)));
     let v = s.execute("paint.documentColors", &json!({"limit": 1})).unwrap();
     assert_eq!(v["colors"].as_array().unwrap().len(), 1);
     // Another page is separate.
