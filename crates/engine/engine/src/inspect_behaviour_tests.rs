@@ -350,3 +350,40 @@ fn rem_conversion_keeps_the_original_pixels() {
     assert_eq!(f("padding: 3px;", 16.0), "padding: 0.1875rem;");
     assert_eq!(f("gap: 0.5px;", 16.0), "gap: 0.03125rem;");
 }
+
+/// A value node.get reads goes back to node.set unchanged and changes nothing: a rotation, the
+/// paints, a text's style and an interaction, each in the shape the read gives it.
+#[test]
+fn values_read_and_written_back_change_nothing() {
+    let mut s = Session::new();
+    let screen = id(&ex(&mut s, "frame.add", json!({"x": 600, "y": 0, "width": 200, "height": 200})));
+    let r = rect(&mut s, 10.0, 20.0, 80.0, 40.0, None);
+    set(
+        &mut s,
+        &[r],
+        json!({
+            "rotation": 30,
+            "fills": [
+                {"kind": "solid", "color": {"rgb": "#3070E0", "alpha": 0.5}},
+                {"kind": "solid", "color": {"rgb": "#FFFFFF"}, "opacity": 0.4, "blend": "multiply"}
+            ]
+        }),
+    );
+    ex(&mut s, "proto.interaction.add", json!({"id": r, "dest": screen}));
+    let t = id(&ex(&mut s, "node.add", json!({"kind": "text", "text": "Hello", "x": 0, "y": 100})));
+    set(&mut s, &[t], json!({"fontSize": 20, "lineHeight": "150%", "letterSpacing": "2%", "textAlign": "center"}));
+    let cases: [(NodeId, &[&str]); 2] =
+        [(r, &["rotation", "fills", "interactions"]), (t, &["fontFamily", "fontStyle", "fontSize", "lineHeight", "letterSpacing", "textAlign"])];
+    for (layer, keys) in cases {
+        let read = ex(&mut s, "node.get", json!({"id": layer}));
+        let before = s.doc().unwrap().clone();
+        for key in keys {
+            assert!(read.get(*key).is_some(), "node.get reads `{key}`: {read}");
+            let mut props = serde_json::Map::new();
+            props.insert((*key).to_owned(), read[*key].clone());
+            set(&mut s, &[layer], Value::Object(props));
+            assert_eq!(s.doc().unwrap().node(layer), before.node(layer), "`{key}` written back as read ({}) changes nothing", read[*key]);
+        }
+        assert_eq!(ex(&mut s, "node.get", json!({"id": layer})), read, "and reads back the same");
+    }
+}
