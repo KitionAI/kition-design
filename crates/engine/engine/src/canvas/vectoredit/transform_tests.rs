@@ -171,12 +171,12 @@ fn box_commands_resize_rotate_and_transform() {
     ex(&mut s, "vector.edit.resize", json!({"height": 200, "center": true}));
     let r = s.doc().unwrap().world_bounds(id).unwrap();
     assert_eq!((r.y0, r.y1), (-50.0, 150.0), "about the centre");
-    // Rotation is counter-clockwise like a layer's.
+    // Rotation is clockwise like a layer's.
     s.undo().unwrap();
     s.undo().unwrap();
     select_all(&mut s);
     let v = vertex_at(&net(&s, id), 100.0, 0.0);
-    ex(&mut s, "vector.edit.rotate", json!({"angle": 90}));
+    ex(&mut s, "vector.edit.rotate", json!({"angle": -90}));
     assert!(near(page_pt(&s, id, v), pt(0.0, 0.0)), "{:?}", page_pt(&s, id, v));
     s.undo().unwrap();
     select_all(&mut s);
@@ -338,8 +338,8 @@ fn edit_mode_transform_commands_survive_junk() {
 fn two_layers(s: &mut Session) -> (NodeId, NodeId) {
     let mut square = |x: f64| crate::params::id_of(&ex(s, "shape.rectangle", json!({"x": x, "y": 0, "width": 100, "height": 100}))["id"]).unwrap();
     let (a, b) = (square(0.0), square(200.0));
-    ex(s, "node.set", json!({"id": a, "props": {"rotation": -20}}));
-    ex(s, "node.set", json!({"id": b, "props": {"rotation": 30}}));
+    ex(s, "node.set", json!({"id": a, "props": {"rotation": 20}}));
+    ex(s, "node.set", json!({"id": b, "props": {"rotation": -30}}));
     ex(s, "view.snapGeometry", json!({"on": false}));
     ex(s, "view.snapObjects", json!({"on": false}));
     ex(s, "view.snapPixel", json!({"on": false}));

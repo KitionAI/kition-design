@@ -109,7 +109,7 @@ fn width_height_and_x_y_follow_node_create() {
 fn rotation_stays_and_turns_about_the_new_box() {
     let mut s = Session::new();
     let v = vector(&mut s, json!({"path": "M0 0 L10 10", "x": 0, "y": 0}));
-    ex(&mut s, "node.set", json!({"ids": [v], "props": {"rotation": 90}}));
+    ex(&mut s, "node.set", json!({"ids": [v], "props": {"rotation": -90}}));
     let t = s.doc().unwrap().node(v).unwrap().transform;
     ex(&mut s, "node.set", json!({"ids": [v], "props": {"path": "M0 0 L40 0 L40 20 Z"}}));
     let n = s.doc().unwrap().node(v).unwrap();

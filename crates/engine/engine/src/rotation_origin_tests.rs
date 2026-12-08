@@ -68,20 +68,20 @@ fn rotation_field_and_rotate_commands_turn_about_a_moved_origin() {
     let r = rect(&mut s);
     s.execute("transform.setRotationOrigin", &json!({"x": 100, "y": 100})).unwrap();
     // The rotation field (node.set) keeps the bottom-right corner where it is.
-    s.execute("node.set", &json!({"ids": [r], "props": {"rotation": 30}})).unwrap();
+    s.execute("node.set", &json!({"ids": [r], "props": {"rotation": -30}})).unwrap();
     let doc = s.doc().unwrap();
     assert!(near(doc.world_transform(r) * Point::new(100.0, 100.0), Point::new(100.0, 100.0)));
-    assert!((kition_design_geom::rotation_degrees(doc.node(r).unwrap().transform) - 30.0).abs() < 1e-6);
+    assert!((kition_design_geom::rotation_degrees(doc.node(r).unwrap().transform) + 30.0).abs() < 1e-6);
     // So do Rotate 90° and transform.rotate without a pivot.
     s.execute("object.rotateLeft", &json!({})).unwrap();
-    s.execute("transform.rotate", &json!({"degrees": 15})).unwrap();
+    s.execute("transform.rotate", &json!({"degrees": -15})).unwrap();
     let doc = s.doc().unwrap();
     assert!(near(doc.world_transform(r) * Point::new(100.0, 100.0), Point::new(100.0, 100.0)));
-    assert!((kition_design_geom::rotation_degrees(doc.node(r).unwrap().transform) - 135.0).abs() < 1e-6);
+    assert!((kition_design_geom::rotation_degrees(doc.node(r).unwrap().transform) + 135.0).abs() < 1e-6);
     // Another layer's field turns about its own centre, as before.
     let other = id_of(&s.execute("shape.rectangle", &json!({"x": 300, "y": 0, "width": 100, "height": 100})).unwrap()["id"]).unwrap();
     s.execute("select.set", &json!({"ids": [r]})).unwrap();
-    s.execute("node.set", &json!({"ids": [other], "props": {"rotation": 45}})).unwrap();
+    s.execute("node.set", &json!({"ids": [other], "props": {"rotation": -45}})).unwrap();
     let c = s.doc().unwrap().world_bounds(other).unwrap().center();
     assert!(near(c, Point::new(350.0, 50.0)));
     // Reset puts it back at the centre.

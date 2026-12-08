@@ -29,7 +29,7 @@ fn corners_in(s: &Session, frame: Affine, id: NodeId) -> Vec<Point> {
 #[test]
 fn shared_rotation_turns_the_box_with_the_layers() {
     let mut s = Session::new();
-    let ids = [rect(&mut s, 0.0, 0.0, 30.0), rect(&mut s, 40.0, 120.0, 30.0)];
+    let ids = [rect(&mut s, 0.0, 0.0, -30.0), rect(&mut s, 40.0, 120.0, -30.0)];
     let (frame, w, h) = selection_frame(s.doc().unwrap(), &ids).unwrap();
     // The box's axes follow the layers': each sits upright in it, and the box hugs them.
     let pts: Vec<Point> = ids.iter().flat_map(|i| corners_in(&s, frame, *i)).collect();
@@ -46,7 +46,7 @@ fn shared_rotation_turns_the_box_with_the_layers() {
 #[test]
 fn different_or_right_angle_rotations_keep_the_page_aligned_box() {
     let mut s = Session::new();
-    for (r0, r1) in [(30.0, 45.0), (90.0, 90.0), (0.0, 180.0)] {
+    for (r0, r1) in [(-30.0, -45.0), (-90.0, -90.0), (0.0, -180.0)] {
         let ids = [rect(&mut s, 0.0, 0.0, r0), rect(&mut s, 200.0, 50.0, r1)];
         let doc = s.doc().unwrap();
         let b = doc.bounds_of(&ids).unwrap();
@@ -58,7 +58,7 @@ fn different_or_right_angle_rotations_keep_the_page_aligned_box() {
 #[test]
 fn resizing_a_rotated_multi_selection_scales_along_its_axes() {
     let mut s = Session::new();
-    let ids = [rect(&mut s, 0.0, 0.0, 30.0), rect(&mut s, 40.0, 120.0, 30.0)];
+    let ids = [rect(&mut s, 0.0, 0.0, -30.0), rect(&mut s, 40.0, 120.0, -30.0)];
     s.execute("select.set", &json!({"ids": ids})).unwrap();
     let (frame, w, h) = selection_frame(s.doc().unwrap(), &ids).unwrap();
     // Drag the bottom-right handle to make the box 1.5× wider and 2× taller.
@@ -74,7 +74,7 @@ fn resizing_a_rotated_multi_selection_scales_along_its_axes() {
     for i in ids {
         let n = doc.node(i).unwrap();
         assert!(near(n.width, 150.0) && near(n.height, 100.0), "{} {}", n.width, n.height);
-        assert!(near(kition_design_geom::rotation_degrees(n.transform), 30.0));
+        assert!(near(kition_design_geom::rotation_degrees(n.transform), -30.0));
     }
     // One undo step restores both.
     s.execute("edit.undo", &json!({})).unwrap();

@@ -21,7 +21,7 @@ fn design() -> DesignDocument {
     doc.execute("shape.ellipse", json!({ "x": 200, "y": 40, "width": 90, "height": 60, "parent": frame, "props": fill("#E03030") })).unwrap();
     doc.execute("effect.add", json!({ "kind": "dropShadow" })).unwrap();
     doc.execute("shape.rectangle", json!({ "x": 60, "y": 160, "width": 120, "height": 50, "parent": frame, "props": fill("#20A060") })).unwrap();
-    doc.execute("transform.rotate", json!({ "degrees": 30 })).unwrap();
+    doc.execute("transform.rotate", json!({ "degrees": -30 })).unwrap();
     doc.execute("edit.deselectAll", json!({})).unwrap();
     doc.mark_saved();
     doc

@@ -104,7 +104,7 @@ fn unsafe_selections_and_invalid_axes_are_rejected_without_changes() {
 fn rotated_parents_use_page_space_and_cancellation_stays_with_its_document() {
     let mut s = Session::new();
     let f =
-        NodeId(s.execute("frame.add", &json!({"x":100,"y":100,"width":300,"height":200,"props":{"rotation":90}})).unwrap()["id"].as_u64().unwrap());
+        NodeId(s.execute("frame.add", &json!({"x":100,"y":100,"width":300,"height":200,"props":{"rotation":-90}})).unwrap()["id"].as_u64().unwrap());
     let a = rect(&mut s, 0., 0., 50., 40., Some(f));
     let b = rect(&mut s, 70., 0., 50., 40., Some(f));
     let before = xy(&s, b);

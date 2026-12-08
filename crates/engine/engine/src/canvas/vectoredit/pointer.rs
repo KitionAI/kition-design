@@ -190,7 +190,7 @@ impl Session {
     pub fn vector_edit_box(&self) -> Option<[Point; 4]> {
         let ds = self.ds().ok()?;
         if let Gesture::Vector(VGesture::BoxRotate { b, angle, .. }) = &self.tool.gesture {
-            let m = kition_design_geom::rotate_about(Affine::IDENTITY, b.center(), -angle);
+            let m = kition_design_geom::rotate_about(Affine::IDENTITY, b.center(), *angle);
             return Some(b.corners().map(|c| m * c));
         }
         transform::shown_box(&ds.doc, ds.vector_edit.as_ref()?).map(|b| b.corners())
@@ -947,7 +947,7 @@ impl Session {
                 if ev.shift {
                     angle = (angle / 15.0).round() * 15.0;
                 }
-                let m = kition_design_geom::rotate_about(Affine::IDENTITY, c, -angle);
+                let m = kition_design_geom::rotate_about(Affine::IDENTITY, c, angle);
                 self.preview(|doc, _| transform::transform_box(doc, id, &b, m))?;
                 self.tool.overlay.cursor = Cursor::Rotate((ev.p() - c).atan2().to_degrees());
                 self.vgesture(VGesture::BoxRotate { b, start_angle, angle });

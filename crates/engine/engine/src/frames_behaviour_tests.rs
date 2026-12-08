@@ -205,14 +205,14 @@ fn grouping_and_ungrouping_keep_layers_in_place() {
     let mut s = Session::new();
     let a = rect(&mut s, 0.0, 0.0, 40.0, 20.0, None);
     let b = rect(&mut s, 60.0, 30.0, 20.0, 20.0, None);
-    ex(&mut s, "node.set", json!({"id": b, "props": {"rotation": 45}}));
+    ex(&mut s, "node.set", json!({"id": b, "props": {"rotation": -45}}));
     let before = (wb(&s, a), wb(&s, b));
     let g = id(ex(&mut s, "arrange.group", json!({"ids": [a, b]})));
     assert_eq!((wb(&s, a), wb(&s, b)), before);
     let hug = s.doc().unwrap().bounds_of(&[a, b]).unwrap();
     assert_eq!(wb(&s, g), (hug.x0, hug.y0, hug.width(), hug.height()), "the group hugs its layers");
     // Rotating the group turns its layers with it; ungrouping leaves them where they ended up.
-    ex(&mut s, "transform.rotate", json!({"ids": [g], "degrees": 30}));
+    ex(&mut s, "transform.rotate", json!({"ids": [g], "degrees": -30}));
     let worlds = |s: &Session| [a, b].map(|i| s.doc().unwrap().world_transform(i));
     let turned = worlds(&s);
     ex(&mut s, "arrange.ungroup", json!({"ids": [g]}));
@@ -299,7 +299,7 @@ fn x_and_y_are_relative_to_the_frame_not_the_group() {
     ex(&mut s, "arrange.group", json!({"ids": [c, d]}));
     assert_eq!(xy(&mut s, d), (520.0, 50.0));
     // A rotated group: its layers' X/Y are still in the frame's axes.
-    ex(&mut s, "transform.rotate", json!({"ids": [g], "degrees": 90}));
+    ex(&mut s, "transform.rotate", json!({"ids": [g], "degrees": -90}));
     let t = s.doc().unwrap().world_transform(a).as_coeffs();
     let (x, y) = xy(&mut s, a);
     assert!((x - (t[4] - 100.0)).abs() < 1e-9 && (y - (t[5] - 100.0)).abs() < 1e-9, "{x} {y}");

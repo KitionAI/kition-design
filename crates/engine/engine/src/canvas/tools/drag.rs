@@ -368,7 +368,7 @@ impl Session {
                 let (c, ids) = (*center, ids.clone());
                 self.preview(|doc, _| {
                     for i in &ids {
-                        crate::cmd::arrange::rotate_world(doc, *i, c, -a)?;
+                        crate::cmd::arrange::rotate_world(doc, *i, c, a)?;
                     }
                     Ok(())
                 })?;

@@ -221,20 +221,14 @@ pub(super) fn specs() -> Vec<CommandSpec> {
                 Ok(json!({"ok": true}))
             }
         ),
-        spec!(
-            "vector.edit.rotate",
-            "Rotate points",
-            "{angle (degrees, counter-clockwise), cx?, cy? (page pivot; default the box centre)}",
-            true,
-            |s, p| {
-                let (ve, b) = selected_box(s, "vector.edit.rotate")?;
-                let angle = req_num("vector.edit.rotate", p, "angle")?;
-                let c = b.center();
-                let pivot = Point::new(num_or(p, "cx", c.x), num_or(p, "cy", c.y));
-                transform_points(s.doc_mut()?, ve.id, &b.points, kition_design_geom::rotate_about(Affine::IDENTITY, pivot, angle))?;
-                Ok(json!({"ok": true}))
-            }
-        ),
+        spec!("vector.edit.rotate", "Rotate points", "{angle (degrees, clockwise), cx?, cy? (page pivot; default the box centre)}", true, |s, p| {
+            let (ve, b) = selected_box(s, "vector.edit.rotate")?;
+            let angle = req_num("vector.edit.rotate", p, "angle")?;
+            let c = b.center();
+            let pivot = Point::new(num_or(p, "cx", c.x), num_or(p, "cy", c.y));
+            transform_points(s.doc_mut()?, ve.id, &b.points, kition_design_geom::rotate_about(Affine::IDENTITY, pivot, angle))?;
+            Ok(json!({"ok": true}))
+        }),
         spec!(
             "vector.edit.transform",
             "Transform points",

@@ -250,3 +250,11 @@ export function parseHex(text: string): Color | null {
 
 /** A number as upstream prints it: up to two decimals, no trailing zeros. */
 export const fmt = (v: number) => String(round2(v))
+
+/**
+ * The rotation a person sees and types in the Rotation field for a stored rotation, and back (the
+ * conversion is its own inverse). The engine stores, takes and reads rotations clockwise on the
+ * canvas (the x axis turning toward the y axis is positive); a design tool's rotation field counts
+ * counter-clockwise, so the sign flips here and only here, at the display boundary.
+ */
+export const shownRotation = (degrees: number): number => (degrees === 0 ? 0 : -degrees)

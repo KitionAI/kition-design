@@ -209,7 +209,7 @@ fn copying_a_component_does_not_link_to_an_id_reused_after_undo() {
 fn pasted_component_instances_keep_the_copied_transform_in_the_target_frame() {
     let mut s = Session::new();
     let k = kit(&mut s);
-    ex(&mut s, "node.set", json!({"id": k.card, "props": {"rotation": 30}}));
+    ex(&mut s, "node.set", json!({"id": k.card, "props": {"rotation": -30}}));
     let original = s.doc().unwrap().world_transform(k.card);
     let frame = idv(&ex(&mut s, "frame.add", json!({"x": -100, "y": -100, "width": 1000, "height": 1000})));
     ex(&mut s, "edit.copy", json!({"ids": [k.card]}));
@@ -518,7 +518,13 @@ fn what_instances_cannot_override_is_refused() {
     let rows: Vec<Row> = vec![
         ("move a layer", "node.set", json!({"id": "$", "props": {"x": 50}}), Layer::Bg, "\"position of any layers within the component\""),
         ("nudge a layer", "transform.nudge", json!({"ids": ["$"], "dx": 1, "dy": 0}), Layer::Bg, "position"),
-        ("rotate a layer", "node.set", json!({"id": "$", "props": {"rotation": 15}}), Layer::Bg, "position and rotation come with the layer's place"),
+        (
+            "rotate a layer",
+            "node.set",
+            json!({"id": "$", "props": {"rotation": -15}}),
+            Layer::Bg,
+            "position and rotation come with the layer's place",
+        ),
         ("flip a layer", "object.flipH", json!({"ids": ["$"]}), Layer::Bg, "position"),
         (
             "change constraints",

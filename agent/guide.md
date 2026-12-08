@@ -98,7 +98,7 @@ the call. A command that falls back to those inputs needs the corresponding cont
   [`node.add`](/kits/design/commands/node.add/), [`text.add`](/kits/design/commands/text.add/) and
   [`node.set`](/kits/design/commands/node.set/) are **relative to the parent frame** (groups don't count).
   [`select.area`](/kits/design/commands/select.area/), and a preview's `area` (in `target` and in the answer) are in **page
-  coordinates**. `rotation` is in degrees, `opacity` runs from 0 to 1.
+  coordinates**. `rotation` (and `transform.rotate`'s `degrees`) is in degrees, clockwise on the canvas (the x axis turning toward the y axis is positive; the editor's Rotation field shows the opposite sign), `opacity` runs from 0 to 1.
 - **Stacking.** A parent stores its children bottom first: `index` 0 (as
   [`node.reorder`](/kits/design/commands/node.reorder/) and [`node.reparent`](/kits/design/commands/node.reparent/)
   take it) is the bottom, except in an auto layout frame with `reverseZ` (canvas stacking: first on

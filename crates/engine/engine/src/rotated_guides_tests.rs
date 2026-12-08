@@ -77,7 +77,7 @@ fn a_rotated_frames_guides_run_along_its_axes_and_span_it() {
 
 #[test]
 fn a_ruler_guide_dropped_on_a_turned_frame_takes_its_nearer_axis() {
-    for (rotation, same) in [(0.0, true), (30.0, true), (-40.0, true), (60.0, false), (90.0, false), (150.0, true), (180.0, true)] {
+    for (rotation, same) in [(0.0, true), (-30.0, true), (40.0, true), (-60.0, false), (-90.0, false), (-150.0, true), (-180.0, true)] {
         let (s, frame, _) = setup(rotation);
         let doc = s.doc().unwrap();
         assert_eq!(frame_axis(doc, frame, true), same, "{rotation}°");

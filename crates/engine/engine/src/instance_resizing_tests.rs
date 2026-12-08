@@ -120,7 +120,7 @@ fn layers_in_instances_resize_but_keep_their_place() {
     assert_eq!(node(&s, it).width, 150.0, "a text box resizes");
     assert!(node(&s, it).overrides.contains("size"));
     // Its place, rotation and constraints are still the main's.
-    for props in [json!({"x": 50}), json!({"rotation": 15}), json!({"constraints": {"horizontal": "right"}})] {
+    for props in [json!({"x": 50}), json!({"rotation": -15}), json!({"constraints": {"horizontal": "right"}})] {
         assert!(s.execute("node.set", &json!({"id": it, "props": props})).is_err(), "{props} is refused");
     }
     // The instance's own resizing is its own, not an override.

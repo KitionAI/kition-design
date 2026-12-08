@@ -157,12 +157,12 @@ fn command_crop_keeps_image_placement_in_the_layers_axes() {
     // Geometry follows the existing resize rules; image pixels stay fixed in page space.
     let rows = [
         ("fill", None, 0.0, Point::new(0.0, 50.0), Point::new(40.0, 50.0), CMD, (40.0, 0.0, 160.0, 150.0)),
-        ("fit", None, 30.0, Point::new(100.0, 0.0), Point::new(100.0, 20.0), CMD, (0.0, 20.0, 200.0, 130.0)),
+        ("fit", None, -30.0, Point::new(100.0, 0.0), Point::new(100.0, 20.0), CMD, (0.0, 20.0, 200.0, 130.0)),
         ("fill", None, 0.0, Point::new(0.0, 50.0), Point::new(240.0, 50.0), CMD, (240.0, 0.0, 40.0, 150.0)),
         (
             "crop",
             Some([0.8, 0.1, -0.2, 0.9, 0.1, 0.05]),
-            30.0,
+            -30.0,
             Point::new(200.0, 150.0),
             Point::new(150.0, 112.5),
             Mods { alt: true, ..CMD },
@@ -345,12 +345,12 @@ fn resizing_and_flipping_one_layer() {
     let mut s = session();
     // A rotated layer resizes along its own axes, keeping its rotation and the opposite corner.
     let r = rect(&mut s, 0.0, 0.0, 100.0, 50.0, None);
-    set(&mut s, &[r], json!({"rotation": 30}));
+    set(&mut s, &[r], json!({"rotation": -30}));
     ex(&mut s, "select.set", json!({"ids": [r]}));
     let world = s.doc().unwrap().world_transform(r);
     let steps = undo_steps(&s);
     drag(&mut s, world * Point::new(100.0, 50.0), world * Point::new(150.0, 80.0), NONE);
-    assert!(near(size(&s, r).0, 150.0) && near(size(&s, r).1, 80.0) && near(rotation(&s, r), 30.0), "rotated layers resize in their own axes");
+    assert!(near(size(&s, r).0, 150.0) && near(size(&s, r).1, 80.0) && near(rotation(&s, r), -30.0), "rotated layers resize in their own axes");
     assert!((s.doc().unwrap().world_transform(r) * Point::ZERO - world * Point::ZERO).hypot() < 1e-6, "the opposite corner stays put");
     assert_eq!(undo_steps(&s), steps + 1, "one undo step per gesture");
     // Dragging the right edge past the left one flips the layer.
@@ -377,7 +377,7 @@ fn groups_scale_children_keeping_their_rotation_and_flip() {
     // A group of a 100×20 bar turned 90° (40..60 × -40..60) and a 50×50 square at (100, 0), its
     // box 40..150 × -40..60. Stretching it to twice its width (right edge to 260):
     let bar = rect(&mut s, 0.0, 0.0, 100.0, 20.0, None);
-    set(&mut s, &[bar], json!({"rotation": 90}));
+    set(&mut s, &[bar], json!({"rotation": -90}));
     let sq = rect(&mut s, 100.0, 0.0, 50.0, 50.0, None);
     ex(&mut s, "object.flipH", json!({"ids": [sq]}));
     let g = id(&ex(&mut s, "arrange.group", json!({"ids": [bar, sq]})));
@@ -387,7 +387,7 @@ fn groups_scale_children_keeping_their_rotation_and_flip() {
     assert!(near_rect(bounds(&s, g), Rect::new(40.0, -40.0, 260.0, 60.0)), "the group is twice as wide, as tall as before: {:?}", bounds(&s, g));
     // Each child scales with the group across the page: the bar's own height (now horizontal)
     // doubles and its length stays; both keep their rotation and flip.
-    assert!(near(size(&s, bar).0, 100.0) && near(size(&s, bar).1, 40.0) && near(rotation(&s, bar), 90.0), "{:?}", size(&s, bar));
+    assert!(near(size(&s, bar).0, 100.0) && near(size(&s, bar).1, 40.0) && near(rotation(&s, bar), -90.0), "{:?}", size(&s, bar));
     assert!(near_rect(bounds(&s, bar), Rect::new(40.0, -40.0, 80.0, 60.0)), "{:?}", bounds(&s, bar));
     assert!(flipped(&s, sq) && near_rect(bounds(&s, sq), Rect::new(160.0, 0.0, 260.0, 50.0)), "{:?}", bounds(&s, sq));
 }
@@ -399,7 +399,7 @@ fn nested_turned_groups_and_constraints_scale_along_each_layers_axes() {
     // outer group twice as wide makes the bar's page width (its own height) twice as large.
     let bar = rect(&mut s, 0.0, 0.0, 100.0, 20.0, None);
     let inner = id(&ex(&mut s, "arrange.group", json!({"ids": [bar]})));
-    set(&mut s, &[inner], json!({"rotation": 90}));
+    set(&mut s, &[inner], json!({"rotation": -90}));
     let sq = rect(&mut s, 100.0, 0.0, 50.0, 50.0, None);
     let outer = id(&ex(&mut s, "arrange.group", json!({"ids": [inner, sq]})));
     let (b0, o0) = (bounds(&s, bar), bounds(&s, outer));
@@ -411,12 +411,12 @@ fn nested_turned_groups_and_constraints_scale_along_each_layers_axes() {
     // page width (its own height) twice as large, not its length.
     let f = id(&ex(&mut s, "frame.add", json!({"x": 0, "y": 300, "width": 200, "height": 200})));
     let c = rect(&mut s, 50.0, 50.0, 100.0, 20.0, Some(f));
-    set(&mut s, &[c], json!({"rotation": 90, "constraints": {"horizontal": "scale", "vertical": "scale"}}));
+    set(&mut s, &[c], json!({"rotation": -90, "constraints": {"horizontal": "scale", "vertical": "scale"}}));
     let before = bounds(&s, c);
     set(&mut s, &[f], json!({"width": 400}));
     let after = bounds(&s, c);
     assert!(near(after.width(), before.width() * 2.0) && near(after.height(), before.height()), "{before:?} → {after:?}");
-    assert!(near(after.x0, before.x0 * 2.0) && near(rotation(&s, c), 90.0));
+    assert!(near(after.x0, before.x0 * 2.0) && near(rotation(&s, c), -90.0));
 }
 
 #[test]
@@ -426,7 +426,7 @@ fn several_layers_with_different_rotations_resize_together() {
     // page-aligned box 0..275 × -25..75.
     let p = rect(&mut s, 0.0, 0.0, 100.0, 50.0, None);
     let q = rect(&mut s, 200.0, 0.0, 100.0, 50.0, None);
-    set(&mut s, &[q], json!({"rotation": 90}));
+    set(&mut s, &[q], json!({"rotation": -90}));
     ex(&mut s, "select.set", json!({"ids": [p, q]}));
     let b = selection_box(s.doc().unwrap(), &[p, q]).unwrap();
     assert_eq!(b[0], Point::new(0.0, -25.0));
@@ -437,7 +437,7 @@ fn several_layers_with_different_rotations_resize_together() {
     drag(&mut s, Point::new(275.0, 25.0), Point::new(550.0, 25.0), NONE);
     assert!(near_rect(bounds(&s, p), Rect::new(0.0, 0.0, 200.0, 50.0)), "{:?}", bounds(&s, p));
     assert!(near_rect(bounds(&s, q), Rect::new(450.0, -25.0, 550.0, 75.0)), "{:?}", bounds(&s, q));
-    assert!(near(size(&s, q).0, 100.0) && near(size(&s, q).1, 100.0) && near(rotation(&s, q), 90.0), "{:?}", size(&s, q));
+    assert!(near(size(&s, q).0, 100.0) && near(size(&s, q).1, 100.0) && near(rotation(&s, q), -90.0), "{:?}", size(&s, q));
     assert_eq!(undo_steps(&s), steps + 1);
     ex(&mut s, "edit.undo", json!({}));
     // Dragged past the opposite edge, the arrangement mirrors and each layer flips.
@@ -452,20 +452,20 @@ fn design_panel_edits_reach_every_selected_layer() {
     let mut s = session();
     let a = rect(&mut s, 0.0, 0.0, 100.0, 50.0, None);
     let b = rect(&mut s, 200.0, 0.0, 60.0, 30.0, None);
-    set(&mut s, &[b], json!({"rotation": 20}));
+    set(&mut s, &[b], json!({"rotation": -20}));
     // Typing W, H, X or rotation into a mixed field sets it on each layer (one undo step).
     let steps = undo_steps(&s);
-    set(&mut s, &[a, b], json!({"width": 80, "rotation": 45, "x": 10}));
+    set(&mut s, &[a, b], json!({"width": 80, "rotation": -45, "x": 10}));
     assert_eq!(undo_steps(&s), steps + 1);
     for i in [a, b] {
-        assert!(near(size(&s, i).0, 80.0) && near(rotation(&s, i), 45.0), "{i:?}");
+        assert!(near(size(&s, i).0, 80.0) && near(rotation(&s, i), -45.0), "{i:?}");
         assert!(near(s.doc().unwrap().node(i).unwrap().transform.as_coeffs()[4], 10.0));
     }
     // A flipped layer reads back the rotation typed and stays flipped (a horizontal flip reads
     // as 180°, the form the rotation field shows).
     ex(&mut s, "object.flipH", json!({"ids": [a]}));
-    set(&mut s, &[a], json!({"rotation": 30}));
-    assert!(near(rotation(&s, a), 30.0) && flipped(&s, a), "{}", rotation(&s, a));
+    set(&mut s, &[a], json!({"rotation": -30}));
+    assert!(near(rotation(&s, a), -30.0) && flipped(&s, a), "{}", rotation(&s, a));
 }
 
 #[test]
@@ -640,7 +640,7 @@ fn corner_cursors_stay_diagonal_whatever_the_proportions() {
             assert!(mod180(a, want), "{w}x{h} corner {i}: {a}, want {want}");
         }
         // Turned, the corner cursors turn with the layer's own axes.
-        set(&mut s, &[r], json!({"rotation": 30}));
+        set(&mut s, &[r], json!({"rotation": -30}));
         let doc = s.doc().unwrap().clone();
         let q = selection_box(&doc, &[r]).unwrap();
         let axis = (q[1] - q[0]).atan2().to_degrees();
@@ -664,7 +664,7 @@ fn the_transform_box_and_its_handles() {
     }
     assert!(matches!(handle_cursor(&q, Handle::Rotate(1)), Cursor::Rotate(a) if near(a, -45.0)), "turned to the top right corner");
     assert_eq!(handle_at(&doc, &[r], Point::new(110.0, -10.0), z), Some(Handle::Rotate(1)));
-    set(&mut s, &[r], json!({"rotation": 30}));
+    set(&mut s, &[r], json!({"rotation": -30}));
     let doc = s.doc().unwrap().clone();
     let q = selection_box(&doc, &[r]).unwrap();
     let Cursor::Resize(a) = handle_cursor(&q, Handle::Edge(1)) else { panic!() };

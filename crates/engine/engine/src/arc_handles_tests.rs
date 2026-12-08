@@ -175,7 +175,7 @@ fn the_ratio_handle_makes_a_ring_and_shows_the_other_part_from_the_gap() {
 fn handles_follow_rotated_and_flipped_ellipses() {
     let mut s = Session::new();
     let id = ellipse(&mut s);
-    ex(&mut s, "node.set", json!({"ids": [id], "props": {"rotation": 30}}));
+    ex(&mut s, "node.set", json!({"ids": [id], "props": {"rotation": -30}}));
     ex(&mut s, "object.flipH", json!({"ids": [id]}));
     let doc = s.doc().unwrap().clone();
     let w = doc.world_transform(id);

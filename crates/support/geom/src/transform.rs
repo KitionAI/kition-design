@@ -2,11 +2,12 @@
 
 use kurbo::{Affine, Point, Vec2};
 
-/// Rotation in degrees (counter-clockwise on screen, as the rotation field shows it) of `xf`.
+/// Rotation in degrees of `xf`: the x axis turning toward the y axis is positive, which on the
+/// y-down canvas is clockwise. Storage, command parameters and readouts all use this sign; the
+/// editor's rotation field shows the opposite sign ([`shown_rotation`]).
 pub fn rotation_degrees(xf: Affine) -> f64 {
     let [a, b, ..] = xf.as_coeffs();
-    // y-down: a positive rotation turns counter-clockwise on screen, i.e. a negative math angle.
-    let deg = -b.atan2(a).to_degrees();
+    let deg = b.atan2(a).to_degrees();
     let deg = if deg.abs() < 1e-9 { 0.0 } else { deg };
     if deg <= -180.0 { deg + 360.0 } else { deg }
 }
@@ -28,9 +29,9 @@ pub fn is_flipped(xf: Affine) -> bool {
     xf.determinant() < 0.0
 }
 
-/// A transform with the given translation and rotation (degrees, counter-clockwise on screen).
+/// A transform with the given translation and rotation (degrees, clockwise on screen).
 pub fn from_position_rotation(x: f64, y: f64, degrees: f64) -> Affine {
-    Affine::translate(Vec2::new(x, y)) * Affine::rotate(-degrees.to_radians())
+    Affine::translate(Vec2::new(x, y)) * Affine::rotate(degrees.to_radians())
 }
 
 /// Change the rotation of `xf` to `degrees` about the centre of a `w`×`h` box in its local space,
@@ -40,7 +41,7 @@ pub fn set_rotation_about_center(xf: Affine, w: f64, h: f64, degrees: f64) -> Af
     let center_local = Point::new(w / 2.0, h / 2.0);
     let center = xf * center_local;
     let flip = if is_flipped(xf) { Affine::FLIP_Y } else { Affine::IDENTITY };
-    let rot = Affine::rotate(-degrees.to_radians());
+    let rot = Affine::rotate(degrees.to_radians());
     let lin = rot * flip;
     // Solve translation so that lin * center_local + t = center.
     let mapped = lin * center_local;
@@ -49,9 +50,17 @@ pub fn set_rotation_about_center(xf: Affine, w: f64, h: f64, degrees: f64) -> Af
     Affine::new([c[0], c[1], c[2], c[3], t.x, t.y])
 }
 
-/// Rotate `xf` by `degrees` (counter-clockwise on screen) about the point `pivot` (parent space).
+/// Rotate `xf` by `degrees` (clockwise on screen) about the point `pivot` (parent space).
 pub fn rotate_about(xf: Affine, pivot: Point, degrees: f64) -> Affine {
-    Affine::translate(pivot.to_vec2()) * Affine::rotate(-degrees.to_radians()) * Affine::translate(-pivot.to_vec2()) * xf
+    Affine::translate(pivot.to_vec2()) * Affine::rotate(degrees.to_radians()) * Affine::translate(-pivot.to_vec2()) * xf
+}
+
+/// The rotation a person sees and types in the editor for a stored rotation, and back (the
+/// conversion is its own inverse). Stored rotations turn clockwise on the canvas (x toward y); a
+/// design tool's rotation field customarily counts counter-clockwise, so the sign flips here and
+/// only here (the web editor's `shownRotation` is the same rule).
+pub fn shown_rotation(degrees: f64) -> f64 {
+    if degrees == 0.0 { 0.0 } else { -degrees }
 }
 
 /// Round a value to `digits` decimals for display (avoids `-0` and float noise).

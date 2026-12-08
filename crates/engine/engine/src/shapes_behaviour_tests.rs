@@ -122,7 +122,7 @@ fn lines_and_arrows_follow_the_modifier_rules() {
         let id = draw(&mut s, tool, a, b, shift, alt);
         let n = node(&s, id);
         let p = kition_design_geom::translation(n.transform);
-        let rot = -kition_design_geom::rotation_degrees(n.transform);
+        let rot = kition_design_geom::rotation_degrees(n.transform);
         assert!(near(p.x, start.0) && near(p.y, start.1), "{why}: starts at {p:?}");
         assert!((n.width - length).abs() < 1e-6, "{why}: length {}", n.width);
         assert!((rot.rem_euclid(360.0) - angle.rem_euclid(360.0)).abs() < 1e-6 || (rot - angle).abs() < 1e-6, "{why}: angle {rot}");

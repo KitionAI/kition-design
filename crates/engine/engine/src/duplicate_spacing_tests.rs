@@ -127,7 +127,7 @@ fn undo_doesnt_let_a_new_layer_take_a_remembered_step() {
 fn the_step_is_measured_in_page_space_inside_a_rotated_frame() {
     let mut s = Session::new();
     let f = id_of(&ex(&mut s, "frame.add", json!({"x": 0, "y": 0, "width": 600, "height": 600}))["id"]).unwrap();
-    ex(&mut s, "node.set", json!({"ids": [f], "props": {"rotation": 30}}));
+    ex(&mut s, "node.set", json!({"ids": [f], "props": {"rotation": -30}}));
     let a = id_of(&ex(&mut s, "shape.rectangle", json!({"x": 50, "y": 50, "width": 40, "height": 40, "parent": f}))["id"]).unwrap();
     ex(&mut s, "select.set", json!({"ids": [a]}));
     let c1 = cmd_d(&mut s);

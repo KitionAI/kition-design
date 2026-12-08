@@ -29,7 +29,7 @@ fn device_rotation_turns_phones_and_tablets_and_is_saved() {
     // Undoable, and degrees work too.
     s.execute("edit.undo", &json!({})).unwrap();
     assert_eq!(settings(&s).rotation, DeviceRotation::Portrait);
-    s.execute("proto.settings", &json!({"rotation": 90})).unwrap();
+    s.execute("proto.settings", &json!({"rotation": -90})).unwrap();
     assert!(settings(&s).landscape());
     // Laptops and desktops don't turn: the rotation is kept but doesn't apply.
     s.execute("proto.settings", &json!({"device": "MacBook Air"})).unwrap();

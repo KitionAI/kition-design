@@ -71,12 +71,12 @@ fn scene() -> (Session, NodeId) {
     shape(&mut s, "shape.rectangle", None, [10.0, 10.0, 70.0, 40.0], "#E03030");
     shape(&mut s, "shape.ellipse", None, [120.0, 20.0, 50.0, 50.0], "#3070E0");
     let outer = id(s.execute("frame.add", &json!({"x": 40, "y": 90, "width": 200, "height": 140, "props": {"fill": {"rgb": "#F0F0E0"}}})).unwrap());
-    s.execute("node.set", &json!({"id": outer, "rotation": 25})).unwrap();
+    s.execute("node.set", &json!({"id": outer, "rotation": -25})).unwrap();
     shape(&mut s, "shape.rectangle", Some(outer), [150.0, 20.0, 90.0, 40.0], "#20A060");
     let inner = id(s
         .execute("frame.add", &json!({"x": 20, "y": 60, "width": 90, "height": 60, "parent": outer, "props": {"fill": {"rgb": "#D0E0FF"}}}))
         .unwrap());
-    s.execute("node.set", &json!({"id": inner, "rotation": -15, "clip": false})).unwrap();
+    s.execute("node.set", &json!({"id": inner, "rotation": 15, "clip": false})).unwrap();
     shape(&mut s, "shape.star", Some(inner), [50.0, 30.0, 60.0, 50.0], "#A040C0");
     s.execute("text.add", &json!({"text": "Nested text", "x": 4, "y": 4, "parent": inner, "props": {"fontSize": 12}})).unwrap();
     let g1 = shape(&mut s, "shape.rectangle", None, [280.0, 30.0, 40.0, 40.0], "#F0B020");
@@ -136,7 +136,7 @@ fn step(s: &mut Session, page: NodeId, view: &mut View, rng: &mut Rng) -> String
     let (cmd, p) = match rng.below(24) {
         0 | 1 => ("node.set", json!({"id": n, "x": rng.range(-40.0, 360.0).round(), "y": rng.range(-40.0, 320.0).round()})),
         2 => ("node.set", json!({"id": n, "width": rng.range(4.0, 160.0).round(), "height": rng.range(4.0, 120.0).round()})),
-        3 => ("node.set", json!({"id": n, "rotation": rng.range(-90.0, 90.0).round()})),
+        3 => ("node.set", json!({"id": n, "rotation": -rng.range(-90.0, 90.0).round()})),
         4 => ("node.set", json!({"id": n, "opacity": (rng.range(0.1, 1.0) * 100.0).round() / 100.0})),
         5 => ("node.set", json!({"id": n, "hidden": doc.node(n).is_some_and(|x| x.visible)})),
         6 => {

@@ -139,7 +139,7 @@ fn invalid_selections_and_targets_do_not_edit_the_document() {
 fn reordering_children_of_a_rotated_parent_uses_page_coordinates() {
     let mut s = Session::new();
     let frame =
-        NodeId(s.execute("frame.add", &json!({"x":200,"y":200,"width":300,"height":100,"props":{"rotation":90}})).unwrap()["id"].as_u64().unwrap());
+        NodeId(s.execute("frame.add", &json!({"x":200,"y":200,"width":300,"height":100,"props":{"rotation":-90}})).unwrap()["id"].as_u64().unwrap());
     let a = rect(&mut s, 0., 0., 50., 40., Some(frame));
     let b = rect(&mut s, 70., 0., 50., 40., Some(frame));
     let (pa, pb) = (xy(&s, a), xy(&s, b));

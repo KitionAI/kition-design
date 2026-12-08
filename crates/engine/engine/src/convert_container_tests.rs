@@ -84,7 +84,7 @@ fn a_rotated_group_becomes_a_frame_in_place() {
     let page = s.page().unwrap();
     let (a, b) = (rect(&mut s, page, 10.0, 10.0), rect(&mut s, page, 80.0, 60.0));
     let g = id(ex(&mut s, "arrange.group", json!({"ids": [a, b]})));
-    ex(&mut s, "node.set", json!({"id": g, "props": {"rotation": 30}}));
+    ex(&mut s, "node.set", json!({"id": g, "props": {"rotation": -30}}));
     let before = [page_box(&s, a), page_box(&s, b), page_box(&s, g)];
     ex(&mut s, "object.convertToFrame", json!({"ids": [g]}));
     assert!(matches!(kind(&s, g), NodeKind::Frame));

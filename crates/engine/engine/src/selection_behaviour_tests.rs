@@ -382,7 +382,7 @@ fn a_drag_inside_the_selection_box_moves_it_where_nothing_is_hit() {
         }
     }
     // A turned layer's box is turned with it: the corners of its page-aligned bounds are outside.
-    ex(&mut s, "node.set", json!({"ids": [k.r], "props": {"rotation": 45}}));
+    ex(&mut s, "node.set", json!({"ids": [k.r], "props": {"rotation": -45}}));
     let b = s.doc().unwrap().world_bounds(k.r).unwrap();
     ex(&mut s, "select.set", json!({"ids": [k.r]}));
     drag(&mut s, (b.x0 + 2.0, b.y0 + 2.0), (b.x0 + 12.0, b.y0 + 12.0), NONE);

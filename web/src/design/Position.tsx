@@ -10,7 +10,7 @@ import { IconButton, Segmented, ContextMenu, MenuSelect, NumberField } from '@ki
 import { fieldProps, iconLead, leadTip, menuRows, SectionHeader, DROPDOWN, dropdownTip, tipped } from '../ui'
 import { useDesign, usePropField, useShortcutTip } from './hooks'
 import { COL, Line, Space, Sub } from './fields'
-import { common, round2 } from './model'
+import { common, round2, shownRotation } from './model'
 import { AlignCenterHorizontalIcon, AlignCenterVerticalIcon, AlignEndHorizontalIcon, AlignEndVerticalIcon, AlignStartHorizontalIcon, AlignStartVerticalIcon, AngleIcon, DistributeSpacingHorizontalIcon, FlipHorizontalIcon, FlipVerticalIcon, LayoutFreeformIcon, RotateCwIcon } from '@kition/tessera/icons/react'
 import { menuReturn } from '../kit/focus'
 
@@ -40,10 +40,10 @@ export function PositionSection() {
   const canAlign = answer.canAlign !== false
   const xOf = (n: (typeof nodes)[number]) => round2(n.x ?? 0)
   const yOf = (n: (typeof nodes)[number]) => round2(n.y ?? 0)
-  const rotOf = (n: (typeof nodes)[number]) => round2(n.rotation ?? 0)
+  const rotOf = (n: (typeof nodes)[number]) => round2(shownRotation(n.rotation ?? 0))
   const x = usePropField(ids, 'x', { of: xOf, nodes })
   const y = usePropField(ids, 'y', { of: yOf, nodes })
-  const rot = usePropField(ids, 'rotation', { of: rotOf, nodes })
+  const rot = usePropField(ids, 'rotation', { map: shownRotation, of: rotOf, nodes })
   const xs = common(nodes, xOf)
   const ys = common(nodes, yOf)
   const rs = common(nodes, rotOf)

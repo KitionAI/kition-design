@@ -146,11 +146,10 @@ pub(crate) fn css_decls(doc: &Document, n: &Node, t: &mut Tokens, hug: (bool, bo
     if !matches!(n.blend, kition_design_color::BlendMode::Normal | kition_design_color::BlendMode::PassThrough) {
         put("mix-blend-mode", n.blend.css().into());
     }
-    // Rotation turns counter-clockwise about the top-left corner (the position given); CSS
-    // rotate turns clockwise.
+    // Rotation turns clockwise about the top-left corner (the position given), as CSS rotate does.
     let rot = kition_design_geom::rotation_degrees(n.transform);
     if rot.abs() > 0.01 && rot.is_finite() {
-        put("transform", format!("rotate({}deg)", num(-rot)));
+        put("transform", format!("rotate({}deg)", num(rot)));
         put("transform-origin", "top left".into());
     }
     for (i, p) in n.fills.iter().enumerate().filter(|(_, p)| p.visible) {

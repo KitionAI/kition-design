@@ -164,7 +164,7 @@ fn rotated_and_multiple_selections_measure_by_their_bounds() {
     assert_eq!(labelled(&hover(&mut s, 220.0, 70.0, true, false, false)), vec![("160".into(), [40, 70, 200, 70])]);
     // A rotated layer measures by its bounding box.
     let r = rect(&mut s, 400.0, 0.0, 100.0, 100.0, None);
-    ex(&mut s, "node.set", json!({"id": r, "props": {"rotation": 45}}));
+    ex(&mut s, "node.set", json!({"id": r, "props": {"rotation": -45}}));
     ex(&mut s, "select.set", json!({"ids": [a, b]}));
     let rb = s.doc().unwrap().world_bounds(r).unwrap();
     let g = hover(&mut s, rb.center().x, rb.center().y, true, false, false);

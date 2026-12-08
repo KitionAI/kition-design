@@ -530,7 +530,7 @@ fn layout(doc: &Document, id: NodeId, n: &Node) -> Section {
     }
     let rot = kition_design_geom::rotation_degrees(n.transform);
     if rot.abs() > 0.01 {
-        rows.push(prop("Rotation", format!("{}°", num(rot))));
+        rows.push(prop("Rotation", format!("{}°", num(kition_design_geom::shown_rotation(rot)))));
     }
     if n.opacity < 0.999 {
         rows.push(prop("Opacity", format!("{}%", (f64::from(n.opacity) * 100.0).round())).token(variable(doc, n, "opacity")));

@@ -148,7 +148,7 @@ fn paths_a_mask_or_a_turned_clipping_frame_hides_take_no_text() {
     // A clipping frame turned 45°, with a line outside it: inside the frame's bounding box, but clipped.
     let f = id(s.execute("frame.add", &json!({"x": 300, "y": 0, "width": 100, "height": 100, "props": {"clip": true}})).unwrap());
     let l = id(s.execute("vector.add", &json!({"path": "M0 0 L40 0", "x": -60, "y": 50, "parent": f})).unwrap());
-    s.execute("node.set", &json!({"id": f, "props": {"rotation": 45}})).unwrap();
+    s.execute("node.set", &json!({"id": f, "props": {"rotation": -45}})).unwrap();
     let hidden = s.doc().unwrap().world_transform(l) * kition_design_geom::Point::new(20.0, 0.0);
     let frame_box = s.doc().unwrap().world_bounds(f).unwrap();
     assert!(frame_box.contains(hidden), "the line's middle is inside the frame's bounding box");

@@ -653,7 +653,7 @@ fn layers_snap_to_layout_grids() {
             "docs silent: a grid hidden with its eye doesn't snap (pinned)",
         ),
         (json!([cols]), 0.0, false, (-1.0, 0.0), "docs silent: grids hidden with Shift+G still snap (pinned)"),
-        (json!([cols]), 30.0, true, (0.0, 0.0), "layout grids don't show on a rotated frame, so they don't snap there either"),
+        (json!([cols]), -30.0, true, (0.0, 0.0), "layout grids don't show on a rotated frame, so they don't snap there either"),
     ];
     for (grids, rotation, shown, want, why) in table {
         let mut s = Session::new();

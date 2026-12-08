@@ -219,7 +219,7 @@ fn arkui_layer(ctx: &Ctx, n: &Node, depth: usize, out: &mut String, extra: &[Str
     }
     let rot = kition_design_geom::rotation_degrees(n.transform);
     if rot.abs() > 0.01 && rot.is_finite() {
-        mods.push(format!(".rotate({{ angle: {} }})", num(-rot)));
+        mods.push(format!(".rotate({{ angle: {} }})", num(rot)));
     }
     mods.extend(extra.iter().cloned());
     for m in mods {

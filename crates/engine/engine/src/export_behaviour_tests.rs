@@ -246,10 +246,10 @@ fn what_an_export_covers() {
     assert!(pixels(&lone).pixels().all(|p| p[3] == 0), "docs silent: exporting a hidden layer gives an empty image of its size");
     // Rotation: the export is the rotated layer's upright bounding box.
     let rot = rect(&mut s, 0.0, 1200.0, 100.0, 50.0, "#FF0000", None);
-    set(&mut s, &[rot], json!({"rotation": 90}));
+    set(&mut s, &[rot], json!({"rotation": -90}));
     assert_eq!(size(&mut s, rot), (50, 100), "a layer turned 90° exports its upright bounds");
     let rot45 = rect(&mut s, 300.0, 1200.0, 100.0, 100.0, "#FF0000", None);
-    set(&mut s, &[rot45], json!({"rotation": 45}));
+    set(&mut s, &[rot45], json!({"rotation": -45}));
     assert_eq!(size(&mut s, rot45), (142, 142), "a square turned 45° exports its diagonal (141.4, rounded up)");
     // Sub-pixel bounds round outwards to whole pixels at the export scale (docs silent).
     let sub = rect(&mut s, 600.5, 1200.25, 10.2, 10.2, "#FF0000", None);

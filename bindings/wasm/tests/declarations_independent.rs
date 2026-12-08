@@ -1112,11 +1112,11 @@ const ROWS: &[Row] = &[
         "mode",
         &[("$V", "kind,frame", true)],
     ),
-    // object.rotateLeft: 90 degrees about the world box centre
+    // object.rotateLeft: -90 degrees (counter-clockwise) about the world box centre
     r("object.rotateLeft", r##"{"ids": ["$E"]}"##, &[], "", &[("$E", "frame", true)]),
     // object.rotateLeft on the selection (rotation origin consulted)
     r("object.rotateLeft", r##"{}"##, &["$E"], "selection,mode", &[("$E", "frame", true)]),
-    // object.rotateRight: -90 degrees about the world box centre
+    // object.rotateRight: 90 degrees (clockwise) about the world box centre
     r("object.rotateRight", r##"{"ids": ["$E"]}"##, &[], "", &[("$E", "frame", true)]),
     // object.rotateRight in vector edit mode: the selected points
     s(
@@ -1484,9 +1484,9 @@ const ROWS: &[Row] = &[
     // transform.moveTo: union bounds top-left of $R,$E moved to x,y
     r("transform.moveTo", r##"{"ids": ["$R", "$E"], "x": 10, "y": 10}"##, &[], "", &[("$R", "frame", true), ("$E", "frame", true)]),
     // transform.rotate: no cx/cy: pivot = moved rotation origin when the selection equals ids, else the centre of $R's bounds
-    r("transform.rotate", r##"{"ids": ["$R"], "degrees": 45}"##, &[], "selection,mode", &[("$R", "frame", true)]),
+    r("transform.rotate", r##"{"ids": ["$R"], "degrees": -45}"##, &[], "selection,mode", &[("$R", "frame", true)]),
     // transform.rotate: pivot given: world transform rotated about it
-    r("transform.rotate", r##"{"ids": ["$R"], "degrees": 45, "cx": 0, "cy": 0}"##, &[], "", &[("$R", "frame", true)]),
+    r("transform.rotate", r##"{"ids": ["$R"], "degrees": -45, "cx": 0, "cy": 0}"##, &[], "", &[("$R", "frame", true)]),
     // transform.scale: $R and its paint/stroke/effects/corners/layout values scaled by 2 about its top-left
     r(
         "transform.scale",
@@ -3007,7 +3007,7 @@ const ROWS: &[Row] = &[
     s(
         r##"[["vector.edit.begin", {"id": "$V"}], ["vector.edit.select", {"vertices": [0, 1]}]]"##,
         "vector.edit.rotate",
-        r##"{"angle": 90}"##,
+        r##"{"angle": -90}"##,
         &[],
         "mode",
         &[("$V", "kind,frame", false)],
@@ -5263,7 +5263,7 @@ const ROWS: &[Row] = &[
     s(
         r##"[["select.set", {"ids": ["$R"]}], ["transform.setRotationOrigin", {"x": 0, "y": 0}]]"##,
         "transform.rotate",
-        r##"{"degrees": 45}"##,
+        r##"{"degrees": -45}"##,
         &[],
         "selection,mode",
         &[("$R", "frame", true)],

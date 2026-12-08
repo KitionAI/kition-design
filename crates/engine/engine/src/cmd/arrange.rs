@@ -47,10 +47,10 @@ pub fn specs() -> Vec<CommandSpec> {
             s, p, 180.0
         )),
         spec!("object.rotateLeft", "Rotate 90° left", "{ids?} (in vector edit mode without ids: the selected points)", true, |s, p| rotate_by(
-            s, p, 90.0
+            s, p, -90.0
         )),
         spec!("object.rotateRight", "Rotate 90° right", "{ids?} (in vector edit mode without ids: the selected points)", true, |s, p| {
-            rotate_by(s, p, -90.0)
+            rotate_by(s, p, 90.0)
         }),
         spec!("transform.move", "Move", "{ids?, dx, dy}  (page units)", true, |s, p| {
             let (dx, dy) = (num_or(p, "dx", 0.0), num_or(p, "dy", 0.0));
@@ -75,7 +75,7 @@ pub fn specs() -> Vec<CommandSpec> {
         spec!(
             "transform.rotate",
             "Rotate",
-            "{ids?, degrees, cx?, cy? (pivot, page coords; default the selection's rotation origin, else its centre)}",
+            "{ids?, degrees (clockwise), cx?, cy? (pivot, page coords; default the selection's rotation origin, else its centre)}",
             true,
             |s, p| {
                 let deg = req_num("transform.rotate", p, "degrees")?;

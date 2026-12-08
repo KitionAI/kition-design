@@ -235,7 +235,7 @@ fn groups_rotated_and_ineligible_layers() {
     let mut s = Session::new();
     let a = rect(&mut s, 0.0, 0.0, 10.0, 10.0, "#ff0000");
     let b = rect(&mut s, 5.0, 0.0, 10.0, 10.0, "#0000ff");
-    ex(&mut s, "node.set", json!({"id": b, "props": {"rotation": 30}}));
+    ex(&mut s, "node.set", json!({"id": b, "props": {"rotation": -30}}));
     let t_before = s.doc().unwrap().node(b).unwrap().transform;
     let total = area(&s, a) + area(&s, b);
     s.set_selection(vec![a, b]);

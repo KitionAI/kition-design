@@ -78,7 +78,7 @@ fn layout_rows_report_size_position_and_look() {
     let mixed = rect(&mut s, 20.0, 100.0, 40.0, 40.0, Some(f));
     set(&mut s, &[mixed], json!({"topLeftRadius": 1, "topRightRadius": 2, "bottomRightRadius": 3, "bottomLeftRadius": 4}));
     let turned = rect(&mut s, 200.0, 200.0, 40.0, 40.0, Some(f));
-    set(&mut s, &[turned], json!({"rotation": 30}));
+    set(&mut s, &[turned], json!({"rotation": -30}));
     let _ = g;
     // (layer, label, value, derivation)
     let rows: [(NodeId, &str, &str, &str); 11] = [
@@ -92,7 +92,7 @@ fn layout_rows_report_size_position_and_look() {
         (r, "Blend", "Multiply", "a blend mode other than normal is reported"),
         (r, "Radius", "8", "one radius for all corners"),
         (mixed, "Radius", "1 2 3 4", "mixed radii in CSS order: top-left, top-right, bottom-right, bottom-left"),
-        (turned, "Rotation", "30°", "rotation in degrees"),
+        (turned, "Rotation", "30°", "rotation in degrees as the editor shows it (counter-clockwise)"),
     ];
     for (layer, label, want, why) in rows {
         assert_eq!(row(&mut s, layer, label, json!({})).as_deref(), Some(want), "{label}: {why}");
@@ -183,7 +183,7 @@ fn css_for_common_layers() {
     set(
         &mut s,
         &[styled],
-        json!({"cornerRadius": 8, "opacity": 0.5, "strokes": [{"rgb": "#000000"}], "strokeWeight": 2, "blend": "multiply", "rotation": 30}),
+        json!({"cornerRadius": 8, "opacity": 0.5, "strokes": [{"rgb": "#000000"}], "strokeWeight": 2, "blend": "multiply", "rotation": -30}),
     );
     ex(&mut s, "effect.add", json!({"ids": [styled], "kind": "dropShadow"}));
     let linear = rect(&mut s, 0.0, 200.0, 100.0, 50.0, None);
@@ -203,7 +203,7 @@ fn css_for_common_layers() {
         (styled, "opacity: 0.5;", "layer opacity is opacity"),
         (styled, "border: 2px solid #000000;", "docs silent: a stroke is a solid border of its weight"),
         (styled, "mix-blend-mode: multiply;", "a blend mode is mix-blend-mode"),
-        (styled, "transform: rotate(-30deg);", "rotation turns counter-clockwise, CSS rotate turns clockwise"),
+        (styled, "transform: rotate(-30deg);", "rotation turns clockwise, as CSS rotate does"),
         (linear, "background: linear-gradient(90deg, ", "a linear gradient keeps its direction (left to right is 90deg)"),
         (radial, "background: radial-gradient(", "a radial gradient is radial-gradient"),
         (styled, "box-shadow: 0px 4px 4px 0px rgba(0, 0, 0, 0.25);", "a drop shadow is box-shadow: x, y, blur, spread, colour"),
@@ -318,14 +318,14 @@ fn redlines_between_layers() {
 fn inspected_json_reports_the_layer() {
     let mut s = Session::new();
     let r = rect(&mut s, 10.0, 20.0, 80.0, 40.0, None);
-    set(&mut s, &[r], json!({"rotation": 15, "opacity": 0.25, "blend": "screen", "cornerRadius": 6}));
+    set(&mut s, &[r], json!({"rotation": -15, "opacity": 0.25, "blend": "screen", "cornerRadius": 6}));
     // What `inspect_document` returns for a layer.
     let n = crate::inspect::node_json(s.doc().unwrap(), r, 0);
     // (field, value, derivation)
     let rows: [(&str, Value, &str); 6] = [
         ("width", json!(80.0), "width"),
         ("height", json!(40.0), "height"),
-        ("rotation", json!(15.0), "rotation in degrees"),
+        ("rotation", json!(-15.0), "rotation in degrees, clockwise"),
         ("opacity", json!(0.25), "opacity as a fraction"),
         ("blend", json!("screen"), "the blend mode"),
         ("cornerRadius", json!(6.0), "the radius"),

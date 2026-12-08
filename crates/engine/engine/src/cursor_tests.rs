@@ -140,7 +140,7 @@ fn handles_show_arrows_that_follow_the_handle_and_the_boxs_rotation() {
     assert!(close(resize(hover(&mut s, (200.0, 150.0), NONE)), 0.0));
     s.set_tool(ToolId::Move);
     // A box turned by 30° turns its cursors by 30°: the handle that was at the right edge.
-    ex(&mut s, "node.set", json!({"id": r, "rotation": 30}));
+    ex(&mut s, "node.set", json!({"id": r, "rotation": -30}));
     let corners = crate::tools::selection_box(s.doc().unwrap(), &[r]).unwrap();
     let mid = |a: usize, b: usize| ((corners[a].x + corners[b].x) / 2.0, (corners[a].y + corners[b].y) / 2.0);
     let edge = resize(hover(&mut s, mid(1, 2), NONE));

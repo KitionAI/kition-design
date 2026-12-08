@@ -176,7 +176,7 @@ fn several_layers_scale_together_about_the_pivot() {
 fn rotated_layers_and_lines_scale_along_their_own_axes() {
     let mut s = Session::new();
     let r = rect(&mut s, 0.0, 0.0, 100.0, 50.0);
-    ex(&mut s, "node.set", json!({"id": r, "props": {"rotation": 30}}));
+    ex(&mut s, "node.set", json!({"id": r, "props": {"rotation": -30}}));
     ex(&mut s, "select.set", json!({"ids": [r]}));
     ex(&mut s, "tool.scale", json!({}));
     let w = s.doc().unwrap().world_transform(r);
