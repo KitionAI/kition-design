@@ -10,9 +10,9 @@ fn stale_bound_color_document() -> (kition_design_doc::Document, kition_design_d
     let id = id_of(&s.execute("shape.rectangle", &json!({"x": 4000, "y": 4000, "width": 23, "height": 17})).unwrap()["id"]).unwrap();
     let page = s.doc().unwrap().first_page().unwrap();
     s.execute("variable.addCollection", &json!({"name": "Theme", "modes": ["Light", "Dark"]})).unwrap();
-    s.execute("variable.add", &json!({"collection": "Theme", "name": "surface", "type": "color", "value": "#FFFFFF"})).unwrap();
+    s.execute("variable.add", &json!({"collection": "Theme", "name": "surface", "type": "color", "value": {"rgb": "#FFFFFF"}})).unwrap();
     s.execute("variable.add", &json!({"collection": "Theme", "name": "size", "type": "number", "value": 23})).unwrap();
-    s.execute("variable.set", &json!({"variable": "surface", "mode": "Dark", "value": "#202124"})).unwrap();
+    s.execute("variable.set", &json!({"variable": "surface", "mode": "Dark", "value": {"rgb": "#202124"}})).unwrap();
     s.execute("variable.set", &json!({"variable": "size", "mode": "Dark", "value": 99})).unwrap();
     s.execute("variable.bind", &json!({"ids": [id], "field": "fill", "variable": "surface"})).unwrap();
     s.execute("variable.bind", &json!({"ids": [id], "field": "width", "variable": "size"})).unwrap();
@@ -84,7 +84,7 @@ fn bound_layers_follow_variable_values_and_unbind() {
     let r = id_of(&s.execute("shape.rectangle", &json!({"x": 0, "y": 0, "width": 10, "height": 10})).unwrap()["id"]).unwrap();
     s.execute("variable.addCollection", &json!({"name": "Tokens", "modes": ["Light", "Dark"]})).unwrap();
     s.execute("variable.add", &json!({"collection": "Tokens", "name": "size/lg", "type": "number", "value": 48})).unwrap();
-    s.execute("variable.add", &json!({"collection": "Tokens", "name": "brand", "type": "color", "value": "#0D99FF"})).unwrap();
+    s.execute("variable.add", &json!({"collection": "Tokens", "name": "brand", "type": "color", "value": {"rgb": "#0D99FF"}})).unwrap();
     s.execute("variable.bind", &json!({"ids": [r], "field": "width", "variable": "size/lg"})).unwrap();
     s.execute("variable.bind", &json!({"ids": [r], "field": "fill", "variable": "brand"})).unwrap();
     let node = |s: &Session| s.doc().unwrap().node(r).unwrap().clone();
@@ -163,7 +163,9 @@ fn effects_follow_their_variables() {
     s.execute("effect.add", &json!({"ids": [r], "type": "dropShadow"})).unwrap();
     s.execute("effect.add", &json!({"ids": [r], "type": "layerBlur"})).unwrap();
     s.execute("variable.addCollection", &json!({"name": "Fx"})).unwrap();
-    for (name, kind, value) in [("y", "number", json!(6)), ("blur", "number", json!(12)), ("shadow", "color", json!("#FF000080"))] {
+    for (name, kind, value) in
+        [("y", "number", json!(6)), ("blur", "number", json!(12)), ("shadow", "color", json!({"rgb": "#FF0000", "alpha": 0.50196}))]
+    {
         s.execute("variable.add", &json!({"collection": "Fx", "name": name, "type": kind, "value": value})).unwrap();
     }
     let bind = |s: &mut Session, field: &str, var: &str| {

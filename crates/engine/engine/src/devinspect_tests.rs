@@ -21,7 +21,7 @@ fn properties_group_layout_auto_layout_paints_and_tokens() {
     let mut s = Session::new();
     let f = id(s.execute("frame.add", &json!({"x": 100, "y": 50, "width": 300, "height": 200})).unwrap());
     let r = id(s.execute("shape.rectangle", &json!({"x": 130, "y": 90, "width": 80, "height": 40, "parent": f})).unwrap());
-    s.execute("node.set", &json!({"id": r, "props": {"fill": "#0D99FF80", "cornerRadius": 6, "opacity": 0.5}})).unwrap();
+    s.execute("node.set", &json!({"id": r, "props": {"fill": {"rgb": "#0D99FF", "alpha": 0.50196}, "cornerRadius": 6, "opacity": 0.5}})).unwrap();
     s.execute("variable.addCollection", &json!({"name": "T"})).unwrap();
     s.execute("variable.add", &json!({"collection": "T", "name": "radius/sm", "type": "number", "value": 6})).unwrap();
     s.execute("variable.bind", &json!({"ids": [r], "field": "cornerRadius", "variable": "radius/sm"})).unwrap();

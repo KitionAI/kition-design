@@ -71,8 +71,8 @@ try {
   await kit.getByTestId('design-fill-0-hex').click()
   await kit.locator('input.design-inline-text').fill('ff0000')
   await kit.locator('input.design-inline-text').press('Enter')
-  await until(async () => (await node(SAVE)).fills[0].color === '#FF0000')
-  step('typing a hex sets the fill (fill.set)', (await node(SAVE)).fills[0].color === '#FF0000')
+  await until(async () => JSON.stringify((await node(SAVE)).fills[0].color) === '{"rgb":"#FF0000"}')
+  step('typing a hex sets the fill (fill.set)', JSON.stringify((await node(SAVE)).fills[0].color) === '{"rgb":"#FF0000"}')
 
   const opacityInput = kit.getByTestId('design-fill-0-opacity').locator('input')
   await opacityInput.click()
@@ -130,8 +130,8 @@ try {
   await hex.click()
   await hex.fill('3366CC')
   await hex.press('Enter')
-  await until(async () => (await node(SAVE)).fills[0].color === '#3366CC')
-  step('the picker hex field writes the colour', (await node(SAVE)).fills[0].color === '#3366CC')
+  await until(async () => JSON.stringify((await node(SAVE)).fills[0].color) === '{"rgb":"#3366CC"}')
+  step('the picker hex field writes the colour', JSON.stringify((await node(SAVE)).fills[0].color) === '{"rgb":"#3366CC"}')
 
   await kit.getByTestId('design-color-picker-model').click()
   await kit.getByTestId('design-color-picker-model-RGB').click()
@@ -139,8 +139,8 @@ try {
   await red.click()
   await red.fill('255')
   await red.press('Enter')
-  await until(async () => (await node(SAVE)).fills[0].color === '#FF66CC')
-  step('the RGB fields write the colour', (await node(SAVE)).fills[0].color === '#FF66CC')
+  await until(async () => JSON.stringify((await node(SAVE)).fills[0].color) === '{"rgb":"#FF66CC"}')
+  step('the RGB fields write the colour', JSON.stringify((await node(SAVE)).fills[0].color) === '{"rgb":"#FF66CC"}')
   await kit.getByTestId('design-color-picker-model').click()
   await kit.getByTestId('design-color-picker-model-Hex').click()
 
@@ -291,7 +291,7 @@ try {
   // started.
   // A frame given SAVE's stroke at another weight.
   const OTHER = 68
-  await designKit((id) => window.designKit.run('node.set', { ids: [id], props: { strokes: [{ kind: 'solid', color: '#FFFFFF', opacity: 0.35 }], strokeWeight: 7 } }), OTHER)
+  await designKit((id) => window.designKit.run('node.set', { ids: [id], props: { strokes: [{ kind: 'solid', color: { rgb: '#FFFFFF' }, opacity: 0.35 }], strokeWeight: 7 } }), OTHER)
   await select([SAVE, OTHER])
   const weights = async () => [(await node(SAVE)).strokeWeight, (await node(OTHER)).strokeWeight]
   const weightField = kit.getByTestId('design-stroke-weight')

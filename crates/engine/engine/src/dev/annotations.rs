@@ -45,7 +45,7 @@ pub fn find_category<'a>(list: &'a [AnnotationCategory], key: &str) -> Option<&'
 }
 
 fn category_json(c: &AnnotationCategory) -> Value {
-    json!({"id": c.id, "name": c.name, "color": c.color.to_css_hex()})
+    json!({"id": c.id, "name": c.name, "color": kition_design_color::kdm::json(c.color)})
 }
 
 /// A property an annotation can pin: its id, its label and where Dev Mode's property list shows it
@@ -156,8 +156,9 @@ pub fn annotation_json(doc: &Document, id: NodeId, index: usize, a: &Annotation)
             if let Some(t) = v.as_ref().and_then(|v| v.token.clone()) {
                 o["token"] = json!(t);
             }
-            if let Some(c) = v.and_then(|v| v.color) {
-                o["color"] = json!(c);
+            // `value` is the text the annotation shows; `color` is the colour itself.
+            if let Some(c) = v.and_then(|v| v.color).as_deref().and_then(kition_design_color::Color::parse_css) {
+                o["color"] = kition_design_color::kdm::json(c);
             }
             o
         })
@@ -465,7 +466,7 @@ fn category_name(cmd: &str, list: &[AnnotationCategory], editing: Option<usize>,
 /// `color` from params, opaque.
 fn category_color(cmd: &str, p: &Value) -> crate::Result<Option<kition_design_color::Color>> {
     match get(p, "color") {
-        Some(v) => Ok(Some(color_of(v).ok_or_else(|| bad(cmd, "`color` must be a colour (hex or CSS)"))?.with_alpha(1.0))),
+        Some(v) => Ok(Some(crate::params::color_res(cmd, "color", v)?.with_alpha(1.0))),
         None => Ok(None),
     }
 }

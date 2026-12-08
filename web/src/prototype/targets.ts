@@ -40,18 +40,13 @@ export function startValue(vars: Variables, id: string): VariableValue {
   const mode = vars.collections.find((c) => c.id === v?.collection)?.modes[0]?.id
   const value = mode ? v?.values[mode] : undefined
   if (value && value.kind !== 'alias') return value
-  const placeholder: Record<string, unknown> = { number: 0, boolean: false, string: '', color: { r: 0, g: 0, b: 0, a: 1 } }
+  const placeholder: Record<string, unknown> = { number: 0, boolean: false, string: '', color: { rgb: '#000000' } }
   return lit(kind, placeholder[kind] ?? 0)
 }
 
-/** A stored value (`VariableValue`) as an action's `value`: colours as `#RRGGBB`. */
+/** A stored value (`VariableValue`) as an action's `value`: the value its kind holds (a colour object for a colour). */
 export function valueJson(value: VariableValue): unknown {
-  if (value.kind === 'color') {
-    const c = value.value as { r: number; g: number; b: number }
-    const h = (n: number) => Math.round(n * 255).toString(16).padStart(2, '0')
-    return `#${h(c.r)}${h(c.g)}${h(c.b)}`
-  }
-  return value.value
+  return valueOf(value)
 }
 
 /** The condition a new if starts with: the first boolean variable (else the first) equal to its value; `true` without variables. */

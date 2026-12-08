@@ -179,7 +179,7 @@ fn sketch_instances_stay_live() {
     };
     let (main_tag, inst_tag) = (find(&s, false), find(&s, true));
     assert!(s.doc().unwrap().node(inst_tag).unwrap().overrides.is_empty(), "{:?}", s.doc().unwrap().node(inst_tag).unwrap().overrides);
-    s.execute("node.set", &json!({"id": main_tag, "props": {"fill": "#ff0000"}})).unwrap();
+    s.execute("node.set", &json!({"id": main_tag, "props": {"fill": {"rgb": "#FF0000"}}})).unwrap();
     let doc = s.doc().unwrap();
     let fill = &doc.node(inst_tag).unwrap().fills;
     assert!(

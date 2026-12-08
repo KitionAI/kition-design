@@ -315,7 +315,7 @@ try {
   await part('press in the selection', async () => {
     row = await run('frame.add', { x: 600, y: 100, width: 300, height: 100, name: 'Row' })
     row = row?.id ?? (await selection())[0]
-    await run('node.set', { id: row, props: { fill: '#ffffff' } })
+    await run('node.set', { id: row, props: { fill: { rgb: '#FFFFFF' } } })
     const inside = await run('shape.rectangle', { x: 20, y: 20, width: 40, height: 30, parent: row })
     child = inside?.id ?? (await selection())[0]
     await run('shape.rectangle', { x: 80, y: 20, width: 40, height: 30, parent: row })
@@ -370,7 +370,7 @@ try {
   await part('variant out of its set', async () => {
     const button = await run('frame.add', { x: 100, y: 500, width: 160, height: 40, name: 'Button' })
     let main = button?.id ?? (await selection())[0]
-    await run('node.set', { id: main, props: { fill: '#2563eb' } })
+    await run('node.set', { id: main, props: { fill: { rgb: '#2563EB' } } })
     const made = await run('component.add', { ids: [main] })
     main = made?.id ?? (await selection())[0]
     await run('select.set', { ids: [main] })
@@ -379,7 +379,7 @@ try {
     const setBox = await box(set)
     const screen = await run('frame.add', { x: 500, y: 500, width: 300, height: 300, name: 'Screen' })
     const screenId = screen?.id ?? (await selection())[0]
-    await run('node.set', { id: screenId, props: { fill: '#ffffff' } })
+    await run('node.set', { id: screenId, props: { fill: { rgb: '#FFFFFF' } } })
     await run('select.set', { ids: [main] })
     await viewAt(1, 450, 620)
     await settle()
@@ -416,7 +416,7 @@ try {
   await part('pasted instance', async () => {
     const button = await run('frame.add', { x: 100, y: 900, width: 160, height: 40, name: 'Chip' })
     let main = button?.id ?? (await selection())[0]
-    await run('node.set', { id: main, props: { fill: '#16a34a' } })
+    await run('node.set', { id: main, props: { fill: { rgb: '#16A34A' } } })
     const made = await run('component.add', { ids: [main] })
     main = made?.id ?? (await selection())[0]
     await run('select.set', { ids: [main] })

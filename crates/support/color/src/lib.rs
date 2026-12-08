@@ -44,47 +44,123 @@ pub mod hidden {
     }
 }
 
-/// A non-premultiplied sRGB colour with alpha, components in `0..=1`. Deserializes from
-/// `{r, g, b, a}`, `[r, g, b(, a)]`, or a CSS/hex string (`"#0D99FF"`, `"rgba(…)"`).
-#[derive(Clone, Copy, Debug, PartialEq, Serialize)]
-#[serde(rename_all = "camelCase")]
+/// A non-premultiplied sRGB colour with alpha, components in `0..=1`. It is stored, read and taken
+/// by commands as kition-sdk's shared `kdm.Color` ([`kdm`]): `{"rgb":"#RRGGBB"}` when every channel
+/// is on the 8-bit grid, `{"rgbFloat":[r, g, b]}` otherwise, with `alpha` (0 to 1) when it is not
+/// opaque. A bare `"#RRGGBB"` string is not a colour.
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Color {
     pub r: f32,
     pub g: f32,
     pub b: f32,
-    #[serde(default = "one")]
     pub a: f32,
 }
 
-fn one() -> f32 {
-    1.0
-}
-
-#[derive(Deserialize)]
-#[serde(untagged)]
-enum ColorRepr {
-    Obj {
-        r: f32,
-        g: f32,
-        b: f32,
-        #[serde(default = "one")]
-        a: f32,
-    },
-    Arr(Vec<f32>),
-    Text(String),
+impl Serialize for Color {
+    fn serialize<S: serde::Serializer>(&self, s: S) -> std::result::Result<S::Ok, S::Error> {
+        kdm::to_kdm(*self).serialize(s)
+    }
 }
 
 impl<'de> Deserialize<'de> for Color {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> std::result::Result<Self, D::Error> {
-        match ColorRepr::deserialize(d)? {
-            ColorRepr::Obj { r, g, b, a } => Ok(Color::new(r, g, b, a)),
-            ColorRepr::Arr(v) => match v.as_slice() {
-                [r, g, b] => Ok(Color::new(*r, *g, *b, 1.0)),
-                [r, g, b, a] => Ok(Color::new(*r, *g, *b, *a)),
-                _ => Err(serde::de::Error::custom("colour arrays have 3 or 4 components")),
-            },
-            ColorRepr::Text(t) => Color::parse_css(&t).ok_or_else(|| serde::de::Error::custom(format!("not a colour: {t}"))),
+        let v = serde_json::Value::deserialize(d)?;
+        kdm::from_json(&v).map_err(serde::de::Error::custom)
+    }
+}
+
+/// Colours as `kdm.Color` (kition-sdk's shared colour type, `kition_kdm::color`).
+pub mod kdm {
+    use super::Color;
+    pub use kition_kdm::color::Color as KdmColor;
+    use kition_kdm::color::{ColorBase, Rgb, preset_rgb};
+    use serde::Deserialize;
+
+    /// How a colour is written, for errors.
+    pub const HOW: &str =
+        "a colour is `{\"rgb\": \"#RRGGBB\"}` (or `{\"rgbFloat\": [r, g, b]}` with each channel 0 to 1), with `alpha` 0 to 1 when it is not opaque";
+
+    /// The 8-bit step a channel is on, if it is on one.
+    fn on_grid(v: f64) -> Option<u8> {
+        if !(0.0..=1.0).contains(&v) {
+            return None;
         }
+        let step = (v * 255.0).round();
+        ((v - step / 255.0).abs() <= 1e-6).then_some(step as u8)
+    }
+
+    /// A 32-bit channel as the shortest decimal that reads back as the same 32-bit value.
+    fn wide(v: f32) -> f64 {
+        if !v.is_finite() {
+            return 0.0;
+        }
+        format!("{v}").parse().unwrap_or(f64::from(v))
+    }
+
+    /// A colour as `kdm.Color`: `rgb` on the 8-bit grid, `rgbFloat` otherwise, `alpha` below 1.
+    pub fn to_kdm(c: Color) -> KdmColor {
+        let [r, g, b, a] = [c.r, c.g, c.b, c.a].map(wide);
+        let base = match (on_grid(r), on_grid(g), on_grid(b)) {
+            (Some(r), Some(g), Some(b)) => KdmColor::rgb(Rgb(r, g, b)),
+            _ => KdmColor::rgb_float(r, g, b),
+        };
+        base.with_alpha(a.clamp(0.0, 1.0))
+    }
+
+    /// The colour a `kdm.Color` names, or why a design colour cannot be it: an RGB colour (8-bit
+    /// or floating-point, each channel 0 to 1), a grey level or a named colour, with an opacity
+    /// and no transforms.
+    pub fn from_kdm(c: &KdmColor) -> Result<Color, String> {
+        if !c.mods.is_empty() {
+            return Err(format!("a design colour has no `mods`; {HOW}"));
+        }
+        let unit = |v: u8| f64::from(v) / 255.0;
+        let [r, g, b] = match &c.base {
+            ColorBase::Rgb(rgb) => [unit(rgb.0), unit(rgb.1), unit(rgb.2)],
+            ColorBase::RgbFloat(rgb) => {
+                if rgb.iter().any(|v| !v.is_finite() || !(0.0..=1.0).contains(v)) {
+                    return Err(format!("`rgbFloat` {rgb:?} is outside 0 to 1; {HOW}"));
+                }
+                *rgb
+            }
+            ColorBase::Gray(level) if (0.0..=1.0).contains(level) => [*level; 3],
+            ColorBase::Preset(name) => {
+                let rgb = preset_rgb(name).ok_or_else(|| format!("`{name}` is not a named colour; {HOW}"))?;
+                [unit(rgb.0), unit(rgb.1), unit(rgb.2)]
+            }
+            _ => return Err(format!("a design colour is RGB; {HOW}")),
+        };
+        let a = c.opacity();
+        Ok(Color { r: r as f32, g: g as f32, b: b as f32, a: a as f32 })
+    }
+
+    /// A colour from JSON: a `kdm.Color` object. A bare string or array is refused with how to
+    /// write it.
+    pub fn from_json(v: &serde_json::Value) -> Result<Color, String> {
+        match v {
+            serde_json::Value::String(s) => match Rgb::parse(s) {
+                Some(_) => {
+                    Err(format!("got the string {v}: write {{\"rgb\": \"#{}\"}}; {HOW}", s.trim().trim_start_matches('#').to_ascii_uppercase()))
+                }
+                None => Err(format!("got the string {v}; {HOW}")),
+            },
+            serde_json::Value::Object(_) => {
+                let c = KdmColor::deserialize(v).map_err(|e| format!("{e}; {HOW}"))?;
+                from_kdm(&c)
+            }
+            other => Err(format!("got {other}; {HOW}")),
+        }
+    }
+
+    /// A colour as reads answer it: `kdm.Color` JSON.
+    pub fn json(c: Color) -> serde_json::Value {
+        serde_json::to_value(to_kdm(c)).unwrap_or_default()
+    }
+
+    /// The colour a document keeps for `c`: what saving and opening it gives back (an 8-bit colour
+    /// as its step, the opacity on `kdm.Color`'s grid).
+    pub fn stored(c: Color) -> Color {
+        from_kdm(&to_kdm(c)).unwrap_or(c)
     }
 }
 
@@ -559,6 +635,10 @@ impl ImagePaint {
         let (x0, y0) = (x0.min(x1), y0.min(y1));
         [a, 0.0, 0.0, d, -x0 * a, -y0 * d]
     }
+}
+
+fn one() -> f32 {
+    1.0
 }
 
 fn one64() -> f64 {

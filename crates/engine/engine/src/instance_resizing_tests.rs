@@ -57,9 +57,9 @@ fn a_layer_in_an_instance_fills_and_keeps_it_through_main_edits() {
     assert_eq!((sizing_h(&s, ia), node(&s, ia).width), (Sizing::Fill, 240.0), "fills the instance");
     assert!(node(&s, ia).overrides.contains("resizing"), "{:?}", node(&s, ia).overrides);
     // Edits of the main relay the instance out: the override stays, other properties follow.
-    ex(&mut s, "node.set", json!({"id": dot, "props": {"width": 30, "fill": "#ff0000"}}));
+    ex(&mut s, "node.set", json!({"id": dot, "props": {"width": 30, "fill": {"rgb": "#FF0000"}}}));
     assert_eq!((node(&s, ia).width, node(&s, idot).width), (240.0, 30.0));
-    ex(&mut s, "node.set", json!({"id": atom, "props": {"minWidth": 120, "fill": "#00ff00"}}));
+    ex(&mut s, "node.set", json!({"id": atom, "props": {"minWidth": 120, "fill": {"rgb": "#00FF00"}}}));
     assert_eq!(node(&s, atom).width, 120.0);
     assert_eq!((sizing_h(&s, ia), node(&s, ia).width, node(&s, ia).child_layout.min_w), (Sizing::Fill, 240.0, Some(100.0)));
     assert_eq!(node(&s, ia).fills, node(&s, atom).fills, "the fill isn't overridden: it follows the main");

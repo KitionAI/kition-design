@@ -45,15 +45,15 @@ fn bad_msg(r: crate::Result<Value>) -> String {
 fn a_new_path_keeps_the_layer() {
     let mut s = Session::new();
     ex(&mut s, "variable.addCollection", json!({"name": "T"}));
-    ex(&mut s, "variable.add", json!({"collection": "T", "name": "brand", "type": "color", "value": "#FF0000"}));
+    ex(&mut s, "variable.add", json!({"collection": "T", "name": "brand", "type": "color", "value": {"rgb": "#FF0000"}}));
     let below = vector(&mut s, json!({"path": "M0 0 L5 5"}));
     let v = vector(&mut s, json!({"name": "Chart line", "path": "M0 0 L10 10", "x": 40, "y": 30}));
     let above = vector(&mut s, json!({"path": "M0 0 L5 5"}));
     ex(
         &mut s,
         "node.set",
-        json!({"id": v, "props": {"stroke": "#00FF00", "strokeWeight": 3, "opacity": 0.5,
-            "effects": [{"kind": "dropShadow", "color": "#00000040", "offset": [0, 2], "radius": 4}],
+        json!({"id": v, "props": {"stroke": {"rgb": "#00FF00"}, "strokeWeight": 3, "opacity": 0.5,
+            "effects": [{"kind": "dropShadow", "color": {"rgb": "#000000", "alpha": 0.25098}, "offset": [0, 2], "radius": 4}],
             "constraints": {"horizontal": "right", "vertical": "bottom"}}}),
     );
     ex(&mut s, "variable.bind", json!({"ids": [v], "field": "fill", "variable": "brand"}));

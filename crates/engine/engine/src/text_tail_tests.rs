@@ -206,7 +206,7 @@ fn node_set_keys_for_agents() {
     set(
         &mut s,
         json!({"textDecoration": "underline", "textDecorationStyle": "wavy", "textDecorationThickness": 2, "textDecorationOffset": "10%",
-               "textDecorationSkipInk": true, "textDecorationColor": "#FF0000", "start": 0, "end": 3}),
+               "textDecorationSkipInk": true, "textDecorationColor": {"rgb": "#FF0000"}, "start": 0, "end": 3}),
     )
     .unwrap();
     let d = data(&s, t);
@@ -249,7 +249,7 @@ fn inspect_css_and_files() {
         .unwrap();
     s.execute(
         "node.set",
-        &json!({"id": t, "props": {"textDecoration": "underline", "textDecorationStyle": "dotted", "textDecorationThickness": 2, "textDecorationOffset": 3, "textDecorationColor": "#00FF00"}}),
+        &json!({"id": t, "props": {"textDecoration": "underline", "textDecorationStyle": "dotted", "textDecorationThickness": 2, "textDecorationOffset": 3, "textDecorationColor": {"rgb": "#00FF00"}}}),
     )
     .unwrap();
     let doc = s.doc().unwrap();
@@ -263,7 +263,7 @@ fn inspect_css_and_files() {
         ("textDecorationStyle", json!("dotted"), "decoration style"),
         ("textDecorationThickness", json!("2"), "thickness"),
         ("textDecorationOffset", json!("3"), "offset"),
-        ("textDecorationColor", json!("#00FF00"), "colour"),
+        ("textDecorationColor", json!({"rgb": "#00FF00"}), "colour"),
     ] {
         assert_eq!(j[k], v, "{why}");
     }

@@ -9,7 +9,7 @@ import { useRef, useState } from 'react'
 import { useDesignKit, useInspect, useInteraction, type Interaction } from '../kit/hooks'
 import { Button, IconButton, NumberField, SwatchButton, TextInput } from '@kition/tessera/ui'
 import { fieldActions, fieldProps, Note, Row, SectionHeader, Separator, type FieldDrag } from '../ui'
-import { fromHexOrName, toCssHex, toHex } from './color'
+import { colorJson, fromHexOrName, toHex } from './color'
 import { type SelectionData, common, MIXED, textRange } from './data'
 import { movedIndex, type Paint, paintLabel, readPaints, removedIndex } from './paint'
 import { BoundChip, StyleChip, clipboardState, useContextMenu, useListDrag, openStyles, useVariables } from './shared'
@@ -182,7 +182,7 @@ function PaintRow({ data, fills, index, paint, drag }: { data: SelectionData; fi
                 testId={`${testId}-hex`}
                 onCommit={(text) => {
                   const c = fromHexOrName(text)
-                  if (c) void run(cmd, { ids, index, color: toCssHex(c) })
+                  if (c) void run(cmd, { ids, index, color: colorJson(c) })
                 }}
               />
             ) : (
@@ -256,7 +256,7 @@ function RangeFill({ data, range }: { data: SelectionData; range: { id: number; 
                     testId="design-range-hex"
                     onCommit={(text) => {
                       const c = fromHexOrName(text)
-                      if (c) void run('text.style', { id: range.id, start: range.start, end: range.end, textFills: [toCssHex(c)] })
+                      if (c) void run('text.style', { id: range.id, start: range.start, end: range.end, textFills: [colorJson(c)] })
                     }}
                   />
                 ) : (

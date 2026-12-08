@@ -43,7 +43,7 @@ try {
     await settle()
     const made = await run('frame.add', { x: 100, y: 100, width: 400, height: 300, name: 'F' })
     F = made?.id ?? (await inspect()).selection[0]
-    await run('node.set', { id: F, props: { fill: '#ffffff' } })
+    await run('node.set', { id: F, props: { fill: { rgb: '#FFFFFF' } } })
     await viewAt(1, 400, 300)
     const away = await toPage(800, 600)
     await page.mouse.click(away.x, away.y)

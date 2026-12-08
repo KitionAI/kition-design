@@ -74,7 +74,7 @@ fn editing(s: &Session) -> Option<NodeId> {
 #[test]
 fn the_text_on_a_path_tool_types_new_text_onto_the_path_it_clicks() {
     let mut s = Session::new();
-    let v = id(s.execute("vector.add", &json!({"path": "M0 0 L200 0", "x": 40, "y": 100, "props": {"fill": "#FF0000"}})).unwrap());
+    let v = id(s.execute("vector.add", &json!({"path": "M0 0 L200 0", "x": 40, "y": 100, "props": {"fill": {"rgb": "#FF0000"}}})).unwrap());
     s.execute("effect.add", &json!({"ids": [v], "type": "dropShadow"})).unwrap();
     let (vxf, vw, fills, effects) = {
         let n = s.doc().unwrap().node(v).unwrap();
@@ -241,7 +241,7 @@ fn text_and_curve(s: &mut Session, path_props: Value) -> (NodeId, NodeId) {
     let v = id(s.execute("vector.add", &json!({"path": "M0 0 C50 -50 150 -50 200 0", "x": 40, "y": 100, "props": path_props})).unwrap());
     s.execute("variable.addCollection", &json!({"name": "Paint"})).unwrap();
     for (name, value) in [("ink", "#00FF00"), ("shadow", "#FF000080")] {
-        s.execute("variable.add", &json!({"collection": "Paint", "name": name, "type": "color", "value": value})).unwrap();
+        s.execute("variable.add", &json!({"collection": "Paint", "name": name, "type": "color", "value": kition_design_color::kdm::json(kition_design_color::Color::from_hex(value).unwrap())})).unwrap();
     }
     s.execute("variable.bind", &json!({"ids": [t], "field": "fills/0/color", "variable": "ink"})).unwrap();
     s.execute("effect.add", &json!({"ids": [t], "type": "layerBlur"})).unwrap();
@@ -251,8 +251,8 @@ fn text_and_curve(s: &mut Session, path_props: Value) -> (NodeId, NodeId) {
 #[test]
 fn text_put_on_a_filled_path_takes_its_fill_and_effects() {
     let mut s = Session::new();
-    let (t, v) = text_and_curve(&mut s, json!({"fill": "#FF0000"}));
-    let brand = s.execute("style.add", &json!({"type": "paint", "name": "Brand", "value": "#3366FF"})).unwrap()["id"].clone();
+    let (t, v) = text_and_curve(&mut s, json!({"fill": {"rgb": "#FF0000"}}));
+    let brand = s.execute("style.add", &json!({"type": "paint", "name": "Brand", "value": {"rgb": "#3366FF"}})).unwrap()["id"].clone();
     s.execute("style.apply", &json!({"ids": [v], "style": brand})).unwrap();
     s.execute("effect.add", &json!({"ids": [v], "type": "dropShadow"})).unwrap();
     s.execute("variable.bind", &json!({"ids": [v], "field": "effects/0/color", "variable": "shadow"})).unwrap();
@@ -300,7 +300,7 @@ fn text_put_on_a_path_with_an_empty_effect_style_keeps_its_own_effects() {
 #[test]
 fn text_put_on_a_path_takes_a_fill_binding_made_through_fills() {
     let mut s = Session::new();
-    let (t, v) = text_and_curve(&mut s, json!({"fill": "#FF0000"}));
+    let (t, v) = text_and_curve(&mut s, json!({"fill": {"rgb": "#FF0000"}}));
     s.execute("variable.bind", &json!({"ids": [v], "field": "fills", "variable": "shadow"})).unwrap();
     s.execute("variable.bind", &json!({"ids": [t], "field": "fills", "variable": "ink"})).unwrap();
     let path = s.doc().unwrap().node(v).unwrap().clone();
@@ -315,9 +315,9 @@ fn text_put_on_a_path_takes_a_fill_binding_made_through_fills() {
 fn pattern_fills_tile_their_source_live() {
     let mut s = Session::new();
     let tile = id(s.execute("shape.rectangle", &json!({"x": 500, "y": 0, "width": 10, "height": 10})).unwrap());
-    s.execute("fill.set", &json!({"ids": [tile], "color": "#FF0000"})).unwrap();
+    s.execute("fill.set", &json!({"ids": [tile], "color": {"rgb": "#FF0000"}})).unwrap();
     let r = id(s.execute("shape.rectangle", &json!({"x": 0, "y": 0, "width": 100, "height": 100})).unwrap());
-    s.execute("fill.set", &json!({"ids": [r], "color": "#FFFFFF"})).unwrap();
+    s.execute("fill.set", &json!({"ids": [r], "color": {"rgb": "#FFFFFF"}})).unwrap();
     s.execute("fill.add", &json!({"ids": [r]})).unwrap();
     assert!(s.execute("fill.pattern", &json!({"ids": [r], "source": r})).is_err(), "not itself");
     s.execute("fill.pattern", &json!({"ids": [r], "source": tile, "spacing": [10, 10]})).unwrap();
@@ -326,7 +326,7 @@ fn pattern_fills_tile_their_source_live() {
     assert_eq!(pixel(&s, r, 15, 5), [255, 255, 255, 255], "the gap shows the fill below");
     assert_eq!(pixel(&s, r, 45, 45), [255, 0, 0, 255]);
     // Live: recolouring the source recolours the tiles.
-    s.execute("fill.set", &json!({"ids": [tile], "color": "#0000FF"})).unwrap();
+    s.execute("fill.set", &json!({"ids": [tile], "color": {"rgb": "#0000FF"}})).unwrap();
     assert_eq!(pixel(&s, r, 5, 5), [0, 0, 255, 255]);
     // Half-shifted rows.
     s.execute("fill.pattern", &json!({"ids": [r], "source": tile, "spacing": [10, 10], "tile": "horizontalHex"})).unwrap();
@@ -367,9 +367,9 @@ fn a_pattern_of_itself_draws_nothing_instead_of_recursing() {
 #[test]
 fn the_text_on_a_path_tool_carries_a_fill_bound_through_fills() {
     let mut s = Session::new();
-    let v = id(s.execute("vector.add", &json!({"path": "M0 0 L200 0", "x": 40, "y": 100, "props": {"fill": "#FF0000"}})).unwrap());
+    let v = id(s.execute("vector.add", &json!({"path": "M0 0 L200 0", "x": 40, "y": 100, "props": {"fill": {"rgb": "#FF0000"}}})).unwrap());
     s.execute("variable.addCollection", &json!({"name": "Paint"})).unwrap();
-    s.execute("variable.add", &json!({"collection": "Paint", "name": "ink", "type": "color", "value": "#00FF00"})).unwrap();
+    s.execute("variable.add", &json!({"collection": "Paint", "name": "ink", "type": "color", "value": {"rgb": "#00FF00"}})).unwrap();
     s.execute("variable.bind", &json!({"ids": [v], "field": "fills", "variable": "ink"})).unwrap();
     let bound = s.doc().unwrap().node(v).unwrap().bound.clone();
     assert!(bound.contains_key("fills"));

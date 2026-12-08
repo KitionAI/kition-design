@@ -137,7 +137,7 @@ fn a_double_click_on_an_edge_hugs_and_with_alt_fills() {
 fn a_press_inside_the_selection_drags_it_and_a_click_narrows_it() {
     let mut s = Session::new();
     let f = idv(&ex(&mut s, "frame.add", json!({"x": 0, "y": 0, "width": 300, "height": 200})));
-    ex(&mut s, "node.set", json!({"id": f, "props": {"fill": "#ffffff"}}));
+    ex(&mut s, "node.set", json!({"id": f, "props": {"fill": {"rgb": "#FFFFFF"}}}));
     let a = idv(&ex(&mut s, "shape.rectangle", json!({"x": 20, "y": 20, "width": 60, "height": 40, "parent": f})));
     let b = idv(&ex(&mut s, "shape.rectangle", json!({"x": 120, "y": 20, "width": 60, "height": 40, "parent": f})));
     // The frame selected: a drag that starts on its child moves the frame.
@@ -171,7 +171,7 @@ fn a_press_inside_the_selection_drags_it_and_a_click_narrows_it() {
 fn alt_dragging_a_variant_out_of_its_set_places_an_instance() {
     let mut s = Session::new();
     let screen = idv(&ex(&mut s, "frame.add", json!({"x": 0, "y": 0, "width": 375, "height": 812, "name": "Screen"})));
-    ex(&mut s, "node.set", json!({"id": screen, "props": {"fill": "#ffffff"}}));
+    ex(&mut s, "node.set", json!({"id": screen, "props": {"fill": {"rgb": "#FFFFFF"}}}));
     ex(&mut s, "text.add", json!({"text": "Title", "x": 24, "y": 24, "parent": screen}));
     ex(&mut s, "layout.add", json!({"ids": [screen], "direction": "vertical"}));
     ex(
@@ -180,7 +180,7 @@ fn alt_dragging_a_variant_out_of_its_set_places_an_instance() {
         json!({"id": screen, "props": {"padding": 24, "gap": 16, "sizingH": "fixed", "sizingV": "fixed", "width": 375, "height": 812}}),
     );
     let btn = idv(&ex(&mut s, "frame.add", json!({"x": 500, "y": 0, "width": 327, "height": 48, "name": "Button"})));
-    ex(&mut s, "node.set", json!({"id": btn, "props": {"fill": "#2563eb"}}));
+    ex(&mut s, "node.set", json!({"id": btn, "props": {"fill": {"rgb": "#2563EB"}}}));
     ex(&mut s, "text.add", json!({"text": "Log in", "x": 130, "y": 14, "parent": btn}));
     let btn = idv(&ex(&mut s, "component.add", json!({"ids": [btn]})));
     ex(&mut s, "select.set", json!({"ids": [btn]}));

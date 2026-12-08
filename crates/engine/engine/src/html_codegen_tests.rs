@@ -19,7 +19,7 @@ fn frames_become_nested_html_with_flexbox_and_absolute_children() {
     let a = id(s.execute("shape.rectangle", &json!({"x": 0, "y": 0, "width": 50, "height": 20, "parent": card})).unwrap());
     let b = id(s.execute("shape.rectangle", &json!({"x": 0, "y": 30, "width": 50, "height": 20, "parent": card})).unwrap());
     for r in [a, b] {
-        s.execute("node.set", &json!({"id": r, "props": {"name": "Row", "fill": "#0D99FF"}})).unwrap();
+        s.execute("node.set", &json!({"id": r, "props": {"name": "Row", "fill": {"rgb": "#0D99FF"}}})).unwrap();
     }
     let t = id(s.execute("text.add", &json!({"text": "Hi & <bye>", "x": 0, "y": 60})).unwrap());
     s.execute("node.reparent", &json!({"ids": [t], "parent": card})).unwrap();

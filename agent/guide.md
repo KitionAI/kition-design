@@ -105,16 +105,19 @@ the call. A command that falls back to those inputs needs the corresponding cont
   top), where the first child paints on top. A listing of layers (`part.layers`, `page.inspect`)
   shows the topmost first, as the Layers panel does, and gives each layer's `index` and `z`, its
   place in paint order counted from 0 at the bottom: trust `z` for what covers what.
-- Colours are `#rrggbb` (or `#rrggbbaa`, or a CSS `rgb(…)`, `rgba(…)`, `hsl(…)` or `hsla(…)`), an
-  object `{r, g, b, a}` with channels from 0 to 1 (the form the file stores and answers give), or
-  an array `[r, g, b]` or `[r, g, b, a]` of the same channels; `fill: "none"` removes the fill.
+- A colour is the shared colour object, the form the file stores, answers give and commands take:
+  `{"rgb": "#RRGGBB"}`, with `"alpha"` from 0 to 1 when it is not opaque
+  (`{"rgb": "#000000", "alpha": 0.25}`). A colour between the 8-bit steps is
+  `{"rgbFloat": [r, g, b]}` (channels 0 to 1); `{"gray": 0.5}` and a named colour
+  (`{"preset": "red"}`) are taken too. A bare `"#RRGGBB"` string is not a colour.
+  `fill: "none"` removes the fill.
 
 ## What a call changed, and what others changed
 
 - **Receipts.** A successful `design_run` or `design_batch` answers `changes`: `created`, `changed`
   (with `edits`, each field `before` and `after`), `moved` and `deleted`, naming layers by their
   ids. Edits use leaf paths: text is `text` (the characters, with a final paragraph break),
-  colour channels can be `fills.0.paint.color.r` (a paint is an object of the layer's `fills`),
+  a colour can be `fills.0.paint.color.rgb` (a paint is an object of the layer's `fills`),
   and translation can be `frame.transform.4`. A move to another parent or place is in `moved` (`from` and `to`: the parent's id and the index);
   deleting a frame lists it and every layer in it; an edit of a component's layer lists that layer
   and each instance's copy of it. `diagnostics: {new, resolved}` says what the check found new.
@@ -249,7 +252,7 @@ then its label:
 ```json
 design_run {"path": "app.kdesign", "basis": "qx7a", "steps": [
   {"command": "node.add", "params": {"type": "frame", "parent": 2, "x": 40, "y": 280, "width": 160, "height": 44,
-    "name": "Button", "props": {"fill": "#5645D4", "cornerRadius": 8}}}
+    "name": "Button", "props": {"fill": {"rgb": "#5645D4"}, "cornerRadius": 8}}}
 ]}
 ```
 
@@ -259,7 +262,7 @@ Then, by its id:
 ```json
 design_run {"path": "app.kdesign", "basis": "r2kd", "steps": [
   {"command": "text.add", "params": {"text": "Get started", "x": 0, "y": 0, "parent": 6368281153765377,
-    "props": {"fontSize": 16, "fill": "#FFFFFF"}}},
+    "props": {"fontSize": 16, "fill": {"rgb": "#FFFFFF"}}}},
   {"command": "layout.add", "on": [6368281153765377], "params": {"direction": "horizontal"}},
   {"command": "node.set", "on": [6368281153765377],
     "params": {"props": {"paddingLeft": 24, "paddingRight": 24, "paddingTop": 12, "paddingBottom": 12}}}
@@ -277,7 +280,7 @@ to it, and rename the rectangle `Box` (id 3) on `Home`:
 
 ```json
 design_run {"path": "app.kdesign", "basis": "m4c1", "target": {"pageId": 7}, "steps": [
-  {"command": "node.set", "on": [9], "params": {"props": {"fill": "#FF0000"}}},
+  {"command": "node.set", "on": [9], "params": {"props": {"fill": {"rgb": "#FF0000"}}}},
   {"command": "node.add", "params": {"type": "ellipse", "parent": 9, "x": 280, "y": 8, "width": 24, "height": 24, "name": "Badge"}},
   {"command": "arrange.roundToPixels"},
   {"command": "node.set", "at": {"part": {"pageId": 1}}, "params": {"ids": [3], "props": {"name": "Hero"}}}
@@ -301,7 +304,7 @@ It answers a note: `"Rectangle" is at 40.5, 40.25 and 120 x 80.5, not on whole p
 ```json
 design_run {"path": "icons.kdesign", "steps": [
   {"command": "arrange.roundToPixels", "params": {"ids": [3]}},
-  {"command": "node.set", "params": {"ids": [3], "props": {"fill": "#5645D4", "cornerRadius": 12}}}
+  {"command": "node.set", "params": {"ids": [3], "props": {"fill": {"rgb": "#5645D4"}, "cornerRadius": 12}}}
 ]}
 design_check {"path": "icons.kdesign"}
 design_export {"path": "icons.kdesign", "to": "icons.png", "format": "png"}

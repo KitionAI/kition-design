@@ -20,7 +20,7 @@ fn setup() -> (Session, NodeId) {
     let mut s = Session::new();
     let r = id(s.execute("shape.rectangle", &json!({"x": 0, "y": 0, "width": 10, "height": 10})).unwrap());
     ex(&mut s, "variable.addCollection", json!({"name": "T"}));
-    for (name, kind, value) in [("brand", "color", json!("#FF0000")), ("small", "number", json!(2)), ("large", "number", json!(30))] {
+    for (name, kind, value) in [("brand", "color", json!({"rgb": "#FF0000"})), ("small", "number", json!(2)), ("large", "number", json!(30))] {
         ex(&mut s, "variable.add", json!({"collection": "T", "name": name, "type": kind, "value": value}));
     }
     (s, r)
@@ -40,8 +40,8 @@ fn bound(s: &Session, r: NodeId) -> Vec<(String, String)> {
 #[test]
 fn a_bound_fill_colour_keeps_the_other_fills() {
     let (mut s, r) = setup();
-    ex(&mut s, "fill.add", json!({"ids": [r], "color": "#00FF00"}));
-    ex(&mut s, "fill.set", json!({"ids": [r], "index": 0, "color": "#0000FF", "opacity": 0.5}));
+    ex(&mut s, "fill.add", json!({"ids": [r], "color": {"rgb": "#00FF00"}}));
+    ex(&mut s, "fill.set", json!({"ids": [r], "index": 0, "color": {"rgb": "#0000FF"}, "opacity": 0.5}));
     ex(&mut s, "variable.bind", json!({"ids": [r], "field": "fill", "variable": "brand"}));
     let fills = s.doc().unwrap().node(r).unwrap().fills.clone();
     assert_eq!(fills.len(), 2, "the second fill stays");
@@ -51,7 +51,7 @@ fn a_bound_fill_colour_keeps_the_other_fills() {
     // Removing the bound (first) fill takes the binding with it.
     ex(&mut s, "fill.remove", json!({"ids": [r], "index": 0}));
     assert!(bound(&s, r).is_empty());
-    ex(&mut s, "variable.set", json!({"variable": "brand", "value": "#123456"}));
+    ex(&mut s, "variable.set", json!({"variable": "brand", "value": {"rgb": "#123456"}}));
     let fills = s.doc().unwrap().node(r).unwrap().fills.clone();
     assert_eq!(fills.len(), 1);
     assert_eq!(fills[0].kind, PaintKind::Solid { color: Color::from_rgb8_const(0, 0xFF, 0) }, "the remaining fill isn't recoloured");
@@ -111,9 +111,9 @@ fn explicit_paint_edits_detach_the_colour_binding() {
     // An edit that reported success keeps its colour: the binding it overwrote lets go (as
     // selection colours already do), instead of putting the variable's colour back.
     let edits = [
-        ("fill.set", json!({"color": "#00FF00"})),
-        ("node.set", json!({"props": {"fill": "#00FF00"}})),
-        ("node.set", json!({"props": {"fills": ["#00FF00"]}})),
+        ("fill.set", json!({"color": {"rgb": "#00FF00"}})),
+        ("node.set", json!({"props": {"fill": {"rgb": "#00FF00"}}})),
+        ("node.set", json!({"props": {"fills": [{"rgb": "#00FF00"}]}})),
     ];
     for (cmd, mut p) in edits {
         let (mut s, r) = setup();
@@ -122,12 +122,12 @@ fn explicit_paint_edits_detach_the_colour_binding() {
         ex(&mut s, cmd, p.clone());
         assert_eq!(fill_hex(&s, r), ["00FF00"], "{cmd} {p}");
         assert!(bound(&s, r).is_empty(), "{cmd} {p}");
-        ex(&mut s, "variable.set", json!({"variable": "brand", "value": "#123456"}));
+        ex(&mut s, "variable.set", json!({"variable": "brand", "value": {"rgb": "#123456"}}));
         assert_eq!(fill_hex(&s, r), ["00FF00"], "{cmd} {p}: no longer follows the variable");
     }
-    for (cmd, mut p) in [("stroke.set", json!({"color": "#00FF00"})), ("node.set", json!({"props": {"stroke": "#00FF00"}}))] {
+    for (cmd, mut p) in [("stroke.set", json!({"color": {"rgb": "#00FF00"}})), ("node.set", json!({"props": {"stroke": {"rgb": "#00FF00"}}}))] {
         let (mut s, r) = setup();
-        ex(&mut s, "node.set", json!({"ids": [r], "props": {"strokes": ["#000000"]}}));
+        ex(&mut s, "node.set", json!({"ids": [r], "props": {"strokes": [{"rgb": "#000000"}]}}));
         ex(&mut s, "variable.bind", json!({"ids": [r], "field": "stroke", "variable": "brand"}));
         p["ids"] = json!([r]);
         ex(&mut s, cmd, p);
@@ -144,7 +144,7 @@ fn clearing_bound_fills_adds_no_paint_back() {
     ex(&mut s, "node.set", json!({"ids": [r], "props": {"fills": []}}));
     assert!(s.doc().unwrap().node(r).unwrap().fills.is_empty());
     assert!(bound(&s, r).is_empty());
-    ex(&mut s, "variable.set", json!({"variable": "brand", "value": "#123456"}));
+    ex(&mut s, "variable.set", json!({"variable": "brand", "value": {"rgb": "#123456"}}));
     assert!(s.doc().unwrap().node(r).unwrap().fills.is_empty(), "the variable doesn't bring the fill back");
 }
 
@@ -153,11 +153,11 @@ fn paint_opacity_edits_keep_the_colour_binding() {
     let (mut s, r) = setup();
     ex(&mut s, "variable.bind", json!({"ids": [r], "field": "fill", "variable": "brand"}));
     ex(&mut s, "fill.set", json!({"ids": [r], "opacity": 0.5}));
-    ex(&mut s, "variable.set", json!({"variable": "brand", "value": "#0000FF"}));
+    ex(&mut s, "variable.set", json!({"variable": "brand", "value": {"rgb": "#0000FF"}}));
     assert_eq!(fill_hex(&s, r), ["0000FF"], "the colour still follows the variable");
     assert_eq!(s.doc().unwrap().node(r).unwrap().fills[0].opacity, 0.5);
     // The same colour with another opacity, through node.set, keeps it too.
-    ex(&mut s, "node.set", json!({"ids": [r], "props": {"fills": [{"kind": "solid", "color": "#0000FF", "opacity": 0.25}]}}));
+    ex(&mut s, "node.set", json!({"ids": [r], "props": {"fills": [{"kind": "solid", "color": {"rgb": "#0000FF"}, "opacity": 0.25}]}}));
     assert_eq!(bound(&s, r).len(), 1);
     assert_eq!(s.doc().unwrap().node(r).unwrap().fills[0].opacity, 0.25);
 }
@@ -167,7 +167,7 @@ fn paints_set_with_their_binding_in_the_same_call_keep_it() {
     let (mut s, r) = setup();
     ex(&mut s, "variable.bind", json!({"ids": [r], "field": "fill", "variable": "brand"}));
     let brand = brand_id(&s);
-    ex(&mut s, "node.set", json!({"ids": [r], "props": {"fills": ["#00FF00"], "boundVariables": {"fill": brand}}}));
+    ex(&mut s, "node.set", json!({"ids": [r], "props": {"fills": [{"rgb": "#00FF00"}], "boundVariables": {"fill": brand}}}));
     assert_eq!(bound(&s, r), [("fill".to_string(), brand)]);
     assert_eq!(fill_hex(&s, r), ["FF0000"], "the binding given with the paints applies");
 }

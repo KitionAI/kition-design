@@ -13,8 +13,8 @@ import { Button, Checkbox, IconButton, NumberField, Segmented, TextInput, toast,
 import { committed, fieldProps, menuRows, Row, SubLabels, type MenuEntry, DROPDOWN, dropdownTip } from '../ui'
 import type { ProtoAnswer, Tree } from './data'
 import { nameIn } from './data'
-import { ACTIONS, ACTION_GROUPS, lit, valueOf, type VariableValue, OVERLAY_POSITIONS, actionLabel, actionSummary, colorHex, exprDisplay, opSymbol, type Action, type ActionLabel, type Expr, type Variables } from './model'
-import { cssColor } from './PrototypePanel'
+import { ACTIONS, ACTION_GROUPS, lit, valueOf, type VariableValue, OVERLAY_POSITIONS, actionLabel, actionSummary, colorAlpha, colorCss, colorHex, exprDisplay, opSymbol, type Action, type ActionLabel, type Expr, type Variables } from './model'
+import { typedColor } from './PrototypePanel'
 import { openPathKey, setOpenPath, useProtoState } from './store'
 import { defaultAction, startValue, unavailable, valueJson, type Dests } from './targets'
 import { fieldDone, menuReturn } from '../kit/focus'
@@ -298,26 +298,26 @@ function OverlayFields({ cx, action, setAction }: { cx: Cx; action: Extract<Acti
         <Checkbox size="2xs" checked={closeOnOutside} label={t('Close when clicking outside')} onChange={(on) => setAction({ ...action, closeOnOutside: on })} testId="design-proto-overlay-close-outside" />
       </Row>
       <Row height={28}>
-        <Checkbox size="2xs" checked={background != null} label={t('Add background behind overlay')} onChange={(on) => setAction({ ...action, background: on ? { r: 0, g: 0, b: 0, a: 0.25 } : null })} testId="design-proto-overlay-background" />
+        <Checkbox size="2xs" checked={background != null} label={t('Add background behind overlay')} onChange={(on) => setAction({ ...action, background: on ? { rgb: '#000000', alpha: 0.25 } : null })} testId="design-proto-overlay-background" />
       </Row>
       {background ? (
         <Row>
-          <span className="design-proto-swatch" style={{ background: `rgba(${Math.round(background.r * 255)}, ${Math.round(background.g * 255)}, ${Math.round(background.b * 255)}, ${background.a})` }} />
+          <span className="design-proto-swatch" style={{ background: colorCss(background) }} />
           <TextInput
             size="2xs"
             value={colorHex(background)}
             width={96}
             onCommit={(text) => {
-              const css = cssColor(text)
-              if (!css) return
-              const n = parseInt(css.slice(1), 16)
-              setAction({ ...action, background: { r: ((n >> 16) & 255) / 255, g: ((n >> 8) & 255) / 255, b: (n & 255) / 255, a: background.a } })
+              const c = typedColor(text)
+              if (!c) return
+              const alpha = colorAlpha(background)
+              setAction({ ...action, background: alpha < 1 ? { ...c, alpha } : c })
             }}
             data-testid="design-proto-overlay-background-hex"
             mode="property"
             onDone={fieldDone}
           />
-          <NumberField {...fieldProps(Math.round(background.a * 100), { suffix: '%', precision: 0 })} label={t('Opacity')} lead={false} width={64} min={0} max={100} onChange={committed((v) => setAction({ ...action, background: { ...background, a: v / 100 } }))} testId="design-proto-overlay-background-alpha" />
+          <NumberField {...fieldProps(Math.round(colorAlpha(background) * 100), { suffix: '%', precision: 0 })} label={t('Opacity')} lead={false} width={64} min={0} max={100} onChange={committed((v) => setAction({ ...action, background: v >= 100 ? { rgb: `#${colorHex(background)}` } : { rgb: `#${colorHex(background)}`, alpha: v / 100 } }))} testId="design-proto-overlay-background-alpha" />
         </Row>
       ) : null}
     </>
@@ -389,7 +389,7 @@ function LiteralField({ kind, value, onCommit, testId }: { kind: string; value: 
     return <MenuSelect {...DROPDOWN} value={on ? 'true' : 'false'} width="100%" testId={testId} options={[{ value: 'true', label: 'true' }, { value: 'false', label: 'false' }]} onChange={(v) => onCommit(v === 'true')} label={t('Value')} />
   }
   if (kind === 'color') {
-    const hex = typeof value === 'string' ? value.replace('#', '').toUpperCase() : typeof value === 'object' && value ? colorHex(value as { r: number; g: number; b: number; a: number }) : '000000'
+    const hex = typeof value === 'object' && value ? colorHex(value) : '000000'
     return (
       <>
         <span className="design-proto-swatch" style={{ background: `#${hex}` }} />
@@ -398,8 +398,8 @@ function LiteralField({ kind, value, onCommit, testId }: { kind: string; value: 
           value={hex}
           width="100%"
           onCommit={(text) => {
-          const css = cssColor(text)
-          if (css) onCommit(css)
+          const c = typedColor(text)
+          if (c) onCommit(c)
         }}
           data-testid={testId}
           mode="property"

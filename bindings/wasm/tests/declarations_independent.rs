@@ -73,7 +73,7 @@ fn library_bytes() -> &'static [u8] {
         let mut ex = |c: &str, p: Value| lib.execute(c, p.clone()).unwrap_or_else(|e| panic!("library {c} {p}: {e}"));
         let f = ex("frame.add", json!({ "x": 0, "y": 0, "width": 80, "height": 32, "name": "Primary" }))["id"].clone();
         ex("component.add", json!({ "ids": [f] }));
-        ex("style.add", json!({ "type": "paint", "name": "Lib Blue", "value": [{ "kind": "solid", "color": "#0000ff" }] }));
+        ex("style.add", json!({ "type": "paint", "name": "Lib Blue", "value": [{ "kind": "solid", "color": {"rgb": "#0000FF"} }] }));
         let col = ex("variable.addCollection", json!({ "name": "Lib Tokens", "modes": ["Base"] }))["id"].clone();
         ex("variable.add", json!({ "collection": col, "name": "space", "type": "number", "value": 8 }));
         ex("library.publish", json!({}));
@@ -96,7 +96,7 @@ fn other_bytes() -> &'static [u8] {
         let mut ex = |c: &str, p: Value| lib.execute(c, p.clone()).unwrap_or_else(|e| panic!("other library {c} {p}: {e}"));
         let f = ex("frame.add", json!({ "x": 0, "y": 0, "width": 120, "height": 32, "name": "Primary" }))["id"].clone();
         ex("component.add", json!({ "ids": [f] }));
-        ex("style.add", json!({ "type": "paint", "name": "Lib Blue", "value": [{ "kind": "solid", "color": "#0000aa" }] }));
+        ex("style.add", json!({ "type": "paint", "name": "Lib Blue", "value": [{ "kind": "solid", "color": {"rgb": "#0000AA"} }] }));
         ex("library.publish", json!({}));
         lib.save_file(None).unwrap()
     })
@@ -165,11 +165,11 @@ fn build() -> Fixture {
     ex("component.add", json!({ "ids": [vs] }));
     ex("component.add", json!({ "ids": [vl] }));
     let set = id(&ex("component.combineVariants", json!({ "ids": [vs, vl] })));
-    let brand = id(&ex("style.add", json!({ "type": "paint", "name": "Brand", "value": [{ "kind": "solid", "color": "#ff0000" }] })));
+    let brand = id(&ex("style.add", json!({ "type": "paint", "name": "Brand", "value": [{ "kind": "solid", "color": {"rgb": "#FF0000"} }] })));
     ex("style.apply", json!({ "ids": [e], "style": brand }));
     let colors = id(&ex("variable.addCollection", json!({ "name": "Colors", "modes": ["Light", "Dark"] })));
-    let primary = id(&ex("variable.add", json!({ "collection": colors, "name": "primary", "type": "color", "value": "#00ff00" })));
-    let accent = id(&ex("variable.add", json!({ "collection": colors, "name": "accent", "type": "color", "value": "#0000ff" })));
+    let primary = id(&ex("variable.add", json!({ "collection": colors, "name": "primary", "type": "color", "value": {"rgb": "#00FF00"} })));
+    let accent = id(&ex("variable.add", json!({ "collection": colors, "name": "accent", "type": "color", "value": {"rgb": "#0000FF"} })));
     ex("variable.set", json!({ "variable": accent, "value": { "alias": primary } }));
     ex("variable.bind", json!({ "ids": [r], "field": "fill", "variable": primary }));
     ex("proto.interaction.add", json!({ "id": r, "dest": x }));
@@ -1442,7 +1442,7 @@ const ROWS: &[Row] = &[
     r("node.set", r##"{"ids": ["$E"], "props": {"name": "Dot"}}"##, &[], "", &[("$E", "name", false)]),
     // node.set: fill replaced; the fill's variable binding is dropped when the colour changed (reads old fills and bound)
     // Reviewed after comparison: normalize also compares the layer's style link.
-    r("node.set", r##"{"ids": ["$R"], "props": {"fill": "#00ff00"}}"##, &[], "", &[("$R", "fills,bindings.bound,bindings.styles", false)]),
+    r("node.set", r##"{"ids": ["$R"], "props": {"fill": {"rgb": "#00FF00"}}}"##, &[], "", &[("$R", "fills,bindings.bound,bindings.styles", false)]),
     // node.set: x of $G1 inside group $G: in the group's frame-relative space; group refits to $G1,$G2
     // Reviewed after comparison: doc::fit_to_children (doc/src/lib.rs:790-796) reads G1's
     // local rectangle as well as its transform when recomputing the group's bounds.
@@ -3632,13 +3632,13 @@ const ROWS: &[Row] = &[
         &[("$R", "fills,bindings.styles,bindings.bound", false)],
     ),
     // fill.add with a paint on $X: pushes the paint onto $X's fills (read-modify-write); normalize re-checks style link and bindings
-    r("fill.add", r##"{"ids": ["$X"], "paint": "#00ff00"}"##, &[], "", &[("$X", "fills,bindings.styles,bindings.bound", false)]),
+    r("fill.add", r##"{"ids": ["$X"], "paint": {"rgb": "#00FF00"}}"##, &[], "", &[("$X", "fills,bindings.styles,bindings.bound", false)]),
     // fill.add without paint: default paint depends on the layer type (white for frame-like, #D9D9D9 otherwise) -> reads kind
     r("fill.add", r##"{"ids": ["$X"]}"##, &[], "", &[("$X", "kind,fills,bindings.styles,bindings.bound", false)]),
     // fill.add on $E (linked to $Brand): normalize sync_list_styles compares the new fills with $Brand's value and unlinks $E
     r(
         "fill.add",
-        r##"{"ids": ["$E"], "paint": "#00ff00"}"##,
+        r##"{"ids": ["$E"], "paint": {"rgb": "#00FF00"}}"##,
         &[],
         "",
         &[("$E", "fills,bindings.styles,bindings.bound", false), ("$Brand", "value,props.bound", false)],
@@ -3646,7 +3646,7 @@ const ROWS: &[Row] = &[
     // fill.add on $IT inside instance $I: normalize records the `fills` override, comparing with the main layer $KT it mirrors
     r(
         "fill.add",
-        r##"{"ids": ["$IT"], "paint": "#00ff00"}"##,
+        r##"{"ids": ["$IT"], "paint": {"rgb": "#00FF00"}}"##,
         &[],
         "",
         &[("$IT", "fills,instance.overrides,mirrors,bindings.styles,bindings.bound", false), ("$KT", "fills", false)],
@@ -3665,11 +3665,11 @@ const ROWS: &[Row] = &[
         &[("$X", "strokes,bindings.styles,bindings.bound", false)],
     ),
     // fill.set color on $X: replaces the top fill (pushes a default when empty), rebinds/drops that paint's bindings, clears fill style link
-    r("fill.set", r##"{"ids": ["$X"], "color": "#ff0000"}"##, &[], "", &[("$X", "fills,bindings.styles,bindings.bound", false)]),
+    r("fill.set", r##"{"ids": ["$X"], "color": {"rgb": "#FF0000"}}"##, &[], "", &[("$X", "fills,bindings.styles,bindings.bound", false)]),
     // fill.set on $R (bound to $Primary): the colour changed, so the fills/0/color binding is dropped
     r(
         "fill.set",
-        r##"{"ids": ["$R"], "index": 0, "color": "#ff0000", "opacity": 0.5}"##,
+        r##"{"ids": ["$R"], "index": 0, "color": {"rgb": "#FF0000"}, "opacity": 0.5}"##,
         &[],
         "",
         &[("$R", "fills,bindings.styles,bindings.bound", false)],
@@ -3677,13 +3677,13 @@ const ROWS: &[Row] = &[
     // fill.set on $KT inside main component $K: normalize patches the copy $IT in instance $I unless $IT overrides fills
     r(
         "fill.set",
-        r##"{"ids": ["$KT"], "color": "#ff0000"}"##,
+        r##"{"ids": ["$KT"], "color": {"rgb": "#FF0000"}}"##,
         &[],
         "",
         &[("$KT", "fills,bindings.styles,bindings.bound", false), ("$IT", "fills,instance.overrides,mirrors", false)],
     ),
     // stroke.set color on $X: top stroke (a black one pushed when none) set to the colour
-    r("stroke.set", r##"{"ids": ["$X"], "color": "#ff0000"}"##, &[], "", &[("$X", "strokes,bindings.styles,bindings.bound", false)]),
+    r("stroke.set", r##"{"ids": ["$X"], "color": {"rgb": "#FF0000"}}"##, &[], "", &[("$X", "strokes,bindings.styles,bindings.bound", false)]),
     // fill.paste: the copied fill (clipboard) pushed onto $X's fills
     s(
         r##"[["select.set", {"ids": ["$R"]}], ["fill.copy", {}]]"##,
@@ -3776,7 +3776,7 @@ const ROWS: &[Row] = &[
     s(r##"[["export.add", {"ids": ["$X"]}]]"##, "export.remove", r##"{"ids": ["$X"], "index": 0}"##, &[], "", &[("$X", "props.exports", false)]),
     // fill.move: reorders $X's fills, moves bindings with items, unlinks the fill style
     s(
-        r##"[["fill.add", {"ids": ["$X"], "paint": "#ff0000"}], ["fill.add", {"ids": ["$X"], "paint": "#0000ff"}]]"##,
+        r##"[["fill.add", {"ids": ["$X"], "paint": {"rgb": "#FF0000"}}], ["fill.add", {"ids": ["$X"], "paint": {"rgb": "#0000FF"}}]]"##,
         "fill.move",
         r##"{"ids": ["$X"], "from": 0, "to": 1}"##,
         &[],
@@ -3785,7 +3785,7 @@ const ROWS: &[Row] = &[
     ),
     // stroke.move: reorders $X's strokes
     s(
-        r##"[["stroke.add", {"ids": ["$X"]}], ["stroke.add", {"ids": ["$X"], "paint": "#ff0000"}]]"##,
+        r##"[["stroke.add", {"ids": ["$X"]}], ["stroke.add", {"ids": ["$X"], "paint": {"rgb": "#FF0000"}}]]"##,
         "stroke.move",
         r##"{"ids": ["$X"], "from": 0, "to": 1}"##,
         &[],
@@ -3813,7 +3813,7 @@ const ROWS: &[Row] = &[
     // select.setPaint list target: $R's fill 0 replaced, fill style cleared, fills/0/color binding dropped (colour changed)
     r(
         "select.setPaint",
-        r##"{"targets": [{"id": "$R", "fills": true, "index": 0, "range": null}], "paint": "#0000ff"}"##,
+        r##"{"targets": [{"id": "$R", "fills": true, "index": 0, "range": null}], "paint": {"rgb": "#0000FF"}}"##,
         &[],
         "",
         &[("$R", "fills,bindings.styles,bindings.bound", false)],
@@ -3821,7 +3821,7 @@ const ROWS: &[Row] = &[
     // select.setPaint text range target: chars 0..2 of $T get own fills = the layer's fills with slot 0 replaced (reads fills, writes kind)
     r(
         "select.setPaint",
-        r##"{"targets": [{"id": "$T", "fills": true, "index": 0, "range": [0, 2]}], "paint": "#0000ff"}"##,
+        r##"{"targets": [{"id": "$T", "fills": true, "index": 0, "range": [0, 2]}], "paint": {"rgb": "#0000FF"}}"##,
         &[],
         "",
         &[("$T", "fills,kind,text", false)],
@@ -3885,7 +3885,7 @@ const ROWS: &[Row] = &[
         &[("$E", "bindings.styles,bindings.bound", false)],
     ),
     // style.add with value: a new style from the given paints; reads no layer
-    r("style.add", r##"{"type": "paint", "name": "Green", "value": "#00ff00"}"##, &[], "", &[]),
+    r("style.add", r##"{"type": "paint", "name": "Green", "value": {"rgb": "#00FF00"}}"##, &[], "", &[]),
     // style.add from $X: takes $X's fills (and their bindings), links $X to the new style (fills rewritten, fill bindings dropped)
     r("style.add", r##"{"type": "paint", "name": "Screen fill", "from": "$X"}"##, &[], "", &[("$X", "fills,bindings.styles,bindings.bound", false)]),
     // style.add without from/value: takes the first selected layer (here via `on`) for the effect style and links it
@@ -3919,7 +3919,7 @@ const ROWS: &[Row] = &[
     // style.set value: replaces $Brand's value (prunes its bindings) and propagates to linked $E (fills rewritten)
     r(
         "style.set",
-        r##"{"style": "$Brand", "value": "#00ff00"}"##,
+        r##"{"style": "$Brand", "value": {"rgb": "#00FF00"}}"##,
         &[],
         "",
         &[("$Brand", "value,props.bound", false), ("$E", "fills,bindings.styles,bindings.bound", false)],
@@ -3952,7 +3952,7 @@ const ROWS: &[Row] = &[
     r("style.move", r##"{"styles": ["$Brand"], "folder": "Kit"}"##, &[], "", &[("$Brand", "name", false)]),
     // style.move before $Brand: the moved style lands where $Brand is in the list
     s(
-        r##"[["style.add", {"type": "paint", "name": "Other", "value": "#0000ff"}]]"##,
+        r##"[["style.add", {"type": "paint", "name": "Other", "value": {"rgb": "#0000FF"}}]]"##,
         "style.move",
         r##"{"styles": ["$S1"], "before": "$Brand"}"##,
         &[],
@@ -3999,7 +3999,7 @@ const ROWS: &[Row] = &[
     // replay of name/type/collection detects a renamed or reassigned alias target too.
     r(
         "variable.add",
-        r##"{"collection": "$Colors", "name": "link", "type": "color", "values": {"Light": {"alias": "primary"}, "Dark": "#000000"}}"##,
+        r##"{"collection": "$Colors", "name": "link", "type": "color", "values": {"Light": {"alias": "primary"}, "Dark": {"rgb": "#000000"}}}"##,
         &[],
         "",
         &[("$Colors", "modes", false), ("$Primary", "name,resolvedType", false), ("picks", "name,resolvedType,collection", false)],
@@ -4007,7 +4007,7 @@ const ROWS: &[Row] = &[
     // variable.set default mode: $Primary's value in $Colors' first mode replaced; normalize writes it into bound $R's fill (resolved in $R's modes)
     r(
         "variable.set",
-        r##"{"variable": "$Primary", "value": "#00ff00"}"##,
+        r##"{"variable": "$Primary", "value": {"rgb": "#00FF00"}}"##,
         &[],
         "",
         &[
@@ -4020,7 +4020,7 @@ const ROWS: &[Row] = &[
     // variable.set by names in mode "Dark": no layer shows Dark, nothing else written
     r(
         "variable.set",
-        r##"{"variable": "primary", "mode": "Dark", "value": "#000000"}"##,
+        r##"{"variable": "primary", "mode": "Dark", "value": {"rgb": "#000000"}}"##,
         &[],
         "",
         &[("$Primary", "name,resolvedType,collection,values", false), ("$Colors", "modes", false)],
@@ -4407,9 +4407,9 @@ const ROWS: &[Row] = &[
     // page.move: the page goes to the index in the page list without it (what is at that place matters); its own place is replaced
     r("page.move", r##"{"id": "$P2", "index": 0}"##, &[], "", &[("$P2", "-", true), ("slot:design", "-", true)]),
     // page.setBackground: by id: the page's background inside its kind
-    r("page.setBackground", r##"{"id": "$P2", "color": "#202020"}"##, &[], "", &[("$P2", "kind", false)]),
+    r("page.setBackground", r##"{"id": "$P2", "color": {"rgb": "#202020"}}"##, &[], "", &[("$P2", "kind", false)]),
     // page.setBackground: without id: the current page
-    r("page.setBackground", r##"{"color": "#202020"}"##, &[], "part", &[("$P1", "kind", false)]),
+    r("page.setBackground", r##"{"color": {"rgb": "#202020"}}"##, &[], "part", &[("$P1", "kind", false)]),
     // proto.interaction.add: {id, dest}: appends a click-navigate to the layer's interactions; the destination must exist
     r("proto.interaction.add", r##"{"id": "$E", "dest": "$X"}"##, &[], "", &[("$E", "prototype.interactions", false), ("$X", "-", false)]),
     // proto.interaction.add: setVariableMode naming the collection and mode by name: stored by id after a name lookup
@@ -6185,7 +6185,7 @@ const ROWS: &[Row] = &[
     ),
     // ---- Reading 6: the fallback paths ----
     // fill.add without ids: targets are the selection
-    r("fill.add", r##"{"paint": "#00ff00"}"##, &["$X"], "selection", &[("$X", "fills,bindings.styles,bindings.bound", false)]),
+    r("fill.add", r##"{"paint": {"rgb": "#00FF00"}}"##, &["$X"], "selection", &[("$X", "fills,bindings.styles,bindings.bound", false)]),
     // stroke.add without ids: the selection
     r("stroke.add", r##"{}"##, &["$X"], "selection", &[("$X", "strokes,bindings.styles,bindings.bound", false)]),
     // fill.remove without ids: the selection's fill 0 (and its binding) removed
@@ -6200,9 +6200,9 @@ const ROWS: &[Row] = &[
         &[("$X", "strokes,bindings.styles,bindings.bound", false)],
     ),
     // fill.set without ids: the selection's top fill
-    r("fill.set", r##"{"color": "#ff0000"}"##, &["$X"], "selection", &[("$X", "fills,bindings.styles,bindings.bound", false)]),
+    r("fill.set", r##"{"color": {"rgb": "#FF0000"}}"##, &["$X"], "selection", &[("$X", "fills,bindings.styles,bindings.bound", false)]),
     // stroke.set without ids: the selection's top stroke
-    r("stroke.set", r##"{"color": "#ff0000"}"##, &["$X"], "selection", &[("$X", "strokes,bindings.styles,bindings.bound", false)]),
+    r("stroke.set", r##"{"color": {"rgb": "#FF0000"}}"##, &["$X"], "selection", &[("$X", "strokes,bindings.styles,bindings.bound", false)]),
     // fill.paste without ids: clipboard fill onto the selection
     s(
         r##"[["select.set", {"ids": ["$R"]}], ["fill.copy", {}]]"##,
@@ -6282,7 +6282,7 @@ const ROWS: &[Row] = &[
     s(r##"[["export.add", {"ids": ["$X"]}]]"##, "export.remove", r##"{"index": 0}"##, &["$X"], "selection", &[("$X", "props.exports", false)]),
     // fill.move without ids: the selection
     s(
-        r##"[["fill.add", {"ids": ["$X"], "paint": "#ff0000"}], ["fill.add", {"ids": ["$X"], "paint": "#0000ff"}]]"##,
+        r##"[["fill.add", {"ids": ["$X"], "paint": {"rgb": "#FF0000"}}], ["fill.add", {"ids": ["$X"], "paint": {"rgb": "#0000FF"}}]]"##,
         "fill.move",
         r##"{"from": 0, "to": 1}"##,
         &["$X"],
@@ -6291,7 +6291,7 @@ const ROWS: &[Row] = &[
     ),
     // stroke.move without ids: the selection
     s(
-        r##"[["stroke.add", {"ids": ["$X"]}], ["stroke.add", {"ids": ["$X"], "paint": "#ff0000"}]]"##,
+        r##"[["stroke.add", {"ids": ["$X"]}], ["stroke.add", {"ids": ["$X"], "paint": {"rgb": "#FF0000"}}]]"##,
         "stroke.move",
         r##"{"from": 0, "to": 1}"##,
         &["$X"],

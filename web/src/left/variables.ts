@@ -5,6 +5,7 @@
  */
 import { useMemo } from 'react'
 import { useQuery } from '../kit/hooks'
+import { colorJson, readColor } from '../paint/color'
 
 export type Rgba = { r: number; g: number; b: number; a?: number }
 export type VariableKind = 'color' | 'number' | 'string' | 'boolean'
@@ -35,7 +36,11 @@ export function readValue(stored: unknown): VariableValue | null {
   const v = stored as Record<string, unknown>
   const kind = String(v.kind)
   if (kind === 'alias') return { type: 'alias', value: String(v.variable) }
-  if (kind === 'color' || kind === 'number' || kind === 'string' || kind === 'boolean') return { type: kind, value: v[kind] } as VariableValue
+  if (kind === 'color') {
+    const c = readColor(v.color)
+    return c ? { type: 'color', value: c } : null
+  }
+  if (kind === 'number' || kind === 'string' || kind === 'boolean') return { type: kind, value: v[kind] } as VariableValue
   return null
 }
 
@@ -97,8 +102,8 @@ const hex2 = (v: number) => Math.round(Math.min(Math.max(v, 0), 1) * 255).toStri
 /** `RRGGBB` (upstream's `to_hex`). */
 export const hexOf = (c: Rgba) => `${hex2(c.r)}${hex2(c.g)}${hex2(c.b)}`
 
-/** `#RRGGBB` or `#RRGGBBAA` (`to_css_hex`). */
-export const cssHexOf = (c: Rgba) => `#${hexOf(c)}${(c.a ?? 1) < 1 ? hex2(c.a ?? 1) : ''}`
+/** The colour object commands take. */
+export const colorOf = (c: Rgba) => colorJson({ r: c.r, g: c.g, b: c.b, a: c.a ?? 1 })
 
 /** A value as upstream's `VariableValue::display` writes it. */
 export function display(value: VariableValue | null, t: (key: string) => string): string {
@@ -119,7 +124,7 @@ export function display(value: VariableValue | null, t: (key: string) => string)
 
 /** A value as `variable.set` takes it. */
 export function valueJson(value: VariableValue): unknown {
-  if (value.type === 'color') return cssHexOf(value.value)
+  if (value.type === 'color') return colorOf(value.value)
   if (value.type === 'alias') return { alias: value.value }
   return value.value
 }

@@ -14,7 +14,7 @@ fn design() -> (DesignDocument, Value, Value) {
     let mut doc = DesignDocument::create("Design.kdesign", 400, 300).unwrap();
     let frame = doc.query("layers", &json!({})).unwrap()["rows"][0]["id"].clone();
     let rect = doc.execute("shape.rectangle", json!({ "x": 20, "y": 20, "width": 120, "height": 80, "parent": frame })).unwrap()["id"].clone();
-    doc.execute("fill.set", json!({ "ids": [rect], "color": "#ff0000" })).unwrap();
+    doc.execute("fill.set", json!({ "ids": [rect], "color": {"rgb": "#FF0000"} })).unwrap();
     doc.execute("edit.deselectAll", json!({})).unwrap();
     doc.mark_saved();
     (doc, frame, rect)
@@ -129,8 +129,8 @@ fn libraries_answer_without_reading_files() {
 fn the_variable_picker_filters_by_type_scope_query_and_alias_loops() {
     let (mut doc, _, rect) = design();
     doc.execute("variable.addCollection", json!({ "name": "Tokens", "modes": ["Light", "Dark"] })).unwrap();
-    doc.execute("variable.add", json!({ "collection": "Tokens", "name": "brand", "type": "color", "value": "#5645d4" })).unwrap();
-    doc.execute("variable.add", json!({ "collection": "Tokens", "name": "frame only", "type": "color", "value": "#000000" })).unwrap();
+    doc.execute("variable.add", json!({ "collection": "Tokens", "name": "brand", "type": "color", "value": {"rgb": "#5645D4"} })).unwrap();
+    doc.execute("variable.add", json!({ "collection": "Tokens", "name": "frame only", "type": "color", "value": {"rgb": "#000000"} })).unwrap();
     doc.execute("variable.update", json!({ "variable": "frame only", "scopes": ["FRAME_FILL"] })).unwrap();
     doc.execute("variable.add", json!({ "collection": "Tokens", "name": "space", "type": "number", "value": 8 })).unwrap();
     let names = |v: &Value| -> Vec<String> {
@@ -301,8 +301,9 @@ fn dev_focus_compare_and_the_playground_picture() {
     assert!(doc.query("dev.compare", &json!({ "id": frame, "snapshot": "nope" })).is_err());
     // The playground's instance as a picture; the document stays as it was.
     let revision = doc.revision();
-    let button =
-        doc.execute("frame.add", json!({ "x": 600, "y": 0, "width": 100, "height": 40, "props": { "fill": "#5645d4" } })).unwrap()["id"].clone();
+    let button = doc.execute("frame.add", json!({ "x": 600, "y": 0, "width": 100, "height": 40, "props": { "fill": {"rgb": "#5645D4"} } })).unwrap()
+        ["id"]
+        .clone();
     doc.execute("component.add", json!({ "ids": [button] })).unwrap();
     let revision_after = doc.revision();
     assert!(revision_after > revision);

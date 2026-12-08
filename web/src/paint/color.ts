@@ -31,7 +31,7 @@ export function toHex(c: Color): string {
   return `${hex2(r)}${hex2(g)}${hex2(b)}`
 }
 
-/** `#RRGGBB`, or `#RRGGBBAA` when not opaque (what commands take). */
+/** `#RRGGBB`, or `#RRGGBBAA` when not opaque (a label; commands take [`colorJson`]). */
 export function toCssHex(c: Color): string {
   const [r, g, b, a] = rgba8(c)
   return a === 255 ? `#${hex2(r)}${hex2(g)}${hex2(b)}` : `#${hex2(r)}${hex2(g)}${hex2(b)}${hex2(a)}`
@@ -117,14 +117,44 @@ export function parseCss(text: string): Color | null {
 }
 
 /** The colour the engine's JSON gives: `{r, g, b, a}`, `[r, g, b, a?]` or a CSS/hex string. */
+/**
+ * A colour as the engine gives it: the shared colour object (`{rgb: "#RRGGBB"}` or
+ * `{rgbFloat: [r, g, b]}`, with `alpha` 0 to 1 when not opaque; a `gray` level too). The editor's own
+ * display queries give CSS strings, read here as well.
+ */
 export function readColor(value: unknown): Color | null {
   if (typeof value === 'string') return parseCss(value) ?? fromHex(value)
-  if (Array.isArray(value) && value.length >= 3) return color(Number(value[0]), Number(value[1]), Number(value[2]), value.length > 3 ? Number(value[3]) : 1)
-  if (value && typeof value === 'object') {
+  if (value && typeof value === 'object' && !Array.isArray(value)) {
     const v = value as Record<string, unknown>
-    if (typeof v.r === 'number') return color(Number(v.r), Number(v.g), Number(v.b), v.a === undefined ? 1 : Number(v.a))
+    const alpha = typeof v.alpha === 'number' ? v.alpha : 1
+    if (typeof v.rgb === 'string') {
+      const c = fromHex(v.rgb)
+      return c ? withAlpha(c, alpha) : null
+    }
+    if (Array.isArray(v.rgbFloat) && v.rgbFloat.length === 3) return color(Number(v.rgbFloat[0]), Number(v.rgbFloat[1]), Number(v.rgbFloat[2]), alpha)
+    if (typeof v.gray === 'number') return color(v.gray, v.gray, v.gray, alpha)
   }
   return null
+}
+
+/** The 8-bit step a channel is on, if it is on one. */
+const onGrid = (v: number) => {
+  const step = Math.round(v * 255)
+  return v >= 0 && v <= 1 && Math.abs(v - step / 255) <= 1e-6 ? step : null
+}
+
+export type KdmColor = { rgb: string; alpha?: number } | { rgbFloat: [number, number, number]; alpha?: number }
+
+/**
+ * A colour as commands take it and the document stores it: `{rgb: "#RRGGBB"}` when every channel
+ * is on the 8-bit grid, `{rgbFloat: [r, g, b]}` otherwise, with `alpha` when it is below 1.
+ */
+export function colorJson(c: Color): KdmColor {
+  const steps = [c.r, c.g, c.b].map((v) => onGrid(clamp01(v)))
+  const a = Math.round(clamp01(c.a) * 100000) / 100000
+  const alpha = a < 1 ? { alpha: a } : {}
+  if (steps.every((v) => v !== null)) return { rgb: `#${steps.map((v) => hex2(v as number)).join('')}`, ...alpha }
+  return { rgbFloat: [clamp01(c.r), clamp01(c.g), clamp01(c.b)], ...alpha }
 }
 
 /** Whether two colours are the same 8-bit RGBA (the document stores 8 bits). */

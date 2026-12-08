@@ -349,7 +349,7 @@ fn a_cap_and_a_join_per_point() {
     // A 100-wide open line, stroke 10 centred, no caps on the layer.
     let mut s = Session::new();
     let id = id_of(&ex(&mut s, "vector.add", json!({"points": [[0, 0], [100, 0]], "closed": false}))["id"]).unwrap();
-    ex(&mut s, "node.set", json!({"ids": [id], "props": {"strokeWeight": 10, "strokeAlign": "center", "stroke": "#000000"}}));
+    ex(&mut s, "node.set", json!({"ids": [id], "props": {"strokeWeight": 10, "strokeAlign": "center", "stroke": {"rgb": "#000000"}}}));
     ex(&mut s, "vector.edit.begin", json!({"id": id}));
     let (start, end) = (point_at(&s, id, (0.0, 0.0)), point_at(&s, id, (100.0, 0.0)));
     // (point, cap, left edge, right edge, derivation)
@@ -374,7 +374,11 @@ fn a_cap_and_a_join_per_point() {
     // A V with a sharp tip at (50, 0); the layer joins with a miter.
     let mut s = Session::new();
     let id = id_of(&ex(&mut s, "vector.add", json!({"points": [[0, 100], [50, 0], [100, 100]], "closed": false}))["id"]).unwrap();
-    ex(&mut s, "node.set", json!({"ids": [id], "props": {"strokeWeight": 10, "strokeAlign": "center", "stroke": "#000000", "strokeJoin": "miter"}}));
+    ex(
+        &mut s,
+        "node.set",
+        json!({"ids": [id], "props": {"strokeWeight": 10, "strokeAlign": "center", "stroke": {"rgb": "#000000"}, "strokeJoin": "miter"}}),
+    );
     ex(&mut s, "vector.edit.begin", json!({"id": id}));
     let tip = point_at(&s, id, (50.0, 0.0));
     let half = (50f64 / 100f64).atan();

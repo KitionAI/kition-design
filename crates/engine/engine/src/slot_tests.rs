@@ -16,7 +16,7 @@ fn slot_card(s: &mut Session) -> (NodeId, NodeId, NodeId, NodeId) {
     let ph = idv(&ex(
         s,
         "shape.rectangle",
-        json!({"x": 0, "y": 0, "width": 100, "height": 40, "parent": content, "props": {"name": "Placeholder", "fill": "#cccccc"}}),
+        json!({"x": 0, "y": 0, "width": 100, "height": 40, "parent": content, "props": {"name": "Placeholder", "fill": {"rgb": "#CCCCCC"}}}),
     ));
     let c = idv(&ex(s, "component.add", json!({"ids": [f]})));
     ex(s, "component.makeSlot", json!({"id": content}));
@@ -26,8 +26,11 @@ fn slot_card(s: &mut Session) -> (NodeId, NodeId, NodeId, NodeId) {
 /// A 40×20 "Chip" component at (0, 400) with a red "Dot". Returns (chip, dot).
 fn chip(s: &mut Session) -> (NodeId, NodeId) {
     let f = idv(&ex(s, "frame.add", json!({"x": 0, "y": 400, "width": 40, "height": 20, "name": "Chip"})));
-    let dot =
-        idv(&ex(s, "shape.ellipse", json!({"x": 2, "y": 2, "width": 16, "height": 16, "parent": f, "props": {"name": "Dot", "fill": "#ff0000"}})));
+    let dot = idv(&ex(
+        s,
+        "shape.ellipse",
+        json!({"x": 2, "y": 2, "width": 16, "height": 16, "parent": f, "props": {"name": "Dot", "fill": {"rgb": "#FF0000"}}}),
+    ));
     (idv(&ex(s, "component.add", json!({"ids": [f]}))), dot)
 }
 
@@ -109,7 +112,7 @@ fn instances_fill_slots_with_their_own_content() {
     let (aslot, aph) = (copy_of(&s, a, content), copy_of(&s, a, ph));
     // The default content shows (and follows the main) until the slot is edited.
     assert!(!slot_edited(s.doc().unwrap(), aslot));
-    ex(&mut s, "node.set", json!({"id": ph, "props": {"fill": "#00ff00"}}));
+    ex(&mut s, "node.set", json!({"id": ph, "props": {"fill": {"rgb": "#00FF00"}}}));
     assert_eq!(fill(&s, aph), "00FF00");
     // Filling the slot: one undo step; the default content becomes the instance's own.
     let undo = s.ds().unwrap().history.undo.len();
@@ -125,10 +128,10 @@ fn instances_fill_slots_with_their_own_content() {
     assert_eq!(v[0]["value"], json!({"layer": aslot.0, "edited": true, "layers": 2}));
     healthy(&s);
     // Main edits: the rest of the instance follows, the slot content stays as it is.
-    ex(&mut s, "node.set", json!({"id": ph, "props": {"fill": "#0000ff"}}));
+    ex(&mut s, "node.set", json!({"id": ph, "props": {"fill": {"rgb": "#0000FF"}}}));
     let extra = idv(&ex(&mut s, "shape.ellipse", json!({"x": 150, "y": 0, "width": 20, "height": 20, "parent": content})));
     ex(&mut s, "text.set", json!({"id": title, "characters": "New title"}));
-    ex(&mut s, "node.set", json!({"id": c, "props": {"fill": "#fafafa"}}));
+    ex(&mut s, "node.set", json!({"id": c, "props": {"fill": {"rgb": "#FAFAFA"}}}));
     healthy(&s);
     assert_eq!(kids(&s, aslot), vec![aph, ichip], "content and its ids survive main updates");
     assert_eq!(fill(&s, aph), "00FF00");
@@ -140,7 +143,7 @@ fn instances_fill_slots_with_their_own_content() {
     assert_eq!(fill(&s, copy_of(&s, b, ph)), "0000FF");
     assert!(s.doc().unwrap().contains(copy_of(&s, b, extra)));
     // An instance in a slot follows its own main.
-    ex(&mut s, "node.set", json!({"id": dot, "props": {"fill": "#123456"}}));
+    ex(&mut s, "node.set", json!({"id": dot, "props": {"fill": {"rgb": "#123456"}}}));
     assert_eq!(fill(&s, copy_of(&s, ichip, dot)), "123456");
     // Inside the slot, layers come and go freely; outside it the instance is locked.
     let r2 = idv(&ex(&mut s, "shape.rectangle", json!({"x": 0, "y": 0, "width": 10, "height": 10, "parent": aslot})));
@@ -196,7 +199,7 @@ fn slot_content_survives_variants_copies_and_detach() {
     ex(&mut s, "component.bindProperty", json!({"layer": slots[1], "property": "Body"}));
     let i = idv(&ex(&mut s, "instance.add", json!({"component": set, "x": 0, "y": 600})));
     let ichip = idv(&ex(&mut s, "instance.slotInsert", json!({"id": i, "slot": "Body", "component": chip})));
-    ex(&mut s, "node.set", json!({"id": ichip, "props": {"fill": "#abcdef"}}));
+    ex(&mut s, "node.set", json!({"id": ichip, "props": {"fill": {"rgb": "#ABCDEF"}}}));
     // Variant switch: the content moves along.
     ex(&mut s, "instance.setProperties", json!({"ids": [i], "properties": {"State": "Hover"}}));
     healthy(&s);
@@ -213,7 +216,7 @@ fn slot_content_survives_variants_copies_and_detach() {
     assert_ne!(pchip, ichip);
     assert!(slot_edited(s.doc().unwrap(), pslot));
     assert_eq!(fill(&s, pchip), "ABCDEF");
-    ex(&mut s, "node.set", json!({"id": pchip, "props": {"fill": "#000000"}}));
+    ex(&mut s, "node.set", json!({"id": pchip, "props": {"fill": {"rgb": "#000000"}}}));
     assert_eq!(fill(&s, ichip), "ABCDEF");
     // Detach: the content stays, the instance in it stays an instance of its own main.
     ex(&mut s, "component.detach", json!({"ids": [i]}));
@@ -358,9 +361,9 @@ fn slots_of_nested_instances_fill_from_the_outer_main_and_its_instances() {
     // The instance fills the nested slot with its own content, kept across both mains' edits.
     let own = idv(&ex(&mut s, "shape.star", json!({"x": 0, "y": 0, "width": 30, "height": 30, "parent": islot})));
     assert!(slot_edited(s.doc().unwrap(), islot));
-    ex(&mut s, "node.set", json!({"id": ph, "props": {"fill": "#00ff00"}}));
-    ex(&mut s, "node.set", json!({"id": pagec, "props": {"fill": "#eeeeee"}}));
-    ex(&mut s, "node.set", json!({"id": container, "props": {"fill": "#dddddd"}}));
+    ex(&mut s, "node.set", json!({"id": ph, "props": {"fill": {"rgb": "#00FF00"}}}));
+    ex(&mut s, "node.set", json!({"id": pagec, "props": {"fill": {"rgb": "#EEEEEE"}}}));
+    ex(&mut s, "node.set", json!({"id": container, "props": {"fill": {"rgb": "#DDDDDD"}}}));
     healthy(&s);
     assert_eq!(kids(&s, islot).len(), 3);
     assert_eq!(*kids(&s, islot).last().unwrap(), own);
@@ -397,7 +400,7 @@ fn random_slot_edits_keep_instances_consistent() {
             let slots: Vec<NodeId> = doc.nodes().filter(|n| owning_instance(&doc, n.id).is_some() && is_slot(&doc, n.id)).map(|n| n.id).collect();
             let content_layers: Vec<NodeId> = slots.iter().flat_map(|sl| doc.node(*sl).map(|n| n.children.clone()).unwrap_or_default()).collect();
             let main_layers: Vec<NodeId> = doc.subtree(card).into_iter().filter(|i| *i != card).collect();
-            let color = format!("#{:06x}", r.next() % 0xFF_FFFF);
+            let color = json!({"rgb": format!("#{:06x}", r.next() % 0xFF_FFFF)});
             let (cmd, p) = match r.next() % 10 {
                 0 | 1 => ("instance.slotInsert", json!({"id": r.pick(&slots), "component": chip, "index": r.next() % 3})),
                 2 => ("shape.rectangle", json!({"x": 5, "y": 5, "width": 8, "height": 8, "parent": r.pick(&slots)})),

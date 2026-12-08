@@ -308,7 +308,7 @@ async fn releasing_a_translucent_frame_reads_child_opacity() {
         |f| prepare(f, |d| d.execute("node.set", json!({"id":f.frame,"props":{"opacity":0.5}})).unwrap()),
         |f, _| ("object.removeFrame", json!({"ids":[f.frame]})),
         |f, _| vec![("node.set", json!({"id":f.a,"props":{"opacity":0.7}}))],
-        |f, _| vec![("node.set", json!({"id":f.a,"props":{"fill":"#123456"}}))],
+        |f, _| vec![("node.set", json!({"id":f.a,"props":{"fill":{"rgb": "#123456"}}}))],
     )
     .await;
     assert!(failures.is_empty(), "{}", failures.join("\n"));
@@ -339,7 +339,7 @@ async fn placing_an_instance_reads_the_parent_geometry_and_not_its_paint() {
         |_| Value::Null,
         |f, _| ("instance.place", json!({"component":f.component,"x":550,"y":450})),
         |f, _| vec![("transform.move", json!({"ids":[f.destination],"dx":100,"dy":0}))],
-        |f, _| vec![("node.set", json!({"id":f.destination,"props":{"fill":"#123456","clip":true}}))],
+        |f, _| vec![("node.set", json!({"id":f.destination,"props":{"fill":{"rgb": "#123456"},"clip":true}}))],
     )
     .await;
     assert!(failures.is_empty(), "{}", failures.join("\n"));

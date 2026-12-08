@@ -68,7 +68,7 @@ fn rest_slot_content_survives_main_edits_moves_and_saving() {
     let main = named(doc, |k| matches!(k, NodeKind::Component { .. }), "Container");
     let chip_main = named(doc, |k| matches!(k, NodeKind::Component { .. }), "Chip");
     let title = doc.node(main).unwrap().children[0];
-    ex(&mut s, "node.set", json!({"id": title, "props": {"fill": "#ff0000"}}));
+    ex(&mut s, "node.set", json!({"id": title, "props": {"fill": {"rgb": "#FF0000"}}}));
     ex(&mut s, "node.set", json!({"id": main, "props": {"width": 320}}));
     let holder = idv(&ex(&mut s, "frame.add", json!({"x": -1000, "y": 0, "width": 900, "height": 900, "name": "Design system"})));
     ex(&mut s, "node.reparent", json!({"ids": [main, chip_main], "parent": holder}));

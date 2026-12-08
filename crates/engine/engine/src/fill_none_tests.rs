@@ -20,7 +20,7 @@ fn create_rect(s: &mut Session, fill: Value) -> NodeId {
         "node.add",
         json!({
             "type": "rectangle", "x": 0, "y": 0, "width": 10, "height": 10,
-            "props": {"fill": fill, "stroke": "#000000", "strokeWeight": 1}
+            "props": {"fill": fill, "stroke": {"rgb": "#000000"}, "strokeWeight": 1}
         }),
     ))
 }
@@ -39,7 +39,7 @@ fn fill_none_or_null_makes_an_outline_only_shape_in_one_call() {
 #[test]
 fn fill_none_clears_an_existing_fill_as_one_undo_step() {
     let mut s = Session::new();
-    let r = create_rect(&mut s, json!("#FF0000"));
+    let r = create_rect(&mut s, json!({"rgb": "#FF0000"}));
     assert_eq!(s.doc().unwrap().node(r).unwrap().fills.len(), 1);
     ex(&mut s, "node.set", json!({"id": r, "props": {"fill": "none"}}));
     assert!(s.doc().unwrap().node(r).unwrap().fills.is_empty());
@@ -51,7 +51,7 @@ fn fill_none_clears_an_existing_fill_as_one_undo_step() {
 fn stroke_none_or_null_clears_the_strokes() {
     for none in [json!("none"), json!(null)] {
         let mut s = Session::new();
-        let r = create_rect(&mut s, json!("#FF0000"));
+        let r = create_rect(&mut s, json!({"rgb": "#FF0000"}));
         ex(&mut s, "node.set", json!({"id": r, "props": {"stroke": none}}));
         assert!(s.doc().unwrap().node(r).unwrap().strokes.is_empty(), "{none:?}");
         assert_eq!(s.doc().unwrap().node(r).unwrap().fills.len(), 1, "{none:?}");

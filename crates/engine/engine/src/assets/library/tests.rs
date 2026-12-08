@@ -89,7 +89,7 @@ struct Kit {
 fn kit(s: &mut Session) -> Kit {
     let f = idv(&ex(s, "frame.add", json!({"x": 0, "y": 0, "width": 100, "height": 40, "name": "Button"})));
     let label = idv(&ex(s, "text.add", json!({"text": "OK", "x": 10, "y": 10, "parent": f, "props": {"name": "Label"}})));
-    ex(s, "node.set", json!({"id": f, "props": {"fill": "#0000ff"}}));
+    ex(s, "node.set", json!({"id": f, "props": {"fill": {"rgb": "#0000FF"}}}));
     ex(s, "style.add", json!({"type": "paint", "name": "Brand", "from": f}));
     let button = idv(&ex(s, "component.add", json!({"ids": [f]})));
     let c = idv(&ex(s, "frame.add", json!({"x": 0, "y": 100, "width": 200, "height": 100, "name": "Card"})));
@@ -143,7 +143,7 @@ fn publish_manifest_roundtrip() {
     // Nothing changed: refused. A change bumps only what it touches (and what uses it).
     let e = s.execute("library.publish", &json!({})).unwrap_err();
     assert!(e.to_string().contains("no changes"), "{e}");
-    ex(&mut s, "node.set", json!({"id": k.card, "props": {"fill": "#eeeeee"}}));
+    ex(&mut s, "node.set", json!({"id": k.card, "props": {"fill": {"rgb": "#EEEEEE"}}}));
     let r = ex(&mut s, "library.publish", json!({}));
     assert_eq!(r["version"], 2);
     let m = s.doc().unwrap().published.clone().unwrap().manifest.clone();
@@ -212,7 +212,7 @@ fn add_place_and_update_keep_overrides() {
         _ => panic!("not an instance"),
     };
     let unchanged = s.doc().unwrap().clone();
-    let e = s.execute("node.set", &json!({"id": remote_button, "props": {"fill": "#ff0000"}})).unwrap_err();
+    let e = s.execute("node.set", &json!({"id": remote_button, "props": {"fill": {"rgb": "#FF0000"}}})).unwrap_err();
     assert!(e.to_string().contains("can't be edited"), "{e}");
     assert_eq!(s.doc().unwrap(), &unchanged, "a refused remote edit rolls back");
     for (cmd, args) in
@@ -232,7 +232,7 @@ fn add_place_and_update_keep_overrides() {
     assert_eq!(fill(&s, remote_button), "0000FF");
 
     // The library changes the Button (fill via its style, and its label) and publishes again.
-    ex(&mut lib, "style.set", json!({"style": "Brand", "value": "#00ff00"}));
+    ex(&mut lib, "style.set", json!({"style": "Brand", "value": {"rgb": "#00FF00"}}));
     ex(&mut lib, "text.set", json!({"id": k.label, "characters": "Go"}));
     ex(&mut lib, "library.publish", json!({}));
     ex(&mut lib, "file.save", json!({}));
@@ -385,7 +385,7 @@ fn library_variants_swaps_and_undo() {
     let mut variants = Vec::new();
     for (i, color) in ["#ff0000", "#00ff00"].iter().enumerate() {
         let f = idv(&ex(&mut lib, "frame.add", json!({"x": i as f64 * 100.0, "y": 0, "width": 60, "height": 20, "name": "Chip"})));
-        ex(&mut lib, "node.set", json!({"id": f, "props": {"fill": color}}));
+        ex(&mut lib, "node.set", json!({"id": f, "props": {"fill": {"rgb": color}}}));
         variants.push(idv(&ex(&mut lib, "component.add", json!({"ids": [f]}))));
     }
     ex(&mut lib, "component.combineVariants", json!({"ids": variants}));

@@ -30,18 +30,18 @@ fn ex(s: &mut Session, cmd: &str, p: Value) -> Value {
 fn library_versions() -> (Vec<u8>, Vec<u8>) {
     let mut s = Session::with_document(kition_design_doc::Document::new("Design System"));
     let f = ex(&mut s, "frame.add", json!({ "x": 0, "y": 0, "width": 120, "height": 40, "name": "Button" }))["id"].clone();
-    ex(&mut s, "node.set", json!({ "id": f, "props": { "fill": "#0000ff" } }));
+    ex(&mut s, "node.set", json!({ "id": f, "props": { "fill": {"rgb": "#0000FF"} } }));
     ex(&mut s, "style.add", json!({ "type": "paint", "name": "Brand", "from": f }));
     let button = ex(&mut s, "component.add", json!({ "ids": [f] }))["id"].clone();
     let theme = ex(&mut s, "variable.addCollection", json!({ "name": "Theme", "modes": ["Light", "Dark"] }))["id"].clone();
     ex(
         &mut s,
         "variable.add",
-        json!({ "collection": theme, "name": "Primary", "type": "color", "values": { "Light": "#ffffff", "Dark": "#000000" } }),
+        json!({ "collection": theme, "name": "Primary", "type": "color", "values": { "Light": {"rgb": "#FFFFFF"}, "Dark": {"rgb": "#000000"} } }),
     );
     ex(&mut s, "library.publish", json!({ "description": "Synthetic test library" }));
     let v1 = kition_design_format::save_bytes(s.doc().unwrap()).unwrap();
-    ex(&mut s, "node.set", json!({ "id": button, "props": { "fill": "#ff0000" } }));
+    ex(&mut s, "node.set", json!({ "id": button, "props": { "fill": {"rgb": "#FF0000"} } }));
     ex(&mut s, "library.publish", json!({}));
     let v2 = kition_design_format::save_bytes(s.doc().unwrap()).unwrap();
     (v1, v2)

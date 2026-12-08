@@ -5,6 +5,8 @@
  * they differ), as upstream's `common()` does.
  */
 
+import { BLACK, type Color, type KdmColor, readColor, toHex } from '../paint/color'
+
 /** A layer as the engine's `node_json` writes it (keys left out hold their defaults). */
 export type NodeJson = {
   id: number
@@ -88,7 +90,8 @@ export type AutoLayout = {
   rowTracks: Array<{ sizing: Sizing; value: number }>
 }
 
-export type Rgba = { r: number; g: number; b: number; a: number }
+/** A colour as the engine stores, reads and takes it (`{rgb: "#RRGGBB"}`, `alpha` 0 to 1 when not opaque). */
+export type Rgba = KdmColor
 
 export type LayoutGrid = {
   kind: 'grid' | 'columns' | 'rows'
@@ -228,17 +231,16 @@ export const BLEND_MENU: Array<string | null> = [
 
 export const blendLabel = (blend: string) => BLEND_MENU.find((label) => label && blendKey(label) === blendKey(blend)) ?? blend
 
-/** `#RRGGBB` (upper case, no alpha) of an engine colour. */
-export function hexOf(c: Rgba) {
-  const h = (v: number) =>
-    Math.round(Math.min(1, Math.max(0, v)) * 255)
-      .toString(16)
-      .padStart(2, '0')
-  return `${h(c.r)}${h(c.g)}${h(c.b)}`.toUpperCase()
+/** `RRGGBB` (upper case, no alpha) of an engine colour. */
+export function hexOf(c: unknown) {
+  return toHex(readColor(c) ?? BLACK)
 }
 
+/** An engine colour's opacity, 0 to 1. */
+export const alphaOf = (c: unknown) => (readColor(c) ?? BLACK).a
+
 /** Parses `RGB`, `RRGGBB` or `RRGGBBAA` (with or without `#`); null otherwise. */
-export function parseHex(text: string): Rgba | null {
+export function parseHex(text: string): Color | null {
   let s = text.trim().replace(/^#/, '')
   if (/^[0-9a-f]{3}$/i.test(s)) s = s.replace(/./g, (c) => c + c)
   if (!/^([0-9a-f]{6}|[0-9a-f]{8})$/i.test(s)) return null

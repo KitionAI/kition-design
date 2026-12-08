@@ -18,11 +18,21 @@ fn ex(s: &mut Session, cmd: &str, p: serde_json::Value) {
 /// A rectangle filled `#0D6EFD80` and a colour variable `tint` (Light `light`, Dark `dark`).
 fn setup(light: &str, dark: &str) -> (Session, NodeId) {
     let mut s = Session::new();
-    let r = s.execute("shape.rectangle", &json!({"x": 0, "y": 0, "width": 10, "height": 10, "props": {"fill": "#0D6EFD80"}})).unwrap();
+    let r = s
+        .execute("shape.rectangle", &json!({"x": 0, "y": 0, "width": 10, "height": 10, "props": {"fill": {"rgb": "#0D6EFD", "alpha": 0.50196}}}))
+        .unwrap();
     let r = NodeId(r["id"].as_u64().unwrap());
     ex(&mut s, "variable.addCollection", json!({"name": "Tokens", "modes": ["Light", "Dark"]}));
-    ex(&mut s, "variable.add", json!({"collection": "Tokens", "name": "tint", "type": "color", "value": light}));
-    ex(&mut s, "variable.set", json!({"variable": "tint", "mode": "Dark", "value": dark}));
+    ex(
+        &mut s,
+        "variable.add",
+        json!({"collection": "Tokens", "name": "tint", "type": "color", "value": kition_design_color::kdm::json(kition_design_color::Color::from_hex(light).unwrap())}),
+    );
+    ex(
+        &mut s,
+        "variable.set",
+        json!({"variable": "tint", "mode": "Dark", "value": kition_design_color::kdm::json(kition_design_color::Color::from_hex(dark).unwrap())}),
+    );
     (s, r)
 }
 
@@ -104,7 +114,7 @@ fn node_set_and_style_bindings_apply_the_alpha_once() {
     ex(&mut s, "node.set", json!({"id": r.0, "props": {"boundVariables": {"fill": null}}}));
     assert!(near(s.doc().unwrap().node(r).unwrap().fills[0].opacity, HALF));
     // A paint style made from a `#RRGGBBAA` colour, bound to the variable.
-    let st = s.execute("style.add", &json!({"type": "paint", "name": "Tint", "value": "#0D6EFD80"})).unwrap()["id"].clone();
+    let st = s.execute("style.add", &json!({"type": "paint", "name": "Tint", "value": {"rgb": "#0D6EFD", "alpha": 0.50196}})).unwrap()["id"].clone();
     ex(&mut s, "style.bind", json!({"style": st, "field": "fills/0/color", "variable": "tint"}));
     ex(&mut s, "style.apply", json!({"ids": [r.0], "style": st}));
     assert!(near(alpha(&s, r), HALF), "{}", alpha(&s, r));
@@ -125,7 +135,7 @@ fn a_fig_round_trip_keeps_the_alpha_once() {
 #[test]
 fn code_gives_a_translucent_stroke_its_alpha_once() {
     let (mut s, r) = setup("#0D6EFD80", "#0D6EFD40");
-    ex(&mut s, "stroke.add", json!({"ids": [r.0], "color": "#FF000080"}));
+    ex(&mut s, "stroke.add", json!({"ids": [r.0], "color": {"rgb": "#FF0000", "alpha": 0.50196}}));
     let code = s.execute("inspect.code", &json!({"id": r.0})).unwrap()["code"].as_str().unwrap_or_default().to_string();
     assert!(code.contains("solid rgba(255, 0, 0, 0.50)"), "{code}");
 }
@@ -135,8 +145,8 @@ fn binding_keeps_an_opacity_set_on_the_paint() {
     // A 15% tint whose colour comes from a variable: the bind replaces the colour only.
     let mut s = Session::new();
     ex(&mut s, "variable.addCollection", json!({"name": "Tokens", "modes": ["Light"]}));
-    ex(&mut s, "variable.add", json!({"collection": "Tokens", "name": "red", "type": "color", "value": "#FF0000"}));
-    let props = json!({"fills": [{"kind": "solid", "color": "#000000", "opacity": 0.15}]});
+    ex(&mut s, "variable.add", json!({"collection": "Tokens", "name": "red", "type": "color", "value": {"rgb": "#FF0000"}}));
+    let props = json!({"fills": [{"kind": "solid", "color": {"rgb": "#000000"}, "opacity": 0.15}]});
     let r = s.execute("node.add", &json!({"type": "rectangle", "x": 0, "y": 0, "width": 10, "height": 10, "props": props})).unwrap();
     let r = NodeId(r["id"].as_u64().unwrap());
     ex(&mut s, "variable.bind", json!({"ids": [r.0], "field": "fill", "variable": "red"}));

@@ -68,9 +68,9 @@
 //! { start, current, name, flow: null | { start, name, description }, flows: [{ start, name, description }],
 //!   screen: { width, height }, frame: { x, y, width, height },
 //!   device: null | { name, width, height, landscape, rotates, color: null | { name, rgb: "#rrggbb" } },
-//!   background: "#rrggbb", responsive: bool,
+//!   background: a colour object ({"rgb": "#RRGGBB"}), responsive: bool,
 //!   history: [frame id], canBack: bool,
-//!   overlays: [{ id, name, x, y, width, height, background: null | "#rrggbbaa", closeOnOutside, position }],
+//!   overlays: [{ id, name, x, y, width, height, background: null | a colour object ({"rgb": "#RRGGBB", "alpha"?}), closeOnOutside, position }],
 //!   scroll: [x, y], scrollRange: [x, y],
 //!   hotspots: [{ id, name, x, y, width, height, triggers: [trigger type] }],   // the active screen's, bottom-most first
 //!   hovered: [id], pressed: bool, waiting: n, nextDue: null | seconds, clock, revision }
@@ -1233,7 +1233,7 @@ impl Player {
                             "y": placed.rect.y0,
                             "width": placed.rect.width(),
                             "height": placed.rect.height(),
-                            "background": o.background.map(Color::to_css_hex),
+                            "background": o.background.map(kition_design_color::kdm::json),
                             "closeOnOutside": o.close_on_outside,
                             "position": o.position,
                         })
@@ -1267,7 +1267,7 @@ impl Player {
             "screen": size,
             "frame": frame,
             "device": device,
-            "background": settings.background.to_css_hex(),
+            "background": kition_design_color::kdm::json(settings.background),
             "responsive": settings.responsive,
             "history": self.history.iter().map(|v| v.frame).collect::<Vec<_>>(),
             "canBack": !self.history.is_empty() || !self.overlays.is_empty(),

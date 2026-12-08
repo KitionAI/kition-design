@@ -10,7 +10,8 @@ import { IconButton, MenuSelect, NumberField, TextInput } from '@kition/tessera/
 import { committed, DROPDOWN, fieldProps, SectionHeader } from '../ui'
 import { useCommandField, useDesign } from './hooks'
 import { BindableField, COL, Line, Sub } from './fields'
-import { common, hexOf, isFrameLike, parseHex, type LayoutGrid } from './model'
+import { alphaOf, common, hexOf, isFrameLike, parseHex, type LayoutGrid } from './model'
+import { BLACK, colorJson, cssColor, readColor } from '../paint/color'
 import { EyeIcon, EyeOffIcon, Grid3x3Icon, MinusIcon, PlusIcon, StylesIcon } from '@kition/tessera/icons/react'
 import { fieldDone } from '../kit/focus'
 
@@ -18,9 +19,9 @@ import { fieldDone } from '../kit/focus'
 const openGrids = new Set<number>()
 
 const DEFAULTS: Record<LayoutGrid['kind'], LayoutGrid> = {
-  grid: { kind: 'grid', size: 10, count: 5, gutter: 20, offset: 0, align: 'stretch', color: { r: 1, g: 0, b: 0, a: 0.1 } },
-  columns: { kind: 'columns', size: 0, count: 5, gutter: 20, offset: 0, align: 'stretch', color: { r: 1, g: 0, b: 0, a: 0.1 } },
-  rows: { kind: 'rows', size: 0, count: 5, gutter: 20, offset: 0, align: 'stretch', color: { r: 1, g: 0, b: 0, a: 0.1 } },
+  grid: { kind: 'grid', size: 10, count: 5, gutter: 20, offset: 0, align: 'stretch', color: { rgb: '#FF0000', alpha: 0.1 } },
+  columns: { kind: 'columns', size: 0, count: 5, gutter: 20, offset: 0, align: 'stretch', color: { rgb: '#FF0000', alpha: 0.1 } },
+  rows: { kind: 'rows', size: 0, count: 5, gutter: 20, offset: 0, align: 'stretch', color: { rgb: '#FF0000', alpha: 0.1 } },
 }
 
 const autoCount = (g: LayoutGrid) => g.count === 0 && g.align !== 'stretch'
@@ -114,7 +115,7 @@ function GridSettings({ list, index, grid: g }: { list: LayoutGrid[]; index: num
   const offset = useCommandField((v) => set((x) => ({ ...x, offset: Math.max(0, v) })))
   const gutter = useCommandField((v) => set((x) => ({ ...x, gutter: Math.max(0, v) })))
   const count = useCommandField((v) => set((x) => ({ ...x, count: Math.round(Math.min(1000, Math.max(x.align === 'stretch' ? 1 : 0, v))) })))
-  const alpha = useCommandField((v) => set((x) => ({ ...x, color: { ...x.color, a: Math.min(1, Math.max(0, v / 100)) } })))
+  const alpha = useCommandField((v) => set((x) => ({ ...x, color: colorJson({ ...(readColor(x.color) ?? BLACK), a: Math.min(1, Math.max(0, v / 100)) }) })))
   const field = (name: string, value: number, actions: typeof size) => <BindableField ids={ids} nodes={nodes} field={`layoutGrids/${index}/${name}`} {...fieldProps(value)} label={t(name)} lead={false} width={COL} {...actions} testId={`design-design-grid-${index}-${name}`} />
   const cols = g.kind === 'columns'
   const names = cols ? ['Stretch', 'Left', 'Center', 'Right'] : ['Stretch', 'Top', 'Center', 'Bottom']
@@ -175,7 +176,7 @@ function GridSettings({ list, index, grid: g }: { list: LayoutGrid[]; index: num
       )}
       <Sub a={t('Color')} />
       <Line>
-        <span className="design-d-swatch design-d-swatch-16" style={{ ['--swatch' as string]: 'transparent', backgroundImage: `linear-gradient(to right, rgb(${g.color.r * 255}, ${g.color.g * 255}, ${g.color.b * 255}) 50%, rgba(${g.color.r * 255}, ${g.color.g * 255}, ${g.color.b * 255}, ${g.color.a}) 50%), repeating-conic-gradient(#d9d9d9 0 25%, #ffffff 0 50%)`, backgroundSize: 'auto, 6px 6px' }} />
+        <span className="design-d-swatch design-d-swatch-16" style={{ ['--swatch' as string]: 'transparent', backgroundImage: `linear-gradient(to right, #${hexOf(g.color)} 50%, ${cssColor(readColor(g.color) ?? BLACK)} 50%), repeating-conic-gradient(#d9d9d9 0 25%, #ffffff 0 50%)`, backgroundSize: 'auto, 6px 6px' }} />
         <TextInput
           size="2xs"
           value={hexOf(g.color)}
@@ -183,13 +184,13 @@ function GridSettings({ list, index, grid: g }: { list: LayoutGrid[]; index: num
           aria-label={t('Color')}
           onCommit={(text) => {
             const c = parseHex(text)
-            if (c) apply((x) => ({ ...x, color: { ...c, a: x.color.a } }))
+            if (c) apply((x) => ({ ...x, color: colorJson({ ...c, a: alphaOf(x.color) }) }))
           }}
           data-testid={`design-design-grid-${index}-hex`}
           mode="property"
           onDone={fieldDone}
         />
-        <NumberField {...fieldProps(Math.round(g.color.a * 100), { suffix: '%' })} label={t('Opacity')} lead={false} width={56} min={0} max={100} {...alpha} testId={`design-design-grid-${index}-alpha`} />
+        <NumberField {...fieldProps(Math.round(alphaOf(g.color) * 100), { suffix: '%' })} label={t('Opacity')} lead={false} width={56} min={0} max={100} {...alpha} testId={`design-design-grid-${index}-alpha`} />
       </Line>
     </div>
   )

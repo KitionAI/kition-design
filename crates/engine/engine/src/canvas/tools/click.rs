@@ -361,7 +361,7 @@ impl Session {
         if self.tool.pick_only {
             self.tool.picked = Some(c);
         } else if !sel.is_empty() {
-            self.execute("node.set", &json!({"ids": sel, "props": {"fill": c.to_css_hex()}}))?;
+            self.execute("node.set", &json!({"ids": sel, "props": {"fill": kition_design_color::kdm::json(c)}}))?;
         }
         self.recent_colors.retain(|x| *x != c);
         self.recent_colors.insert(0, c);

@@ -25,6 +25,21 @@ pub(super) fn merged(mut base: Value, over: Value) -> Value {
     base
 }
 
+/// Every `#RRGGBB` / `#RRGGBBAA` string in `v` as the `kdm.Color` object it names.
+fn hex_to_colors(v: &mut Value) {
+    match v {
+        Value::String(t) => {
+            let hex = t.strip_prefix('#').filter(|h| matches!(h.len(), 6 | 8) && h.chars().all(|c| c.is_ascii_hexdigit()));
+            if let Some(c) = hex.and_then(Color::from_hex) {
+                *v = kition_design_color::kdm::json(c);
+            }
+        }
+        Value::Array(a) => a.iter_mut().for_each(hex_to_colors),
+        Value::Object(o) => o.values_mut().for_each(hex_to_colors),
+        _ => {}
+    }
+}
+
 pub(super) struct Kit {
     s: Session,
     /// Style ids by name ("Brand/Primary").
@@ -51,7 +66,10 @@ impl Kit {
         Ok(doc)
     }
 
-    pub fn run(&mut self, cmd: &str, params: Value) -> Result<Value> {
+    /// Run a command. The templates write their colours as `#RRGGBB` (or `#RRGGBBAA`) in their
+    /// source; they reach the command as the colour objects it takes.
+    pub fn run(&mut self, cmd: &str, mut params: Value) -> Result<Value> {
+        hex_to_colors(&mut params);
         self.s.execute(cmd, &params)
     }
 
@@ -325,12 +343,12 @@ pub(super) const RIGHT_EDGE: [f64; 4] = [0.0, 1.0, 0.0, 0.0];
 
 /// A soft shadow under cards.
 pub(super) fn shadow() -> Value {
-    json!([{"kind": "dropShadow", "color": "#14201C14", "offset": [0, 4], "radius": 16}])
+    json!([{"kind": "dropShadow", "color": {"rgb": "#14201C", "alpha": 0.07843}, "offset": [0, 4], "radius": 16}])
 }
 
 /// A top-to-bottom gradient fill.
 pub(super) fn gradient(top: &str, bottom: &str) -> Value {
-    let stop = |position: f64, hex: &str| json!({"position": position, "color": Color::parse_css(hex).unwrap_or(Color::BLACK)});
+    let stop = |position: f64, hex: &str| json!({"position": position, "color": Color::from_hex(hex).unwrap_or(Color::BLACK)});
     json!([{"kind": "gradient", "shape": "linear", "stops": [stop(0.0, top), stop(1.0, bottom)], "from": [0.5, 0.0], "to": [0.5, 1.0], "width": [-0.5, 0.0]}])
 }
 

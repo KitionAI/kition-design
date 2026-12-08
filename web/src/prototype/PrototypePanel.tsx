@@ -138,7 +138,7 @@ function Settings({ settings }: { settings: PrototypeSettings | null }) {
   const landscape = isLandscape(settings)
   const device = settings?.device ?? 'None'
   const color = deviceColor(settings)
-  const bg = settings?.background ?? { r: 0.118, g: 0.118, b: 0.118, a: 1 }
+  const bg = settings?.background ?? { rgb: '#1E1E1E' }
   const col = columnWidth(240)
   const custom = settings?.customSize ?? CUSTOM_DEFAULT
   return (
@@ -196,8 +196,8 @@ function Settings({ settings }: { settings: PrototypeSettings | null }) {
           aria-label={t('Background')}
           data-testid="design-proto-background"
           onCommit={(text) => {
-            const css = cssColor(text)
-            if (css) set({ background: css })
+            const c = typedColor(text)
+            if (c) set({ background: c })
           }}
           mode="property"
           onDone={fieldDone}
@@ -205,6 +205,12 @@ function Settings({ settings }: { settings: PrototypeSettings | null }) {
       </Row>
     </section>
   )
+}
+
+/** A typed colour (`1E1E1E`, `#fff`, a CSS name) as the colour object commands take, or null. */
+export function typedColor(text: string): { rgb: string } | null {
+  const css = cssColor(text)
+  return css ? { rgb: css.toUpperCase() } : null
 }
 
 /** A typed colour (`1E1E1E`, `#fff`, a CSS name) as `#RRGGBB`, or null. */

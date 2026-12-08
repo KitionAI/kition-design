@@ -9,7 +9,7 @@ import { Button, Checkbox, MenuButton, TextInput } from '@kition/tessera/ui'
 import { menuRows, Separator, useDropdownButton } from '../ui'
 import { useDesign, useShortcutTip } from './hooks'
 import { COL2, Line, Space, Sub } from './fields'
-import { common } from './model'
+import { common, hexOf } from './model'
 import { CodeXmlIcon } from '@kition/tessera/icons/react'
 import { fieldDone } from '../kit/focus'
 
@@ -44,8 +44,8 @@ export function StatusSection() {
   if (!nodes.length || answer.hasStatus !== true) return null
   const sections = nodes.every((n) => n.type === 'SECTION')
   const fill = common(nodes, (n) => {
-    const first = n.fills?.[0] as { kind?: string; color?: string } | undefined
-    return first?.kind === 'solid' && typeof first.color === 'string' ? first.color.replace('#', '').slice(0, 6).toUpperCase() : null
+    const first = n.fills?.[0] as { kind?: string; color?: unknown } | undefined
+    return first?.kind === 'solid' && first.color ? hexOf(first.color) : null
   })
   const hidden = nodes.every((n) => n.sectionContentsHidden === true)
   const status = common(nodes, (n) => `${n.devStatus ?? 'none'}${n.devStatus === 'readyForDev' && n.devChanged ? ':changed' : ''}`)
@@ -73,7 +73,7 @@ export function StatusSection() {
                 aria-label={t(name)}
                 data-tip={t(name)}
                 style={{ background: hex }}
-                onClick={() => setProps({ fills: [hex] })}
+                onClick={() => setProps({ fills: [{ rgb: hex }] })}
                 data-testid={`design-design-section-color-${name}`}
               />
             ))}

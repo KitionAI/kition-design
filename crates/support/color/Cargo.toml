@@ -10,7 +10,7 @@ description = "Kition Design colour and paint: RGBA colours, HSB/HSL/LCH/OKLCH, 
 workspace = true
 
 [dependencies]
+kition-kdm = { workspace = true }
 serde = { workspace = true }
-
-[dev-dependencies]
 serde_json = { workspace = true }
+

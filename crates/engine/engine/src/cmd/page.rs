@@ -138,7 +138,7 @@ pub fn specs() -> Vec<CommandSpec> {
             ok()
         }),
         spec!("page.setBackground", "Page background", "{id?, color}", true, |s, p| {
-            let c = color(p, "color").ok_or_else(|| bad("page.setBackground", "`color` required"))?;
+            let c = req_color("page.setBackground", p, "color")?;
             let id = page_target(s, "page.setBackground", p)?;
             if let NodeKind::Page { background, .. } = &mut s.doc_mut()?.get_mut(id)?.kind {
                 *background = c;

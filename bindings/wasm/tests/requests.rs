@@ -16,7 +16,7 @@ fn design() -> (DesignDocument, Value, Value) {
     let mut doc = DesignDocument::create("Design.kdesign", 400, 300).unwrap();
     let frame = doc.query("layers", &json!({})).unwrap()["rows"][0]["id"].clone();
     let rect = doc.execute("shape.rectangle", json!({ "x": 20, "y": 20, "width": 120, "height": 80, "parent": frame })).unwrap()["id"].clone();
-    doc.execute("fill.set", json!({ "ids": [rect], "color": "#ff0000" })).unwrap();
+    doc.execute("fill.set", json!({ "ids": [rect], "color": {"rgb": "#FF0000"} })).unwrap();
     doc.execute("edit.deselectAll", json!({})).unwrap();
     doc.mark_saved();
     (doc, frame, rect)
@@ -183,13 +183,13 @@ fn interaction_steps_are_named_after_their_label() {
     let (mut doc, _, rect) = design();
     doc.begin_interaction("Color").unwrap();
     for c in ["#00ff00", "#00ee00", "#00dd00"] {
-        doc.execute("fill.set", json!({ "ids": [rect], "color": c })).unwrap();
+        doc.execute("fill.set", json!({ "ids": [rect], "color": { "rgb": c } })).unwrap();
     }
     doc.commit_interaction().unwrap();
     doc.begin_interaction("Edit gradient").unwrap();
     doc.execute(
         "command.batch",
-        json!({ "commands": [{ "command": "fill.set", "params": { "ids": [rect], "color": "#123456" } }, { "command": "node.set", "params": { "ids": [rect], "props": { "x": 30 } } }] }),
+        json!({ "commands": [{ "command": "fill.set", "params": { "ids": [rect], "color": {"rgb": "#123456"} } }, { "command": "node.set", "params": { "ids": [rect], "props": { "x": 30 } } }] }),
     )
     .unwrap();
     doc.commit_interaction().unwrap();
@@ -207,7 +207,7 @@ fn interaction_steps_are_named_after_their_label() {
 fn document_colors_keep_alpha_and_the_paste_state_follows_copies() {
     let (mut doc, frame, rect) = design();
     let other = doc.execute("shape.rectangle", json!({ "x": 200, "y": 20, "width": 40, "height": 40, "parent": frame })).unwrap()["id"].clone();
-    doc.execute("fill.set", json!({ "ids": [other], "color": "#00ff0080" })).unwrap();
+    doc.execute("fill.set", json!({ "ids": [other], "color": {"rgb": "#00FF00", "alpha": 0.50196} })).unwrap();
     let colors = doc.query("documentColors", &json!({})).unwrap()["colors"].clone();
     let translucent = colors.as_array().unwrap().iter().find(|c| c["color"] == "00FF00").cloned().unwrap_or_else(|| panic!("{colors}"));
     assert_eq!(translucent["css"], "#00FF0080");
@@ -310,7 +310,7 @@ fn export_node_with_takes_the_export_settings_options() {
     assert!(pdf.starts_with(b"%PDF"));
     // Contents only off: what overlaps the layer's area shows too.
     let other = doc.execute("shape.rectangle", json!({ "x": 30, "y": 30, "width": 20, "height": 20, "parent": frame })).unwrap()["id"].clone();
-    doc.execute("fill.set", json!({ "ids": [other], "color": "#0000ff" })).unwrap();
+    doc.execute("fill.set", json!({ "ids": [other], "color": {"rgb": "#0000FF"} })).unwrap();
     let alone = image::load_from_memory(&doc.export_node_with(&id, &json!({})).unwrap()).unwrap().to_rgba8();
     let with = image::load_from_memory(&doc.export_node_with(&id, &json!({ "setting": { "contentsOnly": false } })).unwrap()).unwrap().to_rgba8();
     assert_eq!(alone.get_pixel(15, 15)[0], 255, "only the red rectangle");

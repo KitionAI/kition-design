@@ -58,7 +58,7 @@ try {
     assert.deepEqual(result.refused, ['read-only', 'read-only', 'read-only'])
     for (const [command, params] of [
       ...['comment.goto', 'comment.next', 'comment.previous', 'comment.markRead'].map(command => [command, { id: thread, author: 'dev-viewer' }]),
-      ['select.setPaint', { targets: [{ id: title, fills: true, index: 0 }], paint: '#ee0000' }],
+      ['select.setPaint', { targets: [{ id: title, fills: true, index: 0 }], paint: { rgb: '#EE0000' } }],
       ['text.edit.begin', { id: title }],
       ['text.edit.preedit', { text: 'Changed' }],
       ['text.preview', { command: 'text.style', params: { id: title, fontSize: 99 } }],

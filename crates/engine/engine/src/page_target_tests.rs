@@ -27,7 +27,7 @@ fn page_commands_reject_a_rectangle() {
     assert!(s.execute("page.select", &json!({"id": r})).is_err());
     assert!(s.execute("page.rename", &json!({"id": r, "name": "Not a page"})).is_err(), "rename refuses a layer");
     assert_eq!(name(&s, r), before, "the layer keeps its name");
-    assert!(s.execute("page.setBackground", &json!({"id": r, "color": "#123456"})).is_err(), "background refuses a layer");
+    assert!(s.execute("page.setBackground", &json!({"id": r, "color": {"rgb": "#123456"}})).is_err(), "background refuses a layer");
     assert!(s.execute("page.delete", &json!({"id": r})).is_err(), "delete refuses a layer");
     assert!(s.doc().unwrap().contains(r), "the layer is still there");
     assert!(s.doc().unwrap().contains(page));
@@ -52,7 +52,7 @@ fn page_commands_still_work_on_pages() {
     let second = id_of(&ex(&mut s, "page.add", json!({})));
     ex(&mut s, "page.rename", json!({"id": second, "name": "Flows"}));
     assert_eq!(name(&s, second), "Flows");
-    ex(&mut s, "page.setBackground", json!({"id": second, "color": "#123456"}));
+    ex(&mut s, "page.setBackground", json!({"id": second, "color": {"rgb": "#123456"}}));
     match s.doc().unwrap().get(second).unwrap().kind {
         NodeKind::Page { background, .. } => assert_eq!(background.to_css_hex().to_uppercase(), "#123456"),
         _ => panic!("not a page"),

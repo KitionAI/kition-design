@@ -37,7 +37,7 @@ fn themed(k: &mut Kit, parent: NodeId, chars: &str, style: &str, var: &str, prop
 
 /// A surface whose fill, border and corner radius follow the variables.
 fn surface(k: &mut Kit, kind: &str, parent: NodeId, name: &str, dir: &str, [gap, pad]: [f64; 2], fill: &str, props: Value) -> Result<NodeId> {
-    let base = json!({"fill": "#FFFFFF", "stroke": "#D8DFDC", "strokeWeight": 1});
+    let base = json!({"fill": {"rgb": "#FFFFFF"}, "stroke": {"rgb": "#D8DFDC"}, "strokeWeight": 1});
     let id = k.stack_of(kind, parent, name, dir, gap, json!(pad), merged(base, props))?;
     k.bound(id, &[("fill", fill), ("stroke", "Border"), ("cornerRadius", "Radius/L")])
 }
@@ -83,7 +83,7 @@ fn colours(k: &mut Kit, page: NodeId, mode: &str, x: f64) -> Result<()> {
             swatch,
             "Colour",
             [0.0, 0.0, 102.0, 64.0],
-            json!({"fill": "#FFFFFF", "stroke": "#D8DFDC", "strokeWeight": 1, "cornerRadius": 12}),
+            json!({"fill": {"rgb": "#FFFFFF"}, "stroke": {"rgb": "#D8DFDC"}, "strokeWeight": 1, "cornerRadius": 12}),
         )?;
         k.bound(chip, &[("fill", name), ("stroke", "Border"), ("cornerRadius", "Radius/M")])?;
         themed(k, swatch, name, "Label/S", "Text", json!({}))?;
@@ -108,12 +108,13 @@ fn sizes_board(k: &mut Kit, page: NodeId, x: f64) -> Result<()> {
     for (name, value) in SIZES {
         if name.starts_with("Radius") {
             let item = k.stack(radii, name, V, 8.0, json!(0), json!({}))?;
-            let square = k.rect(item, "Corner", [0.0, 0.0, 72.0, 72.0], json!({"fill": "#F5F7F6", "stroke": "#D8DFDC", "strokeWeight": 1}))?;
+            let square =
+                k.rect(item, "Corner", [0.0, 0.0, 72.0, 72.0], json!({"fill": {"rgb": "#F5F7F6"}, "stroke": {"rgb": "#D8DFDC"}, "strokeWeight": 1}))?;
             k.bound(square, &[("fill", "Surface raised"), ("stroke", "Border"), ("cornerRadius", name)])?;
             themed(k, item, &format!("{name} · {value}"), "Label/S", "Text", json!({}))?;
         } else {
             let item = k.stack(spaces, name, H, 12.0, json!(0), json!({"crossAlign": "center"}))?;
-            let bar = k.rect(item, "Space", [0.0, 0.0, value, 16.0], json!({"fill": "#1F6F5C", "cornerRadius": 3}))?;
+            let bar = k.rect(item, "Space", [0.0, 0.0, value, 16.0], json!({"fill": {"rgb": "#1F6F5C"}, "cornerRadius": 3}))?;
             k.bound(bar, &[("fill", "Primary"), ("width", name)])?;
             themed(k, item, &format!("{name} · {value}"), "Label/S", "Text", json!({}))?;
         }
@@ -136,10 +137,10 @@ fn buttons(k: &mut Kit, page: NodeId) -> Result<NodeId> {
             };
             let mut props = json!({"mainAlign": "center", "crossAlign": "center", "x": column as f64 * 150.0, "y": row as f64 * 68.0});
             if fill.is_some() {
-                props = merged(props, json!({"fill": "#1F6F5C"}));
+                props = merged(props, json!({"fill": {"rgb": "#1F6F5C"}}));
             }
             if outlined {
-                props = merged(props, json!({"stroke": "#D8DFDC", "strokeWeight": 1}));
+                props = merged(props, json!({"stroke": {"rgb": "#D8DFDC"}, "strokeWeight": 1}));
             }
             if state == "Disabled" {
                 props = merged(props, json!({"opacity": 0.4}));
@@ -174,7 +175,8 @@ fn inputs(k: &mut Kit, page: NodeId) -> Result<NodeId> {
         let props = json!({"sizingH": "fixed", "width": 300, "x": i as f64 * 340.0, "y": 300});
         let c = k.stack_of("component", page, &format!("State={state}"), V, 6.0, json!(0), props)?;
         let label = themed(k, c, "Label", "Label/S", "Text", json!({}))?;
-        let field = json!({"fill": "#FFFFFF", "stroke": "#D8DFDC", "strokeWeight": weight, "sizingH": "fill", "crossAlign": "center"});
+        let field =
+            json!({"fill": {"rgb": "#FFFFFF"}, "stroke": {"rgb": "#D8DFDC"}, "strokeWeight": weight, "sizingH": "fill", "crossAlign": "center"});
         let field = k.stack(c, "Field", H, 8.0, json!([11, 14, 11, 14]), field)?;
         k.bound(field, &[("fill", "Surface"), ("stroke", edge), ("cornerRadius", "Radius/M")])?;
         let value = themed(k, field, "Value", "Body/M", "Text", json!({"sizingH": "fill"}))?;

@@ -237,9 +237,7 @@ fn raster_options(cmd: &str, p: &Value) -> Result<kition_design_render::RasterOp
     match get(p, "background") {
         None | Some(Value::Null) => {}
         Some(Value::String(t)) if t.trim().eq_ignore_ascii_case("transparent") => {}
-        Some(_) => {
-            o.background = Some(color(p, "background").ok_or_else(|| bad(cmd, "background: a colour such as \"#FFFFFF\", or \"transparent\""))?)
-        }
+        Some(_) => o.background = Some(req_color(cmd, p, "background")?),
     }
     match get(p, "quality") {
         None | Some(Value::Null) => {}

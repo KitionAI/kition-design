@@ -42,7 +42,11 @@ fn rect(s: &mut Session, parent: Option<NodeId>) -> NodeId {
 /// A "Theme" collection with Light and Dark modes and a colour variable `bg` (white / black).
 fn theme(s: &mut Session) {
     run(s, "variable.addCollection", json!({"name": "Theme", "modes": ["Light", "Dark"]}));
-    run(s, "variable.add", json!({"collection": "Theme", "name": "bg", "type": "color", "values": {"Light": "#FFFFFF", "Dark": "#000000"}}));
+    run(
+        s,
+        "variable.add",
+        json!({"collection": "Theme", "name": "bg", "type": "color", "values": {"Light": {"rgb": "#FFFFFF"}, "Dark": {"rgb": "#000000"}}}),
+    );
 }
 
 #[test]
@@ -120,14 +124,14 @@ fn aliases_same_type_chains_and_no_cycles() {
     let mut s = Session::new();
     theme(&mut s);
     run(&mut s, "variable.addCollection", json!({"name": "Brand", "modes": ["Base"]}));
-    run(&mut s, "variable.add", json!({"collection": "Brand", "name": "blue", "type": "color", "value": "#0000FF"}));
+    run(&mut s, "variable.add", json!({"collection": "Brand", "name": "blue", "type": "color", "value": {"rgb": "#0000FF"}}));
     run(&mut s, "variable.add", json!({"collection": "Brand", "name": "n", "type": "number", "value": 4}));
     run(&mut s, "variable.add", json!({"collection": "Theme", "name": "accent", "type": "color", "value": {"alias": "blue"}}));
     run(&mut s, "variable.add", json!({"collection": "Theme", "name": "link", "type": "color", "value": {"alias": "accent"}}));
     let r = rect(&mut s, None);
     run(&mut s, "variable.bind", json!({"ids": [r], "field": "fill", "variable": "link"}));
     assert_eq!(fill(&s, r), "0000FF", "a chain link → accent → blue resolves");
-    run(&mut s, "variable.set", json!({"variable": "blue", "value": "#00FF00"}));
+    run(&mut s, "variable.set", json!({"variable": "blue", "value": {"rgb": "#00FF00"}}));
     assert_eq!(fill(&s, r), "00FF00", "the chain follows the end of it");
     let refused: [(&str, Value, &str); 5] = [
         ("variable.set", json!({"variable": "blue", "value": {"alias": "link"}}), "a loop through the chain"),
@@ -236,14 +240,14 @@ fn bindings_by_field_and_type() {
     let mut s = Session::new();
     run(&mut s, "variable.addCollection", json!({"name": "C"}));
     for (name, ty, value) in
-        [("n", "number", json!(12)), ("c", "color", json!("#336699")), ("t", "string", json!("Hi")), ("b", "boolean", json!(false))]
+        [("n", "number", json!(12)), ("c", "color", json!({"rgb": "#336699"})), ("t", "string", json!("Hi")), ("b", "boolean", json!(false))]
     {
         run(&mut s, "variable.add", json!({"collection": "C", "name": name, "type": ty, "value": value}));
     }
     let f = frame(&mut s, None);
     run(&mut s, "layout.add", json!({"ids": [f]}));
     let r = rect(&mut s, None);
-    run(&mut s, "node.set", json!({"id": r, "props": {"strokes": ["#000000"], "strokeWeight": 1}}));
+    run(&mut s, "node.set", json!({"id": r, "props": {"strokes": [{"rgb": "#000000"}], "strokeWeight": 1}}));
     let t = id(run(&mut s, "text.add", json!({"text": "Hello", "x": 0, "y": 200})));
     type Check = fn(&Node) -> bool;
     let ok: [(NodeId, &str, &str, Check); 14] = [

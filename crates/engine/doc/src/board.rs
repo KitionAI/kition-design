@@ -129,10 +129,10 @@ pub const BOARD_COLORS: [(&str, Color); 8] = [
     ("gray", Color::from_rgb8_const(0xE3, 0xE1, 0xDD)),
 ];
 
-/// A board colour by name ("yellow") or as hex ("#FFE78A").
+/// A board colour by name ("yellow"); any other colour is a `kdm.Color` object.
 pub fn board_color(s: &str) -> Option<Color> {
     let s = s.trim();
-    BOARD_COLORS.iter().find(|(n, _)| n.eq_ignore_ascii_case(s)).map(|(_, c)| *c).or_else(|| Color::from_hex(s))
+    BOARD_COLORS.iter().find(|(n, _)| n.eq_ignore_ascii_case(s)).map(|(_, c)| *c)
 }
 
 /// The page colour boards start with: a warm light grey the colours stand out on.

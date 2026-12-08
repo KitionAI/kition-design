@@ -57,7 +57,7 @@ fn effect_set_edits_noise_texture_and_glass() {
 fn effects_refuse_keys_they_dont_have() {
     let mut s = Session::new();
     let r = rect(&mut s);
-    let shadow = json!({"kind": "dropShadow", "color": "#00000040", "offsetX": 0, "offsetY": 1, "radius": 3});
+    let shadow = json!({"kind": "dropShadow", "color": {"rgb": "#000000", "alpha": 0.25098}, "offsetX": 0, "offsetY": 1, "radius": 3});
     let err = s.execute("node.set", &json!({"ids": [r], "props": {"effects": [shadow]}})).unwrap_err().to_string();
     assert!(err.contains("effects[0]") && err.contains("offsetX, offsetY") && err.contains("offset"), "{err}");
     assert!(s.doc().unwrap().node(r).unwrap().effects.is_empty(), "nothing stored");

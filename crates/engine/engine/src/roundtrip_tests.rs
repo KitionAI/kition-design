@@ -130,16 +130,16 @@ fn fills_strokes_effects_and_styles_survive_save_and_reopen() {
     let mut s = Session::new();
     let r = node(&ok(&mut s, "shape.rectangle", json!({"x": 0, "y": 0, "width": 100, "height": 100})));
     let v = node(&ok(&mut s, "shape.rectangle", json!({"x": 200, "y": 0, "width": 100, "height": 100})));
-    ok(&mut s, "fill.set", json!({"ids": [r], "color": "#FF0000"}));
-    ok(&mut s, "stroke.add", json!({"ids": [r], "color": "#0000FF"}));
+    ok(&mut s, "fill.set", json!({"ids": [r], "color": {"rgb": "#FF0000"}}));
+    ok(&mut s, "stroke.add", json!({"ids": [r], "color": {"rgb": "#0000FF"}}));
     ok(&mut s, "effect.add", json!({"ids": [r], "type": "dropShadow"}));
-    ok(&mut s, "style.add", json!({"type": "paint", "name": "Brand/Blue", "value": "#0D6EFD"}));
+    ok(&mut s, "style.add", json!({"type": "paint", "name": "Brand/Blue", "value": {"rgb": "#0D6EFD"}}));
     ok(&mut s, "style.apply", json!({"ids": [v], "style": "Brand/Blue"}));
     let rect = inspect(&s, r).to_string();
     assert!(rect.contains("dropShadow") || rect.contains("DROP_SHADOW"), "{rect}");
     assert!(inspect(&s, r).to_string().contains("#0000FF"), "the stroke");
     let styled = inspect(&s, v);
-    assert_eq!((styled["styles"]["fill"].is_string(), styled["fills"][0]["color"].clone()), (true, json!("#0D6EFD")), "{styled}");
+    assert_eq!((styled["styles"]["fill"].is_string(), styled["fills"][0]["color"].clone()), (true, json!({"rgb": "#0D6EFD"})), "{styled}");
     survives_save_and_reopen(&mut s, "paints-and-styles");
 }
 

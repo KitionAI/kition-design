@@ -42,7 +42,7 @@ fn text_made_by_commands_is_readable_on_its_page() {
     for (theme, page_color, want, why) in cases {
         let mut s = session(theme);
         if let Some(c) = page_color {
-            ex(&mut s, "page.setBackground", json!({"color": c}));
+            ex(&mut s, "page.setBackground", json!({"color": {"rgb": c}}));
         }
         let made = [
             ex(&mut s, "text.add", json!({"text": "Hi", "x": 0, "y": 0})),
@@ -53,7 +53,7 @@ fn text_made_by_commands_is_readable_on_its_page() {
             assert_eq!(&fills(&s, m), want, "{why}");
         }
         // A fill that is asked for is the fill.
-        let red = ex(&mut s, "text.add", json!({"text": "Hi", "x": 0, "y": 120, "props": {"fill": "#FF0000"}}));
+        let red = ex(&mut s, "text.add", json!({"text": "Hi", "x": 0, "y": 120, "props": {"fill": {"rgb": "#FF0000"}}}));
         assert_eq!(fills(&s, &red), vec![Paint::solid(Color::from_hex("#FF0000").unwrap())], "{why}: a named fill");
         // Other layers keep their defaults.
         let rect = ex(&mut s, "shape.rectangle", json!({"x": 0, "y": 200, "width": 10, "height": 10}));
@@ -79,11 +79,12 @@ fn text_in_a_frame_is_readable_on_the_frame() {
         f
     };
     let light = frame(&mut s, 0, None, None);
-    let dark = frame(&mut s, 300, None, Some(json!([{"kind": "solid", "color": "#202020"}])));
+    let dark = frame(&mut s, 300, None, Some(json!([{"kind": "solid", "color": {"rgb": "#202020"}}])));
     let bare = frame(&mut s, 600, None, Some(json!([])));
     let inner = frame(&mut s, 0, Some(light), Some(json!([])));
-    let faint = frame(&mut s, 900, None, Some(json!([{"kind": "solid", "color": "#FFFFFF", "opacity": 0.2}])));
-    let stacked = frame(&mut s, 1200, None, Some(json!([{"kind": "solid", "color": "#202020"}, {"kind": "solid", "color": "#FFFFFF"}])));
+    let faint = frame(&mut s, 900, None, Some(json!([{"kind": "solid", "color": {"rgb": "#FFFFFF"}, "opacity": 0.2}])));
+    let stacked =
+        frame(&mut s, 1200, None, Some(json!([{"kind": "solid", "color": {"rgb": "#202020"}}, {"kind": "solid", "color": {"rgb": "#FFFFFF"}}])));
     let cases = [
         (light, &black, "a white frame on a dark page: black text"),
         (dark, &white, "a dark frame: white"),

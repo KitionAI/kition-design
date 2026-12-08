@@ -9,7 +9,7 @@ import { useRef, useState, type ReactNode } from 'react'
 import { useDesignKit, useQuery } from '../kit/hooks'
 import { Button, Checkbox, MenuButton, NumberField, Segmented, Tabs, TextInput, toast, AnchoredPanel } from '@kition/tessera/ui'
 import { committed, fieldProps, menuRows, useDropdownButton } from '../ui'
-import { parseCss } from './color'
+import { colorJson, parseCss, withAlpha } from './color'
 import type { SelectionData } from './data'
 import { trimNum } from './spacing'
 import { uniform, type useTextWriter } from './Typography'
@@ -192,7 +192,7 @@ function Basics({ data, ids, styles, writer }: { data: SelectionData; ids: numbe
                 if (!s || s.toLowerCase() === 'auto') void writer.commit({ textDecorationColor: 'auto' })
                 else {
                   const c = parseCss(s)
-                  if (c) void writer.commit({ textDecorationColor: `#${[c.r, c.g, c.b].map((x) => Math.round(x * 255).toString(16).padStart(2, '0')).join('').toUpperCase()}` })
+                  if (c) void writer.commit({ textDecorationColor: colorJson(withAlpha(c, 1)) })
                   else toast.error(t('{value} isn\'t a colour', { value: s }))
                 }
               }}

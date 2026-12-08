@@ -65,7 +65,7 @@ async fn drawing_a_rectangle_reads_its_parent_geometry_and_not_paint() {
         |_| Value::Null,
         |_, _| vec![step("tool.place", json!({"tool":"rectangle","x":550,"y":450}))],
         |f, _| vec![("transform.move", json!({"ids":[f.destination],"dx":100}))],
-        |f, _| vec![("node.set", json!({"id":f.destination,"props":{"fill":"#123456"}}))],
+        |f, _| vec![("node.set", json!({"id":f.destination,"props":{"fill":{"rgb": "#123456"}}}))],
     )
     .await;
 }
@@ -144,7 +144,7 @@ async fn outlining_an_open_path_reads_its_stroke_and_not_its_fill() {
         },
         |_, vector| vec![step("vector.outlineStroke", json!({"ids":[vector]}))],
         |_, vector| vec![("node.set", json!({"id":vector,"props":{"strokeWeight":8}}))],
-        |_, vector| vec![("node.set", json!({"id":vector,"props":{"fills":["#ff0000"]}}))],
+        |_, vector| vec![("node.set", json!({"id":vector,"props":{"fills":[{"rgb": "#FF0000"}]}}))],
     )
     .await;
 }
@@ -181,7 +181,7 @@ async fn removing_a_stroke_region_reads_the_remainders_appearance() {
         },
         |_, shapes| vec![step("shapeBuilder.remove", json!({"ids":shapes,"points":[[320,300]]}))],
         |_, shapes| vec![("node.set", json!({"id":shapes[0],"props":{"opacity":0.5}}))],
-        |_, shapes| vec![("node.set", json!({"id":shapes[0],"props":{"fills":["#ff0000"]}}))],
+        |_, shapes| vec![("node.set", json!({"id":shapes[0],"props":{"fills":[{"rgb": "#FF0000"}]}}))],
     )
     .await;
 }

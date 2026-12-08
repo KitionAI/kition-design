@@ -20,7 +20,7 @@ fn ex(s: &mut Session, cmd: &str, p: Value) -> Value {
 }
 
 fn rect(s: &mut Session, x: f64, y: f64, w: f64, h: f64, fill: &str, parent: Option<NodeId>) -> NodeId {
-    let mut p = json!({"x": x, "y": y, "width": w, "height": h, "props": {"fills": [fill]}});
+    let mut p = json!({"x": x, "y": y, "width": w, "height": h, "props": {"fills": [{"rgb": fill}]}});
     if let Some(parent) = parent {
         p["parent"] = json!(parent);
     }

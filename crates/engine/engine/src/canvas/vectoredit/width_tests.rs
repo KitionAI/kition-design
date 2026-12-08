@@ -26,7 +26,7 @@ fn drag(s: &mut Session, from: (f64, f64), to: (f64, f64)) {
 fn path(s: &mut Session) -> NodeId {
     let r = ex(s, "vector.add", json!({"points": [[0, 50], [100, 50]], "closed": false}));
     let id = crate::params::id_of(&r["id"]).unwrap();
-    ex(s, "node.set", json!({"id": id, "props": {"strokes": ["#000000"], "strokeWeight": 10, "strokeAlign": "center"}}));
+    ex(s, "node.set", json!({"id": id, "props": {"strokes": [{"rgb": "#000000"}], "strokeWeight": 10, "strokeAlign": "center"}}));
     id
 }
 

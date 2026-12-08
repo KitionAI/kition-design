@@ -15,6 +15,7 @@ import { ActionField, Line, Space, menuHeading, useMenu, useVariables } from './
 import { hexOf, parseHex, type Rgba } from './model'
 import { swatchLook } from '../paint/Swatch'
 import { readPaint } from '../paint/paint'
+import { colorJson } from '../paint/color'
 import { MousePointer2Icon, StylesIcon, UnlinkIcon } from '@kition/tessera/icons/react'
 import { fieldDone } from '../kit/focus'
 
@@ -135,7 +136,7 @@ function ColorRow({ group, index }: { group: Group; index: number }) {
             onCommit={(text) => {
               const c = parseHex(text)
               if (!c) return toast.error(t('Invalid color'))
-              setPaint({ ...paint, color: { ...c, a: 1 }, ...(c.a < 1 ? { opacity: c.a } : {}) })
+              setPaint({ ...paint, color: colorJson({ ...c, a: 1 }), ...(c.a < 1 ? { opacity: c.a } : {}) })
             }}
             mode="property"
             onDone={fieldDone}

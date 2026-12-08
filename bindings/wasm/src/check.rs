@@ -617,7 +617,7 @@ impl<'a> Checker<'a> {
                 ),
             )
             .on(on(n, page))
-            .fix("node.set", Some(json!({ "id": n.id, "props": { "fills": [hex(better)] } }))),
+            .fix("node.set", Some(json!({ "id": n.id, "props": { "fills": [kition_design_color::kdm::json(better.with_alpha(1.0))] } }))),
         );
     }
 

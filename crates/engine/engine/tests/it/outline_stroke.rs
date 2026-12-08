@@ -16,7 +16,7 @@ fn rectangle(s: &mut Session, opacity: f64) -> NodeId {
             "shape.rectangle",
             json!({
                 "x": 24, "y": 24, "width": 64, "height": 64,
-                "props": {"fill": "#FF0000", "stroke": "#0000FF", "strokeWeight": 8, "opacity": opacity}
+                "props": {"fill": {"rgb": "#FF0000"}, "stroke": {"rgb": "#0000FF"}, "strokeWeight": 8, "opacity": opacity}
             }),
         )["id"]
             .as_u64()
@@ -115,7 +115,7 @@ fn outlining_an_instance_keeps_its_inherited_opacity_link() {
             "frame.add",
             json!({
                 "width": 64, "height": 64,
-                "props": {"fill": "#FF0000", "stroke": "#0000FF", "strokeWeight": 8, "opacity": 0.5}
+                "props": {"fill": {"rgb": "#FF0000"}, "stroke": {"rgb": "#0000FF"}, "strokeWeight": 8, "opacity": 0.5}
             }),
         )["id"]
             .as_u64()
@@ -142,7 +142,7 @@ fn outlining_a_main_layer_keeps_its_instance_override() {
             "shape.rectangle",
             json!({
                 "parent": frame, "x": 24, "y": 24, "width": 64, "height": 64,
-                "props": {"fill": "#FF0000", "stroke": "#0000FF", "strokeWeight": 8}
+                "props": {"fill": {"rgb": "#FF0000"}, "stroke": {"rgb": "#0000FF"}, "strokeWeight": 8}
             }),
         )["id"]
             .as_u64()

@@ -107,7 +107,8 @@ fn setup(f: &Fixture, form: &str) -> Value {
                     .clone();
             variables.push(var);
             collections.push(collection);
-            styles.push(d.execute("style.add", json!({"type":"paint","name":format!("Style{i}"),"value":["#f00"]})).unwrap()["id"].clone());
+            styles
+                .push(d.execute("style.add", json!({"type":"paint","name":format!("Style{i}"),"value":[{"rgb": "#FF0000"}]})).unwrap()["id"].clone());
         }
         let alias = d
             .execute("variable.add", json!({"collection":collections[1],"name":"Alias","type":"number","value":{"alias":variables[1]}}))
@@ -139,14 +140,14 @@ fn change_file(f: &Fixture, s: &Value, form: &str, change: &str, side: usize) {
                 if form == "style-name" {
                     let props = match change {
                         "same" => json!({"description":"Colleague"}),
-                        "other" => json!({"value":["#0f0"]}),
+                        "other" => json!({"value":[{"rgb": "#00FF00"}]}),
                         _ => json!({"name":"Away"}),
                     };
                     let mut p = props;
                     p["style"] = style.clone();
                     run(d, "style.set", p);
                     if change == "swap-names" {
-                        run(d, "style.add", json!({"type":"paint","name":format!("Style{side}"),"value":["#00f"]}));
+                        run(d, "style.add", json!({"type":"paint","name":format!("Style{side}"),"value":[{"rgb": "#0000FF"}]}));
                     }
                 } else {
                     let (cmd, mut p) = match (form, change) {

@@ -35,7 +35,7 @@ fn a_frame_becomes_a_group_around_its_layers() {
     let f = id(ex(
         &mut s,
         "frame.add",
-        json!({"x": 100, "y": 50, "width": 300, "height": 200, "name": "Card", "props": {"fill": "#FF0000", "cornerRadius": 8}}),
+        json!({"x": 100, "y": 50, "width": 300, "height": 200, "name": "Card", "props": {"fill": {"rgb": "#FF0000"}, "cornerRadius": 8}}),
     ));
     let (a, b) = (rect(&mut s, f, 20.0, 30.0), rect(&mut s, f, 120.0, 90.0));
     ex(&mut s, "node.set", json!({"id": f, "props": {"opacity": 0.5}}));
@@ -152,7 +152,8 @@ fn junk_parameters_are_refused_not_fatal() {
 #[test]
 fn a_frame_on_the_page_becomes_a_section_and_back() {
     let mut s = Session::new();
-    let f = id(ex(&mut s, "frame.add", json!({"x": 100, "y": 50, "width": 300, "height": 200, "name": "Flow", "props": {"fill": "#FFEEDD"}})));
+    let f =
+        id(ex(&mut s, "frame.add", json!({"x": 100, "y": 50, "width": 300, "height": 200, "name": "Flow", "props": {"fill": {"rgb": "#FFEEDD"}}})));
     let (a, b) = (rect(&mut s, f, 20.0, 30.0), rect(&mut s, f, 400.0, 90.0));
     ex(&mut s, "layout.add", json!({"ids": [f], "direction": "horizontal"}));
     ex(&mut s, "node.set", json!({"id": f, "props": {"width": 300, "height": 200}}));
@@ -209,7 +210,7 @@ fn wrapping_errors_name_the_command_that_was_run() {
     let err = s.execute("object.mask", &json!({"ids": [page, r]})).unwrap_err().to_string();
     assert!(err.contains("`object.mask`"), "{err}");
     let section = id(ex(&mut s, "node.add", json!({"type": "section", "x": 300, "y": 0, "width": 100, "height": 100})));
-    ex(&mut s, "node.set", json!({"ids": [section], "props": {"fills": ["#FFFFFF"], "strokes": ["#000000"], "strokeWeight": 1}}));
+    ex(&mut s, "node.set", json!({"ids": [section], "props": {"fills": [{"rgb": "#FFFFFF"}], "strokes": [{"rgb": "#000000"}], "strokeWeight": 1}}));
     let err = s.execute("vector.outlineStroke", &json!({"ids": [section]})).unwrap_err().to_string();
     assert!(err.contains("`vector.outlineStroke`"), "{err}");
     let f = id(ex(&mut s, "frame.add", json!({"x": 100, "y": 0, "width": 100, "height": 100})));

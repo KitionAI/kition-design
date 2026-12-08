@@ -36,7 +36,11 @@ fn style_fill(s: &Session, sid: &str) -> String {
 /// and `blur` (4, 12).
 fn theme(s: &mut Session) {
     run(s, "variable.addCollection", json!({"name": "Theme", "modes": ["Light", "Dark"]}));
-    run(s, "variable.add", json!({"collection": "Theme", "name": "bg", "type": "color", "values": {"Light": "#FFFFFF", "Dark": "#000000"}}));
+    run(
+        s,
+        "variable.add",
+        json!({"collection": "Theme", "name": "bg", "type": "color", "values": {"Light": {"rgb": "#FFFFFF"}, "Dark": {"rgb": "#000000"}}}),
+    );
     run(s, "variable.add", json!({"collection": "Theme", "name": "size", "type": "number", "values": {"Light": 16, "Dark": 20}}));
     run(s, "variable.add", json!({"collection": "Theme", "name": "blur", "type": "number", "values": {"Light": 4, "Dark": 12}}));
 }
@@ -49,7 +53,7 @@ fn two_modes(s: &mut Session) -> (NodeId, NodeId, NodeId, NodeId, String) {
     let (light, dark) = (frame(s, 0.0), frame(s, 200.0));
     run(s, "variable.setMode", json!({"ids": [dark], "collection": "Theme", "mode": "Dark"}));
     let rect = |s: &mut Session, f: NodeId| {
-        id(run(s, "shape.rectangle", json!({"parent": f, "x": 10, "y": 10, "width": 40, "height": 40, "props": {"fill": "#FF0000"}})))
+        id(run(s, "shape.rectangle", json!({"parent": f, "x": 10, "y": 10, "width": 40, "height": 40, "props": {"fill": {"rgb": "#FF0000"}}})))
     };
     let (a, b) = (rect(s, light), rect(s, dark));
     let sid = run(s, "style.add", json!({"type": "paint", "name": "Surface", "from": a}))["id"].as_str().unwrap().to_string();
@@ -70,7 +74,7 @@ fn a_bound_paint_style_shows_in_each_layers_mode() {
     let st = s.doc().unwrap().style(&sid).unwrap().clone();
     assert_eq!(st.bound.keys().collect::<Vec<_>>(), ["fills/0/color"]);
     // The variable's value changes: every user follows, in its mode.
-    run(&mut s, "variable.set", json!({"variable": "bg", "mode": "Dark", "value": "#112233"}));
+    run(&mut s, "variable.set", json!({"variable": "bg", "mode": "Dark", "value": {"rgb": "#112233"}}));
     assert_eq!((fill(&s, a), fill(&s, b)), ("#FFFFFF".to_string(), "#112233".to_string()));
     // A frame's mode changes: the layers in it follow, still linked.
     run(&mut s, "variable.setMode", json!({"ids": [dark], "collection": "Theme", "mode": "Light"}));
@@ -92,7 +96,7 @@ fn editing_a_bound_style_or_its_users() {
     let (_, _, a, b, sid) = two_modes(&mut s);
     run(&mut s, "style.bind", json!({"style": sid, "field": "fill", "variable": "bg"}));
     // An edit of the layer's own fill still unlinks it (the documented rule for styled properties).
-    run(&mut s, "node.set", json!({"id": b, "props": {"fill": "#00FF00"}}));
+    run(&mut s, "node.set", json!({"id": b, "props": {"fill": {"rgb": "#00FF00"}}}));
     assert_eq!((fill(&s, b), node(&s, b).styles.fill), ("#00FF00".to_string(), None));
     // Applying the style again gives the layer's mode's value, not the stored one.
     run(&mut s, "style.apply", json!({"ids": [b], "style": sid}));
@@ -139,8 +143,11 @@ fn effect_grid_and_text_styles_take_variables_too() {
 fn a_style_made_from_a_bound_layer_keeps_the_binding() {
     let mut s = Session::new();
     theme(&mut s);
-    let r =
-        id(run(&mut s, "shape.rectangle", json!({"x": 0, "y": 0, "width": 40, "height": 40, "props": {"fill": "#FF0000", "strokes": ["#00FF00"]}})));
+    let r = id(run(
+        &mut s,
+        "shape.rectangle",
+        json!({"x": 0, "y": 0, "width": 40, "height": 40, "props": {"fill": {"rgb": "#FF0000"}, "strokes": [{"rgb": "#00FF00"}]}}),
+    ));
     run(&mut s, "variable.bind", json!({"ids": [r], "field": "stroke", "variable": "bg"}));
     let sid = run(&mut s, "style.add", json!({"type": "stroke", "name": "Edge", "from": r}))["id"].as_str().unwrap().to_string();
     let st = s.doc().unwrap().style(&sid).unwrap().clone();

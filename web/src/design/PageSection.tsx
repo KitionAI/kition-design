@@ -11,7 +11,8 @@ import { DROPDOWN, SectionHeader, Separator } from '../ui'
 import { ActionField, Line } from './fields'
 import { LocalStyles } from '../left/StylePicker'
 import { PageExport } from './Export'
-import { parseHex, type SelectionAnswer } from './model'
+import { type SelectionAnswer } from './model'
+import { colorJson, fromHexOrName, type KdmColor, parseCss, readColor, toHex, withAlpha } from '../paint/color'
 import { StylesIcon } from '@kition/tessera/icons/react'
 import { fieldDone } from '../kit/focus'
 
@@ -20,14 +21,10 @@ const PROFILES = [
   ['displayP3', 'Display P3'],
 ] as const
 
-/** CSS colour names `page.setBackground` takes too (`Color::from_hex_or_name`), checked by the browser. */
-function cssColor(text: string): string | null {
-  const hex = parseHex(text)
-  if (hex) return `#${text.trim().replace(/^#/, '')}`
-  const probe = document.createElement('span')
-  probe.style.color = ''
-  probe.style.color = text.trim()
-  return probe.style.color ? text.trim() : null
+/** A typed page colour: hex (`#` optional) or a CSS colour name, as the colour object `page.setBackground` takes. */
+function pageColor(text: string): KdmColor | null {
+  const c = fromHexOrName(text) ?? parseCss(text)
+  return c ? colorJson(withAlpha(c, 1)) : null
 }
 
 type Style = { id: string; name: string; kind: string }
@@ -38,7 +35,7 @@ export function PageSection({ answer }: { answer: SelectionAnswer | null }) {
   const styles = useQuery<Style[]>('styles') ?? []
   const swatch = useRef<HTMLButtonElement>(null)
   const page = answer?.page
-  const background = (page?.background ?? inspect.background ?? '#F5F5F5').replace(/^#/, '').slice(0, 6).toUpperCase()
+  const background = toHex(readColor(page?.background ?? inspect.background) ?? { r: 0xf5 / 255, g: 0xf5 / 255, b: 0xf5 / 255, a: 1 })
   const profile = page?.colorProfile ?? inspect.colorProfile ?? 'srgb'
   const variables = page?.localVariables ?? 0
   const pageName = inspect.pages.find((p) => p.id === inspect.page)?.name ?? t('Page')
@@ -64,7 +61,7 @@ export function PageSection({ answer }: { answer: SelectionAnswer | null }) {
           width={96}
           aria-label={t('Background')}
           onCommit={(text) => {
-            const color = cssColor(text)
+            const color = pageColor(text)
             if (color) void run('page.setBackground', { color })
           }}
           data-testid="design-design-page-background"

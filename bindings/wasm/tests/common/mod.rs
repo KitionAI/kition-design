@@ -131,8 +131,8 @@ fn png(seed: u32) -> Vec<u8> {
     out
 }
 
-fn color(rng: &mut Rng) -> String {
-    format!("#{:06x}", rng.next_u64() & 0xff_ffff)
+fn color(rng: &mut Rng) -> serde_json::Value {
+    serde_json::json!({ "rgb": format!("#{:06x}", rng.next_u64() & 0xff_ffff) })
 }
 
 impl KitAdapter for DesignKit {

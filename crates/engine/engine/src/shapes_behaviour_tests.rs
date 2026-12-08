@@ -403,8 +403,8 @@ fn boolean_results_and_the_look_they_take() {
     let pts = [Point::new(25.0, 25.0), Point::new(75.0, 75.0), Point::new(125.0, 125.0)];
     for (cmd, inside, top_look, why) in rows {
         let mut s = Session::new();
-        let a = create(&mut s, "shape.rectangle", json!({"x": 0, "y": 0, "width": 100, "height": 100, "props": {"fill": "#FF0000"}}));
-        let b = create(&mut s, "shape.rectangle", json!({"x": 50, "y": 50, "width": 100, "height": 100, "props": {"fill": "#0000FF"}}));
+        let a = create(&mut s, "shape.rectangle", json!({"x": 0, "y": 0, "width": 100, "height": 100, "props": {"fill": {"rgb": "#FF0000"}}}));
+        let b = create(&mut s, "shape.rectangle", json!({"x": 50, "y": 50, "width": 100, "height": 100, "props": {"fill": {"rgb": "#0000FF"}}}));
         let g = create(&mut s, cmd, json!({"ids": [a, b]}));
         let gn = node(&s, g);
         let (path, _) = kition_design_render::node_outline(s.doc().unwrap(), &gn).unwrap();
@@ -479,7 +479,7 @@ fn flatten_and_outline_stroke() {
     // the outline keeps the layer's opacity and effects.
     let mut s = Session::new();
     let line = create(&mut s, "shape.line", json!({"x": 0, "y": 0, "width": 100, "props": {"strokeWeight": 10, "opacity": 0.5}}));
-    ex(&mut s, "style.add", json!({"type": "paint", "name": "Ink", "value": ["#112233"]}));
+    ex(&mut s, "style.add", json!({"type": "paint", "name": "Ink", "value": [{"rgb": "#112233"}]}));
     ex(&mut s, "style.apply", json!({"ids": [line], "style": "Ink", "target": "stroke"}));
     let before = node(&s, line);
     let out = ex(&mut s, "vector.outlineStroke", json!({"ids": [line]}));
@@ -500,7 +500,7 @@ fn outline_stroke_outlines_every_selected_layer() {
         let a = create(&mut s, "shape.rectangle", json!({"x": 0, "y": 0, "width": 50, "height": 50}));
         let b = create(&mut s, "shape.rectangle", json!({"x": 100, "y": 0, "width": 50, "height": 50}));
         let line = create(&mut s, "shape.line", json!({"x": 0, "y": 100, "width": 100, "props": {"strokeWeight": 4}}));
-        ex(&mut s, "node.set", json!({"ids": [a, b], "props": {"strokes": ["#000000"], "strokeWeight": 4}}));
+        ex(&mut s, "node.set", json!({"ids": [a, b], "props": {"strokes": [{"rgb": "#000000"}], "strokeWeight": 4}}));
         let out = if by_selection {
             s.set_selection(vec![a, b, line]);
             ex(&mut s, "vector.outlineStroke", json!({}))

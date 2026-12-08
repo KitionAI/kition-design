@@ -30,7 +30,7 @@ fn hexes(paints: &[Paint]) -> Vec<String> {
 
 fn vars(s: &mut Session) {
     ex(s, "variable.addCollection", json!({"name": "T", "modes": ["Light", "Dark"]}));
-    for (name, kind, value) in [("brand", "color", json!("#FF0000")), ("gap", "number", json!(12)), ("cols", "number", json!(6))] {
+    for (name, kind, value) in [("brand", "color", json!({"rgb": "#FF0000"})), ("gap", "number", json!(12)), ("cols", "number", json!(6))] {
         ex(s, "variable.add", json!({"collection": "T", "name": name, "type": kind, "value": value}));
     }
 }
@@ -64,7 +64,7 @@ fn fill_move_reorders_as_one_undo_step_and_keeps_every_paint() {
 fn moves_out_of_range_change_nothing_and_junk_is_refused() {
     let mut s = Session::new();
     let r = rect(&mut s);
-    ex(&mut s, "fill.add", json!({"ids": [r], "color": "#00FF00"}));
+    ex(&mut s, "fill.add", json!({"ids": [r], "color": {"rgb": "#00FF00"}}));
     let before = node(&s, r).fills;
     let undo = s.ds().unwrap().history.undo.len();
     for cmd in ["fill.move", "stroke.move", "effect.move", "grid.move"] {
@@ -90,24 +90,24 @@ fn a_bound_paint_colour_follows_its_paint() {
     let mut s = Session::new();
     let r = rect(&mut s);
     vars(&mut s);
-    ex(&mut s, "fill.set", json!({"ids": [r], "index": 0, "color": "#0000FF"}));
-    ex(&mut s, "fill.add", json!({"ids": [r], "color": "#00FF00"}));
-    ex(&mut s, "fill.add", json!({"ids": [r], "color": "#FFFFFF"}));
+    ex(&mut s, "fill.set", json!({"ids": [r], "index": 0, "color": {"rgb": "#0000FF"}}));
+    ex(&mut s, "fill.add", json!({"ids": [r], "color": {"rgb": "#00FF00"}}));
+    ex(&mut s, "fill.add", json!({"ids": [r], "color": {"rgb": "#FFFFFF"}}));
     ex(&mut s, "variable.bind", json!({"ids": [r], "field": "fill", "variable": "brand"}));
     assert_eq!(hexes(&node(&s, r).fills), ["FF0000", "00FF00", "FFFFFF"]);
     // The bound bottom paint goes to the top: the binding goes with it.
     ex(&mut s, "fill.move", json!({"ids": [r], "from": 0, "to": 2}));
     assert_eq!(node(&s, r).bound.keys().collect::<Vec<_>>(), ["fills/2/color"]);
-    ex(&mut s, "variable.set", json!({"variable": "brand", "value": "#123456"}));
+    ex(&mut s, "variable.set", json!({"variable": "brand", "value": {"rgb": "#123456"}}));
     assert_eq!(hexes(&node(&s, r).fills), ["00FF00", "FFFFFF", "123456"], "the neighbours aren't recoloured");
     // Modes recolour the moved paint too.
-    ex(&mut s, "variable.set", json!({"variable": "brand", "mode": "Dark", "value": "#ABCDEF"}));
+    ex(&mut s, "variable.set", json!({"variable": "brand", "mode": "Dark", "value": {"rgb": "#ABCDEF"}}));
     ex(&mut s, "variable.setMode", json!({"collection": "T", "mode": "Dark", "ids": [r]}));
     assert_eq!(hexes(&node(&s, r).fills), ["00FF00", "FFFFFF", "ABCDEF"]);
     // Removing a paint below shifts the binding down with its paint.
     ex(&mut s, "fill.remove", json!({"ids": [r], "index": 0}));
     assert_eq!(node(&s, r).bound.keys().collect::<Vec<_>>(), ["fills/1/color"]);
-    ex(&mut s, "variable.set", json!({"variable": "brand", "mode": "Dark", "value": "#010203"}));
+    ex(&mut s, "variable.set", json!({"variable": "brand", "mode": "Dark", "value": {"rgb": "#010203"}}));
     assert_eq!(hexes(&node(&s, r).fills), ["FFFFFF", "010203"]);
     // Undo brings back the binding where it was.
     ex(&mut s, "edit.undo", json!({}));
@@ -126,12 +126,12 @@ fn strokes_move_with_their_bindings_and_moves_unlink_styles() {
     let (a, b) = (rect(&mut s), rect(&mut s));
     vars(&mut s);
     for r in [a, b] {
-        ex(&mut s, "stroke.add", json!({"ids": [r], "color": "#000000"}));
-        ex(&mut s, "stroke.add", json!({"ids": [r], "color": "#00FF00"}));
+        ex(&mut s, "stroke.add", json!({"ids": [r], "color": {"rgb": "#000000"}}));
+        ex(&mut s, "stroke.add", json!({"ids": [r], "color": {"rgb": "#00FF00"}}));
     }
     ex(&mut s, "variable.bind", json!({"ids": [a, b], "field": "stroke", "variable": "brand"}));
     // (Adding a fill to a styled layer would unlink its style: add it first.)
-    ex(&mut s, "fill.add", json!({"ids": [a, b], "color": "#FFFFFF"}));
+    ex(&mut s, "fill.add", json!({"ids": [a, b], "color": {"rgb": "#FFFFFF"}}));
     ex(&mut s, "style.add", json!({"type": "paint", "name": "Two", "from": a}));
     ex(&mut s, "style.apply", json!({"ids": [a, b], "style": "Two"}));
     assert!(node(&s, a).styles.fill.is_some());
@@ -141,7 +141,7 @@ fn strokes_move_with_their_bindings_and_moves_unlink_styles() {
         assert_eq!(hexes(&node(&s, r).strokes), ["00FF00", "FF0000"]);
         assert_eq!(node(&s, r).bound.keys().collect::<Vec<_>>(), ["strokes/1/color"]);
     }
-    ex(&mut s, "variable.set", json!({"variable": "brand", "value": "#0000FF"}));
+    ex(&mut s, "variable.set", json!({"variable": "brand", "value": {"rgb": "#0000FF"}}));
     assert_eq!(hexes(&node(&s, b).strokes), ["00FF00", "0000FF"]);
     // A paint style defined the whole fill list: reordering it unlinks the style.
     let fills = node(&s, a).fills.len();
@@ -178,7 +178,7 @@ fn inspect_names_the_variable_of_each_paint() {
     let mut s = Session::new();
     let r = rect(&mut s);
     vars(&mut s);
-    ex(&mut s, "fill.add", json!({"ids": [r], "color": "#00FF00"}));
+    ex(&mut s, "fill.add", json!({"ids": [r], "color": {"rgb": "#00FF00"}}));
     ex(&mut s, "variable.bind", json!({"ids": [r], "field": "fill", "variable": "brand"}));
     ex(&mut s, "fill.move", json!({"ids": [r], "from": 0, "to": 1}));
     let props = crate::devinspect::properties(s.doc().unwrap(), r);
@@ -260,7 +260,7 @@ fn instance_properties_bind_to_boolean_and_string_variables() {
     assert_eq!(node(&s, ititle).kind.text().unwrap().characters, "Hello there");
     assert!(node(&s, ititle).overrides.is_empty(), "property values aren't overrides");
     // A main edit rebuilds the instance: its bindings stay.
-    ex(&mut s, "node.set", json!({"id": dot, "props": {"fill": "#00FF00"}}));
+    ex(&mut s, "node.set", json!({"id": dot, "props": {"fill": {"rgb": "#00FF00"}}}));
     assert!(node(&s, i).bound.contains_key("componentProperties/Title"));
     ex(&mut s, "variable.set", json!({"variable": "label", "mode": "Long", "value": "After edit"}));
     assert_eq!(node(&s, ititle).kind.text().unwrap().characters, "After edit");

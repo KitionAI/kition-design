@@ -19,7 +19,7 @@ fn sid(v: Value) -> String {
 }
 
 fn rect(s: &mut Session, x: f64) -> NodeId {
-    id(s.execute("shape.rectangle", &json!({"x": x, "y": 0, "width": 40, "height": 40, "props": {"fill": "#FF0000"}})).unwrap())
+    id(s.execute("shape.rectangle", &json!({"x": x, "y": 0, "width": 40, "height": 40, "props": {"fill": {"rgb": "#FF0000"}}})).unwrap())
 }
 
 fn text(s: &mut Session, x: f64) -> NodeId {
@@ -47,7 +47,7 @@ fn styled(s: &mut Session) -> Vec<(NodeId, String, &'static str)> {
     let r = rect(s, 0.0);
     run(s, "effect.add", json!({"ids": [r], "type": "dropShadow"}));
     run(s, "grid.add", json!({"ids": [r]}));
-    run(s, "node.set", json!({"id": r, "props": {"strokes": ["#00FF00"]}}));
+    run(s, "node.set", json!({"id": r, "props": {"strokes": [{"rgb": "#00FF00"}]}}));
     let t = text(s, 0.0);
     let mut out = Vec::new();
     for (ty, layer) in [("paint", r), ("stroke", r), ("effect", r), ("grid", r), ("text", t)] {
@@ -100,7 +100,7 @@ fn a_style_holds_the_whole_property_and_links_its_source() {
     // several effects; creating a style from a selection uses (and links) its properties.
     let mut s = Session::new();
     let r = rect(&mut s, 0.0);
-    run(&mut s, "node.set", json!({"id": r, "props": {"fills": ["#FF0000", "#0000FF80"]}}));
+    run(&mut s, "node.set", json!({"id": r, "props": {"fills": [{"rgb": "#FF0000"}, {"rgb": "#0000FF", "alpha": 0.50196}]}}));
     run(&mut s, "effect.add", json!({"ids": [r], "type": "dropShadow"}));
     run(&mut s, "effect.add", json!({"ids": [r], "type": "layerBlur"}));
     let paint = sid(run(&mut s, "style.add", json!({"type": "paint", "name": "Brand/Duo", "from": r})));
@@ -138,8 +138,8 @@ fn editing_a_style_updates_every_layer_using_it() {
     }
     // New definitions.
     let edits: [(&str, Value); 5] = [
-        ("paint", json!(["#123456"])),
-        ("stroke", json!(["#654321"])),
+        ("paint", json!([{"rgb": "#123456"}])),
+        ("stroke", json!([{"rgb": "#654321"}])),
         ("effect", json!([])),
         ("grid", json!([])),
         ("text", json!({"fontSize": 31})),
@@ -177,7 +177,7 @@ fn detaching_keeps_the_current_values() {
         assert_eq!(shown(&s, *layer, kind), before, "{kind}: values kept");
         let value = match *kind {
             "text" => json!({"fontSize": 50}),
-            "paint" | "stroke" => json!(["#ABCDEF"]),
+            "paint" | "stroke" => json!([{"rgb": "#ABCDEF"}]),
             _ => json!([]),
         };
         run(&mut s, "style.set", json!({"style": st, "value": value}));
@@ -217,8 +217,8 @@ fn editing_a_styled_property_detaches_that_style_only() {
         assert_eq!(link(&s, *layer, kind).as_deref(), Some(st.as_str()), "{kind}: unrelated edit keeps the link");
     }
     let edits: [(&str, Value); 5] = [
-        ("paint", json!({"fills": ["#00FFFF"]})),
-        ("stroke", json!({"strokes": ["#FFFF00"]})),
+        ("paint", json!({"fills": [{"rgb": "#00FFFF"}]})),
+        ("stroke", json!({"strokes": [{"rgb": "#FFFF00"}]})),
         ("effect", json!({"effects": []})),
         ("grid", json!({"layoutGrids": []})),
         ("text", json!({"fontSize": 40})),
@@ -231,7 +231,7 @@ fn editing_a_styled_property_detaches_that_style_only() {
         let value = if kind == "text" {
             json!({"fontSize": 9})
         } else if kind == "paint" || kind == "stroke" {
-            json!(["#111111"])
+            json!([{"rgb": "#111111"}])
         } else {
             json!(null)
         };
@@ -243,7 +243,7 @@ fn editing_a_styled_property_detaches_that_style_only() {
     // Editing one paint's colour through its row detaches the fill style too (it did already).
     let b = rect(&mut s, 200.0);
     let st = sid(run(&mut s, "style.add", json!({"type": "paint", "name": "P", "from": b})));
-    run(&mut s, "fill.set", json!({"ids": [b], "index": 0, "color": "#222222"}));
+    run(&mut s, "fill.set", json!({"ids": [b], "index": 0, "color": {"rgb": "#222222"}}));
     assert_eq!(node(&s, b).styles.fill, None);
     let _ = st;
 }
@@ -256,10 +256,10 @@ fn a_style_link_wins_over_values_in_the_same_call() {
     let mut s = Session::new();
     let rows = styled(&mut s);
     let pairs: [(&str, &str, Value); 12] = [
-        ("paint", "fill", json!("#123456")),
-        ("paint", "fills", json!(["#123456"])),
-        ("stroke", "stroke", json!("#123456")),
-        ("stroke", "strokes", json!(["#123456"])),
+        ("paint", "fill", json!({"rgb": "#123456"})),
+        ("paint", "fills", json!([{"rgb": "#123456"}])),
+        ("stroke", "stroke", json!({"rgb": "#123456"})),
+        ("stroke", "strokes", json!([{"rgb": "#123456"}])),
         ("effect", "effects", json!([])),
         ("grid", "grids", json!([])),
         ("grid", "layoutGrids", json!([])),
@@ -308,9 +308,9 @@ fn applying_a_style_replaces_variables_bound_to_that_property() {
     // the next edit), and binding a variable to a styled paint is an edit (the style detaches).
     let mut s = Session::new();
     run(&mut s, "variable.addCollection", json!({"name": "C"}));
-    run(&mut s, "variable.add", json!({"collection": "C", "name": "brand", "type": "color", "value": "#0D99FF"}));
+    run(&mut s, "variable.add", json!({"collection": "C", "name": "brand", "type": "color", "value": {"rgb": "#0D99FF"}}));
     let r = rect(&mut s, 0.0);
-    let st = sid(run(&mut s, "style.add", json!({"type": "paint", "name": "Red", "value": ["#FF0000"]})));
+    let st = sid(run(&mut s, "style.add", json!({"type": "paint", "name": "Red", "value": [{"rgb": "#FF0000"}]})));
     run(&mut s, "variable.bind", json!({"ids": [r], "field": "fill", "variable": "brand"}));
     assert_eq!(hex(&s, r), ["0D99FF"]);
     run(&mut s, "style.apply", json!({"ids": [r], "style": st}));
@@ -318,7 +318,7 @@ fn applying_a_style_replaces_variables_bound_to_that_property() {
     assert!(node(&s, r).bound.is_empty(), "the fill binding went");
     assert_eq!(node(&s, r).styles.fill.as_deref(), Some(st.as_str()));
     // A later variable edit doesn't reach it.
-    run(&mut s, "variable.set", json!({"variable": "brand", "value": "#00FF00"}));
+    run(&mut s, "variable.set", json!({"variable": "brand", "value": {"rgb": "#00FF00"}}));
     assert_eq!(hex(&s, r), ["FF0000"]);
     // Binding the variable to the styled fill: the variable's colour shows and the style detaches.
     run(&mut s, "variable.bind", json!({"ids": [r], "field": "fill", "variable": "brand"}));
@@ -363,7 +363,7 @@ fn styles_are_organised_by_slash_names_order_and_duplicates() {
     // (the folder is part of each name). Docs silent on the duplicate's name: "<name> copy", as
     // for variables.
     let mut s = Session::new();
-    let mk = |s: &mut Session, name: &str| sid(run(s, "style.add", json!({"type": "paint", "name": name, "value": ["#FF00FF"]})));
+    let mk = |s: &mut Session, name: &str| sid(run(s, "style.add", json!({"type": "paint", "name": name, "value": [{"rgb": "#FF00FF"}]})));
     let a = mk(&mut s, "Brand/Teal");
     let b = mk(&mut s, "Brand/Site/Ink");
     let c = mk(&mut s, "Gray/100");
@@ -392,7 +392,7 @@ fn styles_are_organised_by_slash_names_order_and_duplicates() {
     run(&mut s, "style.set", json!({"style": d, "name": " Gray / 200 "}));
     assert_eq!(s.doc().unwrap().style(&d).unwrap().name, "Gray/200");
     assert!(s.execute("style.set", &json!({"style": d, "name": " / "})).is_err());
-    assert!(s.execute("style.add", &json!({"type": "paint", "name": "", "value": ["#000000"]})).is_err());
+    assert!(s.execute("style.add", &json!({"type": "paint", "name": "", "value": [{"rgb": "#000000"}]})).is_err());
     assert!(s.execute("style.move", &json!({"styles": ["nope"]})).is_err());
     let before = names(&s);
     run(&mut s, "style.move", json!({"styles": [d], "before": c}));
@@ -405,7 +405,7 @@ fn descriptions_and_library_styles() {
     // Documented: styles have descriptions (shown in the picker). Library styles are read-only in
     // files using them (edits happen in the library file; covered by `library_tests`).
     let mut s = Session::new();
-    let st = sid(run(&mut s, "style.add", json!({"type": "paint", "name": "A", "value": ["#000000"], "description": "Primary text"})));
+    let st = sid(run(&mut s, "style.add", json!({"type": "paint", "name": "A", "value": [{"rgb": "#000000"}], "description": "Primary text"})));
     assert_eq!(s.doc().unwrap().style(&st).unwrap().description, "Primary text");
     run(&mut s, "style.set", json!({"style": st, "description": "Body text"}));
     assert_eq!(s.doc().unwrap().style(&st).unwrap().description, "Body text");

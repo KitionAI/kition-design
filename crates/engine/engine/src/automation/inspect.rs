@@ -214,7 +214,7 @@ pub fn node_json(doc: &Document, id: NodeId, depth: usize) -> Value {
                 o.insert("textDecorationThickness".into(), json!(l.thickness.label()));
                 o.insert("textDecorationOffset".into(), json!(l.offset.label()));
                 o.insert("textDecorationSkipInk".into(), json!(l.skip_ink));
-                o.insert("textDecorationColor".into(), l.color.map_or(json!("auto"), |c| json!(format!("#{}", c.to_hex()))));
+                o.insert("textDecorationColor".into(), l.color.map_or(json!("auto"), kition_design_color::kdm::json));
             }
             // Lists: one style for the layer, or each paragraph's type, nesting level and start.
             if t.paragraphs.is_empty() {
@@ -283,7 +283,7 @@ pub fn node_json(doc: &Document, id: NodeId, depth: usize) -> Value {
             o.insert("segments".into(), json!(network.segments.len()));
         }
         NodeKind::Page { background, flows, .. } => {
-            o.insert("background".into(), json!(background.to_css_hex()));
+            o.insert("background".into(), kition_design_color::kdm::json(*background));
             if !flows.is_empty() {
                 o.insert("flows".into(), serde_json::to_value(flows).unwrap_or(Value::Null));
             }
@@ -335,7 +335,7 @@ fn paints(p: &[kition_design_color::Paint]) -> Value {
         p.iter()
             .map(|x| match &x.kind {
                 kition_design_color::PaintKind::Solid { color } => {
-                    let mut v = json!({"kind": "solid", "color": color.to_css_hex()});
+                    let mut v = json!({"kind": "solid", "color": kition_design_color::kdm::json(*color)});
                     if x.opacity < 1.0 {
                         v["opacity"] = json!(x.opacity);
                     }

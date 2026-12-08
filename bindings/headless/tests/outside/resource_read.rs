@@ -79,12 +79,12 @@ async fn property_setters_do_not_hold_unrelated_variable_modes() {
             prepare(&f, |d| d.execute("variable.addCollection", json!({"name":"Colors","modes":["Light","Dark"]})).unwrap());
             let basis = f.basis().await;
             if necessary {
-                let value = if property == "opacity" { json!(0.5) } else { json!("#ff0000") };
+                let value = if property == "opacity" { json!(0.5) } else { json!({"rgb": "#FF0000"}) };
                 f.colleague(&[("node.set", json!({"id":f.a,"props":{property:value}}))]);
             } else {
                 f.colleague(&[("variable.setMode", json!({"ids":[f.a],"collection":"Colors","mode":"Dark"}))]);
             }
-            let value = if property == "opacity" { json!(0.8) } else { json!("#00ff00") };
+            let value = if property == "opacity" { json!(0.8) } else { json!({"rgb": "#00FF00"}) };
             if let Some(failure) = check(&f, &basis, "node.set", json!({"id":f.a,"props":{property:value}}), necessary).await {
                 failures.push(format!("{property}: {failure}"));
             }

@@ -345,7 +345,7 @@ impl Session {
         local.apply_affine(pw.inverse());
         let _ = d;
         let (color, weight) = PENCIL_STROKE;
-        let mut props = json!({"fills": [], "strokes": [color.to_css_hex()], "strokeWeight": weight, "strokeCap": "round", "strokeJoin": "round", "strokeAlign": "center"});
+        let mut props = json!({"fills": [], "strokes": [kition_design_color::kdm::json(color)], "strokeWeight": weight, "strokeCap": "round", "strokeJoin": "round", "strokeAlign": "center"});
         // Pen pressure becomes the stroke's width profile (brushes follow it too).
         if let Some(points) = pressure_profile(points, pressure) {
             props["widthProfile"] = json!(points);

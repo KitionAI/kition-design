@@ -28,11 +28,11 @@ fn issue_1_variables() {
     let surface = run(
         &mut doc,
         "variable.add",
-        json!({ "collection": "Theme", "name": "surface", "type": "color", "values": { "Light": "#FFFFFF", "Dark": "#162032" } }),
+        json!({ "collection": "Theme", "name": "surface", "type": "color", "values": { "Light": {"rgb": "#FFFFFF"}, "Dark": {"rgb": "#162032"} } }),
     )["id"]
         .clone();
     let card = frame(&mut doc, "Card");
-    run(&mut doc, "node.set", json!({ "ids": [card], "props": { "fills": ["#FFFFFF"] } }));
+    run(&mut doc, "node.set", json!({ "ids": [card], "props": { "fills": [{"rgb": "#FFFFFF"}] } }));
     let unbound = |doc: &DesignDocument| doc.check().into_iter().filter(|d| d.code == "design.unbound-color").count();
     let before = unbound(&doc);
     assert!(before >= 1, "the white fill equals surface");
@@ -43,10 +43,11 @@ fn issue_1_variables() {
     run(&mut doc, "variable.setMode", json!({ "ids": [card], "collection": "Theme", "mode": "Dark" }));
     let node = run(&mut doc, "node.get", json!({ "id": card }));
     assert_eq!(node["variableModes"], json!({ "Theme": "Dark" }), "{node}");
-    // Colours made from hex read back with their hex (the editor keeps the rgba value).
+    // Colours read back as the colour objects they were written as.
     let list = run(&mut doc, "variable.list", json!({}));
     let variable = list["variables"].as_array().unwrap().iter().find(|v| v["name"] == "surface").cloned().unwrap();
-    let hexes: Vec<String> = variable["values"].as_object().unwrap().values().map(|v| v["hex"].as_str().unwrap_or_default().to_owned()).collect();
+    let hexes: Vec<String> =
+        variable["values"].as_object().unwrap().values().map(|v| v["color"]["rgb"].as_str().unwrap_or_default().to_owned()).collect();
     assert!(hexes.contains(&"#162032".to_owned()) && hexes.contains(&"#FFFFFF".to_owned()), "{variable}");
 }
 

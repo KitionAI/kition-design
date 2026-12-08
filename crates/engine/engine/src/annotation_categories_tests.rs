@@ -18,7 +18,7 @@ fn defaults_until_the_file_changes_them() {
     let mut s = Session::new();
     let v = ex(&mut s, "annotation.categories", json!({}));
     assert_eq!(names(&v), vec!["Development", "Interaction", "Accessibility", "Content"]);
-    assert_eq!(v["categories"][0], json!({"id": "development", "name": "Development", "color": "#2F6FEB", "count": 0}));
+    assert_eq!(v["categories"][0], json!({"id": "development", "name": "Development", "color": {"rgb": "#2F6FEB"}, "count": 0}));
     assert!(s.doc().unwrap().annotation_categories.is_none(), "defaults aren't stored");
     let json = serde_json::to_value(s.doc().unwrap()).unwrap();
     assert!(json.get("annotationCategories").is_none() && json.get("annotationCategories").is_none());
@@ -34,7 +34,7 @@ fn categories_are_added_renamed_recoloured_and_deleted_with_undo() {
     let motion = list.last().unwrap();
     assert_eq!(motion.name, "Motion");
     assert!(AnnotationCategory::COLORS[4..].iter().any(|c| c.to_hex() == motion.color.to_hex()), "the first colour no default uses");
-    ex(&mut s, "annotation.editCategory", json!({"id": "motion", "name": "Animation", "color": "#123456"}));
+    ex(&mut s, "annotation.editCategory", json!({"id": "motion", "name": "Animation", "color": {"rgb": "#123456"}}));
     let cat = crate::annotations::categories(s.doc().unwrap()).last().cloned().unwrap();
     assert_eq!((cat.id.as_str(), cat.name.as_str(), cat.color.to_hex().as_str()), ("custom-1", "Animation", "123456"));
     ex(&mut s, "edit.undo", json!({}));
@@ -49,7 +49,10 @@ fn categories_are_added_renamed_recoloured_and_deleted_with_undo() {
     ex(&mut s, "annotation.edit", json!({"id": r, "index": 2, "category": null}));
     assert_eq!(node(&s, r).annotations[2].category, None);
     let list = ex(&mut s, "annotation.list", json!({}));
-    assert_eq!(list["annotations"][0]["category"], json!({"id": "custom-1", "name": "Motion", "color": motion.color.to_css_hex()}));
+    assert_eq!(
+        list["annotations"][0]["category"],
+        json!({"id": "custom-1", "name": "Motion", "color": kition_design_color::kdm::json(motion.color)})
+    );
     assert!(list["annotations"][2].get("category").is_none());
     // Filtering the list by category.
     let only = |s: &mut Session, c: &str| -> Vec<String> {
@@ -111,7 +114,7 @@ fn categories_are_capped() {
 fn categories_are_saved_and_old_files_open() {
     let mut s = Session::new();
     let r = rect(&mut s);
-    ex(&mut s, "annotation.addCategory", json!({"name": "Motion", "color": "#FF00AA"}));
+    ex(&mut s, "annotation.addCategory", json!({"name": "Motion", "color": {"rgb": "#FF00AA"}}));
     ex(&mut s, "annotation.add", json!({"id": r, "label": "Fade", "category": "Motion"}));
     let bytes = kition_design_format::save_bytes(s.doc().unwrap()).unwrap();
     let (back, issues) = kition_design_format::load_bytes(&bytes).unwrap();

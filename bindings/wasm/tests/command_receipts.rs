@@ -52,7 +52,7 @@ fn command_receipts_equal_the_saved_files_difference_on_fixtures() {
             ("node.set", json!({"id":layer,"props":{"x":0.1,"width":31.333333333}})),
             ("transform.move", json!({"ids":[layer],"dx":0.1,"dy":0.2})),
             ("transform.rotate", json!({"ids":[layer],"degrees":13.333333333})),
-            ("fill.set", json!({"ids":[layer],"index":0,"color":"#fc237a7e"})),
+            ("fill.set", json!({"ids":[layer],"index":0,"color":{"rgb": "#FC237A", "alpha": 0.49412}})),
             ("text.add", json!({"parent":frame,"text":"Saved words","x":1.25,"y":12.5})),
             ("layout.add", json!({"ids":[frame],"direction":"horizontal"})),
             ("node.reparent", json!({"ids":[layer],"parent":page,"index":0})),

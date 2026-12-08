@@ -21,7 +21,8 @@ pub fn specs() -> Vec<CommandSpec> {
                 let page = id(p, "page").unwrap_or(s.page()?);
                 let limit = num(p, "limit").map(|l| l.clamp(1.0, 500.0) as usize).unwrap_or(21);
                 let colors = document_colors(s.doc()?, page);
-                let out: Vec<Value> = colors.into_iter().take(limit).map(|(c, n)| json!({"color": c.to_hex(), "count": n})).collect();
+                let out: Vec<Value> =
+                    colors.into_iter().take(limit).map(|(c, n)| json!({"color": kition_design_color::kdm::json(c), "count": n})).collect();
                 Ok(json!({"colors": out}))
             }
         ),
@@ -206,25 +207,7 @@ pub fn specs() -> Vec<CommandSpec> {
             true,
             set_mode
         ),
-        spec!("variable.list", "List variables", "{}", false, |s, _| {
-            // Colour values carry their hex too (`#RRGGBB`, `#RRGGBBAA` when translucent).
-            let vars = &s.doc()?.variables;
-            let mut out = serde_json::to_value(vars).unwrap_or(Value::Null);
-            for (i, var) in vars.variables.iter().enumerate() {
-                for (mode, value) in &var.values {
-                    if let kition_design_doc::VariableValue::Color(c) = value
-                        && let Some(entry) = out
-                            .get_mut("variables")
-                            .and_then(|v| v.get_mut(i))
-                            .and_then(|v| v.get_mut("values"))
-                            .and_then(|v| v.get_mut(mode.as_str()))
-                    {
-                        entry["hex"] = json!(c.to_css_hex());
-                    }
-                }
-            }
-            Ok(out)
-        }),
+        spec!("variable.list", "List variables", "{}", false, |s, _| { Ok(serde_json::to_value(&s.doc()?.variables).unwrap_or(Value::Null)) }),
     ]
 }
 
@@ -1202,7 +1185,7 @@ fn apply_bindings_matching(doc: &mut Document, only: Option<&std::collections::B
                 continue;
             }
             let jv = match &val {
-                VariableValue::Color(c) => json!(c.to_css_hex()),
+                VariableValue::Color(c) => kition_design_color::kdm::json(*c),
                 // Opacity variables hold percentages.
                 VariableValue::Number(x) if field == "opacity" => json!((x / 100.0).clamp(0.0, 1.0)),
                 // Arc sweep and ratio variables hold percentages too (what the Arc fields show).

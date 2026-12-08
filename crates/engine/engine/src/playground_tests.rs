@@ -27,13 +27,13 @@ fn button(s: &mut Session) -> (NodeId, NodeId) {
         let f = id(run(
             s,
             "frame.add",
-            json!({"x": 200 * i, "y": 0, "width": 120, "height": 40, "name": format!("State={state}"), "props": {"fill": fill}}),
+            json!({"x": 200 * i, "y": 0, "width": 120, "height": 40, "name": format!("State={state}"), "props": {"fill": {"rgb": fill}}}),
         ));
         let label = id(run(s, "text.add", json!({"text": "Buy", "x": 40, "y": 10, "parent": f, "name": "Label"})));
         let icon = id(run(
             s,
             "shape.ellipse",
-            json!({"x": 8, "y": 8, "width": 24, "height": 24, "parent": f, "props": {"fill": "#FFFFFF", "name": "Icon"}}),
+            json!({"x": 8, "y": 8, "width": 24, "height": 24, "parent": f, "props": {"fill": {"rgb": "#FFFFFF"}, "name": "Icon"}}),
         ));
         let c = id(run(s, "component.add", json!({"ids": [f]})));
         run(s, "component.addProperty", json!({"id": c, "name": "Label", "type": "text", "default": "Buy"}));

@@ -122,7 +122,7 @@ fn entering_and_leaving_vector_edit_mode() {
     // Entering converts the shape to a vector that looks the same.
     let mut s = Session::new();
     let id = square(&mut s, false);
-    ex(&mut s, "node.set", json!({"ids": [id], "props": {"cornerRadius": 20, "fill": "#336699", "stroke": "#000000"}}));
+    ex(&mut s, "node.set", json!({"ids": [id], "props": {"cornerRadius": 20, "fill": {"rgb": "#336699"}, "stroke": {"rgb": "#000000"}}}));
     let before = s.doc().unwrap().node(id).unwrap().clone();
     let outline = kition_design_doc::geometry::shape_path(&before).unwrap();
     ex(&mut s, "vector.edit.begin", json!({"id": id}));
@@ -157,7 +157,7 @@ fn thin_strokes_are_easy_to_enter_and_bend() {
         } else {
             let id = id_of(&ex(&mut s, "vector.add", json!({"points": [[100, 100], [200, 50]], "closed": false}))["id"]).unwrap();
             // Styled like a pen stroke: 1 px, no fill.
-            ex(&mut s, "node.set", json!({"ids": [id], "props": {"fills": [], "strokes": ["#000000"], "strokeWeight": 1}}));
+            ex(&mut s, "node.set", json!({"ids": [id], "props": {"fills": [], "strokes": [{"rgb": "#000000"}], "strokeWeight": 1}}));
             s.set_selection(vec![id]);
             id
         };

@@ -154,7 +154,7 @@ const made = async (answer) => answer?.id ?? (await selection())[0]
 const rect = async (x, y, width, height, parent = undefined) => made(await run('shape.rectangle', { x, y, width, height, ...(parent !== undefined ? { parent } : {}) }))
 const frame = async (x, y, width, height, name) => {
   const id = await made(await run('frame.add', { x, y, width, height, name }))
-  await run('node.set', { id, props: { fill: '#ffffff' } })
+  await run('node.set', { id, props: { fill: { rgb: '#FFFFFF' } } })
   return id
 }
 const select = async (list) => {
@@ -220,7 +220,7 @@ try {
     const n = id !== undefined ? await node(id) : null
     A = id
     check('a 400 x 300 frame', n?.type === 'FRAME' && near(n.width, 400) && near(n.height, 300), JSON.stringify(n && [n.type, n.width, n.height]))
-    check('named Frame N, white', /^Frame \d+$/.test(n?.name ?? '') && n?.fills?.[0]?.color === '#FFFFFF', JSON.stringify(n && [n.name, n.fills]))
+    check('named Frame N, white', /^Frame \d+$/.test(n?.name ?? '') && JSON.stringify(n?.fills?.[0]?.color) === '{"rgb":"#FFFFFF"}', JSON.stringify(n && [n.name, n.fills]))
     check('selected, back to Move', (await selection()).length === 1 && (await inspect()).tool === 'move', JSON.stringify([await selection(), (await inspect()).tool]))
   })
 
@@ -253,7 +253,7 @@ try {
     R1 = id
     const n = id !== undefined ? await node(id) : null
     check('a 100 x 80 rectangle in the frame', n?.type === 'RECTANGLE' && near(n.width, 100) && near(n.height, 80) && parentOf(n) === String(A), JSON.stringify(n && [n.type, n.width, n.height, parentOf(n)]))
-    check('filled #D9D9D9', n?.fills?.[0]?.color === '#D9D9D9', JSON.stringify(n?.fills))
+    check('filled #D9D9D9', JSON.stringify(n?.fills?.[0]?.color) === '{"rgb":"#D9D9D9"}', JSON.stringify(n?.fills))
     check('back to Move', (await inspect()).tool === 'move', (await inspect()).tool)
     await quiet(async () => {
       await page.keyboard.press('r')
@@ -520,7 +520,7 @@ try {
     await quiet(paintSetup)
     const undoDepth = (await undoStack()).length
     await field('design-fill-0-hex', 'FF0000')
-    check('the hex sets the fill', (await node(P)).fills?.[0]?.color === '#FF0000', JSON.stringify((await node(P)).fills))
+    check('the hex sets the fill', JSON.stringify((await node(P)).fills?.[0]?.color) === '{"rgb":"#FF0000"}', JSON.stringify((await node(P)).fills))
     check('one undo step', (await undoStack()).length === undoDepth + 1, JSON.stringify((await undoStack()).slice(0, 2)))
     await quiet(async () => {
       await select([P])
@@ -533,10 +533,10 @@ try {
     let live = null
     await quiet(() => dragPx({ x: area.x + area.width * 0.3, y: area.y + area.height * 0.3 }, { x: area.x + area.width * 0.7, y: area.y + area.height * 0.6 }, {
       before: async () => {
-        live = (await node(P)).fills?.[0]?.color
+        live = (await node(P)).fills?.[0]?.color?.rgb
       },
     }))
-    const after = (await node(P)).fills?.[0]?.color
+    const after = (await node(P)).fills?.[0]?.color?.rgb
     check('a drag in the picker changes the fill as it goes', live !== '#FF0000' && after !== '#FF0000', `${live} -> ${after}`)
     check('the whole picker drag is one undo step', (await undoStack()).length === depth + 1, JSON.stringify((await undoStack()).slice(0, 3)))
     await quiet(async () => {
@@ -574,7 +574,7 @@ try {
     await quiet(() => select([P]))
     await press(kit.getByTestId('design-effect-add'))
     const e = (await node(P)).effects?.[0]
-    check('a drop shadow X 0 Y 4 blur 4 black 25 %', e?.type === 'dropShadow' && JSON.stringify(e.offset) === '[0,4]' && e.radius === 4 && e.color?.a === 0.25 && e.color?.r === 0 && e.color?.g === 0 && e.color?.b === 0, JSON.stringify(e))
+    check('a drop shadow X 0 Y 4 blur 4 black 25 %', e?.type === 'dropShadow' && JSON.stringify(e.offset) === '[0,4]' && e.radius === 4 && JSON.stringify(e.color) === '{"rgb":"#000000","alpha":0.25}', JSON.stringify(e))
   })
 
   // 20–23 on three rectangles in a frame.

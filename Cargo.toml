@@ -35,6 +35,8 @@ kition-kit = { git = "https://github.com/KitionAI/kition-sdk", rev = "6a8f19cee5
 kition-headless = { git = "https://github.com/KitionAI/kition-sdk", rev = "6a8f19cee51da22a9e0c124523ce1367ca6b2262" }
 # The Kition document file (`mimetype`, `meta.json`, `content.json`): the `.kdesign` container.
 kition-container = { git = "https://github.com/KitionAI/kition-sdk", rev = "6a8f19cee51da22a9e0c124523ce1367ca6b2262" }
+# The shared document types: every colour is `kdm.Color` (stored, read and taken by commands).
+kition-kdm = { git = "https://github.com/KitionAI/kition-sdk", rev = "6a8f19cee51da22a9e0c124523ce1367ca6b2262" }
 # The collaboration budgets (kition-convergence performance mode), for the SDK crate's tests.
 kition-convergence = { git = "https://github.com/KitionAI/kition-sdk", rev = "6a8f19cee51da22a9e0c124523ce1367ca6b2262" }
 kition-kit-server = { git = "https://github.com/KitionAI/kition-sdk", rev = "6a8f19cee51da22a9e0c124523ce1367ca6b2262" }

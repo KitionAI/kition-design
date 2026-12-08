@@ -9,7 +9,7 @@ use kition_design_color::{Color, ColorProfile};
 
 fn red_rect(s: &mut Session) -> kition_design_doc::NodeId {
     let r = id_of(&s.execute("shape.rectangle", &json!({"x": 0, "y": 0, "width": 20, "height": 10})).unwrap()["id"]).unwrap();
-    s.execute("fill.set", &json!({"ids": [r], "color": "#FF0000"})).unwrap();
+    s.execute("fill.set", &json!({"ids": [r], "color": {"rgb": "#FF0000"}})).unwrap();
     r
 }
 

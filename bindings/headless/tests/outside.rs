@@ -68,7 +68,7 @@ impl Fixture {
             doc.execute("frame.add", json!({"parent":page,"name":"Source","x":500,"y":200,"width":60,"height":60})).unwrap()["id"].as_u64().unwrap();
         doc.execute("component.add", json!({"ids":[component]})).unwrap();
         let instance = doc.execute("instance.add", json!({"component":component,"parent":frame,"x":200,"y":20})).unwrap()["id"].as_u64().unwrap();
-        let style = doc.execute("style.add", json!({"type":"paint","name":"Accent","value":["#f00"]})).unwrap()["id"].clone();
+        let style = doc.execute("style.add", json!({"type":"paint","name":"Accent","value":[{"rgb": "#FF0000"}]})).unwrap()["id"].clone();
         std::fs::write(workspace.path().join(FILE), doc.save_file(None).unwrap()).unwrap();
         let kit = KitDefinition::from_manifest_text(include_str!("../../../kit.json")).unwrap();
         let kits = KitManager::new(Some(workspace.path().to_path_buf()), vec![(kit, Some(PathBuf::from(env!("CARGO_BIN_EXE_kition-design"))))]);
@@ -228,7 +228,7 @@ async fn renamed_away_and_swapped_resource_names_are_refused() {
         let basis = f.basis().await;
         f.colleague(&[("style.set", json!({"style":f.style,"name":"Away"}))]);
         if swap {
-            f.colleague(&[("style.add", json!({"type":"paint","name":"Accent","value":["#0f0"]}))]);
+            f.colleague(&[("style.add", json!({"type":"paint","name":"Accent","value":[{"rgb": "#00FF00"}]}))]);
         }
         let answer = f.write(&basis, "style.set", json!({"style":"Accent","description":"Agent"})).await;
         assert_eq!(answer["error"]["code"], "conflict", "{answer}");

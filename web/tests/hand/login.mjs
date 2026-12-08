@@ -142,7 +142,7 @@ try {
   const TITLE = (await selection())[0]
   const title = TITLE !== undefined ? await node(TITLE) : null
   expect('the title is a text in the screen, still selected after Escape', title?.type === 'TEXT' && title.characters === 'Welcome back' && parentOf(title) === String(SCREEN), JSON.stringify(title && [title.type, title.characters, parentOf(title)]))
-  expect('the new text is dark on the white screen', title?.fills?.[0]?.color !== '#FFFFFF', JSON.stringify(title?.fills))
+  expect('the new text is dark on the white screen', JSON.stringify(title?.fills?.[0]?.color) !== '{"rgb":"#FFFFFF"}', JSON.stringify(title?.fills))
   await field('design-font-size', 28)
   expect('the keys are the canvas\'s after the font size', await selected(TITLE))
   await key(`${mod}+b`)

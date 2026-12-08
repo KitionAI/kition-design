@@ -30,7 +30,7 @@ fn frame(s: &mut Session, x: f64, y: f64, w: f64, h: f64, parent: Option<NodeId>
 }
 
 fn rect(s: &mut Session, x: f64, y: f64, w: f64, h: f64, parent: Option<NodeId>) -> NodeId {
-    let mut p = json!({"x": x, "y": y, "width": w, "height": h, "props": {"fills": ["#FF0000"]}});
+    let mut p = json!({"x": x, "y": y, "width": w, "height": h, "props": {"fills": [{"rgb": "#FF0000"}]}});
     if let Some(parent) = parent {
         p["parent"] = json!(parent);
     }

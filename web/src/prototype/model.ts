@@ -5,6 +5,8 @@
  * curves (`Easing::eval`, `Easing::seconds`).
  */
 
+import { BLACK, cssColor, type KdmColor, readColor, toHex } from '../paint/color'
+
 export type Trigger =
   | { kind: 'onClick' | 'onHover' | 'onPress' | 'onDrag' | 'mouseEnter' | 'mouseLeave' | 'mouseDown' | 'mouseUp' }
   | { kind: 'afterDelay'; ms: number }
@@ -20,7 +22,8 @@ export type Easing =
   | { kind: 'customBezier'; x1: number; y1: number; x2: number; y2: number }
   | { kind: 'customSpring'; mass: number; stiffness: number; damping: number }
 
-export type Color = { r: number; g: number; b: number; a: number }
+/** A colour as the engine stores and takes it (`{rgb: "#RRGGBB"}`, `alpha` 0 to 1 when not opaque). */
+export type Color = KdmColor
 /** A prototype expression (`Expr`): a literal or variable reference, an operator, a mode. */
 export type Expr =
   | { kind: 'value'; value: VariableValue }
@@ -272,9 +275,12 @@ const SYMBOLS: Record<string, string> = {
 }
 export const opSymbol = (op: string) => SYMBOLS[op] ?? op
 
-const hex2 = (v: number) => Math.round(Math.min(1, Math.max(0, v)) * 255).toString(16).padStart(2, '0').toUpperCase()
-export const colorHex = (c: Color) => `${hex2(c.r)}${hex2(c.g)}${hex2(c.b)}`
-export const colorCss = (c: Color) => `rgba(${Math.round(c.r * 255)}, ${Math.round(c.g * 255)}, ${Math.round(c.b * 255)}, ${c.a})`
+/** `RRGGBB` of a colour object (black when it is not one). */
+export const colorHex = (c: unknown) => toHex(readColor(c) ?? BLACK)
+/** A colour object as CSS. */
+export const colorCss = (c: unknown) => cssColor(readColor(c) ?? BLACK)
+/** A colour object's opacity, 0 to 1. */
+export const colorAlpha = (c: unknown) => (readColor(c) ?? BLACK).a
 
 function literal(v: VariableValue, vars: Variables | null): string {
   switch (v.kind) {
@@ -283,7 +289,7 @@ function literal(v: VariableValue, vars: Variables | null): string {
     case 'string':
       return JSON.stringify(v.value)
     case 'color':
-      return `#${colorHex(v.value as Color)}`
+      return `#${colorHex(valueOf(v))}`
     default:
       return String(v.value)
   }

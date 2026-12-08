@@ -63,7 +63,7 @@ fn a_change_of_theme_leaves_existing_pages_alone() {
     s.set_ui_dark(false);
     ex(&mut s, "page.add", json!({}));
     assert_eq!(backgrounds(&s), ["#1E1E1E", "#1E1E1E"], "an added page follows its page, not the theme");
-    ex(&mut s, "page.setBackground", json!({"color": "#F5F5F5"}));
+    ex(&mut s, "page.setBackground", json!({"color": {"rgb": "#F5F5F5"}}));
     s.set_ui_dark(true);
     assert_eq!(backgrounds(&s), ["#1E1E1E", "#F5F5F5"], "each page keeps its colour");
     // A copy of a page is that page's colour, whatever the theme.
@@ -82,11 +82,11 @@ fn an_added_page_takes_the_current_pages_colour() {
             s.set_ui_dark(d);
         }
         ex(&mut s, "file.new", json!({}));
-        ex(&mut s, "page.setBackground", json!({"color": "#336699"}));
+        ex(&mut s, "page.setBackground", json!({"color": {"rgb": "#336699"}}));
         ex(&mut s, "page.add", json!({}));
         assert_eq!(backgrounds(&s), ["#336699", "#336699"], "theme {dark:?}");
         // From the second page, now current, after giving it its own colour.
-        ex(&mut s, "page.setBackground", json!({"color": "#FFE08A"}));
+        ex(&mut s, "page.setBackground", json!({"color": {"rgb": "#FFE08A"}}));
         ex(&mut s, "page.add", json!({"name": "Third"}));
         assert_eq!(backgrounds(&s), ["#336699", "#FFE08A", "#FFE08A"], "theme {dark:?}");
         // One undo step, the colour with it.
@@ -99,7 +99,7 @@ fn an_added_page_takes_the_current_pages_colour() {
     let mut s = Session::new();
     s.set_ui_dark(true);
     ex(&mut s, "page.add", json!({}));
-    ex(&mut s, "page.setBackground", json!({"color": "#0B1F3A"}));
+    ex(&mut s, "page.setBackground", json!({"color": {"rgb": "#0B1F3A"}}));
     ex(&mut s, "page.select", json!({"index": 0}));
     ex(&mut s, "page.add", json!({}));
     assert_eq!(backgrounds(&s), ["#1E1E1E", "#0B1F3A", "#1E1E1E"], "the current page decides, not the last");
@@ -111,7 +111,7 @@ fn added_page_colours_survive_save_and_reopen() {
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join("pages.kdesign");
     let mut s = Session::new();
-    ex(&mut s, "page.setBackground", json!({"color": "#336699"}));
+    ex(&mut s, "page.setBackground", json!({"color": {"rgb": "#336699"}}));
     ex(&mut s, "page.add", json!({}));
     ex(&mut s, "file.saveAs", json!({"path": path.to_string_lossy()}));
     let mut s = Session::empty();
@@ -138,7 +138,7 @@ fn the_file_the_app_opened_with_takes_the_theme_once_it_is_known() {
     s.set_ui_dark(true);
     assert_eq!(backgrounds(&s), ["#F5F5F5"]);
     let mut s = Session::new();
-    ex(&mut s, "page.setBackground", json!({"color": "#336699"}));
+    ex(&mut s, "page.setBackground", json!({"color": {"rgb": "#336699"}}));
     s.set_ui_dark(true);
     assert_eq!(backgrounds(&s), ["#336699"]);
     // Later changes of theme never repaint a page.
@@ -167,7 +167,7 @@ fn text_drawn_on_a_dark_page_is_white_and_on_a_light_page_black() {
     // (page colour, the new text's fill): by the page, not the theme.
     for (page, want) in [("#1E1E1E", Color::WHITE), ("#F5F5F5", Color::BLACK), ("#0B1F3A", Color::WHITE), ("#FFE08A", Color::BLACK)] {
         let mut s = Session::new();
-        ex(&mut s, "page.setBackground", json!({"color": page}));
+        ex(&mut s, "page.setBackground", json!({"color": {"rgb": page}}));
         let t = draw_text(&mut s, 40.0, 40.0);
         assert_eq!(s.doc().unwrap().node(t).unwrap().fills, vec![Paint::solid(want)], "text drawn on {page}");
     }

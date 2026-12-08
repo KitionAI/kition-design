@@ -21,7 +21,7 @@ pub use kition_design_plugin::{MenuItem, MenuKind};
 use serde_json::{Map, Value, json};
 
 use crate::cmd::CommandSpec;
-use crate::params::{id, num, string};
+use crate::params::{get, id, num, string};
 use crate::plugins::{InstalledPlugin, call_plugin, installed, limits, module_of, plugin_error};
 use crate::{Result, Session, bad, spec};
 
@@ -394,8 +394,10 @@ fn menu(s: &mut Session, p: &Value) -> Result<Value> {
         MenuKind::Action => Value::Null,
         MenuKind::Toggle => json!(p.get("value").and_then(Value::as_bool).unwrap_or(!m.checked)),
         MenuKind::Color => {
-            let hex = string(p, "value").filter(|v| v.len() <= 9).and_then(|v| kition_design_color::Color::from_hex(&v)).map(|c| c.to_css_hex());
-            json!(hex.filter(|h| m.options.contains(h)).ok_or_else(|| bad(cmd, format!("`value` must be one of {}", m.options.join(", "))))?)
+            // The widget's options are its colours as `#RRGGBB`; the parameter is the colour object.
+            let hex = get(p, "value").and_then(crate::params::color_of).map(|c| c.to_css_hex());
+            let options = || m.options.iter().map(|h| format!("{{\"rgb\": \"{h}\"}}")).collect::<Vec<_>>().join(", ");
+            json!(hex.filter(|h| m.options.contains(h)).ok_or_else(|| bad(cmd, format!("`value` must be one of {}", options())))?)
         }
     };
     event(s, cmd, w, json!({"menu": item, "value": value}), p, |_| Ok(()))

@@ -21,7 +21,7 @@ fn screen(s: &mut Session) -> Screen {
     let button = idv(&ex(
         s,
         "shape.rectangle",
-        json!({"x": 20, "y": 200, "width": 120, "height": 40, "parent": frame, "props": {"name": "Button", "fill": "#FF0000"}}),
+        json!({"x": 20, "y": 200, "width": 120, "height": 40, "parent": frame, "props": {"name": "Button", "fill": {"rgb": "#FF0000"}}}),
     ));
     let dot = idv(&ex(s, "shape.ellipse", json!({"x": 300, "y": 20, "width": 20, "height": 20, "parent": frame, "props": {"name": "Dot"}})));
     let badge = idv(&ex(s, "arrange.group", json!({"ids": [dot], "name": "Badge"})));
@@ -80,11 +80,11 @@ fn the_first_change_keeps_a_snapshot_until_resolved() {
 fn property_changes_read_like_inspect() {
     let mut s = Session::new();
     let sc = screen(&mut s);
-    ex(&mut s, "node.set", json!({"id": sc.button, "props": {"width": 136, "fill": "#E03030", "name": "Primary", "cornerRadius": 8}}));
+    ex(&mut s, "node.set", json!({"id": sc.button, "props": {"width": 136, "fill": {"rgb": "#E03030"}, "name": "Primary", "cornerRadius": 8}}));
     ex(&mut s, "node.set", json!({"id": sc.button, "props": {"opacity": 0.5, "x": 30}}));
     ex(&mut s, "text.set", json!({"id": sc.title, "characters": "Hello there"}));
     ex(&mut s, "node.set", json!({"id": sc.title, "props": {"fontSize": 24}}));
-    ex(&mut s, "node.set", json!({"id": sc.frame, "props": {"fills": ["#F0F0F0"]}}));
+    ex(&mut s, "node.set", json!({"id": sc.frame, "props": {"fills": [{"rgb": "#F0F0F0"}]}}));
     let c = compare(s.doc().unwrap(), sc.frame);
     assert!(c.changed && c.snapshot && !c.truncated);
     let button = texts(&c, sc.button);
@@ -148,7 +148,7 @@ fn nested_and_instance_changes_are_found() {
     let _inner = idv(&ex(&mut s, "arrange.group", json!({"ids": [group_child], "name": "Inner"})));
     ex(&mut s, "node.set", json!({"id": frame, "props": {"devStatus": "readyForDev"}}));
     // A main component edit reaches the instance in the ready frame.
-    ex(&mut s, "node.set", json!({"id": bg, "props": {"fill": "#0000FF"}}));
+    ex(&mut s, "node.set", json!({"id": bg, "props": {"fill": {"rgb": "#0000FF"}}}));
     assert!(node(&s, frame).dev_changed, "the instance changed");
     let ibg = copy_of(&s, inst, bg);
     let cmp = compare(s.doc().unwrap(), frame);
@@ -156,7 +156,7 @@ fn nested_and_instance_changes_are_found() {
     // An override inside the instance, and a change deep in nested groups.
     let ititle = copy_of(&s, inst, title);
     ex(&mut s, "text.set", json!({"id": ititle, "characters": "Inbox"}));
-    ex(&mut s, "node.set", json!({"id": group_child, "props": {"fill": "#00FF00"}}));
+    ex(&mut s, "node.set", json!({"id": group_child, "props": {"fill": {"rgb": "#00FF00"}}}));
     let cmp = compare(s.doc().unwrap(), frame);
     assert!(texts(&cmp, ititle).contains(&"text “Hello” → “Inbox”".to_string()), "{:?}", cmp.changes);
     let deep = cmp.changes.iter().find(|l| l.id == group_child).expect("nested change");
@@ -176,7 +176,7 @@ fn the_compare_command_and_its_errors() {
     let sc = screen(&mut s);
     let v = ex(&mut s, "dev.compare", json!({"id": sc.frame}));
     assert_eq!((v["changed"].clone(), v["changes"].clone()), (json!(false), json!([])));
-    ex(&mut s, "node.set", json!({"id": sc.button, "props": {"fill": "#E03030"}}));
+    ex(&mut s, "node.set", json!({"id": sc.button, "props": {"fill": {"rgb": "#E03030"}}}));
     ex(&mut s, "select.set", json!({"ids": [sc.frame]}));
     s.ui_requests.clear();
     let v = ex(&mut s, "dev.compare", json!({"show": true}));

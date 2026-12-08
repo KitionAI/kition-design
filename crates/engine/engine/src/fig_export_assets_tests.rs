@@ -21,12 +21,20 @@ fn run(s: &mut Session, cmd: &str, params: Value) -> Value {
 /// them dark and holding another instance; a paint style on a rectangle.
 fn build(s: &mut Session) {
     let card = id(&run(s, "frame.add", json!({"x": 40, "y": 40, "width": 100, "height": 60, "name": "Card"})));
-    let boxed = json!({"fill": "#3B82F6", "name": "Box", "constraints": {"horizontal": "scale", "vertical": "scale"}});
+    let boxed = json!({"fill": {"rgb": "#3B82F6"}, "name": "Box", "constraints": {"horizontal": "scale", "vertical": "scale"}});
     run(s, "shape.rectangle", json!({"x": 10, "y": 10, "width": 40, "height": 40, "parent": card, "props": boxed}));
     let label = id(&run(s, "text.add", json!({"text": "Card", "x": 56, "y": 20, "parent": card, "props": {"name": "Label"}})));
     run(s, "variable.addCollection", json!({"name": "Theme", "modes": ["Light", "Dark"]}));
-    run(s, "variable.add", json!({"collection": "Theme", "name": "bg", "type": "color", "values": {"Light": "#FFFFFF", "Dark": "#111827"}}));
-    run(s, "variable.add", json!({"collection": "Theme", "name": "fg", "type": "color", "values": {"Light": "#111827", "Dark": "#F9FAFB"}}));
+    run(
+        s,
+        "variable.add",
+        json!({"collection": "Theme", "name": "bg", "type": "color", "values": {"Light": {"rgb": "#FFFFFF"}, "Dark": {"rgb": "#111827"}}}),
+    );
+    run(
+        s,
+        "variable.add",
+        json!({"collection": "Theme", "name": "fg", "type": "color", "values": {"Light": {"rgb": "#111827"}, "Dark": {"rgb": "#F9FAFB"}}}),
+    );
     run(s, "variable.add", json!({"collection": "Theme", "name": "gap", "type": "number", "values": {"Light": 8, "Dark": 16}}));
     run(s, "variable.bind", json!({"ids": [card], "field": "fill", "variable": "bg"}));
     run(s, "variable.bind", json!({"ids": [label], "field": "fill", "variable": "fg"}));
@@ -49,8 +57,11 @@ fn build(s: &mut Session) {
     run(s, "variable.setMode", json!({"ids": [dark], "collection": "Theme", "mode": "Dark"}));
     let inside = id(&run(s, "instance.add", json!({"component": comp, "parent": dark, "x": 20, "y": 20})));
     run(s, "node.set", json!({"ids": [inside], "name": "In the dark"}));
-    let swatch =
-        id(&run(s, "shape.rectangle", json!({"x": 520, "y": 360, "width": 100, "height": 100, "props": {"fill": "#F59E0B", "name": "Swatch"}})));
+    let swatch = id(&run(
+        s,
+        "shape.rectangle",
+        json!({"x": 520, "y": 360, "width": 100, "height": 100, "props": {"fill": {"rgb": "#F59E0B"}, "name": "Swatch"}}),
+    ));
     run(s, "style.add", json!({"type": "paint", "name": "Brand/Accent", "from": swatch}));
     run(s, "style.apply", json!({"ids": [swatch], "style": "Brand/Accent"}));
 }
@@ -162,7 +173,7 @@ fn nested_instances_of_variants_link_to_their_mains_layers() {
     let mut s = Session::new();
     let variant = |s: &mut Session, y: i64, fill: &str| {
         let f = id(&run(s, "frame.add", json!({"x": 0, "y": y, "width": 120, "height": 80, "name": "Scene"})));
-        run(s, "node.set", json!({"ids": [f], "fill": fill}));
+        run(s, "node.set", json!({"ids": [f], "fill": {"rgb": fill}}));
         run(s, "shape.ellipse", json!({"x": 70, "y": 10, "width": 30, "height": 30, "parent": f, "props": {"name": "Sun"}}));
         id(&run(s, "component.add", json!({"ids": [f]})))
     };

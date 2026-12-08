@@ -44,11 +44,15 @@ fn path_str(p: &std::path::Path) -> String {
 /// `accent` aliasing `base` (hidden from publishing), and a private "_Scratch" collection.
 fn theme(s: &mut Session) {
     ex(s, "variable.addCollection", json!({"name": "Theme", "modes": ["Light", "Dark"]}));
-    ex(s, "variable.add", json!({"collection": "Theme", "name": "primary", "type": "color", "values": {"Light": "#0000ff", "Dark": "#ffffff"}}));
+    ex(
+        s,
+        "variable.add",
+        json!({"collection": "Theme", "name": "primary", "type": "color", "values": {"Light": {"rgb": "#0000FF"}, "Dark": {"rgb": "#FFFFFF"}}}),
+    );
     ex(s, "variable.add", json!({"collection": "Theme", "name": "radius", "type": "number", "value": 4}));
-    ex(s, "variable.add", json!({"collection": "Theme", "name": "base", "type": "color", "value": "#00ff00"}));
+    ex(s, "variable.add", json!({"collection": "Theme", "name": "base", "type": "color", "value": {"rgb": "#00FF00"}}));
     ex(s, "variable.update", json!({"variable": "base", "hiddenFromPublishing": true}));
-    ex(s, "variable.add", json!({"collection": "Theme", "name": "accent", "type": "color", "value": "#000000"}));
+    ex(s, "variable.add", json!({"collection": "Theme", "name": "accent", "type": "color", "value": {"rgb": "#000000"}}));
     ex(s, "variable.set", json!({"variable": "accent", "value": {"alias": "base"}}));
     ex(s, "variable.addCollection", json!({"name": "_Scratch"}));
     ex(s, "variable.add", json!({"collection": "_Scratch", "name": "tmp", "type": "number", "value": 1}));
@@ -171,7 +175,7 @@ fn bind_alias_mode_read_only_and_updates() {
 
     // A local variable aliases a library one (copied in with the hidden variable it aliases).
     ex(&mut s, "variable.addCollection", json!({"name": "App"}));
-    ex(&mut s, "variable.add", json!({"collection": "App", "name": "brand", "type": "color", "value": "#123456"}));
+    ex(&mut s, "variable.add", json!({"collection": "App", "name": "brand", "type": "color", "value": {"rgb": "#123456"}}));
     ex(&mut s, "variable.add", json!({"collection": "App", "name": "gap", "type": "number", "value": 2}));
     ex(&mut s, "library.aliasVariable", json!({"library": lid, "alias": "accent", "variable": "brand"}));
     let modes = Default::default();
@@ -182,7 +186,7 @@ fn bind_alias_mode_read_only_and_updates() {
     // The copies are read-only.
     let coll = copy_of(&s, "primary").collection;
     for (cmd, p) in [
-        ("variable.set", json!({"variable": local, "value": "#ff0000"})),
+        ("variable.set", json!({"variable": local, "value": {"rgb": "#FF0000"}})),
         ("variable.update", json!({"variable": local, "name": "mine"})),
         ("variable.delete", json!({"variable": local})),
         ("variable.duplicate", json!({"variable": local})),
@@ -200,9 +204,9 @@ fn bind_alias_mode_read_only_and_updates() {
     healthy(&s);
 
     // The library changes its variables and publishes again.
-    ex(&mut lib, "variable.set", json!({"variable": "primary", "mode": "Light", "value": "#ff0000"}));
-    ex(&mut lib, "variable.set", json!({"variable": "primary", "mode": "Dark", "value": "#222222"}));
-    ex(&mut lib, "variable.set", json!({"variable": "base", "value": "#00ffff"}));
+    ex(&mut lib, "variable.set", json!({"variable": "primary", "mode": "Light", "value": {"rgb": "#FF0000"}}));
+    ex(&mut lib, "variable.set", json!({"variable": "primary", "mode": "Dark", "value": {"rgb": "#222222"}}));
+    ex(&mut lib, "variable.set", json!({"variable": "base", "value": {"rgb": "#00FFFF"}}));
     ex(&mut lib, "variable.renameMode", json!({"collection": "Theme", "mode": "Dark", "name": "Night"}));
     republish(&mut lib);
     let u = ex(&mut s, "library.updates", json!({}));
@@ -273,7 +277,7 @@ fn library_components_keep_their_variable_bindings() {
         assert_eq!(doc.libraries.variables.len(), 2);
     }
     // A value of a mode the component doesn't show: only the variable changes.
-    ex(&mut lib, "variable.set", json!({"variable": "primary", "mode": "Light", "value": "#444444"}));
+    ex(&mut lib, "variable.set", json!({"variable": "primary", "mode": "Light", "value": {"rgb": "#444444"}}));
     republish(&mut lib);
     let version = |lib: &Session| lib.doc().unwrap().published.as_ref().and_then(|p| p.manifest.component(chip)).map(|a| a.version);
     assert_eq!(version(&lib), Some(1), "the component didn't change");
@@ -283,7 +287,7 @@ fn library_components_keep_their_variable_bindings() {
     let light = copy_of(&s, "primary").values.values().next().cloned();
     assert!(matches!(light, Some(VariableValue::Color(c)) if c.to_hex() == "444444"));
     // The value it shows: the component (its resolved fill) and the variable update, the instance follows.
-    ex(&mut lib, "variable.set", json!({"variable": "primary", "mode": "Dark", "value": "#333333"}));
+    ex(&mut lib, "variable.set", json!({"variable": "primary", "mode": "Dark", "value": {"rgb": "#333333"}}));
     republish(&mut lib);
     assert_eq!(version(&lib), Some(3));
     assert_eq!(ex(&mut s, "library.updates", json!({}))["count"], 2);
@@ -321,14 +325,16 @@ fn library_style_bindings_ignore_unrelated_local_variables() {
     let path = path_str(&d.join("lib.kdesign"));
     let mut lib = Session::new();
     ex(&mut lib, "variable.addCollection", json!({"name": "Tokens"}));
-    let var = ex(&mut lib, "variable.add", json!({"collection": "Tokens", "name": "Brand", "type": "color", "value": "#0000ff"}))["id"].clone();
-    let style = ex(&mut lib, "style.add", json!({"type": "paint", "name": "Brand", "value": "#0000ff"}))["id"].clone();
+    let var =
+        ex(&mut lib, "variable.add", json!({"collection": "Tokens", "name": "Brand", "type": "color", "value": {"rgb": "#0000FF"}}))["id"].clone();
+    let style = ex(&mut lib, "style.add", json!({"type": "paint", "name": "Brand", "value": {"rgb": "#0000FF"}}))["id"].clone();
     ex(&mut lib, "style.bind", json!({"style": style, "field": "fill", "variable": var}));
     let lid = publish_to(&mut lib, &path);
 
     let mut s = Session::new();
     ex(&mut s, "variable.addCollection", json!({"name": "Local"}));
-    let local = ex(&mut s, "variable.add", json!({"collection": "Local", "name": "Unrelated", "type": "color", "value": "#ff0000"}))["id"].clone();
+    let local =
+        ex(&mut s, "variable.add", json!({"collection": "Local", "name": "Unrelated", "type": "color", "value": {"rgb": "#FF0000"}}))["id"].clone();
     assert_eq!(local, var, "the ids must collide for this test");
     let r = idv(&ex(&mut s, "shape.rectangle", json!({"width": 40, "height": 40})));
     ex(&mut s, "library.add", json!({"path": path}));
@@ -337,7 +343,7 @@ fn library_style_bindings_ignore_unrelated_local_variables() {
     healthy(&s);
 
     // An updated style follows the library's variable, not the local one.
-    ex(&mut lib, "variable.set", json!({"variable": "Brand", "value": "#00ffff"}));
+    ex(&mut lib, "variable.set", json!({"variable": "Brand", "value": {"rgb": "#00FFFF"}}));
     republish(&mut lib);
     ex(&mut s, "library.acceptUpdates", json!({}));
     assert_eq!(fill(&s, r), "00FFFF");

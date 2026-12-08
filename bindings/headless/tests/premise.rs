@@ -40,7 +40,7 @@ fn design() -> Vec<u8> {
     let card = inspected["tree"][0]["id"].as_u64().unwrap();
     doc.execute("node.set", json!({ "id": card, "props": { "name": "Card" } })).unwrap();
     let rect = |doc: &mut DesignDocument, parent: u64, name: &str, x: f64| {
-        id_of(&doc.execute("node.add", json!({ "type": "rectangle", "parent": parent, "x": x, "y": 100, "width": 40, "height": 40, "name": name, "props": { "fill": "#336699" } })).unwrap())
+        id_of(&doc.execute("node.add", json!({ "type": "rectangle", "parent": parent, "x": x, "y": 100, "width": 40, "height": 40, "name": name, "props": { "fill": {"rgb": "#336699"} } })).unwrap())
     };
     doc.execute("text.add", json!({ "text": "Hello", "x": 20, "y": 20, "parent": card })).unwrap();
     rect(&mut doc, card, "Box", 20.0);
@@ -204,7 +204,7 @@ async fn receipts_name_layers_by_the_ids_inspect_lists_with_before_and_after() {
     assert!(shown(&characters["after"]).contains("Welcome") && !shown(&characters["after"]).contains("Hello"), "{ran}");
     // A fill change, by `on` into the command's `ids`: the layer's first `Paint` object, told by
     // the layer.
-    let ran = f.ok("run", json!({ "steps": [{ "command": "node.set", "on": [bx], "params": { "props": { "fill": "#C00000" } } }] })).await;
+    let ran = f.ok("run", json!({ "steps": [{ "command": "node.set", "on": [bx], "params": { "props": { "fill": {"rgb": "#C00000"} } } }] })).await;
     assert_eq!(ids(&ran["changes"]["changed"]), [bx.to_string()], "exactly that layer: {ran}");
     for channel in ["r", "g", "b"] {
         let color = edit(&entry(&ran["changes"]["changed"], bx), &format!("fills.0.paint.color.{channel}"));
@@ -224,7 +224,7 @@ async fn receipts_name_layers_by_the_ids_inspect_lists_with_before_and_after() {
     );
     // An edit of a component's layer: reported for it and for each instance's mirrored layer.
     let (main, mirror) = button(&f).await;
-    let ran = f.ok("run", json!({ "steps": [{ "command": "node.set", "params": { "id": main, "props": { "fill": "#00FF00" } } }] })).await;
+    let ran = f.ok("run", json!({ "steps": [{ "command": "node.set", "params": { "id": main, "props": { "fill": {"rgb": "#00FF00"} } } }] })).await;
     let mut both = vec![main.to_string(), mirror.to_string()];
     both.sort();
     assert_eq!(ids(&ran["changes"]["changed"]), both, "{ran}");

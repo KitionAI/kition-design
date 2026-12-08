@@ -26,7 +26,7 @@ fn component_code(s: &mut Session, id: NodeId, lang: &str) -> serde_json::Value 
 /// property "Show dot"). Returns (card, title, dot).
 fn card(s: &mut Session) -> (NodeId, NodeId, NodeId) {
     let f = idv(&ex(s, "frame.add", json!({"x": 0, "y": 0, "width": 200, "height": 100, "name": "Card"})));
-    ex(s, "shape.rectangle", json!({"x": 0, "y": 0, "width": 200, "height": 100, "parent": f, "props": {"name": "Bg", "fill": "#eeeeee"}}));
+    ex(s, "shape.rectangle", json!({"x": 0, "y": 0, "width": 200, "height": 100, "parent": f, "props": {"name": "Bg", "fill": {"rgb": "#EEEEEE"}}}));
     let title = idv(&ex(s, "text.add", json!({"text": "Hello", "x": 10, "y": 10, "parent": f, "props": {"name": "Title"}})));
     let dot = idv(&ex(s, "shape.ellipse", json!({"x": 170, "y": 10, "width": 20, "height": 20, "parent": f, "props": {"name": "Dot"}})));
     let c = idv(&ex(s, "component.add", json!({"ids": [f]})));
@@ -84,7 +84,11 @@ fn variants_switch_on_data_attributes() {
     let mut variants = Vec::new();
     for (k, (state, color)) in [("Default", "#ff0000"), ("Hover", "#0000ff")].iter().enumerate() {
         let f = idv(&ex(&mut s, "frame.add", json!({"x": k as f64 * 150.0, "y": 0, "width": 100, "height": 40, "name": format!("State={state}")})));
-        ex(&mut s, "shape.rectangle", json!({"x": 0, "y": 0, "width": 100, "height": 40, "parent": f, "props": {"name": "Bg", "fill": color}}));
+        ex(
+            &mut s,
+            "shape.rectangle",
+            json!({"x": 0, "y": 0, "width": 100, "height": 40, "parent": f, "props": {"name": "Bg", "fill": {"rgb": color}}}),
+        );
         variants.push(idv(&ex(&mut s, "component.add", json!({"ids": [f]}))));
     }
     let set = idv(&ex(&mut s, "component.combineVariants", json!({"ids": variants})));
@@ -267,7 +271,11 @@ fn slot_content_css_reaches_the_parent_stylesheet() {
         let doc = s.doc().unwrap();
         crate::components::slots_of(doc, i).first().map(|(l, _)| *l).unwrap()
     };
-    ex(&mut s, "shape.rectangle", json!({"x": 0, "y": 0, "width": 10, "height": 10, "parent": slot, "props": {"name": "Swatch", "fill": "#FF0000"}}));
+    ex(
+        &mut s,
+        "shape.rectangle",
+        json!({"x": 0, "y": 0, "width": 10, "height": 10, "parent": slot, "props": {"name": "Swatch", "fill": {"rgb": "#FF0000"}}}),
+    );
     // The layer's class rules belong to the tree that holds the instance, not to a discarded
     // snippet: both web targets keep them in their stylesheet.
     let out = vue(&mut s, screen);
@@ -293,7 +301,11 @@ fn slot_content_classes_are_unique_across_slots() {
     };
     for (name, fill) in [("One", "#FF0000"), ("Two", "#0000FF")] {
         let slot = slots.iter().find(|(_, n)| n.as_str() == name).map(|(l, _)| *l).unwrap();
-        ex(&mut s, "shape.rectangle", json!({"x": 0, "y": 0, "width": 10, "height": 10, "parent": slot, "props": {"name": "Swatch", "fill": fill}}));
+        ex(
+            &mut s,
+            "shape.rectangle",
+            json!({"x": 0, "y": 0, "width": 10, "height": 10, "parent": slot, "props": {"name": "Swatch", "fill": {"rgb": fill}}}),
+        );
     }
     let out = vue(&mut s, screen);
     // Same layer name in two slots: each slot's rules keep their own class.

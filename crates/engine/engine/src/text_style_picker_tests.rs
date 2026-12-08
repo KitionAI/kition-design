@@ -45,7 +45,7 @@ fn styles_apply_to_layers_and_ranges() {
     let h = heading(&mut s);
     let t = text(&mut s, "Hello world");
     // A red word keeps its colour when the whole layer takes the style.
-    s.execute("text.style", &json!({"id": t, "start": 6, "end": 11, "textFills": [{"kind": "solid", "color": "#ff0000"}]})).unwrap();
+    s.execute("text.style", &json!({"id": t, "start": 6, "end": 11, "textFills": [{"kind": "solid", "color": {"rgb": "#FF0000"}}]})).unwrap();
     s.execute("style.apply", &json!({"ids": [t], "style": h})).unwrap();
     assert_eq!(layer_link(&s, t).as_deref(), Some(h.as_str()));
     assert!(links(&s, t).iter().all(|l| l.as_deref() == Some(h.as_str())));
@@ -110,7 +110,7 @@ fn edits_unlink_and_style_edits_follow() {
     assert!(links(&s, b).iter().all(Option::is_none));
     assert_eq!(layer_link(&s, a).as_deref(), Some(h.as_str()));
     // A colour isn't part of a text style: the link stays.
-    s.execute("text.style", &json!({"id": a, "start": 0, "end": 1, "textFills": [{"kind": "solid", "color": "#00ff00"}]})).unwrap();
+    s.execute("text.style", &json!({"id": a, "start": 0, "end": 1, "textFills": [{"kind": "solid", "color": {"rgb": "#00FF00"}}]})).unwrap();
     assert_eq!(layer_link(&s, a).as_deref(), Some(h.as_str()));
     // Redefining the style moves linked chars only.
     let mut def = match &s.doc().unwrap().style(&h).unwrap().kind {

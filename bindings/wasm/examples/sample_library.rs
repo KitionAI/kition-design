@@ -29,10 +29,10 @@ fn id(answer: &Value) -> u64 {
 /// component; answers its id.
 fn component(doc: &mut DesignDocument, name: &str, (x, y, w, h): (f64, f64, f64, f64), fill: &str, label: (&str, &str)) -> u64 {
     let frame = id(&run(doc, "frame.add", json!({ "x": x, "y": y, "width": w, "height": h, "name": name })));
-    run(doc, "node.set", json!({ "id": frame, "props": { "fill": fill, "cornerRadius": 8 } }));
+    run(doc, "node.set", json!({ "id": frame, "props": { "fill": { "rgb": fill }, "cornerRadius": 8 } }));
     let text =
         id(&run(doc, "text.add", json!({ "text": label.0, "x": x + 16.0, "y": y + h / 2.0 - 8.0, "parent": frame, "props": { "name": "Label" } })));
-    run(doc, "node.set", json!({ "id": text, "props": { "fill": label.1 } }));
+    run(doc, "node.set", json!({ "id": text, "props": { "fill": { "rgb": label.1 } } }));
     id(&run(doc, "component.add", json!({ "ids": [frame] })))
 }
 
@@ -51,16 +51,16 @@ fn main() {
     run(
         &mut doc,
         "variable.add",
-        json!({ "collection": theme, "name": "Surface", "type": "color", "values": { "Light": "#ffffff", "Dark": "#1b1e23" } }),
+        json!({ "collection": theme, "name": "Surface", "type": "color", "values": { "Light": {"rgb": "#FFFFFF"}, "Dark": {"rgb": "#1B1E23"} } }),
     );
     run(
         &mut doc,
         "variable.add",
-        json!({ "collection": theme, "name": "Text", "type": "color", "values": { "Light": "#1a1a1a", "Dark": "#eceff1" } }),
+        json!({ "collection": theme, "name": "Text", "type": "color", "values": { "Light": {"rgb": "#1A1A1A"}, "Dark": {"rgb": "#ECEFF1"} } }),
     );
     run(&mut doc, "library.publish", json!({ "description": "Buttons, a badge, brand colours and a light and dark theme." }));
     let v1 = doc.save_file(None).unwrap();
-    run(&mut doc, "node.set", json!({ "id": primary, "props": { "fill": "#e5484d" } }));
+    run(&mut doc, "node.set", json!({ "id": primary, "props": { "fill": {"rgb": "#E5484D"} } }));
     run(&mut doc, "library.publish", json!({ "description": "Primary buttons are red." }));
     let v2 = doc.save_file(None).unwrap();
     for (path, bytes) in [("web/public/sample/libraries/Design System.kdesign", v1), ("web/tests/fixtures/Design System v2.kdesign", v2)] {

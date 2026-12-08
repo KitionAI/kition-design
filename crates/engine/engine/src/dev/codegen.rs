@@ -426,7 +426,7 @@ mod tests {
 
     fn card(s: &mut Session) -> NodeId {
         let f = id_of(&s.execute("frame.add", &json!({"x": 0, "y": 0, "width": 200, "height": 100, "name": "Card"})).unwrap()["id"]).unwrap();
-        s.execute("node.set", &json!({"id": f, "props": {"fills": ["#FFFFFF"], "cornerRadius": 12}})).unwrap();
+        s.execute("node.set", &json!({"id": f, "props": {"fills": [{"rgb": "#FFFFFF"}], "cornerRadius": 12}})).unwrap();
         s.execute("text.add", &json!({"text": "Say \"hi\" $5\nnow", "x": 0, "y": 0, "parent": f})).unwrap();
         s.execute("shape.ellipse", &json!({"x": 0, "y": 0, "width": 24, "height": 24, "parent": f})).unwrap();
         s.execute("layout.add", &json!({"ids": [f]})).unwrap();

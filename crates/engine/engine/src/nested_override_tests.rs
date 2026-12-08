@@ -10,7 +10,7 @@ use serde_json::json;
 /// A 24×24 icon component at (`x`, 300) with one 20×20 rectangle named `layer`.
 fn icon(s: &mut Session, x: f64, name: &str, layer: &str) -> NodeId {
     let f = idv(&ex(s, "frame.add", json!({"x": x, "y": 300, "width": 24, "height": 24, "name": name})));
-    ex(s, "shape.rectangle", json!({"x": 2, "y": 2, "width": 20, "height": 20, "parent": f, "props": {"name": layer, "fill": "#111111"}}));
+    ex(s, "shape.rectangle", json!({"x": 2, "y": 2, "width": 20, "height": 20, "parent": f, "props": {"name": layer, "fill": {"rgb": "#111111"}}}));
     idv(&ex(s, "component.add", json!({"ids": [f]})))
 }
 
@@ -30,7 +30,7 @@ fn swapping_a_nested_instance_keeps_overrides_on_matching_layers() {
     let i = idv(&ex(&mut s, "instance.add", json!({"component": button, "x": 300, "y": 400})));
     let inested = copy_of(&s, i, nested);
     let ishape = kids(&s, inested)[0];
-    ex(&mut s, "node.set", json!({"id": ishape, "props": {"fill": "#ff00ff", "opacity": 0.5}}));
+    ex(&mut s, "node.set", json!({"id": ishape, "props": {"fill": {"rgb": "#FF00FF"}, "opacity": 0.5}}));
     // A main with a same-named layer: the overrides carry over.
     ex(&mut s, "instance.swap", json!({"ids": [inested], "component": other}));
     healthy(&s);
@@ -40,9 +40,9 @@ fn swapping_a_nested_instance_keeps_overrides_on_matching_layers() {
     assert_eq!(node(&s, ishape).opacity, 0.5);
     assert!(node(&s, ishape).overrides.contains("fills"));
     // ... and survive edits of the outer main and of the swapped-in main.
-    ex(&mut s, "node.set", json!({"id": button, "props": {"fill": "#00ff00"}}));
+    ex(&mut s, "node.set", json!({"id": button, "props": {"fill": {"rgb": "#00FF00"}}}));
     let other_shape = kids(&s, other)[0];
-    ex(&mut s, "node.set", json!({"id": other_shape, "props": {"cornerRadius": 5, "fill": "#222222"}}));
+    ex(&mut s, "node.set", json!({"id": other_shape, "props": {"cornerRadius": 5, "fill": {"rgb": "#222222"}}}));
     healthy(&s);
     let ishape = kids(&s, copy_of(&s, i, nested))[0];
     assert_eq!(fill(&s, ishape), "FF00FF");
@@ -68,7 +68,7 @@ fn variant_switch_keeps_nested_overrides_and_swaps() {
         ex(
             &mut s,
             "shape.rectangle",
-            json!({"x": 0, "y": 0, "width": 120, "height": 40, "parent": f, "props": {"name": "Bg", "fill": if k == 0 { "#ffffff" } else { "#eeeeee" }}}),
+            json!({"x": 0, "y": 0, "width": 120, "height": 40, "parent": f, "props": {"name": "Bg", "fill": {"rgb": if k == 0 { "#FFFFFF" } else { "#EEEEEE" }}}}),
         );
         ex(&mut s, "instance.add", json!({"component": ic, "x": 8, "y": 8, "parent": f}));
         variants.push(idv(&ex(&mut s, "component.add", json!({"ids": [f]}))));
@@ -77,7 +77,7 @@ fn variant_switch_keeps_nested_overrides_and_swaps() {
     let i = idv(&ex(&mut s, "instance.add", json!({"component": set, "x": 0, "y": 200})));
     let inested = kids(&s, i)[1];
     let ishape = kids(&s, inested)[0];
-    ex(&mut s, "node.set", json!({"id": ishape, "props": {"fill": "#ff8800"}}));
+    ex(&mut s, "node.set", json!({"id": ishape, "props": {"fill": {"rgb": "#FF8800"}}}));
     ex(&mut s, "node.set", json!({"id": inested, "props": {"opacity": 0.4}}));
     ex(&mut s, "instance.setProperties", json!({"ids": [i], "properties": {"State": "Hover"}}));
     healthy(&s);
@@ -101,7 +101,7 @@ fn nested_overrides_survive_main_restructuring() {
     let other = icon(&mut s, 200.0, "Other", "Shape");
     let i = idv(&ex(&mut s, "instance.add", json!({"component": button, "x": 300, "y": 400})));
     let ishape = copy_of(&s, i, copy_of(&s, nested, shape));
-    ex(&mut s, "node.set", json!({"id": ishape, "props": {"fill": "#ff00ff"}}));
+    ex(&mut s, "node.set", json!({"id": ishape, "props": {"fill": {"rgb": "#FF00FF"}}}));
     // The main wraps its nested instance in a frame, then reorders it.
     let wrap = idv(&ex(&mut s, "object.frameSelection", json!({"ids": [nested]})));
     healthy(&s);
@@ -127,7 +127,7 @@ fn detach_keeps_swapped_nested_instances_and_their_overrides() {
     let inested = copy_of(&s, i, nested);
     ex(&mut s, "instance.swap", json!({"ids": [inested], "component": other}));
     let iglyph = kids(&s, inested)[0];
-    ex(&mut s, "node.set", json!({"id": iglyph, "props": {"fill": "#00aaff"}}));
+    ex(&mut s, "node.set", json!({"id": iglyph, "props": {"fill": {"rgb": "#00AAFF"}}}));
     ex(&mut s, "component.detach", json!({"ids": [i]}));
     healthy(&s);
     assert_eq!(main_of(&s, inested), other);
@@ -136,7 +136,7 @@ fn detach_keeps_swapped_nested_instances_and_their_overrides() {
     let glyph = kids(&s, other)[0];
     assert_eq!(node(&s, iglyph).source, Some(glyph));
     assert_eq!(fill(&s, iglyph), "00AAFF");
-    ex(&mut s, "node.set", json!({"id": glyph, "props": {"fill": "#000000", "cornerRadius": 3}}));
+    ex(&mut s, "node.set", json!({"id": glyph, "props": {"fill": {"rgb": "#000000"}, "cornerRadius": 3}}));
     assert_eq!(fill(&s, iglyph), "00AAFF");
     assert_eq!(node(&s, iglyph).corners.radii, [3.0; 4]);
     healthy(&s);
@@ -152,7 +152,7 @@ fn copied_instances_keep_their_overrides() {
     let inested = copy_of(&s, i, nested);
     let ishape = kids(&s, inested)[0];
     let ilabel = kids(&s, i)[1];
-    ex(&mut s, "node.set", json!({"id": ishape, "props": {"fill": "#ff00ff"}}));
+    ex(&mut s, "node.set", json!({"id": ishape, "props": {"fill": {"rgb": "#FF00FF"}}}));
     ex(&mut s, "text.set", json!({"id": ilabel, "characters": "Copied"}));
     ex(&mut s, "instance.setProperties", json!({"ids": [inested], "properties": {"Filled": false}}));
     // The whole instance: overrides and property values come along, and survive main edits.
@@ -161,7 +161,7 @@ fn copied_instances_keep_their_overrides() {
     let j = ex(&mut s, "edit.paste", json!({"x": 300, "y": 800}))["ids"][0].as_u64().map(NodeId).unwrap();
     healthy(&s);
     ex(&mut s, "node.set", json!({"id": shape, "props": {"cornerRadius": 4}}));
-    ex(&mut s, "node.set", json!({"id": button, "props": {"fill": "#eeeeee"}}));
+    ex(&mut s, "node.set", json!({"id": button, "props": {"fill": {"rgb": "#EEEEEE"}}}));
     healthy(&s);
     let jnested = copy_of(&s, j, nested);
     let jshape = kids(&s, jnested)[0];
@@ -203,7 +203,7 @@ fn copied_instances_keep_their_overrides() {
 fn button_with_icon_override(s: &mut Session) -> (NodeId, NodeId, NodeId, NodeId) {
     let (icon_main, shape, button, nested) = button(s);
     let main_shape = copy_of(s, nested, shape);
-    ex(s, "node.set", json!({"id": main_shape, "props": {"fill": "#ff0000"}}));
+    ex(s, "node.set", json!({"id": main_shape, "props": {"fill": {"rgb": "#FF0000"}}}));
     ex(s, "component.addProperty", json!({"id": button, "name": "Icon", "type": "instanceSwap", "default": icon_main, "layer": nested}));
     (icon_main, shape, button, nested)
 }
@@ -241,7 +241,7 @@ fn a_main_override_carries_onto_a_swapped_nested_instance() {
     }
     let i = idv(&ex(&mut s, "instance.add", json!({"component": button, "x": 300, "y": 600})));
     let glyph = kids(&s, copy_of(&s, i, nested))[0];
-    ex(&mut s, "node.set", json!({"id": glyph, "props": {"fill": "#0000ff"}}));
+    ex(&mut s, "node.set", json!({"id": glyph, "props": {"fill": {"rgb": "#0000FF"}}}));
     swap_icon(&mut s, i, other);
     assert_eq!(fill(&s, kids(&s, copy_of(&s, i, nested))[0]), "0000FF", "the instance's own override wins");
 }
@@ -275,7 +275,7 @@ fn a_swapped_nested_instance_keeps_the_main_override_it_took() {
     swap_icon(&mut s, swapped, other);
     let glyph = |s: &Session, i: NodeId| fill(s, kids(s, copy_of(s, i, nested))[0]);
     let main_shape = copy_of(&s, nested, shape);
-    ex(&mut s, "node.set", json!({"id": main_shape, "props": {"fill": "#00ff00"}}));
+    ex(&mut s, "node.set", json!({"id": main_shape, "props": {"fill": {"rgb": "#00FF00"}}}));
     healthy(&s);
     assert_eq!((glyph(&s, swapped), glyph(&s, kept)), ("FF0000".into(), "00FF00".into()));
     s.undo().unwrap();
@@ -300,7 +300,7 @@ fn a_swapped_in_icon_keeps_its_own_overrides_to_itself() {
         let d = idv(&ex(s, "instance.add", json!({"component": dot, "x": 0, "y": 0, "parent": f})));
         if let Some(c) = fill {
             let shape = kids(s, d)[0];
-            ex(s, "node.set", json!({"id": shape, "props": {"fill": c}}));
+            ex(s, "node.set", json!({"id": shape, "props": {"fill": {"rgb": c}}}));
         }
         (idv(&ex(s, "component.add", json!({"ids": [f]}))), d)
     };
@@ -311,7 +311,7 @@ fn a_swapped_in_icon_keeps_its_own_overrides_to_itself() {
     let shape_in = |s: &Session| kids(s, kids(s, copy_of(s, i, nested))[0])[0];
     assert_eq!(fill(&s, shape_in(&s)), "0000FF");
     let shape2 = kids(&s, dot2)[0];
-    ex(&mut s, "node.set", json!({"id": shape2, "props": {"fill": "#00ffff"}}));
+    ex(&mut s, "node.set", json!({"id": shape2, "props": {"fill": {"rgb": "#00FFFF"}}}));
     healthy(&s);
     assert_eq!(fill(&s, shape_in(&s)), "00FFFF", "Other2's own edit reaches it");
     swap_icon(&mut s, i, other3);
@@ -333,7 +333,7 @@ fn a_swapped_out_icons_own_overrides_stay_with_it() {
     let (a, a_base) = on_base(&mut s, 100.0, "A");
     let (b, _) = on_base(&mut s, 200.0, "B");
     let a_shape = kids(&s, a_base)[0];
-    ex(&mut s, "node.set", json!({"id": a_shape, "props": {"fill": "#00ff00"}}));
+    ex(&mut s, "node.set", json!({"id": a_shape, "props": {"fill": {"rgb": "#00FF00"}}}));
     let f = idv(&ex(&mut s, "frame.add", json!({"x": 0, "y": 700, "width": 40, "height": 40, "name": "Button"})));
     let nested = idv(&ex(&mut s, "instance.add", json!({"component": a, "x": 4, "y": 4, "parent": f})));
     let button = idv(&ex(&mut s, "component.add", json!({"ids": [f]})));

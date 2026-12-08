@@ -86,7 +86,7 @@ fn the_pivot_is_the_anchor_unless_it_is_on_the_dragged_side() {
 fn dragging_a_handle_scales_strokes_effects_and_radii_in_one_undo_step() {
     let mut s = Session::new();
     let r = rect(&mut s, 0.0, 0.0, 100.0, 50.0);
-    ex(&mut s, "node.set", json!({"id": r, "props": {"strokes": ["#000000"], "strokeWeight": 2, "cornerRadius": 8}}));
+    ex(&mut s, "node.set", json!({"id": r, "props": {"strokes": [{"rgb": "#000000"}], "strokeWeight": 2, "cornerRadius": 8}}));
     s.doc_mut().unwrap().get_mut(r).unwrap().effects = vec![Effect::drop_shadow()];
     ex(&mut s, "select.set", json!({"ids": [r]}));
     ex(&mut s, "tool.scale", json!({}));
@@ -161,7 +161,7 @@ fn several_layers_scale_together_about_the_pivot() {
     let mut s = Session::new();
     let a = rect(&mut s, 0.0, 0.0, 50.0, 50.0);
     let b = rect(&mut s, 100.0, 50.0, 50.0, 50.0);
-    ex(&mut s, "node.set", json!({"ids": [a, b], "props": {"strokes": ["#000000"], "strokeWeight": 1}}));
+    ex(&mut s, "node.set", json!({"ids": [a, b], "props": {"strokes": [{"rgb": "#000000"}], "strokeWeight": 1}}));
     ex(&mut s, "select.set", json!({"ids": [a, b]}));
     ex(&mut s, "tool.scale", json!({}));
     let before = undo_len(&s);

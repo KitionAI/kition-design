@@ -46,11 +46,17 @@ pub(crate) fn copy_of(s: &Session, inst: NodeId, src: NodeId) -> NodeId {
 /// Card: 200×100 component with "Bg" rectangle, "Title" text and "Dot" ellipse.
 pub(crate) fn card(s: &mut Session) -> (NodeId, NodeId, NodeId, NodeId) {
     let f = idv(&ex(s, "frame.add", json!({"x": 0, "y": 0, "width": 200, "height": 100, "name": "Card"})));
-    let bg =
-        idv(&ex(s, "shape.rectangle", json!({"x": 0, "y": 0, "width": 200, "height": 100, "parent": f, "props": {"name": "Bg", "fill": "#eeeeee"}})));
+    let bg = idv(&ex(
+        s,
+        "shape.rectangle",
+        json!({"x": 0, "y": 0, "width": 200, "height": 100, "parent": f, "props": {"name": "Bg", "fill": {"rgb": "#EEEEEE"}}}),
+    ));
     let title = idv(&ex(s, "text.add", json!({"text": "Hello", "x": 10, "y": 10, "parent": f, "props": {"name": "Title"}})));
-    let dot =
-        idv(&ex(s, "shape.ellipse", json!({"x": 170, "y": 10, "width": 20, "height": 20, "parent": f, "props": {"name": "Dot", "fill": "#ff0000"}})));
+    let dot = idv(&ex(
+        s,
+        "shape.ellipse",
+        json!({"x": 170, "y": 10, "width": 20, "height": 20, "parent": f, "props": {"name": "Dot", "fill": {"rgb": "#FF0000"}}}),
+    ));
     let c = idv(&ex(s, "component.add", json!({"ids": [f]})));
     (c, bg, title, dot)
 }
@@ -63,7 +69,11 @@ fn overrides_survive_main_edits() {
     healthy(&s);
     let (ibg, ititle, idot) = (copy_of(&s, i, bg), copy_of(&s, i, title), copy_of(&s, i, dot));
     // Overrides on the instance.
-    ex(&mut s, "node.set", json!({"id": ibg, "props": {"fill": "#00ff00", "stroke": "#0000ff", "strokeWeight": 2, "name": "Background"}}));
+    ex(
+        &mut s,
+        "node.set",
+        json!({"id": ibg, "props": {"fill": {"rgb": "#00FF00"}, "stroke": {"rgb": "#0000FF"}, "strokeWeight": 2, "name": "Background"}}),
+    );
     ex(&mut s, "node.set", json!({"id": ibg, "props": {"effects": [{"kind": "dropShadow"}]}}));
     ex(&mut s, "text.set", json!({"id": ititle, "characters": "Overridden"}));
     ex(&mut s, "node.set", json!({"id": idot, "props": {"hidden": true}}));
@@ -72,11 +82,11 @@ fn overrides_survive_main_edits() {
         assert!(ov.contains(g), "{g} in {ov:?}");
     }
     // Main edits: overridden groups stay, the rest follows.
-    ex(&mut s, "node.set", json!({"id": bg, "props": {"fill": "#123456", "cornerRadius": 8, "name": "Bg2", "strokeWeight": 5}}));
+    ex(&mut s, "node.set", json!({"id": bg, "props": {"fill": {"rgb": "#123456"}, "cornerRadius": 8, "name": "Bg2", "strokeWeight": 5}}));
     ex(&mut s, "text.set", json!({"id": title, "characters": "Main text"}));
     ex(&mut s, "node.set", json!({"id": title, "props": {"fontSize": 30}}));
-    ex(&mut s, "node.set", json!({"id": dot, "props": {"fill": "#00ffff", "width": 10, "hidden": false}}));
-    ex(&mut s, "node.set", json!({"id": c, "props": {"fill": "#fafafa"}}));
+    ex(&mut s, "node.set", json!({"id": dot, "props": {"fill": {"rgb": "#00FFFF"}, "width": 10, "hidden": false}}));
+    ex(&mut s, "node.set", json!({"id": c, "props": {"fill": {"rgb": "#FAFAFA"}}}));
     healthy(&s);
     assert_eq!(copy_of(&s, i, bg), ibg, "ids are stable across syncs");
     let n = node(&s, ibg);
@@ -113,7 +123,7 @@ fn main_structure_edits_propagate() {
     let (c, bg, title, dot) = card(&mut s);
     let i = idv(&ex(&mut s, "instance.add", json!({"component": c, "x": 300, "y": 0})));
     let idot = copy_of(&s, i, dot);
-    ex(&mut s, "node.set", json!({"id": idot, "props": {"fill": "#000000"}}));
+    ex(&mut s, "node.set", json!({"id": idot, "props": {"fill": {"rgb": "#000000"}}}));
     // Add a layer.
     let star = idv(&ex(&mut s, "shape.star", json!({"x": 100, "y": 50, "width": 20, "height": 20, "parent": c})));
     healthy(&s);
@@ -169,7 +179,7 @@ pub(crate) fn button(s: &mut Session) -> (NodeId, NodeId, NodeId, NodeId) {
     let shape = idv(&ex(
         s,
         "shape.rectangle",
-        json!({"x": 2, "y": 2, "width": 20, "height": 20, "parent": f, "props": {"name": "Shape", "fill": "#111111"}}),
+        json!({"x": 2, "y": 2, "width": 20, "height": 20, "parent": f, "props": {"name": "Shape", "fill": {"rgb": "#111111"}}}),
     ));
     let icon = idv(&ex(s, "component.add", json!({"ids": [f]})));
     let b = idv(&ex(s, "frame.add", json!({"x": 0, "y": 400, "width": 120, "height": 40, "name": "Button"})));
@@ -191,14 +201,14 @@ fn nested_instances_and_swaps() {
     let ishape = copy_of(&s, i, nested_shape);
     assert!(matches!(node(&s, inested).kind, NodeKind::Instance { component, .. } if component == icon));
     // Override inside the nested instance, then edit the Icon main.
-    ex(&mut s, "node.set", json!({"id": ishape, "props": {"fill": "#ff00ff"}}));
-    ex(&mut s, "node.set", json!({"id": shape, "props": {"fill": "#222222", "cornerRadius": 6}}));
+    ex(&mut s, "node.set", json!({"id": ishape, "props": {"fill": {"rgb": "#FF00FF"}}}));
+    ex(&mut s, "node.set", json!({"id": shape, "props": {"fill": {"rgb": "#222222"}, "cornerRadius": 6}}));
     healthy(&s);
     assert_eq!(fill(&s, nested_shape), "222222", "main's nested instance follows the icon");
     assert_eq!(fill(&s, ishape), "FF00FF", "override inside the nested copy kept");
     assert_eq!(node(&s, ishape).corners.radii, [6.0; 4], "icon edit reaches the button instance");
     // Main-level override on the nested instance reaches instances.
-    ex(&mut s, "node.set", json!({"id": nested_shape, "props": {"strokeWeight": 3, "stroke": "#00ff00"}}));
+    ex(&mut s, "node.set", json!({"id": nested_shape, "props": {"strokeWeight": 3, "stroke": {"rgb": "#00FF00"}}}));
     assert!(node(&s, nested_shape).overrides.contains("strokes"));
     assert_eq!(node(&s, ishape).stroke.weight, 3.0);
     // Swap the nested instance through an instance-swap property.
@@ -214,7 +224,7 @@ fn nested_instances_and_swaps() {
     assert!(matches!(node(&s, inested).kind, NodeKind::Instance { component, .. } if component == icon2));
     assert_eq!(kids(&s, inested).len(), 2, "swapped nested instance shows the new main's layers");
     // Main edits keep the swap; the swapped icon follows its own main.
-    ex(&mut s, "node.set", json!({"id": button, "props": {"fill": "#0000ff"}}));
+    ex(&mut s, "node.set", json!({"id": button, "props": {"fill": {"rgb": "#0000FF"}}}));
     ex(&mut s, "shape.rectangle", json!({"x": 10, "y": 10, "width": 4, "height": 4, "parent": icon2}));
     healthy(&s);
     let inested = copy_of(&s, i, nested);
@@ -225,7 +235,7 @@ fn nested_instances_and_swaps() {
     let inested = copy_of(&s, i, nested);
     ex(&mut s, "instance.swap", json!({"ids": [inested], "component": icon2}));
     assert!(node(&s, inested).overrides.contains("component"));
-    ex(&mut s, "node.set", json!({"id": button, "props": {"fill": "#00ff00"}}));
+    ex(&mut s, "node.set", json!({"id": button, "props": {"fill": {"rgb": "#00FF00"}}}));
     healthy(&s);
     assert!(matches!(node(&s, inested).kind, NodeKind::Instance { component, .. } if component == icon2));
     ex(&mut s, "component.resetOverride", json!({"id": inested, "group": "component"}));
@@ -241,7 +251,11 @@ fn variant_switch_keeps_compatible_overrides() {
     let mut variants = Vec::new();
     for (k, (state, color)) in [("Default", "#ff0000"), ("Hover", "#0000ff")].iter().enumerate() {
         let f = idv(&ex(&mut s, "frame.add", json!({"x": k as f64 * 150.0, "y": 0, "width": 100, "height": 40, "name": format!("State={state}")})));
-        ex(&mut s, "shape.rectangle", json!({"x": 0, "y": 0, "width": 100, "height": 40, "parent": f, "props": {"name": "Bg", "fill": color}}));
+        ex(
+            &mut s,
+            "shape.rectangle",
+            json!({"x": 0, "y": 0, "width": 100, "height": 40, "parent": f, "props": {"name": "Bg", "fill": {"rgb": color}}}),
+        );
         ex(&mut s, "text.add", json!({"text": *state, "x": 10, "y": 10, "parent": f, "props": {"name": "Label"}}));
         variants.push(idv(&ex(&mut s, "component.add", json!({"ids": [f]}))));
     }
@@ -285,9 +299,9 @@ fn detach_keeps_the_look() {
     let inested = copy_of(&s, i, nested);
     let ishape = kids(&s, inested)[0];
     let ilabel = kids(&s, i)[1];
-    ex(&mut s, "node.set", json!({"id": ishape, "props": {"fill": "#abcdef"}}));
+    ex(&mut s, "node.set", json!({"id": ishape, "props": {"fill": {"rgb": "#ABCDEF"}}}));
     ex(&mut s, "text.set", json!({"id": ilabel, "characters": "Detached"}));
-    ex(&mut s, "node.set", json!({"id": i, "props": {"fill": "#fedcba"}}));
+    ex(&mut s, "node.set", json!({"id": i, "props": {"fill": {"rgb": "#FEDCBA"}}}));
     // A nested instance alone can't be detached.
     assert!(s.execute("component.detach", &json!({"ids": [inested]})).is_err());
     ex(&mut s, "component.detach", json!({"ids": [i]}));
@@ -300,7 +314,7 @@ fn detach_keeps_the_look() {
     assert!(matches!(node(&s, inested).kind, NodeKind::Instance { component, .. } if component == icon));
     assert_eq!(node(&s, ishape).source, Some(shape));
     assert_eq!(fill(&s, ishape), "ABCDEF");
-    ex(&mut s, "node.set", json!({"id": shape, "props": {"cornerRadius": 4, "fill": "#000000"}}));
+    ex(&mut s, "node.set", json!({"id": shape, "props": {"cornerRadius": 4, "fill": {"rgb": "#000000"}}}));
     assert_eq!(fill(&s, ishape), "ABCDEF");
     assert_eq!(node(&s, ishape).corners.radii, [4.0; 4]);
     // Detached layers are ordinary layers now.
@@ -323,7 +337,7 @@ fn deleted_main_keeps_instances_and_restores() {
     assert!(s.execute("component.goToMain", &json!({"id": a})).is_err());
     // Editing an orphan instance still works.
     let bbg = copy_of(&s, b, bg);
-    ex(&mut s, "node.set", json!({"id": bbg, "props": {"fill": "#333333"}}));
+    ex(&mut s, "node.set", json!({"id": bbg, "props": {"fill": {"rgb": "#333333"}}}));
     // Restore from B: the main comes back with its old id in B's place.
     let bx = s.doc().unwrap().world_bounds(b).unwrap();
     let r = idv(&ex(&mut s, "component.restoreMain", json!({"id": b})));
@@ -355,7 +369,7 @@ fn resized_instances_follow_constraints_and_auto_layout() {
     assert!(node(&s, idot).overrides.is_empty(), "constraint moves aren't overrides");
     assert!(node(&s, i).overrides.contains("size"));
     // A main edit keeps the instance's size and the constraint layout.
-    ex(&mut s, "node.set", json!({"id": dot, "props": {"fill": "#00ff00"}}));
+    ex(&mut s, "node.set", json!({"id": dot, "props": {"fill": {"rgb": "#00FF00"}}}));
     assert_eq!(node(&s, i).width, 300.0);
     assert_eq!(node(&s, idot).transform.as_coeffs()[4], 270.0);
     assert_eq!(node(&s, ibg).width, 300.0);
@@ -398,7 +412,7 @@ fn component_properties_apply_to_instances() {
     assert_eq!(chars(&s, ititle), "From prop");
     assert!(node(&s, idot).overrides.is_empty(), "property values aren't overrides");
     // Main edits keep the property values.
-    ex(&mut s, "node.set", json!({"id": dot, "props": {"fill": "#00ff00"}}));
+    ex(&mut s, "node.set", json!({"id": dot, "props": {"fill": {"rgb": "#00FF00"}}}));
     assert!(!node(&s, idot).visible);
     assert_eq!(chars(&s, ititle), "From prop");
     // Rename the property: bindings and instance values follow.
@@ -518,7 +532,7 @@ fn push_changes_to_main() {
     let a = idv(&ex(&mut s, "instance.add", json!({"component": c, "x": 300, "y": 0})));
     let b = idv(&ex(&mut s, "instance.add", json!({"component": c, "x": 600, "y": 0})));
     let abg = copy_of(&s, a, bg);
-    ex(&mut s, "node.set", json!({"id": abg, "props": {"fill": "#445566"}}));
+    ex(&mut s, "node.set", json!({"id": abg, "props": {"fill": {"rgb": "#445566"}}}));
     ex(&mut s, "component.pushChanges", json!({"id": a}));
     assert_eq!(fill(&s, bg), "445566");
     assert_eq!(fill(&s, copy_of(&s, b, bg)), "445566");
@@ -580,9 +594,9 @@ fn random_edit_sequences_keep_instances_consistent() {
                 ),
                 1 => ("edit.delete", json!({"ids": [r.pick(&main_layers).filter(|i| !comps.contains(i))]})),
                 2 => ("node.reorder", json!({"id": r.pick(&main_layers), "index": r.next() % 3})),
-                3 => ("node.set", json!({"id": r.pick(&main_layers), "props": {"fill": color}})),
+                3 => ("node.set", json!({"id": r.pick(&main_layers), "props": {"fill": {"rgb": color}}})),
                 4 => ("node.set", json!({"id": r.pick(&main_layers), "props": {"name": format!("N{}", r.next() % 4)}})),
-                5 => ("node.set", json!({"id": r.pick(&inst_layers), "props": {"fill": color}})),
+                5 => ("node.set", json!({"id": r.pick(&inst_layers), "props": {"fill": {"rgb": color}}})),
                 6 => ("node.set", json!({"id": r.pick(&inst_layers), "props": {"visible": r.next().is_multiple_of(2)}})),
                 7 => ("node.set", json!({"id": r.pick(&inst_layers), "props": {"width": 5 + r.next() % 40}})),
                 8 => ("node.set", json!({"id": r.pick(&roots), "props": {"width": 20 + r.next() % 200, "height": 20 + r.next() % 100}})),
@@ -689,7 +703,7 @@ fn exposed_nested_instances_show_their_properties_on_instances() {
     ex(&mut s, "instance.setProperties", json!({"ids": [inested], "properties": {"Filled": false}}));
     let ishape = copy_of(&s, inested, copy_of(&s, nested, shape));
     assert!(!node(&s, ishape).visible);
-    ex(&mut s, "node.set", json!({"id": button, "props": {"fill": "#00ff00"}}));
+    ex(&mut s, "node.set", json!({"id": button, "props": {"fill": {"rgb": "#00FF00"}}}));
     let inested = copy_of(&s, i, nested);
     let ishape = copy_of(&s, inested, copy_of(&s, nested, shape));
     assert!(!node(&s, ishape).visible, "kept across main edits");

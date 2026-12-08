@@ -6,7 +6,7 @@ use kition_design_doc::*;
 use serde_json::json;
 
 fn rect(s: &mut Session) -> NodeId {
-    idv(&ex(s, "shape.rectangle", json!({"x": 10, "y": 20, "width": 120, "height": 40, "props": {"name": "Button", "fill": "#3366FF"}})))
+    idv(&ex(s, "shape.rectangle", json!({"x": 10, "y": 20, "width": 120, "height": 40, "props": {"name": "Button", "fill": {"rgb": "#3366FF"}}})))
 }
 
 #[test]
@@ -69,7 +69,7 @@ fn pinned_properties_show_their_current_values() {
     let mut s = Session::new();
     let r = rect(&mut s);
     ex(&mut s, "variable.addCollection", json!({"name": "Tokens"}));
-    ex(&mut s, "variable.add", json!({"collection": "Tokens", "name": "Brand/Primary", "type": "color", "value": "#3366FF"}));
+    ex(&mut s, "variable.add", json!({"collection": "Tokens", "name": "Brand/Primary", "type": "color", "value": {"rgb": "#3366FF"}}));
     ex(&mut s, "variable.bind", json!({"ids": [r], "field": "fill", "variable": "Brand/Primary"}));
     ex(&mut s, "annotation.add", json!({"id": r, "label": "Primary action", "properties": ["width", "fill", "gap", "fontSize"]}));
     let list = ex(&mut s, "annotation.list", json!({}))["annotations"].clone();
@@ -82,7 +82,7 @@ fn pinned_properties_show_their_current_values() {
     assert_eq!(props[0], json!({"property": "width", "label": "Width", "value": "120"}));
     assert_eq!(props[1]["value"], "#3366FF");
     assert_eq!(props[1]["token"], "Brand/Primary", "the variable behind the fill");
-    assert_eq!(props[1]["color"], "#3366FF");
+    assert_eq!(props[1]["color"], json!({"rgb": "#3366FF"}));
     assert_eq!(props[2]["value"], json!(null), "no auto layout: no gap");
     assert_eq!(props[3]["value"], json!(null));
     // Values follow edits.
@@ -145,7 +145,7 @@ fn instances_keep_their_own_annotations() {
     ex(&mut s, "annotation.add", json!({"id": i, "label": "On the instance"}));
     ex(&mut s, "annotation.add", json!({"id": copy, "label": "Inner on the instance"}));
     // A main edit rebuilds the instance: its own annotations stay.
-    ex(&mut s, "node.set", json!({"id": inner, "props": {"fill": "#00ff00"}}));
+    ex(&mut s, "node.set", json!({"id": inner, "props": {"fill": {"rgb": "#00FF00"}}}));
     assert_eq!(node(&s, i).annotations[0].label, "On the instance");
     let copy = crate::components::tests::copy_of(&s, i, inner);
     assert_eq!(node(&s, copy).annotations[0].label, "Inner on the instance");

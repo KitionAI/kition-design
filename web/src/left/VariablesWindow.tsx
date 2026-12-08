@@ -22,7 +22,7 @@ import { devRefuses } from './dev'
 import { RenameInput } from './fields'
 import { colorCss } from './swatch'
 import { openVariablePicker } from './VariablePicker'
-import { cssHexOf, display, groupOf, groups, hexOf, resolve, SCOPES, unique, useVariables, valueJson, type Collection, type Variable, type VariableKind, type Variables } from './variables'
+import { colorOf, display, groupOf, groups, hexOf, resolve, SCOPES, unique, useVariables, valueJson, type Collection, type Variable, type VariableKind, type Variables } from './variables'
 import { fieldDone, useKeyboardReturn, menuReturn } from '../kit/focus'
 import { fileName, pickFile } from '../menus/invoke'
 
@@ -693,7 +693,7 @@ function ValueCell({ vars, variable: v, collection, mode, left, onColor, onEdit 
             if (!parsed) return
             const digits = text.trim().replace(/^#/, '')
             const next = digits.length === 8 && /^[0-9a-f]+$/i.test(digits) ? parsed : { ...parsed, a: c.a ?? 1 }
-            set(cssHexOf(next))
+            set(colorOf(next))
           }}
         />
         <span className="design-vars-alpha">{Math.round((c.a ?? 1) * 100)}%</span>
@@ -779,7 +779,7 @@ function VariableColor({ vars, variable, mode, onClose }: { vars: Variables; var
       paint={solid(c)}
       kinds={false}
       onClose={onClose}
-      onChange={(paint, phase) => write('variable.set', { variable: variable.id, mode, value: cssHexOf(editColor(paint)) }, phase, null)}
+      onChange={(paint, phase) => write('variable.set', { variable: variable.id, mode, value: colorOf(editColor(paint)) }, phase, null)}
       // Escape mid-drag closes the picker; the drag still ends as one step (usePaintWriter).
       dragEscape="close"
       testId="design-variables-color"

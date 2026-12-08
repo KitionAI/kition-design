@@ -32,9 +32,9 @@ fn fill_hex(s: &Session, id: NodeId) -> String {
 /// A red 100 × 100 square and, above it, a black 10 wide open path across its middle from x = -20
 /// to 120; both selected.
 fn square_and_path(s: &mut Session) -> (NodeId, NodeId) {
-    let r = id(&ex(s, "shape.rectangle", json!({"x": 0, "y": 0, "width": 100, "height": 100, "props": {"fill": "#ff0000"}})));
+    let r = id(&ex(s, "shape.rectangle", json!({"x": 0, "y": 0, "width": 100, "height": 100, "props": {"fill": {"rgb": "#FF0000"}}})));
     let l = id(&ex(s, "vector.add", json!({"points": [[-20, 50], [120, 50]], "closed": false})));
-    ex(s, "node.set", json!({"id": l, "props": {"strokes": ["#000000"], "strokeWeight": 10, "strokeAlign": "center"}}));
+    ex(s, "node.set", json!({"id": l, "props": {"strokes": [{"rgb": "#000000"}], "strokeWeight": 10, "strokeAlign": "center"}}));
     s.set_selection(vec![r, l]);
     (r, l)
 }
@@ -118,8 +118,8 @@ fn removing_regions_spares_strokes_that_arent_involved() {
 fn a_stroked_shape_gives_its_ring_and_keeps_its_look() {
     let mut s = Session::new();
     // An inside stroke 10 wide: a ring inside the square's edge.
-    let r = id(&ex(&mut s, "shape.rectangle", json!({"x": 0, "y": 0, "width": 100, "height": 100, "props": {"fill": "#ff0000"}})));
-    ex(&mut s, "node.set", json!({"id": r, "props": {"strokes": ["#0000ff"], "strokeWeight": 10, "strokeAlign": "inside"}}));
+    let r = id(&ex(&mut s, "shape.rectangle", json!({"x": 0, "y": 0, "width": 100, "height": 100, "props": {"fill": {"rgb": "#FF0000"}}})));
+    ex(&mut s, "node.set", json!({"id": r, "props": {"strokes": [{"rgb": "#0000FF"}], "strokeWeight": 10, "strokeAlign": "inside"}}));
     s.set_selection(vec![r]);
     let out = ex(&mut s, "shapeBuilder.regions", json!({}));
     assert_eq!(out["regions"].as_array().unwrap().len(), 2, "the middle and the ring: {out}");
@@ -149,7 +149,11 @@ fn a_centred_stroke_on_a_sharp_star_makes_three_regions() {
         pts.push([150.0 + r * a.cos(), 150.0 + r * a.sin()]);
     }
     let v = id(&ex(&mut s, "vector.add", json!({"points": pts, "closed": true})));
-    ex(&mut s, "node.set", json!({"id": v, "props": {"fill": "#ff0000", "strokes": ["#0000ff"], "strokeWeight": 8, "strokeAlign": "center"}}));
+    ex(
+        &mut s,
+        "node.set",
+        json!({"id": v, "props": {"fill": {"rgb": "#FF0000"}, "strokes": [{"rgb": "#0000FF"}], "strokeWeight": 8, "strokeAlign": "center"}}),
+    );
     s.set_selection(vec![v]);
     let out = ex(&mut s, "shapeBuilder.regions", json!({}));
     assert_eq!(out["regions"].as_array().unwrap().len(), 3, "the inside and the stroke's two halves: {out}");

@@ -24,7 +24,7 @@
           "entries": {
             "name": { "kind": "string", "description": "The file's name." },
             "kind": { "values": ["design", "board"], "description": "What the file is for (left out: `design`).", "optional": true },
-            "documentColors": { "items": { "type": "Color" }, "description": "The colours saved in \"Document colors\"." },
+            "documentColors": { "items": { "type": "kdm.Color" }, "description": "The colours saved in \"Document colors\"." },
             "libraries": {
               "type": "LibrariesSetting",
               "description": "Where the library store is: `store`, its root's key (the links and the copies' records are objects of their own).",
@@ -302,7 +302,7 @@
             "dest": { "kind": "integer", "description": "A layer: its `key`." },
             "position": { "values": ["center", "topLeft", "topCenter", "topRight", "bottomLeft", "bottomCenter", "bottomRight", "manual"] },
             "closeOnOutside": { "kind": "boolean" },
-            "background": { "type": "Color", "optional": true },
+            "background": { "type": "kdm.Color", "optional": true },
             "offset": {
               "tuple": [{ "kind": "number", "unit": "px" }, { "kind": "number", "unit": "px" }],
               "description": "Manual position: the offset from the trigger.",
@@ -336,7 +336,7 @@
         "category": { "kind": "string", "description": "Its category's `id` (the `annotationCategories` setting).", "optional": true }
       }
     },
-    "AnnotationCategory": { "members": { "id": { "kind": "string" }, "name": { "kind": "string" }, "color": { "type": "Color" } } },
+    "AnnotationCategory": { "members": { "id": { "kind": "string" }, "name": { "kind": "string" }, "color": { "type": "kdm.Color" } } },
     "AutoLayout": {
       "members": {
         "mode": { "values": ["horizontal", "vertical", "grid"] },
@@ -481,17 +481,8 @@
         "template": { "kind": "string", "description": "The snippet, with `{property}` placeholders." }
       }
     },
-    "Color": {
-      "members": {
-        "r": { "kind": "number", "unit": "ratio", "description": "Red, 0 to 1." },
-        "g": { "kind": "number", "unit": "ratio", "description": "Green, 0 to 1." },
-        "b": { "kind": "number", "unit": "ratio", "description": "Blue, 0 to 1." },
-        "a": { "kind": "number", "unit": "ratio", "description": "Alpha, 0 to 1." }
-      },
-      "description": "A colour: non-premultiplied components from 0 to 1, in the colour space the `colorProfile` setting names (sRGB unless it says otherwise)."
-    },
     "ColorStop": {
-      "members": { "position": { "kind": "number", "unit": "ratio", "description": "Along the gradient, 0 to 1." }, "color": { "type": "Color" } }
+      "members": { "position": { "kind": "number", "unit": "ratio", "description": "Along the gradient, 0 to 1." }, "color": { "type": "kdm.Color" } }
     },
     "ConditionalBlock": {
       "members": {
@@ -525,7 +516,7 @@
         "thickness": { "type": "LineHeight" },
         "offset": { "type": "LineHeight", "description": "Underlines: from the baseline down to the line's top edge." },
         "skipInk": { "kind": "boolean", "description": "Underlines break where descenders cross them." },
-        "color": { "type": "Color", "description": "Left out: the text's fills.", "optional": true }
+        "color": { "type": "kdm.Color", "description": "Left out: the text's fills.", "optional": true }
       },
       "description": "How an underline or strikethrough is drawn."
     },
@@ -549,7 +540,7 @@
     "DeviceSettings": {
       "members": {
         "device": { "kind": "string", "description": "The device a prototype is shown on (empty: none)." },
-        "background": { "type": "Color" },
+        "background": { "type": "kdm.Color" },
         "rotation": { "values": ["portrait", "landscape"] },
         "color": { "kind": "string", "description": "The device's colour, by name.", "optional": true },
         "customSize": {
@@ -592,7 +583,7 @@
       "variants": {
         "dropShadow": {
           "members": {
-            "color": { "type": "Color" },
+            "color": { "type": "kdm.Color" },
             "offset": {
               "tuple": [{ "kind": "number", "unit": "px", "description": "Across." }, { "kind": "number", "unit": "px", "description": "Down." }],
               "description": "How far the shadow falls."
@@ -605,7 +596,7 @@
         },
         "innerShadow": {
           "members": {
-            "color": { "type": "Color" },
+            "color": { "type": "kdm.Color" },
             "offset": {
               "tuple": [{ "kind": "number", "unit": "px", "description": "Across." }, { "kind": "number", "unit": "px", "description": "Down." }],
               "description": "How far the shadow falls."
@@ -640,8 +631,8 @@
             "size": { "kind": "number", "unit": "px", "description": "The grain size across (and down, unless `sizeY` is set)." },
             "sizeY": { "kind": "number", "unit": "px", "description": "The grain size down.", "optional": true },
             "density": { "kind": "number", "unit": "ratio", "description": "The share of grains drawn." },
-            "color": { "type": "Color" },
-            "secondary": { "type": "Color", "description": "Duo: the other grains' colour." },
+            "color": { "type": "kdm.Color" },
+            "secondary": { "type": "kdm.Color", "description": "Duo: the other grains' colour." },
             "opacity": { "kind": "number", "unit": "ratio", "description": "Multi: the grains' opacity." },
             "blend": { "type": "BlendMode" }
           }
@@ -887,7 +878,7 @@
         "gutter": { "kind": "number", "unit": "px" },
         "offset": { "kind": "number", "unit": "px" },
         "align": { "values": ["stretch", "min", "center", "max"] },
-        "color": { "type": "Color" },
+        "color": { "type": "kdm.Color" },
         "hidden": { "kind": "boolean", "optional": true }
       }
     },
@@ -955,7 +946,7 @@
       "variants": {
         "page": {
           "members": {
-            "background": { "type": "Color" },
+            "background": { "type": "kdm.Color" },
             "flows": { "items": { "type": "Flow" }, "description": "The prototype's flows." },
             "prototype": { "type": "DeviceSettings", "description": "The prototype's device settings." },
             "guides": { "items": { "type": "Guide" }, "description": "The page's ruler guides." }
@@ -1082,7 +1073,7 @@
       },
       "tag": "kind",
       "variants": {
-        "solid": { "members": { "color": { "type": "Color" } } },
+        "solid": { "members": { "color": { "type": "kdm.Color" } } },
         "gradient": {
           "members": {
             "shape": { "values": ["linear", "radial", "angular", "diamond"] },
@@ -1308,7 +1299,7 @@
     "VariableValue": {
       "tag": "kind",
       "variants": {
-        "color": { "members": { "color": { "type": "Color" } } },
+        "color": { "members": { "color": { "type": "kdm.Color" } } },
         "number": { "members": { "number": { "kind": "number" } } },
         "string": { "members": { "string": { "kind": "string" } } },
         "boolean": { "members": { "boolean": { "kind": "boolean" } } },

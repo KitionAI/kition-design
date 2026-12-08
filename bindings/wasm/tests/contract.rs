@@ -25,7 +25,7 @@ fn keeps_the_kit_contract() {
     check_contract::<DesignDocument>(&fixture(), "Design.kdesign", |doc| {
         doc.execute(
             "shape.ellipse",
-            json!({ "x": 200, "y": 120, "width": 80, "height": 60, "props": { "fills": [{ "kind": "solid", "color": "#ff0000" }] } }),
+            json!({ "x": 200, "y": 120, "width": 80, "height": 60, "props": { "fills": [{ "kind": "solid", "color": {"rgb": "#FF0000"} }] } }),
         )?;
         Ok(())
     })
@@ -40,7 +40,7 @@ fn keeps_the_contract_on_a_real_example_file() {
         let area = doc.area();
         doc.execute(
             "shape.rectangle",
-            json!({ "x": area.x + 110.0, "y": area.y + 110.0, "width": 64, "height": 64, "props": { "fills": [{ "kind": "solid", "color": "#ff00ff" }] } }),
+            json!({ "x": area.x + 110.0, "y": area.y + 110.0, "width": 64, "height": 64, "props": { "fills": [{ "kind": "solid", "color": {"rgb": "#FF00FF"} }] } }),
         )?;
         Ok(())
     })

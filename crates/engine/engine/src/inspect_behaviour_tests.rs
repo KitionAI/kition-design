@@ -28,7 +28,7 @@ fn rect(s: &mut Session, x: f64, y: f64, w: f64, h: f64, parent: Option<NodeId>)
         p["parent"] = json!(parent);
     }
     let r = id(&ex(s, "shape.rectangle", p));
-    set(s, &[r], json!({"fills": ["#FF0000"]}));
+    set(s, &[r], json!({"fills": [{"rgb": "#FF0000"}]}));
     r
 }
 
@@ -105,7 +105,7 @@ fn layout_rows_report_size_position_and_look() {
 fn colour_formats() {
     let mut s = Session::new();
     let r = rect(&mut s, 0.0, 0.0, 10.0, 10.0, None);
-    set(&mut s, &[r], json!({"fills": ["#FF8000"]}));
+    set(&mut s, &[r], json!({"fills": [{"rgb": "#FF8000"}]}));
     let half = rect(&mut s, 20.0, 0.0, 10.0, 10.0, None);
     s.doc_mut().unwrap().get_mut(half).unwrap().fills = vec![Paint::solid(Color::from_hex("#FF8000").unwrap().with_alpha(0.5))];
     // (format, opaque, half transparent, derivation)
@@ -183,7 +183,7 @@ fn css_for_common_layers() {
     set(
         &mut s,
         &[styled],
-        json!({"cornerRadius": 8, "opacity": 0.5, "strokes": ["#000000"], "strokeWeight": 2, "blend": "multiply", "rotation": 30}),
+        json!({"cornerRadius": 8, "opacity": 0.5, "strokes": [{"rgb": "#000000"}], "strokeWeight": 2, "blend": "multiply", "rotation": 30}),
     );
     ex(&mut s, "effect.add", json!({"ids": [styled], "type": "dropShadow"}));
     let linear = rect(&mut s, 0.0, 200.0, 100.0, 50.0, None);
@@ -220,7 +220,7 @@ fn css_for_common_layers() {
 fn css_borders_follow_individual_stroke_sides() {
     let mut s = Session::new();
     let r = rect(&mut s, 0.0, 0.0, 100.0, 50.0, None);
-    set(&mut s, &[r], json!({"strokes": ["#000000"], "strokeWeight": 1, "strokeSides": [0, 0, 2, 0]}));
+    set(&mut s, &[r], json!({"strokes": [{"rgb": "#000000"}], "strokeWeight": 1, "strokeSides": [0, 0, 2, 0]}));
     let c = css(&mut s, r);
     assert!(c.contains("border-bottom: 2px solid #000000;"), "{c}");
     assert!(!c.contains("border:") && !c.contains("border-top") && !c.contains("border-right") && !c.contains("border-left"), "{c}");

@@ -20,7 +20,7 @@ fn component_code(s: &mut Session, id: NodeId, lang: &str) -> Value {
 /// "Show dot") and a "Bg" rectangle. Returns (card, title, dot).
 fn card(s: &mut Session) -> (NodeId, NodeId, NodeId) {
     let f = idv(&ex(s, "frame.add", json!({"x": 0, "y": 0, "width": 200, "height": 100, "name": "Card"})));
-    ex(s, "shape.rectangle", json!({"x": 0, "y": 0, "width": 200, "height": 100, "parent": f, "props": {"name": "Bg", "fill": "#eeeeee"}}));
+    ex(s, "shape.rectangle", json!({"x": 0, "y": 0, "width": 200, "height": 100, "parent": f, "props": {"name": "Bg", "fill": {"rgb": "#EEEEEE"}}}));
     let title = idv(&ex(s, "text.add", json!({"text": "Hello", "x": 10, "y": 10, "parent": f, "props": {"name": "Title"}})));
     let dot = idv(&ex(s, "shape.ellipse", json!({"x": 170, "y": 10, "width": 20, "height": 20, "parent": f, "props": {"name": "Dot"}})));
     let c = idv(&ex(s, "component.add", json!({"ids": [f]})));
@@ -35,7 +35,7 @@ fn button_set(s: &mut Session) -> (NodeId, NodeId, NodeId) {
     let mut variants = Vec::new();
     for (k, (state, color)) in [("Default", "#ff0000"), ("Hover", "#0000ff")].iter().enumerate() {
         let f = idv(&ex(s, "frame.add", json!({"x": k as f64 * 150.0, "y": 300, "width": 100, "height": 40, "name": format!("State={state}")})));
-        ex(s, "shape.rectangle", json!({"x": 0, "y": 0, "width": 100, "height": 40, "parent": f, "props": {"name": "Bg", "fill": color}}));
+        ex(s, "shape.rectangle", json!({"x": 0, "y": 0, "width": 100, "height": 40, "parent": f, "props": {"name": "Bg", "fill": {"rgb": color}}}));
         variants.push(idv(&ex(s, "component.add", json!({"ids": [f]}))));
     }
     let set = idv(&ex(s, "component.combineVariants", json!({"ids": variants.clone()})));
@@ -371,7 +371,7 @@ fn bound_variables_become_custom_properties() {
     let mut s = Session::new();
     let (c, _, _) = card(&mut s);
     ex(&mut s, "variable.addCollection", json!({"name": "Tokens"}));
-    ex(&mut s, "variable.add", json!({"collection": "Tokens", "name": "Colors/Brand 500", "type": "color", "value": "#3366FF"}));
+    ex(&mut s, "variable.add", json!({"collection": "Tokens", "name": "Colors/Brand 500", "type": "color", "value": {"rgb": "#3366FF"}}));
     ex(&mut s, "variable.bind", json!({"ids": [c], "field": "fill", "variable": "Colors/Brand 500"}));
     let css = code(&mut s, c, "css");
     assert!(css.contains("background: var(--colors-brand-500, #3366FF);"), "{css}");
@@ -385,8 +385,11 @@ fn case_colliding_variant_properties_get_distinct_data_attributes() {
     let mut variants = Vec::new();
     for (k, (first, second, fill)) in [("Small", "Big", "#0000FF"), ("Large", "Small", "#FF0000")].iter().enumerate() {
         let name = format!("Size={first}, size={second}");
-        let f =
-            idv(&ex(&mut s, "frame.add", json!({"x": k as f64 * 150.0, "y": 0, "width": 100, "height": 40, "name": name, "props": {"fill": fill}})));
+        let f = idv(&ex(
+            &mut s,
+            "frame.add",
+            json!({"x": k as f64 * 150.0, "y": 0, "width": 100, "height": 40, "name": name, "props": {"fill": {"rgb": fill}}}),
+        ));
         variants.push(idv(&ex(&mut s, "component.add", json!({"ids": [f]}))));
     }
     let set = idv(&ex(&mut s, "component.combineVariants", json!({"ids": variants})));

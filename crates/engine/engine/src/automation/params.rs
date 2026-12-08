@@ -1,5 +1,5 @@
 //! Parameter parsing helpers shared by commands (lenient: agents send numbers as strings, ids as
-//! "12" or "0:12", colours as hex or CSS).
+//! "12" or "0:12"). A colour is the shared `kdm.Color` object, never a bare string.
 
 use kition_design_color::{BlendMode, Color, Paint};
 use kition_design_doc::NodeId;
@@ -162,31 +162,33 @@ pub fn req_targets(cmd: &str, s: &Session, p: &Value) -> Result<Vec<NodeId>> {
     Ok(t)
 }
 
+/// A colour parameter: a `kdm.Color` object (`{"rgb": "#RRGGBB"}`, `alpha` 0 to 1 when not opaque).
 pub fn color_of(v: &Value) -> Option<Color> {
-    match v {
-        Value::String(s) => Color::parse_css(s),
-        Value::Object(_) => serde_json::from_value::<Color>(v.clone()).ok().map(Color::sanitized),
-        Value::Array(a) => {
-            let c: Vec<f32> = a.iter().filter_map(|x| x.as_f64()).map(|f| f as f32).collect();
-            match c.as_slice() {
-                [r, g, b] => Some(Color::new(*r, *g, *b, 1.0)),
-                [r, g, b, a] => Some(Color::new(*r, *g, *b, *a)),
-                _ => None,
-            }
-        }
-        _ => None,
-    }
+    kition_design_color::kdm::from_json(v).ok()
 }
 
 pub fn color(p: &Value, key: &str) -> Option<Color> {
     get(p, key).and_then(color_of)
 }
 
+/// The colour `v` given as parameter `key`, or an error that names the parameter, what it got and
+/// how to write a colour.
+pub fn color_res(cmd: &str, key: &str, v: &Value) -> Result<Color> {
+    kition_design_color::kdm::from_json(v).map_err(|e| bad(cmd, format!("`{key}`: {e}")))
+}
+
+/// Required colour parameter `key` ([`color_res`]).
+pub fn req_color(cmd: &str, p: &Value, key: &str) -> Result<Color> {
+    match get(p, key) {
+        Some(v) => color_res(cmd, key, v),
+        None => Err(bad(cmd, format!("`{key}` is required; {}", kition_design_color::kdm::HOW))),
+    }
+}
+
 /// Read the friendlier paint/effect JSON that the docs and MCP tools describe as the engine's own
-/// form: any `"color"` given as a CSS string ("#RRGGBB[AA]", "rgb(…)") becomes {r,g,b,a},
-/// `{"kind":"linearGradient"}` becomes `{"kind":"gradient","shape":"linear"}`, gradients get default
+/// form: `{"kind":"linearGradient"}` becomes `{"kind":"gradient","shape":"linear"}`, gradients get default
 /// handles (top to bottom) when `from`/`to`/`width` are missing, and stops given as plain colours
-/// are spread evenly. Anything else is left for serde to refuse.
+/// (`kdm.Color` objects) are spread evenly. Anything else is left for serde to refuse.
 pub fn normalize_paint(v: &mut Value) {
     normalize_paintish(v, 0);
 }
@@ -202,9 +204,6 @@ fn normalize_paintish(v: &mut Value, depth: usize) {
             }
         }
         Value::Object(o) => {
-            if let Some(c) = o.get("color").filter(|c| c.is_string()).and_then(color_of) {
-                o.insert("color".into(), serde_json::to_value(c).unwrap_or(Value::Null));
-            }
             let is_gradient = o.get("kind").and_then(Value::as_str).is_some_and(|t| t.to_ascii_lowercase().contains("gradient"));
             if is_gradient {
                 // Accept {"kind":"linearGradient"} as well as {"kind":"gradient","shape":"linear"}.
@@ -233,7 +232,7 @@ fn normalize_paintish(v: &mut Value, depth: usize) {
                 if let Some(Value::Array(stops)) = o.get_mut("stops") {
                     let n = stops.len();
                     for (i, s) in stops.iter_mut().enumerate() {
-                        if let Some(c) = color_of(s).filter(|_| s.is_string()) {
+                        if let Some(c) = color_of(s).filter(|_| s.get("color").is_none()) {
                             let pos = if n > 1 { i as f64 / (n - 1) as f64 } else { 0.0 };
                             *s = json!({"position": pos, "color": c});
                         } else {
@@ -247,7 +246,7 @@ fn normalize_paintish(v: &mut Value, depth: usize) {
     }
 }
 
-/// A paint from JSON: a colour string/object (solid), a full paint object or its shorthand
+/// A paint from JSON: a colour (`kdm.Color`, solid), a full paint object or its shorthand
 /// ([`normalize_paint`]).
 pub fn paint_of(v: &Value) -> Option<Paint> {
     if let Some(c) = color_of(v) {

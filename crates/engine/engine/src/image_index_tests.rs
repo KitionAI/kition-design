@@ -23,7 +23,7 @@ fn ex(s: &mut Session, cmd: &str, p: Value) -> Value {
 fn an_image_replaces_the_fill_at_index_in_place() {
     let mut s = Session::new();
     let r = NodeId(ex(&mut s, "shape.rectangle", json!({"x": 0, "y": 0, "width": 40, "height": 20}))["id"].as_u64().unwrap());
-    ex(&mut s, "fill.add", json!({"ids": [r], "color": "#0000FF"}));
+    ex(&mut s, "fill.add", json!({"ids": [r], "color": {"rgb": "#0000FF"}}));
     let count = s.doc().unwrap().node(r).unwrap().fills.len();
     assert!(count >= 2);
     ex(&mut s, "fill.set", json!({"ids": [r], "index": 0, "opacity": 0.5}));

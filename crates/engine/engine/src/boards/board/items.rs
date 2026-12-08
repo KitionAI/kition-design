@@ -278,7 +278,7 @@ pub(super) fn ink_cmd(s: &mut Session, p: &Value) -> Result<Value> {
     let page = s.page()?;
     let select = boolean(p, "select").unwrap_or(true);
     let mut q = json!({"type": "vector", "parent": page, "closed": false, "select": select, "name": if high { "Highlight" } else { "Ink" }, "props": {
-        "fills": [], "strokes": [color.to_css_hex()], "strokeWeight": weight, "strokeCap": "round", "strokeJoin": "round", "strokeAlign": "center",
+        "fills": [], "strokes": [kition_design_color::kdm::json(color)], "strokeWeight": weight, "strokeCap": "round", "strokeJoin": "round", "strokeAlign": "center",
     }});
     for k in ["path", "points"] {
         if let (Some(v), Some(o)) = (get(p, k), q.as_object_mut()) {

@@ -135,7 +135,7 @@ fn shapes_carry_text_and_change_outline() {
     s.execute("board.setStyle", &json!({"ids": [sh], "shape": "speechBubble", "fontSize": 24})).unwrap();
     assert_eq!(node(&s, sh).board, Some(BoardItem::Shape { shape: BoardShape::SpeechBubble }));
     assert_eq!(node(&s, id(&r, "text")).kind.text().unwrap().style.font_size, 24.0);
-    s.execute("board.setColor", &json!({"ids": [sh], "color": "#FF0000"})).unwrap();
+    s.execute("board.setColor", &json!({"ids": [sh], "color": {"rgb": "#FF0000"}})).unwrap();
     assert_eq!(node(&s, n.children[0]).fills[0].solid_color().map(|c| c.to_hex()), Some("FF0000".into()));
     assert!(s.execute("board.shape", &json!({"shape": "blob", "x": 0, "y": 0})).is_err());
 }

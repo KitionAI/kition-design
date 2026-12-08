@@ -10,7 +10,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { toast } from '@kition/tessera/ui'
 import { useDesignKit, useQuery, useView, type Interaction } from '../kit/hooks'
 import { useCanvasOverlay } from '../canvas/overlays'
-import { type Color, fromHex, readColor, toCssHex, withAlpha } from './color'
+import { type Color, colorJson, fromHex, readColor, toCssHex, withAlpha } from './color'
 import { ColorPicker, type ChangePhase, type ImagePreset, type PatternSource } from './ColorPicker'
 import { useSelectionData } from './data'
 import { type Paint, editColor, paintJson, readPaints, solid } from './paint'
@@ -98,9 +98,9 @@ function writeCommand(target: PickerTarget, paint: Paint, effect: Record<string,
     case 'textRange':
       return ['text.style', { id: target.id, start: target.start, end: target.end, textFills: [json] }]
     case 'page':
-      return ['page.setBackground', { color: toCssHex(withAlpha(c, 1)) }]
+      return ['page.setBackground', { color: colorJson(withAlpha(c, 1)) }]
     case 'variable':
-      return ['variable.set', { variable: target.id, mode: target.mode, value: toCssHex(c) }]
+      return ['variable.set', { variable: target.id, mode: target.mode, value: colorJson(c) }]
     case 'style':
       return null
   }

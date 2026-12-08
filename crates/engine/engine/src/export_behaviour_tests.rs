@@ -30,7 +30,7 @@ fn rect(s: &mut Session, x: f64, y: f64, w: f64, h: f64, fill: &str, parent: Opt
         p["parent"] = json!(parent);
     }
     let r = id(&ex(s, "shape.rectangle", p));
-    set(s, &[r], json!({"fills": [fill]}));
+    set(s, &[r], json!({"fills": [{"rgb": fill}]}));
     r
 }
 
@@ -166,7 +166,7 @@ fn export_file_names_take_the_suffix_and_slashes_make_folders() {
 fn export_formats_and_what_each_keeps() {
     let mut s = Session::new();
     let e = id(&ex(&mut s, "shape.ellipse", json!({"x": 0, "y": 0, "width": 40, "height": 40})));
-    set(&mut s, &[e], json!({"fills": ["#FF0000"]}));
+    set(&mut s, &[e], json!({"fills": [{"rgb": "#FF0000"}]}));
     let png = export(&mut s, json!({"ids": [e], "format": "png"}));
     let jpg = export(&mut s, json!({"ids": [e], "format": "jpg"}));
     let svg = export(&mut s, json!({"ids": [e], "format": "svg"}));
@@ -218,7 +218,7 @@ fn what_an_export_covers() {
     ];
     for (k, (align, w, want, why)) in strokes.into_iter().enumerate() {
         let r = rect(&mut s, 0.0, 200.0 * k as f64, 100.0, 50.0, "#FF0000", None);
-        set(&mut s, &[r], json!({"strokes": ["#000000"], "strokeWeight": w, "strokeAlign": align}));
+        set(&mut s, &[r], json!({"strokes": [{"rgb": "#000000"}], "strokeWeight": w, "strokeAlign": align}));
         assert_eq!(size(&mut s, r), want, "{why}");
     }
     // A shadow extends the export towards its offset: blur 4 reaches 6 (1.5 × blur, docs silent on
@@ -362,13 +362,13 @@ fn svg_export_options() {
     }
     // Strokes: simplified to stroke attributes by default.
     let st = rect(&mut s, 0.0, 200.0, 40.0, 40.0, "#FF0000", None);
-    set(&mut s, &[st], json!({"strokes": ["#000000"], "strokeWeight": 4, "strokeAlign": "center"}));
+    set(&mut s, &[st], json!({"strokes": [{"rgb": "#000000"}], "strokeWeight": 4, "strokeAlign": "center"}));
     let simple = text(&export(&mut s, json!({"ids": [st], "format": "svg"})));
     assert!(simple.contains("stroke-width=\"4\""), "simplify stroke is on by default: a stroke attribute where it can be");
     let exact = text(&export(&mut s, json!({"ids": [st], "format": "svg", "svgSimplifyStroke": false})));
     assert!(!exact.contains("stroke-width"), "with simplify stroke off, strokes are exact outlines");
     let inside = rect(&mut s, 100.0, 200.0, 40.0, 40.0, "#FF0000", None);
-    set(&mut s, &[inside], json!({"strokes": ["#000000"], "strokeWeight": 4, "strokeAlign": "inside", "cornerRadius": 8}));
+    set(&mut s, &[inside], json!({"strokes": [{"rgb": "#000000"}], "strokeWeight": 4, "strokeAlign": "inside", "cornerRadius": 8}));
     let svg = text(&export(&mut s, json!({"ids": [inside], "format": "svg"})));
     assert!(svg.contains("stroke-width=\"4\""), "an inside stroke on a rectangle simplifies too (the rectangle inset by half the weight)");
 }

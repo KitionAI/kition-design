@@ -78,7 +78,7 @@ fn basic(session: &mut Session, frame: u64) -> Result<(), String> {
         ("shape.ellipse", 240, 60, 120, 120, "#F2A541"),
         ("shape.rectangle", 40, 180, 320, 80, "#1F2937"),
     ] {
-        let params = json!({ "x": x, "y": y, "width": w, "height": h, "parent": frame, "props": { "fills": [fill] } });
+        let params = json!({ "x": x, "y": y, "width": w, "height": h, "parent": frame, "props": { "fills": [{ "rgb": fill }] } });
         run(session, command, params)?;
     }
     Ok(())
@@ -86,7 +86,7 @@ fn basic(session: &mut Session, frame: u64) -> Result<(), String> {
 
 /// `examples/conformance.rs`'s `text_overflow`: a long text in a box too short for it.
 fn text_overflow(session: &mut Session, frame: u64) -> Result<(), String> {
-    let params = json!({ "text": LONG, "x": 40, "y": 40, "parent": frame, "props": { "fontSize": 16, "fills": ["#111111"] } });
+    let params = json!({ "text": LONG, "x": 40, "y": 40, "parent": frame, "props": { "fontSize": 16, "fills": [{"rgb": "#111111"}] } });
     let text = id(&run(session, "text.add", params)?)?;
     run(session, "node.set", json!({ "id": text, "props": { "textAutoResize": "none", "width": 160, "height": 20 } })).map(drop)
 }
@@ -96,7 +96,7 @@ fn text_overflow(session: &mut Session, frame: u64) -> Result<(), String> {
 fn two_pages(session: &mut Session, card: u64) -> Result<(), String> {
     run(session, "page.rename", json!({ "name": "Home" }))?;
     run(session, "node.set", json!({ "id": card, "props": { "name": "Card" } }))?;
-    let rectangle = json!({ "x": 40, "y": 40, "width": 160, "height": 100, "parent": card, "props": { "fills": ["#5645D4"] } });
+    let rectangle = json!({ "x": 40, "y": 40, "width": 160, "height": 100, "parent": card, "props": { "fills": [{"rgb": "#5645D4"}] } });
     let boxed = id(&run(session, "shape.rectangle", rectangle)?)?;
     run(session, "node.set", json!({ "id": boxed, "props": { "name": "Box" } }))?;
     let pricing = id(&run(session, "page.add", json!({ "name": "Pricing" }))?)?;

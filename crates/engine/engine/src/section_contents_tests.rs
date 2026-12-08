@@ -35,7 +35,7 @@ fn hidden_contents_skip_rendering_and_hit_testing() {
     let mut s = Session::new();
     let sec = section(&mut s, 0.0, 0.0, 200.0, 200.0);
     let r = id(s.execute("shape.rectangle", &json!({"x": 50, "y": 50, "width": 40, "height": 40, "parent": sec})).unwrap());
-    s.execute("node.set", &json!({"id": r, "props": {"fills": ["#FF0000"]}})).unwrap();
+    s.execute("node.set", &json!({"id": r, "props": {"fills": [{"rgb": "#FF0000"}]}})).unwrap();
     let page = s.page().unwrap();
     assert_eq!(s.doc().unwrap().hit_test(page, Point::new(60.0, 60.0), 0.0, None), Some(r));
     assert_eq!(pixel(&s, sec, 60, 60), [255, 0, 0, 255]);
@@ -96,7 +96,7 @@ fn ready_for_dev_turns_changed_until_resolved() {
     s.execute("node.set", &json!({"id": other, "props": {"opacity": 0.5}})).unwrap();
     assert!(!changed(&mut s, sec));
     // Editing a layer inside: both the frame and the section around it changed.
-    s.execute("node.set", &json!({"id": r, "props": {"fills": ["#00FF00"]}})).unwrap();
+    s.execute("node.set", &json!({"id": r, "props": {"fills": [{"rgb": "#00FF00"}]}})).unwrap();
     assert!(changed(&mut s, sec) && changed(&mut s, f));
     s.undo().unwrap();
     assert!(!changed(&mut s, sec), "undo takes the change back");

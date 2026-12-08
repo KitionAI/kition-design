@@ -27,8 +27,8 @@ fn a_property_write_holds_only_its_property_and_a_move_holds_its_parent() {
 fn indexed_paint_writes_hold_the_item_and_bindings() {
     let mut doc = DesignDocument::create("Premises.kdesign", 320, 240).unwrap();
     let id = doc.inspect().unwrap()["tree"][0]["id"].clone();
-    doc.execute("fill.add", json!({"ids":[id],"paint":"#f00"})).unwrap();
-    let under = doc.under("fill.set", &json!({"ids":[id],"index":0,"color":"#0f0"})).unwrap().unwrap();
+    doc.execute("fill.add", json!({"ids":[id],"paint":{"rgb": "#FF0000"}})).unwrap();
+    let under = doc.under("fill.set", &json!({"ids":[id],"index":0,"color":{"rgb": "#00FF00"}})).unwrap().unwrap();
     let need = under.premises.iter().find(|p| p.id == id).unwrap();
     // List-style synchronization reads the list; mode bindings are independent of this edit.
     assert_eq!(need.fields.as_ref().unwrap(), &["bindings.bound", "bindings.styles", "fills"]);

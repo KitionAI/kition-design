@@ -26,7 +26,7 @@ fn set_mode(s: &mut Session, n: NodeId, mode: Value) {
 /// A "Tone" collection whose variable `c` is red in mode A and blue in mode B.
 fn tone(s: &mut Session) {
     run(s, "variable.addCollection", json!({"name": "Tone", "modes": ["A", "B"]}));
-    run(s, "variable.add", json!({"collection": "Tone", "name": "c", "type": "color", "values": {"A": "#FF0000", "B": "#0000FF"}}));
+    run(s, "variable.add", json!({"collection": "Tone", "name": "c", "type": "color", "values": {"A": {"rgb": "#FF0000"}, "B": {"rgb": "#0000FF"}}}));
 }
 
 /// A component filled from `c`, on `mode` when one is given.

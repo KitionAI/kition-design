@@ -11,7 +11,11 @@ fn post(s: &mut Session) -> NodeId {
     let f = idv(&ex(s, "frame.add", json!({"x": 0, "y": 0, "width": 1080, "height": 1350, "name": "Post"})));
     ex(s, "text.add", json!({"text": "Title", "x": 80, "y": 80, "parent": f, "props": {"name": "Title"}}));
     ex(s, "text.add", json!({"text": "R$ 0", "x": 80, "y": 1200, "parent": f, "props": {"name": "Price"}}));
-    ex(s, "shape.rectangle", json!({"x": 80, "y": 40, "width": 200, "height": 32, "parent": f, "props": {"name": "Badge", "fill": "#3DDC97"}}));
+    ex(
+        s,
+        "shape.rectangle",
+        json!({"x": 80, "y": 40, "width": 200, "height": 32, "parent": f, "props": {"name": "Badge", "fill": {"rgb": "#3DDC97"}}}),
+    );
     f
 }
 
@@ -38,7 +42,7 @@ fn each_row_fills_a_copy_in_one_undo_step() {
         json!({"id": f, "rows": [
             {"name": "Slide 1", "Title": "Site em 7 dias", "Price": 5500},
             {"name": "Slide 2", "Title": "WhatsApp com IA", "Badge": {"hidden": true}},
-            {"Title": "Agenda sozinha", "Badge": {"fill": "#7C5CFF"}, "Subtitle": "nope"}
+            {"Title": "Agenda sozinha", "Badge": {"fill": {"rgb": "#7C5CFF"}}, "Subtitle": "nope"}
         ]}),
     );
     let ids: Vec<NodeId> = r["ids"].as_array().unwrap().iter().map(|v| NodeId(v.as_u64().unwrap())).collect();

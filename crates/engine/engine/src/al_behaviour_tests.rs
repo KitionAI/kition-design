@@ -13,7 +13,7 @@ fn id(v: Value) -> NodeId {
 }
 
 fn rect(s: &mut Session, parent: NodeId, w: f64, h: f64, fill: &str) -> NodeId {
-    id(s.execute("shape.rectangle", &json!({"parent": parent, "x": 0, "y": 0, "width": w, "height": h, "props": {"fill": fill}})).unwrap())
+    id(s.execute("shape.rectangle", &json!({"parent": parent, "x": 0, "y": 0, "width": w, "height": h, "props": {"fill": {"rgb": fill}}})).unwrap())
 }
 
 /// A frame with auto layout (no padding, no gap) and the given extra props.
@@ -111,7 +111,7 @@ fn new_auto_layout_includes_inside_strokes() {
     // Documented: by default inside strokes are included in auto layout sizes.
     let mut s = Session::new();
     let f = id(s.execute("frame.add", &json!({"x": 0, "y": 0, "width": 100, "height": 100})).unwrap());
-    set(&mut s, f, json!({"stroke": "#000000", "strokeWeight": 3, "strokeAlign": "inside"}));
+    set(&mut s, f, json!({"stroke": {"rgb": "#000000"}, "strokeWeight": 3, "strokeAlign": "inside"}));
     s.execute("layout.add", &json!({"ids": [f]})).unwrap();
     assert!(s.doc().unwrap().node(f).unwrap().layout.as_ref().unwrap().strokes_included);
     set(&mut s, f, json!({"padding": 0, "sizingH": "hug", "sizingV": "hug"}));
@@ -242,7 +242,7 @@ fn adding_auto_layout_to_a_stroked_frame_keeps_its_size() {
     // distance to the edges less that stroke: the frame keeps its size and the child its place.
     let mut s = Session::new();
     let f = id(s.execute("frame.add", &json!({"x": 0, "y": 0, "width": 327, "height": 48})).unwrap());
-    set(&mut s, f, json!({"stroke": "#D0D0D0", "strokeWeight": 1, "strokeAlign": "inside"}));
+    set(&mut s, f, json!({"stroke": {"rgb": "#D0D0D0"}, "strokeWeight": 1, "strokeAlign": "inside"}));
     let r = rect(&mut s, f, 68.0, 15.0, "#000000");
     set(&mut s, r, json!({"x": 20, "y": 13}));
     // A hidden child and one placed absolutely take no part in the inference.

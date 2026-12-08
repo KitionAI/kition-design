@@ -14,7 +14,7 @@ fn design() -> (DesignDocument, Value, Value) {
     let mut doc = DesignDocument::create("Design.kdesign", 400, 300).unwrap();
     let frame = doc.query("layers", &json!({})).unwrap()["rows"][0]["id"].clone();
     let rect = doc.execute("shape.rectangle", json!({ "x": 20, "y": 20, "width": 120, "height": 80, "parent": frame })).unwrap()["id"].clone();
-    doc.execute("fill.set", json!({ "ids": [rect], "color": "#ff0000" })).unwrap();
+    doc.execute("fill.set", json!({ "ids": [rect], "color": {"rgb": "#FF0000"} })).unwrap();
     doc.execute("edit.deselectAll", json!({})).unwrap();
     doc.mark_saved();
     (doc, frame, rect)
@@ -241,7 +241,7 @@ fn text_styles_and_text_previews() {
     assert_eq!(title["style"]["fontSize"], 32.0, "{title}");
     let id = title["id"].as_str().unwrap();
     assert!(style.to_string().contains(id) || !id.is_empty());
-    let sample = doc.text_preview(&json!({ "styleId": id, "color": "#5645d4" })).unwrap();
+    let sample = doc.text_preview(&json!({ "styleId": id, "color": {"rgb": "#5645D4"} })).unwrap();
     assert!(is_png(&sample));
     assert!(png_size(&sample).1 > png_size(&doc.text_preview(&json!({ "family": family })).unwrap()).1, "32 px type is taller than 13 px");
     assert!(doc.text_preview(&json!({})).is_err());
@@ -346,7 +346,7 @@ fn paint_and_blur_handles_map_the_unit_box_to_document_pixels() {
     let (mut doc, _, rect) = design();
     assert_eq!(doc.query("paintHandles", &json!({ "id": rect, "index": 0 })).unwrap()["kind"], "none", "a solid has no handles");
     let gradient = json!({ "kind": "gradient", "shape": "linear",
-        "stops": [{ "position": 0, "color": "#ff0000" }, { "position": 1, "color": "#0000ff" }],
+        "stops": [{ "position": 0, "color": {"rgb": "#FF0000"} }, { "position": 1, "color": {"rgb": "#0000FF"} }],
         "from": [0, 0.5], "to": [1, 0.5], "width": [0, 1] });
     doc.execute("fill.set", json!({ "ids": [rect], "index": 0, "paint": gradient })).unwrap();
     let h = doc.query("paintHandles", &json!({ "id": rect, "index": 0 })).unwrap();

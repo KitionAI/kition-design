@@ -166,7 +166,7 @@ fn styles_labels_and_their_refusals() {
     // A palette colour on a line draws in its deeper shade; a hex colour as given.
     s.execute("board.setColor", &json!({"ids": [c], "color": "blue"})).unwrap();
     assert!(node(&s, c).strokes[0].solid_color().is_some() && node(&s, c).strokes[0].solid_color() != board_color("blue"));
-    s.execute("board.setColor", &json!({"ids": [c], "color": "#123456"})).unwrap();
+    s.execute("board.setColor", &json!({"ids": [c], "color": {"rgb": "#123456"}})).unwrap();
     assert_eq!(node(&s, c).strokes[0].solid_color().map(|c| c.to_hex()), Some("123456".into()));
     // Next stickies on each side, and refusals.
     for (side, dx, dy) in [("below", 0.0, 224.0), ("left", -224.0, 0.0), ("above", 0.0, -224.0)] {
@@ -201,7 +201,7 @@ fn the_shape_stamp_highlighter_and_connector_tools_and_double_clicks() {
     assert!(s.execute("tool.stamp", &json!({"stamp": "skull"})).is_err());
     s.execute("tool.highlighter", &json!({"color": "pink"})).unwrap();
     assert_eq!(Some(s.tool.board.highlighter), board_color("pink"));
-    s.execute("tool.marker", &json!({"color": "#336699"})).unwrap();
+    s.execute("tool.marker", &json!({"color": {"rgb": "#336699"}})).unwrap();
     assert_eq!(s.tool.board.marker.to_hex(), "336699");
     // A connector drag that is only a click, or from an object to itself, makes nothing.
     s.execute("tool.connector", &json!({"style": "straight"})).unwrap();

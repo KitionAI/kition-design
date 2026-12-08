@@ -14,10 +14,10 @@ fn design() -> (DesignDocument, Value, Value, Value) {
     let mut doc = DesignDocument::create("Proto.kdesign", 400, 300).unwrap();
     let a = doc.query("layers", &json!({})).unwrap()["rows"][0]["id"].clone();
     let button = doc.execute("shape.rectangle", json!({ "x": 20, "y": 20, "width": 120, "height": 80, "parent": a })).unwrap()["id"].clone();
-    doc.execute("fill.set", json!({ "ids": [button], "color": "#ff0000" })).unwrap();
+    doc.execute("fill.set", json!({ "ids": [button], "color": {"rgb": "#FF0000"} })).unwrap();
     let b = doc.execute("frame.add", json!({ "x": 600, "y": 0, "width": 400, "height": 300 })).unwrap()["id"].clone();
     let panel = doc.execute("shape.rectangle", json!({ "x": 0, "y": 0, "width": 400, "height": 300, "parent": b })).unwrap()["id"].clone();
-    doc.execute("fill.set", json!({ "ids": [panel], "color": "#0000ff" })).unwrap();
+    doc.execute("fill.set", json!({ "ids": [panel], "color": {"rgb": "#0000FF"} })).unwrap();
     doc.execute("edit.deselectAll", json!({})).unwrap();
     doc.mark_saved();
     (doc, a, button, b)
@@ -154,7 +154,7 @@ fn overlays_open_centred_and_close_on_a_click_outside() {
     let menu = doc.execute("frame.add", json!({ "x": 0, "y": 600, "width": 100, "height": 50 })).unwrap()["id"].clone();
     doc.execute(
         "proto.interaction.add",
-        json!({ "id": button, "action": { "kind": "openOverlay", "dest": menu, "background": "#00000080" }, "transition": { "kind": "moveIn", "direction": "top" } }),
+        json!({ "id": button, "action": { "kind": "openOverlay", "dest": menu, "background": {"rgb": "#000000", "alpha": 0.50196} }, "transition": { "kind": "moveIn", "direction": "top" } }),
     )
     .unwrap();
     start(&mut doc, &a);
@@ -317,7 +317,7 @@ fn smart_animate_tweens_matching_layers() {
     let b = doc.execute("frame.add", json!({ "x": 600, "y": 0, "width": 400, "height": 300 })).unwrap()["id"].clone();
     for (frame, x) in [(&a, 0), (&b, 300)] {
         let r = doc.execute("shape.rectangle", json!({ "x": x, "y": 100, "width": 100, "height": 100, "parent": frame })).unwrap()["id"].clone();
-        doc.execute("fill.set", json!({ "ids": [r], "color": "#00ff00" })).unwrap();
+        doc.execute("fill.set", json!({ "ids": [r], "color": {"rgb": "#00FF00"} })).unwrap();
         doc.execute("node.set", json!({ "ids": [r], "props": { "name": "Box" } })).unwrap();
     }
     doc.execute(

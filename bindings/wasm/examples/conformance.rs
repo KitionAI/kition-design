@@ -38,7 +38,11 @@ fn frame(doc: &DesignDocument) -> u64 {
 
 fn rectangle(doc: &mut DesignDocument, x: f64, y: f64, w: f64, h: f64, color: &str) -> Result<u64, String> {
     let parent = frame(doc);
-    id_of(&run(doc, "shape.rectangle", json!({ "x": x, "y": y, "width": w, "height": h, "parent": parent, "props": { "fills": [color] } }))?)
+    id_of(&run(
+        doc,
+        "shape.rectangle",
+        json!({ "x": x, "y": y, "width": w, "height": h, "parent": parent, "props": { "fills": [{ "rgb": color }] } }),
+    )?)
 }
 
 fn text(doc: &mut DesignDocument, characters: &str, x: f64, y: f64, props: Value) -> Result<u64, String> {
@@ -54,7 +58,7 @@ fn set(doc: &mut DesignDocument, id: u64, props: Value) -> Result<(), String> {
 fn brand(doc: &mut DesignDocument) -> Result<String, String> {
     let collection = run(doc, "variable.addCollection", json!({ "name": "Colors" }))?;
     let collection = collection["id"].as_str().or_else(|| collection["result"]["id"].as_str()).ok_or("no collection id")?.to_owned();
-    let variable = run(doc, "variable.add", json!({ "collection": collection, "name": "Brand", "type": "color", "value": "#5645D4" }))?;
+    let variable = run(doc, "variable.add", json!({ "collection": collection, "name": "Brand", "type": "color", "value": {"rgb": "#5645D4"} }))?;
     variable["id"].as_str().or_else(|| variable["result"]["id"].as_str()).map(str::to_owned).ok_or_else(|| format!("no variable id in {variable}"))
 }
 
@@ -63,7 +67,11 @@ const LONG: &str = "Kition Design lays this sentence out in a narrow box, so it 
 fn basic(doc: &mut DesignDocument) -> Result<(), String> {
     rectangle(doc, 40.0, 40.0, 160.0, 100.0, "#5645D4")?;
     let parent = frame(doc);
-    run(doc, "shape.ellipse", json!({ "x": 240, "y": 60, "width": 120, "height": 120, "parent": parent, "props": { "fills": ["#F2A541"] } }))?;
+    run(
+        doc,
+        "shape.ellipse",
+        json!({ "x": 240, "y": 60, "width": 120, "height": 120, "parent": parent, "props": { "fills": [{"rgb": "#F2A541"}] } }),
+    )?;
     rectangle(doc, 40.0, 180.0, 320.0, 80.0, "#1F2937")?;
     Ok(())
 }
@@ -131,12 +139,12 @@ fn broken_flow(doc: &mut DesignDocument) -> Result<(), String> {
 }
 
 fn text_overflow(doc: &mut DesignDocument) -> Result<(), String> {
-    let id = text(doc, LONG, 40.0, 40.0, json!({ "fontSize": 16, "fills": ["#111111"] }))?;
+    let id = text(doc, LONG, 40.0, 40.0, json!({ "fontSize": 16, "fills": [{"rgb": "#111111"}] }))?;
     set(doc, id, json!({ "textAutoResize": "none", "width": 160, "height": 20 }))
 }
 
 fn low_contrast(doc: &mut DesignDocument) -> Result<(), String> {
-    text(doc, "Pale caption", 40.0, 40.0, json!({ "fontSize": 14, "fills": ["#D9D9D9"] })).map(|_| ())
+    text(doc, "Pale caption", 40.0, 40.0, json!({ "fontSize": 14, "fills": [{"rgb": "#D9D9D9"}] })).map(|_| ())
 }
 
 fn missing_variable(doc: &mut DesignDocument) -> Result<(), String> {
@@ -178,12 +186,12 @@ fn empty_component(doc: &mut DesignDocument) -> Result<(), String> {
 }
 
 fn font_substituted(doc: &mut DesignDocument) -> Result<(), String> {
-    text(doc, "Set in a font the kit lacks", 40.0, 40.0, json!({ "fontFamily": "Kition Absent Sans", "fontSize": 16, "fills": ["#111111"] }))
+    text(doc, "Set in a font the kit lacks", 40.0, 40.0, json!({ "fontFamily": "Kition Absent Sans", "fontSize": 16, "fills": [{"rgb": "#111111"}] }))
         .map(|_| ())
 }
 
 fn text_ellipsis(doc: &mut DesignDocument) -> Result<(), String> {
-    let id = text(doc, LONG, 40.0, 40.0, json!({ "fontSize": 16, "fills": ["#111111"] }))?;
+    let id = text(doc, LONG, 40.0, 40.0, json!({ "fontSize": 16, "fills": [{"rgb": "#111111"}] }))?;
     set(doc, id, json!({ "textAutoResize": "truncate", "width": 160, "height": 20 }))
 }
 
@@ -194,7 +202,7 @@ fn unbound_color(doc: &mut DesignDocument) -> Result<(), String> {
 
 fn unused_style(doc: &mut DesignDocument) -> Result<(), String> {
     rectangle(doc, 40.0, 40.0, 120.0, 80.0, "#5645D4")?;
-    run(doc, "style.add", json!({ "type": "paint", "name": "Brand/Unused", "value": [{ "kind": "solid", "color": "#0E9F6E" }] }))?;
+    run(doc, "style.add", json!({ "type": "paint", "name": "Brand/Unused", "value": [{ "kind": "solid", "color": {"rgb": "#0E9F6E"} }] }))?;
     Ok(())
 }
 
@@ -291,7 +299,7 @@ fn main() -> Result<(), String> {
     files.push((
         "edit.json".to_owned(),
         (serde_json::to_string_pretty(&json!({
-            "steps": [{ "command": "shape.ellipse", "params": { "x": 300, "y": 200, "width": 60, "height": 60, "props": { "fills": ["#0E9F6E"] } } }]
+            "steps": [{ "command": "shape.ellipse", "params": { "x": 300, "y": 200, "width": 60, "height": 60, "props": { "fills": [{"rgb": "#0E9F6E"}] } } }]
         }))
         .map_err(|e| e.to_string())?
             + "\n")

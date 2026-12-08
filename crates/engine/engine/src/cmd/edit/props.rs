@@ -404,7 +404,10 @@ pub(super) fn paint_set(s: &mut Session, p: &Value, fills: bool) -> Result<Value
         Some(v) => Some(paint_of(v).ok_or_else(|| bad(cmd, "invalid paint"))?),
         None => None,
     };
-    let col = color(p, "color");
+    let col = match get(p, "color") {
+        Some(v) => Some(crate::params::color_res(cmd, "color", v)?),
+        None => None,
+    };
     let doc = s.doc_mut()?;
     for i in ids {
         let n = doc.get_mut(i)?;

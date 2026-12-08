@@ -16,7 +16,7 @@ fn id(v: Value) -> NodeId {
 }
 
 fn rect(s: &mut Session, parent: Option<NodeId>, (x, y, w, h): (f64, f64, f64, f64), fill: &str) -> NodeId {
-    let mut p = json!({"x": x, "y": y, "width": w, "height": h, "props": {"fill": fill}});
+    let mut p = json!({"x": x, "y": y, "width": w, "height": h, "props": {"fill": {"rgb": fill}}});
     if let Some(parent) = parent {
         p["parent"] = json!(parent);
     }
@@ -36,7 +36,7 @@ fn the_eyedropper_picks_the_colour_seen_and_fills_the_selection() {
     // Documented: the eyedropper picks the colour under the pointer as it looks on the canvas and
     // applies it to the selected layer's fill (opaque: the colour seen, not a layer's alpha).
     let mut s = Session::new();
-    s.execute("page.setBackground", &json!({"color": "#FFFFFF"})).unwrap();
+    s.execute("page.setBackground", &json!({"color": {"rgb": "#FFFFFF"}})).unwrap();
     let a = rect(&mut s, None, (0.0, 0.0, 100.0, 100.0), "#FF0000");
     set(&mut s, a, json!({"opacity": 0.5}));
     let b = rect(&mut s, None, (200.0, 0.0, 50.0, 50.0), "#00FF00");
@@ -58,7 +58,7 @@ fn the_eyedropper_of_a_colour_picker_samples_without_filling() {
     // Opened from a colour picker (`apply: false`), the eyedropper hands the colour to the picker,
     // which writes it to its own paint (a stroke, an effect...): the fill stays as it was.
     let mut s = Session::new();
-    s.execute("page.setBackground", &json!({"color": "#FFFFFF"})).unwrap();
+    s.execute("page.setBackground", &json!({"color": {"rgb": "#FFFFFF"}})).unwrap();
     rect(&mut s, None, (0.0, 0.0, 100.0, 100.0), "#FF0000");
     let b = rect(&mut s, None, (200.0, 0.0, 50.0, 50.0), "#00FF00");
     s.execute("select.set", &json!({"ids": [b]})).unwrap();
@@ -80,7 +80,7 @@ fn the_eyedropper_of_a_colour_picker_samples_without_filling() {
 fn blend_modes_and_effects_through_commands() {
     let mut s = Session::new();
     let r = rect(&mut s, None, (0.0, 0.0, 40.0, 40.0), "#CC6633");
-    s.execute("fill.add", &json!({"ids": [r], "paint": "#66CCEE"})).unwrap();
+    s.execute("fill.add", &json!({"ids": [r], "paint": {"rgb": "#66CCEE"}})).unwrap();
     s.execute("fill.set", &json!({"ids": [r], "index": 1, "blend": "plusDarker", "opacity": 50})).unwrap();
     let n = s.doc().unwrap().node(r).unwrap();
     assert_eq!((n.fills[1].blend, n.fills[1].opacity), (BlendMode::PlusDarker, 0.5));

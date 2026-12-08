@@ -47,7 +47,7 @@ fn core(path: &str) -> (Session, String) {
     ex(
         &mut lib,
         "variable.add",
-        json!({"collection": "Theme", "name": "primary", "type": "color", "values": {"Light": "#0000ff", "Dark": "#ffffff"}}),
+        json!({"collection": "Theme", "name": "primary", "type": "color", "values": {"Light": {"rgb": "#0000FF"}, "Dark": {"rgb": "#FFFFFF"}}}),
     );
     ex(&mut lib, "variable.add", json!({"collection": "Theme", "name": "radius", "type": "number", "value": 4}));
     ex(&mut lib, "variable.addCollection", json!({"name": "Other"}));
@@ -109,7 +109,7 @@ fn an_extended_collection_can_be_extended_again() {
         .unwrap()
         .to_string();
     let bprimary = var(&brand, &bext, "primary").id.clone();
-    ex(&mut brand, "variable.set", json!({"variable": bprimary, "mode": "Light", "value": "#ff0000"}));
+    ex(&mut brand, "variable.set", json!({"variable": bprimary, "mode": "Light", "value": {"rgb": "#FF0000"}}));
     ex(&mut brand, "variable.add", json!({"collection": bext, "name": "logo", "type": "number", "value": 3}));
     let brand_id = ex(&mut brand, "library.publish", json!({}))["id"].as_str().unwrap().to_string();
     ex(&mut brand, "file.saveAs", json!({"path": brand_path}));
@@ -132,7 +132,7 @@ fn an_extended_collection_can_be_extended_again() {
 
     // The core changes: the brand accepts and republishes, then the product accepts. Values
     // follow down the chain; each level's overrides stay.
-    ex(&mut core_lib, "variable.set", json!({"variable": "primary", "mode": "Dark", "value": "#222222"}));
+    ex(&mut core_lib, "variable.set", json!({"variable": "primary", "mode": "Dark", "value": {"rgb": "#222222"}}));
     ex(&mut core_lib, "variable.set", json!({"variable": "radius", "mode": "Light", "value": 6}));
     republish(&mut core_lib);
     ex(&mut brand, "library.acceptUpdates", json!({}));

@@ -64,7 +64,7 @@ fn repeat_rejects_missing_command_and_self_reference() {
 fn node_set_and_errors_roll_back() {
     let mut s = sess();
     let rid = id(&s.execute("shape.rectangle", &json!({"x": 0, "y": 0, "width": 10, "height": 10})).unwrap());
-    s.execute("node.set", &json!({"id": rid, "props": {"fill": "#ff0000", "cornerRadius": 4, "opacity": 0.5, "name": "Red"}})).unwrap();
+    s.execute("node.set", &json!({"id": rid, "props": {"fill": {"rgb": "#FF0000"}, "cornerRadius": 4, "opacity": 0.5, "name": "Red"}})).unwrap();
     let n = s.doc().unwrap().node(rid).unwrap().clone();
     assert_eq!(n.name, "Red");
     assert_eq!(n.corners.radii, [4.0; 4]);
@@ -195,7 +195,7 @@ fn components_and_instances_sync() {
     assert_eq!(doc.node(i).unwrap().children.len(), 1);
     let inst_label = doc.node(i).unwrap().children[0];
     // Edit the main: instance follows.
-    s.execute("node.set", &json!({"id": c, "props": {"fill": "#00ff00"}})).unwrap();
+    s.execute("node.set", &json!({"id": c, "props": {"fill": {"rgb": "#00FF00"}}})).unwrap();
     assert_eq!(s.doc().unwrap().node(i).unwrap().fills[0].solid_color().unwrap().to_hex(), "00FF00");
     // Override text in the instance, then change main text: override wins.
     s.execute("text.set", &json!({"id": inst_label, "characters": "Cancel"})).unwrap();
@@ -221,13 +221,13 @@ fn variants_switch() {
     let a = id(&s
         .execute(
             "node.add",
-            &json!({"type": "component", "x": 0, "y": 0, "width": 40, "height": 40, "name": "State=Default", "props": {"fill": "#ff0000"}}),
+            &json!({"type": "component", "x": 0, "y": 0, "width": 40, "height": 40, "name": "State=Default", "props": {"fill": {"rgb": "#FF0000"}}}),
         )
         .unwrap());
     let b = id(&s
         .execute(
             "node.add",
-            &json!({"type": "component", "x": 60, "y": 0, "width": 40, "height": 40, "name": "State=Hover", "props": {"fill": "#0000ff"}}),
+            &json!({"type": "component", "x": 60, "y": 0, "width": 40, "height": 40, "name": "State=Hover", "props": {"fill": {"rgb": "#0000FF"}}}),
         )
         .unwrap());
     s.execute("component.combineVariants", &json!({"ids": [a, b]})).unwrap();
@@ -241,18 +241,21 @@ fn variants_switch() {
 #[test]
 fn styles_and_variables() {
     let mut s = sess();
-    let r = id(&s.execute("shape.rectangle", &json!({"x": 0, "y": 0, "width": 10, "height": 10, "props": {"fill": "#123456"}})).unwrap());
+    let r = id(&s.execute("shape.rectangle", &json!({"x": 0, "y": 0, "width": 10, "height": 10, "props": {"fill": {"rgb": "#123456"}}})).unwrap());
     let st = s.execute("style.add", &json!({"type": "paint", "name": "Brand/Primary", "from": r})).unwrap();
     let sid = st["id"].as_str().unwrap().to_string();
     let r2 = id(&s.execute("shape.rectangle", &json!({"x": 20, "y": 0, "width": 10, "height": 10})).unwrap());
     s.execute("style.apply", &json!({"ids": [r2], "style": "Brand/Primary"})).unwrap();
     assert_eq!(s.doc().unwrap().node(r2).unwrap().fills[0].solid_color().unwrap().to_hex(), "123456");
-    s.execute("style.set", &json!({"style": sid, "value": ["#ff00ff"]})).unwrap();
+    s.execute("style.set", &json!({"style": sid, "value": [{"rgb": "#FF00FF"}]})).unwrap();
     assert_eq!(s.doc().unwrap().node(r2).unwrap().fills[0].solid_color().unwrap().to_hex(), "FF00FF");
     // Variables with modes.
     s.execute("variable.addCollection", &json!({"name": "Theme", "modes": ["Light", "Dark"]})).unwrap();
-    s.execute("variable.add", &json!({"collection": "Theme", "name": "bg", "type": "color", "values": {"Light": "#ffffff", "Dark": "#000000"}}))
-        .unwrap();
+    s.execute(
+        "variable.add",
+        &json!({"collection": "Theme", "name": "bg", "type": "color", "values": {"Light": {"rgb": "#FFFFFF"}, "Dark": {"rgb": "#000000"}}}),
+    )
+    .unwrap();
     s.execute("variable.bind", &json!({"ids": [r], "field": "fill", "variable": "bg"})).unwrap();
     assert_eq!(s.doc().unwrap().node(r).unwrap().fills[0].solid_color().unwrap().to_hex(), "FFFFFF");
     let page = s.page().unwrap();
@@ -599,7 +602,7 @@ fn document_colors_are_counted_per_page() {
     let mut s = sess();
     for (i, c) in ["#FF0000", "#FF0000", "#00FF00"].iter().enumerate() {
         let r = id(&s.execute("shape.rectangle", &json!({"x": i * 20, "y": 0, "width": 10, "height": 10})).unwrap());
-        s.execute("node.set", &json!({"id": r, "props": {"fills": [c], "strokes": ["#0000FF"]}})).unwrap();
+        s.execute("node.set", &json!({"id": r, "props": {"fills": [{"rgb": c}], "strokes": [{"rgb": "#0000FF"}]}})).unwrap();
     }
     let v = s.execute("paint.documentColors", &json!({})).unwrap();
     let list: Vec<(String, u64)> =

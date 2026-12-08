@@ -35,7 +35,7 @@ fn page(s: &mut Session, name: &str, width: f64, row_dir: &str) -> (NodeId, Node
 
 fn brand(s: &mut Session) {
     ex(s, "variable.addCollection", json!({"name": "Brand"}));
-    ex(s, "variable.add", json!({"collection": "Brand", "name": "Brand/Accent", "type": "color", "value": "#3DDC97"}));
+    ex(s, "variable.add", json!({"collection": "Brand", "name": "Brand/Accent", "type": "color", "value": {"rgb": "#3DDC97"}}));
     ex(s, "variable.add", json!({"collection": "Brand", "name": "card", "type": "number", "value": 12}));
     ex(s, "variable.add", json!({"collection": "Brand", "name": "fade", "type": "number", "value": 0.5}));
 }
@@ -62,7 +62,7 @@ fn utilities_replace_the_stylesheet_and_variables_become_theme_utilities() {
 fn per_side_strokes_are_borders_on_those_sides() {
     let mut s = Session::new();
     let f = idv(&ex(&mut s, "frame.add", json!({"x": 0, "y": 0, "width": 300, "height": 60, "name": "Nav"})));
-    ex(&mut s, "node.set", json!({"id": f, "props": {"strokes": ["#262A31"], "strokeWeight": 1, "strokeSides": [0, 0, 1, 0]}}));
+    ex(&mut s, "node.set", json!({"id": f, "props": {"strokes": [{"rgb": "#262A31"}], "strokeWeight": 1, "strokeSides": [0, 0, 1, 0]}}));
     let css = ex(&mut s, "inspect.code", json!({"id": f, "language": "css"}))["code"].as_str().unwrap_or_default().to_string();
     assert!(css.contains("border-bottom: 1px solid") && !css.contains("border:"), "{css}");
     let tw = code(&mut s, f, json!({}));
@@ -265,9 +265,9 @@ fn instances_connected_to_code_are_their_snippet_with_one_import() {
 fn review_same_named_variables_keep_distinct_theme_names() {
     let mut s = Session::new();
     ex(&mut s, "variable.addCollection", json!({"name": "Brand"}));
-    ex(&mut s, "variable.add", json!({"collection": "Brand", "name": "Palette/Accent", "type": "color", "value": "#3DDC97"}));
-    ex(&mut s, "variable.add", json!({"collection": "Brand", "name": "Semantic/Accent", "type": "color", "value": "#7C5CFF"}));
-    ex(&mut s, "variable.add", json!({"collection": "Brand", "name": "Muted", "type": "color", "value": "#9AA3AE"}));
+    ex(&mut s, "variable.add", json!({"collection": "Brand", "name": "Palette/Accent", "type": "color", "value": {"rgb": "#3DDC97"}}));
+    ex(&mut s, "variable.add", json!({"collection": "Brand", "name": "Semantic/Accent", "type": "color", "value": {"rgb": "#7C5CFF"}}));
+    ex(&mut s, "variable.add", json!({"collection": "Brand", "name": "Muted", "type": "color", "value": {"rgb": "#9AA3AE"}}));
     let p = idv(&ex(&mut s, "frame.add", json!({"x": 0, "y": 0, "width": 400, "height": 200, "name": "Page"})));
     ex(&mut s, "layout.add", json!({"ids": [p], "direction": "vertical"}));
     let a = idv(&ex(&mut s, "frame.add", json!({"x": 0, "y": 0, "width": 100, "height": 50, "parent": p, "name": "A"})));

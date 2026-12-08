@@ -112,7 +112,7 @@ async fn audited_families_hold_what_they_read() {
             let setup = rewrite(&f, |doc| match case {
                 "variable.import" => {
                     doc.execute("variable.addCollection", json!({"name":"Brand"})).unwrap();
-                    doc.execute("variable.add", json!({"collection":"Brand","name":"Primary","type":"color","value":"#ff0000"})).unwrap();
+                    doc.execute("variable.add", json!({"collection":"Brand","name":"Primary","type":"color","value":{"rgb": "#FF0000"}})).unwrap();
                     let exported = doc.execute("variable.export", json!({})).unwrap();
                     json!({"export":exported})
                 }
@@ -132,9 +132,11 @@ async fn audited_families_hold_what_they_read() {
             let basis = f.basis().await;
             let unrelated = ("node.set", json!({"id":f.destination,"props":{"opacity":0.5}}));
             let (command, params, change): (&str, Value, Vec<(&str, Value)>) = match case {
-                "data.fill" => {
-                    ("data.fill", json!({"id":f.frame,"rows":[{"A":{"fill":"#00ff00"}}]}), vec![("object.rename", json!({"ids":[f.a],"name":"Z"}))])
-                }
+                "data.fill" => (
+                    "data.fill",
+                    json!({"id":f.frame,"rows":[{"A":{"fill":{"rgb": "#00FF00"}}}]}),
+                    vec![("object.rename", json!({"ids":[f.a],"name":"Z"}))],
+                ),
                 "variable.import" => (
                     "variable.import",
                     json!({"variables":setup["export"]["text"].as_str().map(|t| json!(t)).unwrap_or(setup["export"].clone())}),
@@ -207,7 +209,9 @@ async fn propagated_writes_hold_sources_and_report_targets() {
                 }
                 "variable" => {
                     d.execute("variable.addCollection", json!({"name":"Tokens"})).unwrap();
-                    let v = d.execute("variable.add", json!({"collection":"Tokens","name":"Brand","type":"color","value":"#ff0000"})).unwrap()["id"]
+                    let v = d
+                        .execute("variable.add", json!({"collection":"Tokens","name":"Brand","type":"color","value":{"rgb": "#FF0000"}}))
+                        .unwrap()["id"]
                         .clone();
                     d.execute("variable.bind", json!({"ids":[f.a],"field":"fill","variable":v})).unwrap();
                     json!({"variable":v})
@@ -238,15 +242,15 @@ async fn propagated_writes_hold_sources_and_report_targets() {
             let (command, params, source, consequence, expect) = match family {
                 "style" => (
                     "style.set",
-                    json!({"style":f.style,"value":["#00f"]}),
-                    ("style.set", json!({"style":f.style,"value":["#0f0"]})),
+                    json!({"style":f.style,"value":[{"rgb": "#0000FF"}]}),
+                    ("style.set", json!({"style":f.style,"value":[{"rgb": "#00FF00"}]})),
                     ("node.set", json!({"id":f.a,"props":{"name":"Renamed"}})),
                     vec![json!(f.a)],
                 ),
                 "variable" => (
                     "variable.set",
-                    json!({"variable":setup["variable"],"value":"#0000ff"}),
-                    ("variable.set", json!({"variable":setup["variable"],"value":"#00ff00"})),
+                    json!({"variable":setup["variable"],"value":{"rgb": "#0000FF"}}),
+                    ("variable.set", json!({"variable":setup["variable"],"value":{"rgb": "#00FF00"}})),
                     ("node.set", json!({"id":f.a,"props":{"name":"Renamed"}})),
                     vec![json!(f.a)],
                 ),

@@ -48,7 +48,7 @@ fn library_versions(colors: &[&str]) -> Vec<Vec<u8>> {
     let c = ex(&mut s, "component.add", json!({"ids": [f]}))["id"].clone();
     let mut out = Vec::new();
     for color in colors {
-        ex(&mut s, "node.set", json!({"id": c, "props": {"fill": color}}));
+        ex(&mut s, "node.set", json!({"id": c, "props": {"fill": {"rgb": color}}}));
         ex(&mut s, "library.publish", json!({}));
         out.push(kition_design_format::save_bytes(s.doc().unwrap()).unwrap());
     }

@@ -145,7 +145,7 @@ fn outlines_are_light_on_a_dark_page() {
     ex(&mut s, "shape.rectangle", json!({"x": 0, "y": 0, "width": 100, "height": 100}));
     ex(&mut s, "view.outlines", json!({"on": true}));
     for (page, value, light) in [("#F5F5F5", 0xF5_i32, false), ("#1E1E1E", 0x1E, true)] {
-        ex(&mut s, "page.setBackground", json!({"color": page}));
+        ex(&mut s, "page.setBackground", json!({"color": {"rgb": page}}));
         let ds = s.ds().unwrap();
         let view = View { origin: (-4.0, 46.0), scale: 4.0, width: 32, height: 32 };
         let pix = render_view(&ds.doc, ds.page, &view, &Options { outline_mode: true, ..Default::default() }).unwrap();

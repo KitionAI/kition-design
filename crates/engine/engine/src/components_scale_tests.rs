@@ -166,7 +166,7 @@ fn main_edits(doc: &Document, ds: &DesignSystem) -> Vec<(&'static str, Value)> {
     let body = find_path(doc, card, &["Body"]).unwrap();
     let nav = doc.node(ds.nav).unwrap().children[0];
     vec![
-        ("node.set", json!({"ids": [glyph], "props": {"boundVariables": {"fill": null}, "fill": "#ff0000"}})),
+        ("node.set", json!({"ids": [glyph], "props": {"boundVariables": {"fill": null}, "fill": {"rgb": "#FF0000"}}})),
         ("node.set", json!({"ids": [glyph], "props": {"cornerRadius": 3, "opacity": 0.8}})),
         ("node.set", json!({"ids": [glyph], "props": {"width": 18, "height": 18}})),
         ("node.set", json!({"ids": [glyph], "props": {"x": 2, "y": 3}})),
@@ -478,7 +478,7 @@ fn library_updates_reach_consumers_with_every_override_kept() {
     let glyph = doc.node(ds.icons[0]).unwrap().children[0];
     let label = find_path(doc, doc.node(ds.button).unwrap().children[0], &["Label"]).unwrap();
     ex(&mut lib_s, "variable.bind", json!({"ids": [glyph], "field": "fill", "variable": null}));
-    ex(&mut lib_s, "node.set", json!({"ids": [glyph], "props": {"fill": "#ff0000"}}));
+    ex(&mut lib_s, "node.set", json!({"ids": [glyph], "props": {"fill": {"rgb": "#FF0000"}}}));
     ex(&mut lib_s, "node.set", json!({"ids": [label], "props": {"fontSize": 16}}));
     ex(&mut lib_s, "shape.rectangle", json!({"x": 1, "y": 1, "width": 3, "height": 3, "parent": ds.icons[0], "props": {"name": "Dot"}}));
     ex(&mut lib_s, "library.publish", json!({}));
@@ -591,8 +591,8 @@ fn pasting_an_instance_of_an_unpublished_component_into_another_file_leaves_its_
 fn bound_chip(s: &mut Session) -> (NodeId, NodeId) {
     let id = |v: Value| crate::params::id_of(&v["id"]).unwrap();
     ex(s, "variable.addCollection", json!({"name": "Theme", "modes": ["Light", "Dark"]}));
-    ex(s, "variable.add", json!({"collection": "Theme", "name": "Chip", "type": "color", "value": "#112233"}));
-    ex(s, "variable.set", json!({"variable": "Chip", "mode": "Dark", "value": "#aabbcc"}));
+    ex(s, "variable.add", json!({"collection": "Theme", "name": "Chip", "type": "color", "value": {"rgb": "#112233"}}));
+    ex(s, "variable.set", json!({"variable": "Chip", "mode": "Dark", "value": {"rgb": "#AABBCC"}}));
     ex(s, "variable.add", json!({"collection": "Theme", "name": "Round", "type": "number", "value": 4}));
     ex(s, "variable.set", json!({"variable": "Round", "mode": "Dark", "value": 9}));
     let dot = id(ex(s, "frame.add", json!({"x": 0, "y": 300, "width": 10, "height": 10, "name": "Dot"})));
@@ -624,7 +624,7 @@ fn variables_on_instance_layers_are_no_overrides_and_detached_ones_stay_overridd
     assert!(n.overrides.is_empty(), "values from variables aren't overrides: {:?}", n.overrides);
     // Detach the colour on the instance and pick another: an override that survives main edits.
     ex(&mut s, "variable.bind", json!({"ids": [bg], "field": "fill", "variable": null}));
-    ex(&mut s, "node.set", json!({"ids": [bg], "props": {"fill": "#ff00ff"}}));
+    ex(&mut s, "node.set", json!({"ids": [bg], "props": {"fill": {"rgb": "#FF00FF"}}}));
     assert!(s.doc().unwrap().node(bg).unwrap().overrides.contains("fills"));
     let main_bg = find_path(s.doc().unwrap(), chip, &["Bg"]).unwrap();
     ex(&mut s, "node.set", json!({"ids": [main_bg], "props": {"height": 28}}));
@@ -650,7 +650,7 @@ fn nested_instances_keep_exposure_and_names_through_main_edits_and_swaps() {
     let ring = s.doc().unwrap().nodes().find(|n| n.name == "Ring" && matches!(n.kind, NodeKind::Component { .. })).unwrap().id;
     // Editing the nested instance's own main rebuilds it inside the chip main.
     let dot = comp_of(s.doc().unwrap(), icon).unwrap();
-    ex(&mut s, "node.set", json!({"ids": [dot], "props": {"fill": "#00ff00", "width": 12}}));
+    ex(&mut s, "node.set", json!({"ids": [dot], "props": {"fill": {"rgb": "#00FF00"}, "width": 12}}));
     ex(&mut s, "shape.rectangle", json!({"x": 1, "y": 1, "width": 2, "height": 2, "parent": dot}));
     let doc = s.doc().unwrap();
     assert!(doc.node(icon).unwrap().exposed, "still exposed");
@@ -756,14 +756,14 @@ fn a_fill_set_on_a_bound_instance_layer_detaches_it_as_an_override() {
     let (chip, _) = bound_chip(&mut s);
     let i = crate::params::id_of(&ex(&mut s, "instance.add", json!({"component": chip, "x": 200, "y": 0}))["id"]).unwrap();
     let bg = find_path(s.doc().unwrap(), i, &["Bg"]).unwrap();
-    ex(&mut s, "node.set", json!({"ids": [bg], "props": {"fill": "#ff00ff"}}));
+    ex(&mut s, "node.set", json!({"ids": [bg], "props": {"fill": {"rgb": "#FF00FF"}}}));
     let n = s.doc().unwrap().node(bg).unwrap().clone();
     assert_eq!(n.fills[0].solid_color().unwrap().to_hex(), "FF00FF");
     assert!(!n.bound.contains_key("fill"));
     assert!(n.overrides.contains("fills"));
     let main_bg = find_path(s.doc().unwrap(), chip, &["Bg"]).unwrap();
     ex(&mut s, "node.set", json!({"ids": [main_bg], "props": {"height": 28}}));
-    ex(&mut s, "variable.set", json!({"variable": "Chip", "value": "#445566"}));
+    ex(&mut s, "variable.set", json!({"variable": "Chip", "value": {"rgb": "#445566"}}));
     let doc = s.doc().unwrap();
     healthy(doc);
     assert_eq!(doc.node(bg).unwrap().fills[0].solid_color().unwrap().to_hex(), "FF00FF");

@@ -205,7 +205,7 @@ try {
   step('the colour menu picks the device colour', await until(async () => (await proto()).settings.color === 'Teal'))
   await kit.getByTestId('design-proto-background').fill('336699')
   await kit.getByTestId('design-proto-background').press('Enter')
-  step('the background field sets the background', await until(async () => Math.abs((await proto()).settings.background.b - 0.6) < 0.01))
+  step('the background field sets the background', await until(async () => Math.abs(parseInt((await proto()).settings.background.rgb.slice(5, 7), 16) / 255 - 0.6) < 0.01))
   const flowName = kit.getByTestId('design-proto-flow-name').first()
   await flowName.fill('Onboarding')
   await flowName.press('Enter')

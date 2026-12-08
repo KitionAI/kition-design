@@ -51,7 +51,7 @@ fn extended_collections_override_follow_updates_and_reset() {
     ex(
         &mut lib,
         "variable.add",
-        json!({"collection": "Theme", "name": "primary", "type": "color", "values": {"Light": "#0000ff", "Dark": "#ffffff"}}),
+        json!({"collection": "Theme", "name": "primary", "type": "color", "values": {"Light": {"rgb": "#0000FF"}, "Dark": {"rgb": "#FFFFFF"}}}),
     );
     ex(&mut lib, "variable.add", json!({"collection": "Theme", "name": "radius", "type": "number", "value": 4}));
     let lid = ex(&mut lib, "library.publish", json!({}))["id"].as_str().unwrap().to_string();
@@ -76,7 +76,7 @@ fn extended_collections_override_follow_updates_and_reset() {
     assert_eq!(var(&s, &ext, "radius").values.get(&light), Some(&VariableValue::Number(4.0)));
 
     // An override in one mode; bound layers see it in that mode.
-    ex(&mut s, "variable.set", json!({"variable": primary.id, "mode": "Dark", "value": "#ff0000"}));
+    ex(&mut s, "variable.set", json!({"variable": primary.id, "mode": "Dark", "value": {"rgb": "#FF0000"}}));
     assert_eq!(var(&s, &ext, "primary").overrides.iter().collect::<Vec<_>>(), [&dark]);
     let r = idv(&ex(&mut s, "shape.rectangle", json!({"x": 0, "y": 0, "width": 10, "height": 10})));
     ex(&mut s, "variable.bind", json!({"ids": [r], "field": "fill", "variable": primary.id}));
@@ -98,8 +98,8 @@ fn extended_collections_override_follow_updates_and_reset() {
     assert!(s.doc().unwrap().variables.get(&dup).is_some_and(|v| v.extends.is_none() && v.overrides.is_empty()), "a copy is its own");
 
     // The library changes a value and gains a variable: inherited values follow, overrides stay.
-    ex(&mut lib, "variable.set", json!({"variable": "primary", "mode": "Light", "value": "#00ff00"}));
-    ex(&mut lib, "variable.set", json!({"variable": "primary", "mode": "Dark", "value": "#222222"}));
+    ex(&mut lib, "variable.set", json!({"variable": "primary", "mode": "Light", "value": {"rgb": "#00FF00"}}));
+    ex(&mut lib, "variable.set", json!({"variable": "primary", "mode": "Dark", "value": {"rgb": "#222222"}}));
     ex(&mut lib, "variable.add", json!({"collection": "Theme", "name": "gap", "type": "number", "value": 8}));
     ex(&mut lib, "library.publish", json!({}));
     ex(&mut lib, "file.save", json!({}));
@@ -133,12 +133,12 @@ fn theme(s: &mut Session) {
     ex(
         s,
         "variable.add",
-        json!({"collection": "Theme", "name": "color/primary", "type": "color", "values": {"Light": "#0000ff80", "Dark": "#ffffff"}}),
+        json!({"collection": "Theme", "name": "color/primary", "type": "color", "values": {"Light": {"rgb": "#0000FF", "alpha": 0.50196}, "Dark": {"rgb": "#FFFFFF"}}}),
     );
     ex(s, "variable.add", json!({"collection": "Theme", "name": "radius", "type": "number", "values": {"Light": 4, "Dark": 6.5}}));
     ex(s, "variable.add", json!({"collection": "Theme", "name": "label", "type": "string", "value": "Say \"hi\""}));
     ex(s, "variable.add", json!({"collection": "Theme", "name": "on", "type": "boolean", "value": false}));
-    ex(s, "variable.add", json!({"collection": "Theme", "name": "accent", "type": "color", "value": "#000000"}));
+    ex(s, "variable.add", json!({"collection": "Theme", "name": "accent", "type": "color", "value": {"rgb": "#000000"}}));
     ex(s, "variable.set", json!({"variable": "accent", "mode": "Dark", "value": {"alias": "color/primary"}}));
     ex(s, "variable.update", json!({"variable": "radius", "scopes": ["CORNER_RADIUS"], "description": "Corners"}));
 }
@@ -235,7 +235,7 @@ fn variables_export_and_import_round_trip() {
 fn variables_import_checks_what_it_reads() {
     let mut s = Session::new();
     ex(&mut s, "variable.addCollection", json!({"name": "Theme"}));
-    ex(&mut s, "variable.add", json!({"collection": "Theme", "name": "size", "type": "color", "value": "#000000"}));
+    ex(&mut s, "variable.add", json!({"collection": "Theme", "name": "size", "type": "color", "value": {"rgb": "#000000"}}));
     let before = s.doc().unwrap().variables.clone();
     for p in
         [json!({}), json!({"variables": 3}), json!({"variables": "{"}), json!({"variables": {"nope": 1}}), json!({"variables": "/no/such/file.json"})]
@@ -281,8 +281,8 @@ fn gradient_rect(s: &mut Session) -> NodeId {
     ];
     ex(s, "fill.set", json!({"ids": [r], "index": 0, "paint": Paint::gradient(g)}));
     ex(s, "variable.addCollection", json!({"name": "T"}));
-    ex(s, "variable.add", json!({"collection": "T", "name": "brand", "type": "color", "value": "#ff0000"}));
-    ex(s, "variable.add", json!({"collection": "T", "name": "ink", "type": "color", "value": "#00ff00"}));
+    ex(s, "variable.add", json!({"collection": "T", "name": "brand", "type": "color", "value": {"rgb": "#FF0000"}}));
+    ex(s, "variable.add", json!({"collection": "T", "name": "ink", "type": "color", "value": {"rgb": "#00FF00"}}));
     r
 }
 
@@ -304,7 +304,7 @@ fn gradient_stops_bind_to_variables_and_follow_their_stops() {
     ex(&mut s, "variable.bind", json!({"ids": [r], "field": "fills/0/stops/2/color", "variable": "brand"}));
     ex(&mut s, "variable.bind", json!({"ids": [r], "field": "fills/0/stops/1/color", "variable": "ink"}));
     assert_eq!(stops(&s, r), ["000000", "00FF00", "FF0000"]);
-    ex(&mut s, "variable.set", json!({"variable": "brand", "value": "#0000ff"}));
+    ex(&mut s, "variable.set", json!({"variable": "brand", "value": {"rgb": "#0000FF"}}));
     assert_eq!(stops(&s, r), ["000000", "00FF00", "0000FF"]);
     // Removing the first stop moves the bindings down with their stops.
     let cur = |s: &Session| s.doc().unwrap().node(r).unwrap().fills[0].clone();
@@ -330,10 +330,10 @@ fn gradient_stops_bind_to_variables_and_follow_their_stops() {
     ex(&mut s, "fill.set", json!({"ids": [r], "index": 0, "paint": p}));
     assert_eq!(bound_keys(&s, r), ["fills/0/stops/0/color"]);
     // The paint moves up the list with its binding; a solid paint has no stops to bind.
-    ex(&mut s, "fill.add", json!({"ids": [r], "color": "#cccccc"}));
+    ex(&mut s, "fill.add", json!({"ids": [r], "color": {"rgb": "#CCCCCC"}}));
     ex(&mut s, "fill.move", json!({"ids": [r], "from": 0, "to": 1}));
     assert_eq!(bound_keys(&s, r), ["fills/1/stops/0/color"]);
-    ex(&mut s, "fill.set", json!({"ids": [r], "index": 1, "color": "#123456"}));
+    ex(&mut s, "fill.set", json!({"ids": [r], "index": 1, "color": {"rgb": "#123456"}}));
     assert!(bound_keys(&s, r).is_empty());
     // Only colour variables, and junk stop keys bind nothing.
     assert!(crate::cmd::lists::stop_binding("stops/-1/color").is_none() && crate::cmd::lists::stop_binding("stops/1/color") == Some(1));
@@ -346,7 +346,11 @@ fn variant_properties_follow_string_variables() {
     let mut variants = Vec::new();
     for (k, (state, color)) in [("Default", "#ff0000"), ("Hover", "#0000ff")].iter().enumerate() {
         let f = idv(&ex(&mut s, "frame.add", json!({"x": k as f64 * 150.0, "y": 0, "width": 100, "height": 40, "name": format!("State={state}")})));
-        ex(&mut s, "shape.rectangle", json!({"x": 0, "y": 0, "width": 100, "height": 40, "parent": f, "props": {"name": "Bg", "fill": color}}));
+        ex(
+            &mut s,
+            "shape.rectangle",
+            json!({"x": 0, "y": 0, "width": 100, "height": 40, "parent": f, "props": {"name": "Bg", "fill": {"rgb": color}}}),
+        );
         variants.push(idv(&ex(&mut s, "component.add", json!({"ids": [f]}))));
     }
     let set = idv(&ex(&mut s, "component.combineVariants", json!({"ids": variants.clone()})));
@@ -472,7 +476,7 @@ fn paints_replaced_through_node_set_keep_unchanged_stop_bindings() {
     }
     ex(&mut s, "node.set", json!({"ids": [r], "props": {"fills": [p]}}));
     assert_eq!(bound_keys(&s, r), ["fills/0/stops/1/color"]);
-    ex(&mut s, "variable.set", json!({"variable": "brand", "value": "#0000ff"}));
+    ex(&mut s, "variable.set", json!({"variable": "brand", "value": {"rgb": "#0000FF"}}));
     assert_eq!(stops(&s, r), ["FFFFFF", "0000FF"]);
     healthy(&s);
 }

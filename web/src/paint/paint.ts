@@ -3,7 +3,7 @@
  * read into one shape the panels work with, and written back as the `paint` that `fill.set`,
  * `stroke.set`, `select.setPaint` and `text.style` take.
  */
-import { BLACK, type Color, color as makeColor, cssColor, lerp, readColor, toCssHex, toHex, withAlpha } from './color'
+import { BLACK, type Color, color as makeColor, colorJson, cssColor, lerp, readColor, toHex, withAlpha } from './color'
 
 export type GradientKind = 'linear' | 'radial' | 'angular' | 'diamond'
 export type Stop = { position: number; color: Color }
@@ -60,14 +60,12 @@ export function readPaints(raw: unknown): Paint[] {
   return Array.isArray(raw) ? raw.map(readPaint).filter((p): p is Paint => p !== null) : []
 }
 
-const colorJson = (c: Color) => ({ r: c.r, g: c.g, b: c.b, a: c.a })
-
 /** The `paint` commands take. */
 export function paintJson(p: Paint): Record<string, unknown> {
   const base = { opacity: p.opacity, hidden: !p.visible, blend: p.blend }
   switch (p.type) {
     case 'solid':
-      return { kind: 'solid', color: toCssHex(withAlpha(p.color, p.color.a)), ...base }
+      return { kind: 'solid', color: colorJson(p.color), ...base }
     case 'gradient': {
       const g = p.gradient ?? defaultGradient('linear', p.color)
       return { kind: 'gradient', shape: g.kind, stops: g.stops.map((s) => ({ position: s.position, color: colorJson(s.color) })), from: g.from, to: g.to, width: g.width, ...base }

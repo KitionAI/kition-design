@@ -26,10 +26,10 @@ fn setup() -> (Session, NodeId, NodeId, NodeId, NodeId) {
     let t = id_of(&s.execute("text.add", &json!({"text": "x", "x": 10, "y": 10, "parent": a})).unwrap()["id"]).unwrap();
     let r = id_of(&s.execute("shape.rectangle", &json!({"x": 10, "y": 50, "width": 10, "height": 10, "parent": a})).unwrap()["id"]).unwrap();
     s.execute("variable.addCollection", &json!({"name": "Theme", "modes": ["Light", "Dark"]})).unwrap();
-    for (name, kind, value) in [("count", "number", json!(0)), ("label", "string", json!("Zero")), ("bg", "color", json!("#FFFFFF"))] {
+    for (name, kind, value) in [("count", "number", json!(0)), ("label", "string", json!("Zero")), ("bg", "color", json!({"rgb": "#FFFFFF"}))] {
         s.execute("variable.add", &json!({"collection": "Theme", "name": name, "type": kind, "value": value})).unwrap();
     }
-    s.execute("variable.set", &json!({"variable": "bg", "mode": "Dark", "value": "#000000"})).unwrap();
+    s.execute("variable.set", &json!({"variable": "bg", "mode": "Dark", "value": {"rgb": "#000000"}})).unwrap();
     s.execute("variable.bind", &json!({"ids": [t], "field": "characters", "variable": "label"})).unwrap();
     s.execute("variable.bind", &json!({"ids": [r], "field": "fill", "variable": "bg"})).unwrap();
     (s, a, b, t, r)
@@ -52,7 +52,7 @@ fn literals_parse_by_the_variable_type() {
     assert_eq!(literal(VariableType::Boolean, &json!(true)), Some(VariableValue::Boolean(true)));
     assert_eq!(literal(VariableType::Boolean, &json!({})), None);
     assert_eq!(literal(VariableType::String, &json!(3)), Some(VariableValue::String("3".into())));
-    assert!(matches!(literal(VariableType::Color, &json!("#FF0000")), Some(VariableValue::Color(_))));
+    assert!(matches!(literal(VariableType::Color, &json!({"rgb": "#FF0000"})), Some(VariableValue::Color(_))));
     assert_eq!(literal(VariableType::Number, &json!("lots")), None);
 }
 

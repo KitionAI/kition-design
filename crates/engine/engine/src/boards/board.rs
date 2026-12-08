@@ -17,7 +17,7 @@ use kition_design_geom::{Affine, BezPath, Point, Rect, Shape, Vec2};
 use serde_json::{Value, json};
 
 use crate::cmd::CommandSpec;
-use crate::params::{boolean, color_of, get, id, id_of, num, num_or, opt_id, req_num, req_string, req_targets, string};
+use crate::params::{boolean, get, id, id_of, num, num_or, opt_id, req_num, req_string, req_targets, string};
 use crate::tools::{Gesture, PointerEvent, ToolId};
 use crate::{EngineError, Result, Session, bad, spec, textedit};
 
@@ -96,7 +96,7 @@ pub fn specs() -> Vec<CommandSpec> {
         spec!(
             "board.sticky",
             "Sticky note",
-            "{x, y (its top-left, in the parent), text?, color? (yellow|orange|red|pink|violet|blue|green|gray or hex; default the sticky tool's), author? (a name, or false for none; default yours), parent?} → {id, text}",
+            "{x, y (its top-left, in the parent), text?, color? (yellow|orange|red|pink|violet|blue|green|gray, or a colour object {\"rgb\": \"#RRGGBB\"}; default the sticky tool's), author? (a name, or false for none; default yours), parent?} → {id, text}",
             true,
             sticky_cmd
         ),
@@ -146,7 +146,7 @@ pub fn specs() -> Vec<CommandSpec> {
         spec!(
             "board.setColor",
             "Board color",
-            "{ids?, color (a board colour name or hex)}  stickies and shapes take it as their fill, connectors and ink as their line",
+            "{ids?, color (a board colour name, or a colour object {\"rgb\": \"#RRGGBB\"})}  stickies and shapes take it as their fill, connectors and ink as their line",
             true,
             set_color
         ),
@@ -246,7 +246,7 @@ fn color_param(cmd: &str, p: &Value) -> Result<Option<Color>> {
     match get(p, "color") {
         None | Some(Value::Null) => Ok(None),
         Some(Value::String(s)) if board_color(s).is_some() => Ok(board_color(s)),
-        Some(v) => color_of(v).map(Some).ok_or_else(|| bad(cmd, "`color` is a board colour (yellow, blue…) or a colour such as #FFE78A")),
+        Some(v) => crate::params::color_res(cmd, "color", v).map(Some),
     }
 }
 

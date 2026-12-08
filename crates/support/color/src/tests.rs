@@ -84,13 +84,40 @@ fn nan_inputs_are_sanitized() {
 }
 
 #[test]
-fn colour_deserializes_from_many_forms() {
-    let a: Color = serde_json::from_str("\"#FF0000\"").unwrap();
-    let b: Color = serde_json::from_str("{\"r\":1,\"g\":0,\"b\":0}").unwrap();
-    let c: Color = serde_json::from_str("[1,0,0,1]").unwrap();
+fn colour_deserializes_from_the_shared_colour_object() {
+    let a: Color = serde_json::from_str(r##"{"rgb":"#FF0000"}"##).unwrap();
+    let b: Color = serde_json::from_str(r#"{"rgbFloat":[1,0,0]}"#).unwrap();
+    let c: Color = serde_json::from_str(r#"{"preset":"red"}"#).unwrap();
     assert_eq!(a, b);
     assert_eq!(b, c);
     assert!(serde_json::from_str::<Color>("\"nope\"").is_err());
+    // A bare hex string, an array or an `{r, g, b}` object is not a colour; the error says how to write one.
+    let e = serde_json::from_str::<Color>("\"#ff0000\"").unwrap_err().to_string();
+    assert!(e.contains(r##"{"rgb": "#FF0000"}"##), "{e}");
+    assert!(serde_json::from_str::<Color>("[1,0,0,1]").is_err());
+    assert!(serde_json::from_str::<Color>(r#"{"r":1,"g":0,"b":0}"#).is_err());
+    assert!(serde_json::from_str::<Color>(r#"{"rgbFloat":[1.5,0,0]}"#).is_err(), "a design colour is 0 to 1");
+    assert!(serde_json::from_str::<Color>(r#"{"theme":"accent1"}"#).is_err());
+}
+
+#[test]
+fn colours_are_written_as_the_shared_colour_object() {
+    use serde_json::json;
+    assert_eq!(serde_json::to_value(Color::from_hex("FF0000").unwrap()).unwrap(), json!({"rgb": "#FF0000"}));
+    assert_eq!(serde_json::to_value(Color::from_hex("0000FF80").unwrap()).unwrap(), json!({"rgb": "#0000FF", "alpha": 0.50196}));
+    assert_eq!(serde_json::to_value(Color::new(0.5, 0.25, 1.0, 1.0)).unwrap(), json!({"rgbFloat": [0.5, 0.25, 1.0]}));
+    // Read -> write back -> read again: the same value, and the same colour.
+    for v in [json!({"rgb": "#3366CC"}), json!({"rgb": "#000000", "alpha": 0.25}), json!({"rgbFloat": [0.3, 0.6, 0.9], "alpha": 0.5})] {
+        let c: Color = serde_json::from_value(v.clone()).unwrap();
+        let written = serde_json::to_value(c).unwrap();
+        assert_eq!(written, v);
+        let again: Color = serde_json::from_value(written).unwrap();
+        assert_eq!(again, c);
+    }
+    // A paint keeps its colour object the same way.
+    let p: Paint = serde_json::from_value(json!({"kind": "solid", "color": {"rgb": "#3366CC"}, "opacity": 0.5})).unwrap();
+    let back: Paint = serde_json::from_value(serde_json::to_value(&p).unwrap()).unwrap();
+    assert_eq!(back, p);
 }
 
 /// An image paint's rotation is written in degrees, as every stored angle is (`KitModel` M29), and

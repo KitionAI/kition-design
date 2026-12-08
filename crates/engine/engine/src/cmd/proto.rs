@@ -173,7 +173,10 @@ pub fn specs() -> Vec<CommandSpec> {
 fn settings(s: &mut Session, p: &Value) -> Result<Value> {
     let cmd = "proto.settings";
     let page = s.page()?;
-    let bg = color(p, "background");
+    let bg = match get(p, "background") {
+        Some(v) => Some(crate::params::color_res(cmd, "background", v)?),
+        None => None,
+    };
     let dev = string(p, "device");
     let rot = match p.get("rotation") {
         None | Some(Value::Null) => None,
@@ -550,7 +553,7 @@ mod tests {
         // Overlay action with settings; camelCase accepted.
         s.execute(
             "proto.interaction.set",
-            &json!({"id": a, "index": 0, "action": {"kind": "openOverlay", "dest": b, "position": "bottomCenter", "closeOnOutside": true, "background": "#00000040"}}),
+            &json!({"id": a, "index": 0, "action": {"kind": "openOverlay", "dest": b, "position": "bottomCenter", "closeOnOutside": true, "background": {"rgb": "#000000", "alpha": 0.25098}}}),
         )
         .unwrap();
         let it = s.doc().unwrap().node(a).unwrap().interactions[0].clone();

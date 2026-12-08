@@ -461,7 +461,7 @@ pub fn apply(cmd: &str, doc: &mut Document, id: NodeId, props: &Map<String, Valu
                 if paint_none(v) {
                     set_paints(doc.get_mut(id)?, true, vec![]);
                 } else {
-                    let c = color_of(v).ok_or_else(|| bad(cmd, "`fill` must be a colour, \"none\" or null"))?;
+                    let c = color_res(cmd, "fill", v)?;
                     set_paints(doc.get_mut(id)?, true, vec![Paint::solid(c)]);
                 }
             }
@@ -470,7 +470,7 @@ pub fn apply(cmd: &str, doc: &mut Document, id: NodeId, props: &Map<String, Valu
                 if paint_none(v) {
                     set_paints(doc.get_mut(id)?, false, vec![]);
                 } else {
-                    let c = color_of(v).ok_or_else(|| bad(cmd, "`stroke` must be a colour, \"none\" or null"))?;
+                    let c = color_res(cmd, "stroke", v)?;
                     set_paints(doc.get_mut(id)?, false, vec![Paint::solid(c)]);
                 }
             }
@@ -891,7 +891,7 @@ pub fn apply(cmd: &str, doc: &mut Document, id: NodeId, props: &Map<String, Valu
                 }
             }
             "background" => {
-                let c = color_of(v).ok_or_else(|| bad(cmd, "`background` must be a colour"))?;
+                let c = color_res(cmd, "background", v)?;
                 match &mut doc.get_mut(id)?.kind {
                     NodeKind::Page { background, .. } => *background = c,
                     _ => return Err(bad(cmd, "background applies to pages")),
@@ -1071,7 +1071,7 @@ pub fn apply_text_style(cmd: &str, t: &mut TextData, start: usize, end: usize, k
         }
         "textDecorationColor" => {
             let auto = v.is_null() || v.as_str().is_some_and(|s| s.eq_ignore_ascii_case("auto"));
-            let c = if auto { None } else { Some(color_of(v).ok_or_else(|| bad(cmd, "textDecorationColor: a colour, or auto"))?) };
+            let c = if auto { None } else { Some(color_res(cmd, "textDecorationColor", v)?) };
             t.restyle(start, end, |s| s.set_look(|l| l.color = c));
         }
         "textCase" => {

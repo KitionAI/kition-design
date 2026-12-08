@@ -90,6 +90,6 @@ fn a_refused_call_changes_nothing() {
     let t = id(&ex(&mut s, "node.add", json!({"type": "text", "text": "Hi"}))["id"]);
     let before = s.doc().unwrap().node(t).unwrap().fills.clone();
     // `fill` comes before `gap` (keys apply in order), so this checks the rollback.
-    assert!(s.execute("node.set", &json!({"ids": [t], "props": {"fill": "#FF0000", "gap": 8}})).is_err());
+    assert!(s.execute("node.set", &json!({"ids": [t], "props": {"fill": {"rgb": "#FF0000"}, "gap": 8}})).is_err());
     assert_eq!(s.doc().unwrap().node(t).unwrap().fills, before);
 }

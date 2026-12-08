@@ -28,7 +28,7 @@ async fn instance_place_holds_the_drop_destination_and_source_descendants() {
         let basis = f.basis().await;
         match change {
             "destination" => f.colleague(&[("transform.move", json!({"ids":[f.destination],"dx":300,"dy":0}))]),
-            "source" => f.colleague(&[("node.set", json!({"id":child,"props":{"fill":"#0f0"}}))]),
+            "source" => f.colleague(&[("node.set", json!({"id":child,"props":{"fill":{"rgb": "#00FF00"}}}))]),
             _ => f.colleague(&[("node.set", json!({"id":f.b,"props":{"opacity":0.5}}))]),
         }
         outcome(&f, &basis, "instance.place", json!({"component":f.component,"x":520,"y":420}), change != "unrelated").await;
@@ -315,8 +315,9 @@ async fn comment_reply_indexes_hold_the_message_and_order() {
 async fn saved_category_ids_hold_the_record_they_resolve() {
     for necessary in [true, false] {
         let f = Fixture::new(Guard::Premise);
-        let category = rewrite(&f, |d| d.execute("annotation.addCategory", json!({"name":"Review","color":"#f00"})).unwrap())["id"].clone();
-        let other = rewrite(&f, |d| d.execute("annotation.addCategory", json!({"name":"Other","color":"#0f0"})).unwrap())["id"].clone();
+        let category =
+            rewrite(&f, |d| d.execute("annotation.addCategory", json!({"name":"Review","color":{"rgb": "#FF0000"}})).unwrap())["id"].clone();
+        let other = rewrite(&f, |d| d.execute("annotation.addCategory", json!({"name":"Other","color":{"rgb": "#00FF00"}})).unwrap())["id"].clone();
         let basis = f.basis().await;
         if necessary {
             f.colleague(&[("annotation.editCategory", json!({"id":category,"name":"Colleague"}))]);
@@ -390,7 +391,7 @@ async fn stored_resources_and_nested_setters_hold_their_inputs() {
                     "default-mode" => f.colleague(&[("variable.moveMode", json!({"collection":setup["collection"],"mode":"Night","to":0}))]),
                     "style-name" | "folder" => f.colleague(&[
                         ("style.set", json!({"style":f.style,"name":"Away"})),
-                        ("style.add", json!({"type":"paint","name":"Folder/Accent","value":["#0f0"]})),
+                        ("style.add", json!({"type":"paint","name":"Folder/Accent","value":[{"rgb": "#00FF00"}]})),
                     ]),
                     "nested-action" => f.colleague(&[
                         ("variable.update", json!({"variable":setup["variable"],"name":"away"})),
@@ -453,7 +454,7 @@ async fn saved_presets_and_category_names_are_inputs_not_literals() {
             rewrite(&f, |d| {
                 d.execute("fill.add", json!({"ids":[f.a],"paint":{"kind":"image","image":"synthetic"}})).unwrap();
                 d.execute("image.savePreset", json!({"name":"Review","filters":{"contrast":0.2}})).unwrap();
-                d.execute("annotation.addCategory", json!({"name":"Review","color":"#f00"})).unwrap()
+                d.execute("annotation.addCategory", json!({"name":"Review","color":{"rgb": "#FF0000"}})).unwrap()
             });
             let basis = f.basis().await;
             if necessary {

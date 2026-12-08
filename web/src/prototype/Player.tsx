@@ -14,6 +14,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { Button, Checkbox } from '@kition/tessera/ui'
 import { useDesignKit } from '../kit/hooks'
+import { cssColor, readColor } from '../paint/color'
 import { ease, placement as transitionPlacement, type EasingJson } from './easing'
 
 export type PlayerFlow = { start: number; name: string; description?: string | null }
@@ -22,7 +23,21 @@ type Box = { x: number; y: number; width: number; height: number }
 export type PlayerHotspot = Box & { id: number; name: string | null; triggers: string[] }
 export type PlayerOverlay = Box & { id: number; name: string | null; background: string | null; closeOnOutside: boolean; position: string }
 
-/** `player(…).state` (screen units). */
+/** The player answers colours as colour objects; the view draws them as CSS. */
+function cssBackgrounds(answer: Answer): Answer {
+  const css = (v: unknown) => {
+    const c = readColor(v)
+    return c ? cssColor(c) : null
+  }
+  const s = answer.state as (PlayerState & { background: unknown }) | null
+  if (s) {
+    s.background = css(s.background) ?? '#000000'
+    for (const o of s.overlays ?? []) o.background = css(o.background)
+  }
+  return answer
+}
+
+/** `player(…).state` (screen units; colours as CSS once read). */
 export type PlayerState = {
   start: number
   current: number
@@ -463,7 +478,7 @@ export function Player({ start, width, height, hotspotHints, deviceFrame, scaleM
         if (me.current !== owner) return null
         try {
           const text = await invoke<string>('player', command, JSON.stringify({ ...params, time: now() }))
-          const answer = JSON.parse(text) as Answer
+          const answer = cssBackgrounds(JSON.parse(text) as Answer)
           if (me.current === owner && answer.state) applyRef.current(answer)
           return answer
         } catch (error) {

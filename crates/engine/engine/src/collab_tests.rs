@@ -25,7 +25,7 @@ pub(crate) fn base() -> Document {
     s.execute("instance.add", &json!({"component": main, "x": 200, "y": 400})).unwrap();
     s.execute("variable.addCollection", &json!({"name": "Tokens"})).unwrap();
     for v in 0..4 {
-        s.execute("variable.add", &json!({"collection": "Tokens", "name": format!("v{v}"), "type": "color", "value": "#3366FF"})).unwrap();
+        s.execute("variable.add", &json!({"collection": "Tokens", "name": format!("v{v}"), "type": "color", "value": {"rgb": "#3366FF"}})).unwrap();
     }
     s.doc().unwrap().clone()
 }
@@ -43,7 +43,7 @@ pub(crate) fn random_command(doc: &Document, rng: &mut Rng, with_undo: bool) -> 
     let texts = ids(&|n| matches!(n.kind, NodeKind::Text(_)));
     let one = |v: &[NodeId], rng: &mut Rng| rng.pick(v).copied().map_or(json!(0), |i| json!(i));
     let xy = |rng: &mut Rng| (rng.below(800) as f64 - 100.0, rng.below(600) as f64 - 100.0);
-    let color = |rng: &mut Rng| format!("#{:06X}", rng.next_u64() & 0xFF_FFFF);
+    let color = |rng: &mut Rng| json!({"rgb": format!("#{:06X}", rng.next_u64() & 0xFF_FFFF)});
     let (x, y) = xy(rng);
     match rng.below(if with_undo { 30 } else { 28 }) {
         0 | 1 => {

@@ -52,15 +52,18 @@ impl Kit {
 
 fn kit(s: &mut Session) -> Kit {
     let f = idv(&ex(s, "frame.add", json!({"x": 0, "y": 0, "width": 200, "height": 100, "name": "Card"})));
-    let bg =
-        idv(&ex(s, "shape.rectangle", json!({"x": 0, "y": 0, "width": 200, "height": 100, "parent": f, "props": {"name": "Bg", "fill": "#eeeeee"}})));
+    let bg = idv(&ex(
+        s,
+        "shape.rectangle",
+        json!({"x": 0, "y": 0, "width": 200, "height": 100, "parent": f, "props": {"name": "Bg", "fill": {"rgb": "#EEEEEE"}}}),
+    ));
     let title = idv(&ex(s, "text.add", json!({"text": "Hello", "x": 10, "y": 10, "parent": f, "props": {"name": "Title"}})));
     let row = idv(&ex(s, "frame.add", json!({"x": 10, "y": 50, "width": 120, "height": 30, "parent": f, "name": "Row"})));
     ex(s, "node.set", json!({"id": row, "props": {"layout": "horizontal", "padding": 4, "gap": 2}}));
     let chip = idv(&ex(
         s,
         "shape.rectangle",
-        json!({"x": 0, "y": 0, "width": 20, "height": 20, "parent": row, "props": {"name": "Chip", "fill": "#333333"}}),
+        json!({"x": 0, "y": 0, "width": 20, "height": 20, "parent": row, "props": {"name": "Chip", "fill": {"rgb": "#333333"}}}),
     ));
     let card = idv(&ex(s, "component.add", json!({"ids": [f]})));
     let inst = idv(&ex(s, "instance.add", json!({"component": card, "x": 300, "y": 0})));
@@ -296,8 +299,8 @@ fn overridable_properties_stay_through_main_edits_and_reset() {
             "fill",
             Layer::Bg,
             "fills",
-            json!({"fill": "#00ff00"}),
-            Some(json!({"fill": "#123456"})),
+            json!({"fill": {"rgb": "#00FF00"}}),
+            Some(json!({"fill": {"rgb": "#123456"}})),
             |n| format!("{:?}", n.fills),
             "\"change the fill … of any layers\"",
         ),
@@ -305,8 +308,8 @@ fn overridable_properties_stay_through_main_edits_and_reset() {
             "fill of the instance itself",
             Layer::Root,
             "fills",
-            json!({"fill": "#abcdef"}),
-            Some(json!({"fill": "#fedcba"})),
+            json!({"fill": {"rgb": "#ABCDEF"}}),
+            Some(json!({"fill": {"rgb": "#FEDCBA"}})),
             |n| format!("{:?}", n.fills),
             "the instance is a layer too",
         ),
@@ -314,7 +317,7 @@ fn overridable_properties_stay_through_main_edits_and_reset() {
             "stroke",
             Layer::Bg,
             "strokes",
-            json!({"stroke": "#0000ff", "strokeWeight": 3}),
+            json!({"stroke": {"rgb": "#0000FF"}, "strokeWeight": 3}),
             Some(json!({"strokeWeight": 7})),
             |n| format!("{:?} {:?}", n.strokes, n.stroke),
             "\"change the … stroke of any layers\"",
@@ -481,7 +484,7 @@ fn unrelated_main_edits_still_reach_overridden_layers() {
         (
             "fill override, main corner radius",
             Layer::Bg,
-            json!({"fill": "#00ff00"}),
+            json!({"fill": {"rgb": "#00FF00"}}),
             json!({"cornerRadius": 5}),
             |n| format!("{} {:?}", n.fills.first().and_then(|p| p.solid_color()).map(|c| c.to_hex()).unwrap_or_default(), n.corners.radii),
             "00FF00 [5.0, 5.0, 5.0, 5.0]",
@@ -588,14 +591,18 @@ fn button_set(s: &mut Session) -> (NodeId, NodeId, NodeId) {
     let mut variants = Vec::new();
     for (k, (state, bg, label)) in [("Default", "#ffffff", "#222222"), ("Hover", "#eeeeee", "#0000ff")].into_iter().enumerate() {
         let f = idv(&ex(s, "frame.add", json!({"x": k as f64 * 200.0, "y": 0, "width": 120, "height": 40, "name": format!("State={state}")})));
-        ex(s, "node.set", json!({"id": f, "props": {"fill": "#fafafa", "cornerRadius": 4 + 4 * k}}));
-        let props = json!({"name": "Bg", "fill": bg, "stroke": "#000000", "strokeWeight": 1});
+        ex(s, "node.set", json!({"id": f, "props": {"fill": {"rgb": "#FAFAFA"}, "cornerRadius": 4 + 4 * k}}));
+        let props = json!({"name": "Bg", "fill": {"rgb": bg}, "stroke": {"rgb": "#000000"}, "strokeWeight": 1});
         ex(s, "shape.rectangle", json!({"x": 0, "y": 0, "width": 120, "height": 40, "parent": f, "props": props}));
-        ex(s, "text.add", json!({"text": state, "x": 10, "y": 10, "parent": f, "props": {"name": "Label", "fill": label}}));
+        ex(s, "text.add", json!({"text": state, "x": 10, "y": 10, "parent": f, "props": {"name": "Label", "fill": {"rgb": label}}}));
         if k == 0 {
-            ex(s, "shape.ellipse", json!({"x": 90, "y": 4, "width": 8, "height": 8, "parent": f, "props": {"name": "Badge", "fill": "#ff0000"}}));
+            ex(
+                s,
+                "shape.ellipse",
+                json!({"x": 90, "y": 4, "width": 8, "height": 8, "parent": f, "props": {"name": "Badge", "fill": {"rgb": "#FF0000"}}}),
+            );
         }
-        ex(s, "shape.ellipse", json!({"x": 104, "y": 4, "width": 8, "height": 8, "parent": f, "props": {"name": "Dot", "fill": "#00aa00"}}));
+        ex(s, "shape.ellipse", json!({"x": 104, "y": 4, "width": 8, "height": 8, "parent": f, "props": {"name": "Dot", "fill": {"rgb": "#00AA00"}}}));
         variants.push(idv(&ex(s, "component.add", json!({"ids": [f]}))));
     }
     let set = idv(&ex(s, "component.combineVariants", json!({"ids": variants.clone()})));
@@ -625,16 +632,16 @@ fn switching_variants_keeps_overrides_where_the_variants_agreed() {
         (
             "Bg fill (the variants differ)",
             "Bg",
-            json!({"fill": "#ff00ff"}),
+            json!({"fill": {"rgb": "#FF00FF"}}),
             false,
             "kept only if the property \"originally matched between variants\"",
         ),
         ("Bg stroke (the variants agree)", "Bg", json!({"strokeWeight": 4}), true, "names match and the stroke matched"),
         ("Label text (the variants differ)", "Label", json!({"characters": "Buy"}), true, "text layers keep their changes when their names match"),
-        ("Label colour (the variants differ)", "Label", json!({"fill": "#ff8800"}), true, "\"any changes you've made to text layers\""),
+        ("Label colour (the variants differ)", "Label", json!({"fill": {"rgb": "#FF8800"}}), true, "\"any changes you've made to text layers\""),
         ("Dot renamed and faded (the variants agree)", "Dot", json!({"name": "My dot", "opacity": 0.5}), true, "renaming doesn't break matching"),
-        ("Badge (only in Default)", "Badge", json!({"fill": "#000000"}), false, "no layer of that name in the new variant"),
-        ("the instance's fill (the variants agree)", "", json!({"fill": "#123456"}), true, "names match and the fill matched"),
+        ("Badge (only in Default)", "Badge", json!({"fill": {"rgb": "#000000"}}), false, "no layer of that name in the new variant"),
+        ("the instance's fill (the variants agree)", "", json!({"fill": {"rgb": "#123456"}}), true, "names match and the fill matched"),
         ("the instance's corners (the variants differ)", "", json!({"cornerRadius": 12}), false, "the corner radius didn't match"),
     ];
     let target = |s: &Session, name: &str| if name.is_empty() { Some(i) } else { layer(s, i, name) };
@@ -788,7 +795,11 @@ fn swap_kit(s: &mut Session) -> (NodeId, NodeId, NodeId) {
     let mut comps = Vec::new();
     for (k, name) in ["From", "To"].iter().enumerate() {
         let f = idv(&ex(s, "frame.add", json!({"x": k as f64 * 200.0, "y": 0, "width": 100, "height": 40, "name": name})));
-        ex(s, "shape.rectangle", json!({"x": 0, "y": 0, "width": 100, "height": 40, "parent": f, "props": {"name": "Bg", "fill": "#eeeeee"}}));
+        ex(
+            s,
+            "shape.rectangle",
+            json!({"x": 0, "y": 0, "width": 100, "height": 40, "parent": f, "props": {"name": "Bg", "fill": {"rgb": "#EEEEEE"}}}),
+        );
         ex(s, "text.add", json!({"text": name, "x": 4, "y": 4, "parent": f, "props": {"name": "Title"}}));
         if k == 0 {
             ex(s, "shape.ellipse", json!({"x": 80, "y": 4, "width": 8, "height": 8, "parent": f, "props": {"name": "Mark"}}));
@@ -797,8 +808,8 @@ fn swap_kit(s: &mut Session) -> (NodeId, NodeId, NodeId) {
     }
     let i = idv(&ex(s, "instance.add", json!({"component": comps[0], "x": 0, "y": 200})));
     let ks = kids(s, i);
-    ex(s, "node.set", json!({"id": ks[0], "props": {"fill": "#ff00ff"}}));
-    ex(s, "node.set", json!({"id": ks[1], "props": {"characters": "Mine", "fill": "#00ff00"}}));
+    ex(s, "node.set", json!({"id": ks[0], "props": {"fill": {"rgb": "#FF00FF"}}}));
+    ex(s, "node.set", json!({"id": ks[1], "props": {"characters": "Mine", "fill": {"rgb": "#00FF00"}}}));
     ex(s, "node.set", json!({"id": ks[2], "props": {"opacity": 0.3}}));
     (comps[0], comps[1], i)
 }
@@ -881,7 +892,7 @@ fn detach_reset_push_and_restore() {
     let row = k.copy(&s, Layer::Row);
     ex(&mut s, "node.set", json!({"id": row, "props": {"padding": 9}}));
     let t = k.copy(&s, Layer::Bg);
-    ex(&mut s, "node.set", json!({"id": t, "props": {"fill": "#00ff00"}}));
+    ex(&mut s, "node.set", json!({"id": t, "props": {"fill": {"rgb": "#00FF00"}}}));
     let look = kition_design_render::render_node(s.doc().unwrap(), k.inst, 1.0).unwrap();
     let steps = undo_len(&s);
     ex(&mut s, "component.detach", json!({"ids": [k.inst]}));
@@ -915,7 +926,7 @@ fn detach_reset_push_and_restore() {
     let a = idv(&ex(&mut s, "instance.add", json!({"component": button, "x": 300, "y": 400})));
     let b = idv(&ex(&mut s, "instance.add", json!({"component": button, "x": 600, "y": 400})));
     let ishape = copy_of(&s, a, copy_of(&s, nested, shape));
-    ex(&mut s, "node.set", json!({"id": ishape, "props": {"fill": "#ff00ff"}}));
+    ex(&mut s, "node.set", json!({"id": ishape, "props": {"fill": {"rgb": "#FF00FF"}}}));
     let label = kids(&s, a)[1];
     ex(&mut s, "node.set", json!({"id": label, "props": {"paragraphSpacing": 5}}));
     ex(&mut s, "component.pushChanges", json!({"id": ishape}));
