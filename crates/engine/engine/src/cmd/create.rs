@@ -53,7 +53,7 @@ pub fn specs() -> Vec<CommandSpec> {
         spec!(
             "node.add",
             "Create layer",
-            "{type: rectangle|ellipse|polygon|star|line|arrow|vector|text|frame|section|component|slice, x?, y? (relative to the parent frame; groups don't count), width?, height?, parent? (id; default: the page), index?, name?, text? (for text), characters? (the same as text), path? (SVG path data for vector), points?: [[x, y]] (vector: instead of path), closed?: bool (vector points: a closed shape), props?: {node.set keys}, select? (default true)}",
+            "{kind: rectangle|ellipse|polygon|star|line|arrow|vector|text|frame|section|component|slice, x?, y? (relative to the parent frame; groups don't count), width?, height?, parent? (id; default: the page), index?, name?, text? (for text), characters? (the same as text), path? (SVG path data for vector), points?: [[x, y]] (vector: instead of path), closed?: bool (vector points: a closed shape), props?: {node.set keys}, select? (default true)}",
             true,
             create
         ),
@@ -157,7 +157,7 @@ pub fn kind_for(t: &str) -> Option<(NodeKind, &'static str)> {
 fn create_kind(s: &mut Session, p: &Value, t: &str) -> Result<Value> {
     let mut p = p.clone();
     if let Some(o) = p.as_object_mut() {
-        o.insert("type".into(), json!(t));
+        o.insert("kind".into(), json!(t));
     }
     create(s, &p)
 }
@@ -361,7 +361,7 @@ fn frame_create(s: &mut Session, p: &Value) -> Result<Value> {
         }
     }
     if let Some(o) = q.as_object_mut() {
-        o.insert("type".into(), json!("frame"));
+        o.insert("kind".into(), json!("frame"));
     }
     create(s, &q)
 }
