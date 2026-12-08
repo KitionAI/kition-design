@@ -642,7 +642,7 @@ fn imports_the_fixture() {
     // Image fill from the archive.
     let photo = named(&doc, "Photo");
     let kition_design_doc::color::PaintKind::Image(img) = &photo.fills[0].kind else { panic!("not an image fill") };
-    assert_eq!(doc.images.get(&img.image).map(|i| (i.width, i.height)), Some((2, 1)));
+    assert_eq!(doc.images.get(&img.image).map(|i| (i.pixel_width, i.pixel_height)), Some((2, 1)));
     assert_eq!((photo.corners.radii[0], photo.stroke.weight), (6.0, 2.0));
     // Text with a bold run over "the".
     let NodeKind::Text(t) = &named(&doc, "Title").kind else { panic!("not text") };
@@ -747,7 +747,7 @@ fn a_bare_canvas_reads_images_carried_in_its_blobs() {
     let (doc, warnings) = import(&c, "Pasted").unwrap();
     let photo = named(&doc, "Photo");
     let kition_design_doc::color::PaintKind::Image(img) = &photo.fills[0].kind else { panic!("not an image fill") };
-    assert_eq!(doc.images.get(&img.image).map(|i| (i.width, i.height)), Some((2, 1)));
+    assert_eq!(doc.images.get(&img.image).map(|i| (i.pixel_width, i.pixel_height)), Some((2, 1)));
     assert!(!warnings.iter().any(|w| w.contains("isn't in the file")), "{warnings:?}");
 }
 

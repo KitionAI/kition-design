@@ -159,8 +159,8 @@ impl IdAlloc {
 #[derive(Clone, Debug, PartialEq)]
 pub struct ImageData {
     pub bytes: Arc<Vec<u8>>,
-    pub width: u32,
-    pub height: u32,
+    pub pixel_width: u32,
+    pub pixel_height: u32,
 }
 
 /// A whole design file.

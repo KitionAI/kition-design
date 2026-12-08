@@ -157,21 +157,26 @@ impl<T: Keyed> List<T> {
 
 /// An image as it travels in a change.
 #[derive(Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 struct ImageValue {
-    width: u32,
-    height: u32,
+    pixel_width: u32,
+    pixel_height: u32,
     /// The encoded file (PNG, JPEG…), base64.
     bytes: String,
 }
 
 fn image_json(img: &ImageData) -> Result<Json, Error> {
-    Json::of(&ImageValue { width: img.width, height: img.height, bytes: base64::engine::general_purpose::STANDARD.encode(img.bytes.as_slice()) })
+    Json::of(&ImageValue {
+        pixel_width: img.pixel_width,
+        pixel_height: img.pixel_height,
+        bytes: base64::engine::general_purpose::STANDARD.encode(img.bytes.as_slice()),
+    })
 }
 
 fn image_of(value: &Json) -> Result<ImageData, Error> {
     let v: ImageValue = value.read("image")?;
     let bytes = base64::engine::general_purpose::STANDARD.decode(v.bytes.as_bytes()).map_err(|e| Error::Invalid(format!("image: {e}")))?;
-    Ok(ImageData { bytes: Arc::new(bytes), width: v.width, height: v.height })
+    Ok(ImageData { bytes: Arc::new(bytes), pixel_width: v.pixel_width, pixel_height: v.pixel_height })
 }
 
 macro_rules! doc_scalars {
@@ -248,7 +253,7 @@ pub(crate) fn diff(a: &Document, b: &Document, out: &mut Vec<Change>) -> Result<
     diff_map(
         &a.images,
         &b.images,
-        |x, y| x.width == y.width && x.height == y.height && (Arc::ptr_eq(&x.bytes, &y.bytes) || x.bytes == y.bytes),
+        |x, y| x.pixel_width == y.pixel_width && x.pixel_height == y.pixel_height && (Arc::ptr_eq(&x.bytes, &y.bytes) || x.bytes == y.bytes),
         |k| Entry::Image(k.clone()),
         image_json,
         out,

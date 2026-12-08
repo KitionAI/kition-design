@@ -97,7 +97,7 @@ pub fn add_image(doc: &mut Document, bytes: Vec<u8>) -> Result<(String, u32, u32
         .into_dimensions()
         .map_err(|e| FormatError::Corrupt(format!("unsupported image: {e}")))?;
     let hash = image_hash(&bytes);
-    doc.images.insert(hash.clone(), ImageData { bytes: Arc::new(bytes), width: w, height: h });
+    doc.images.insert(hash.clone(), ImageData { bytes: Arc::new(bytes), pixel_width: w, pixel_height: h });
     Ok((hash, w, h))
 }
 
@@ -119,15 +119,16 @@ impl<'a> DocumentJson<'a> {
     }
 }
 
-/// The `imageIndex`: `[{hash, width, height}]` for every image the document holds.
+/// The `imageIndex`: `[{hash, pixelWidth, pixelHeight}]` for every image the document holds.
 fn image_index<S: Serializer>(images: &&BTreeMap<String, ImageData>, s: S) -> Result<S::Ok, S::Error> {
     #[derive(Serialize)]
+    #[serde(rename_all = "camelCase")]
     struct Entry<'a> {
         hash: &'a str,
-        width: u32,
-        height: u32,
+        pixel_width: u32,
+        pixel_height: u32,
     }
-    s.collect_seq(images.iter().map(|(hash, i)| Entry { hash, width: i.width, height: i.height }))
+    s.collect_seq(images.iter().map(|(hash, i)| Entry { hash, pixel_width: i.pixel_width, pixel_height: i.pixel_height }))
 }
 
 /// A serializer adapter that writes `0` in place of every NaN or infinite float. JSON has no such

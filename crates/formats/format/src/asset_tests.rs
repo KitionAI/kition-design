@@ -42,7 +42,7 @@ fn the_file_holds_a_reference_and_no_image_bytes() {
     let (back, issues) = load_bytes(&bytes).unwrap();
     assert!(issues.is_empty(), "{issues:?}");
     let img = back.images.get(&hash).unwrap();
-    assert_eq!((img.width, img.height), (5, 3));
+    assert_eq!((img.pixel_width, img.pixel_height), (5, 3));
     assert!(img.bytes.is_empty());
 }
 

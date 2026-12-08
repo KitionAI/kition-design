@@ -103,7 +103,7 @@ fn an_image_pattern_shown_once_is_an_image_fill() {
         r##"<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><defs><pattern id="p" patternContentUnits="objectBoundingBox" width="1" height="1"><use href="#img" transform="scale(0.25 0.5)"/></pattern><image id="img" width="4" height="2" href="data:image/png;base64,{PNG}"/></defs><rect width="80" height="40" fill="url(#p)"/></svg>"##
     ));
     assert_eq!(i.scale_mode, ImageScaleMode::Fill);
-    assert_eq!(d.images.get(&i.image).map(|im| (im.width, im.height)), Some((4, 2)));
+    assert_eq!(d.images.get(&i.image).map(|im| (im.pixel_width, im.pixel_height)), Some((4, 2)));
     // Placed off-centre: a crop that puts it exactly there.
     let (i, _) = image_paint(&format!(
         r##"<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><defs><pattern id="p" patternUnits="userSpaceOnUse" width="1000" height="1000"><image x="10" width="4" height="2" href="data:image/png;base64,{PNG}"/></pattern></defs><rect width="80" height="40" fill="url(#p)"/></svg>"##
@@ -124,7 +124,7 @@ fn a_repeating_pattern_tiles() {
         r##"<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><defs><pattern id="dots" patternUnits="userSpaceOnUse" width="10" height="10"><circle cx="5" cy="5" r="3" fill="#000"/></pattern></defs><rect width="100" height="100" fill="url(#dots)"/></svg>"##,
     );
     assert_eq!((i.scale_mode, i.scale), (ImageScaleMode::Tile, 0.5));
-    assert_eq!(d.images.get(&i.image).map(|im| (im.width, im.height)), Some((20, 20)));
+    assert_eq!(d.images.get(&i.image).map(|im| (im.pixel_width, im.pixel_height)), Some((20, 20)));
 }
 
 #[test]

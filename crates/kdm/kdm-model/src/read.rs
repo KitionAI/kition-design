@@ -398,7 +398,7 @@ fn read_images(replica: &Replica, blobs: &dyn BlobSource, ids: &mut Ids, view: O
         let asset: Option<crate::asset::AssetRef> = serde_json::from_value(replica.get(&object, "asset")?).ok();
         let hash = asset.as_ref().and_then(|a| a.hash()).unwrap_or(&key);
         let bytes = blobs.get(hash).map(|b| b.to_vec()).unwrap_or_default();
-        out.insert(key, ImageData { bytes: Arc::new(bytes), width: dim("width"), height: dim("height") });
+        out.insert(key, ImageData { bytes: Arc::new(bytes), pixel_width: dim("pixelWidth"), pixel_height: dim("pixelHeight") });
     }
     Ok(out)
 }

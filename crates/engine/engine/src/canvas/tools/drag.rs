@@ -567,7 +567,7 @@ impl Session {
                             continue;
                         }
                         let Some(data) = doc.images.get(&img.image) else { continue };
-                        let (iw, ih) = (f64::from(data.width), f64::from(data.height));
+                        let (iw, ih) = (f64::from(data.pixel_width), f64::from(data.pixel_height));
                         let crop = if img.scale_mode == ImageScaleMode::Crop {
                             img.effective_crop(iw, ih, w, h)
                         } else {

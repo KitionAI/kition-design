@@ -254,12 +254,12 @@ impl W<'_> {
                     m => (m, data.bytes.as_slice()),
                 };
                 let b64 = base64::engine::general_purpose::STANDARD.encode(bytes);
-                let t = kition_design_render::paint::image_transform(img, f64::from(data.width), f64::from(data.height), w, h);
+                let t = kition_design_render::paint::image_transform(img, f64::from(data.pixel_width), f64::from(data.pixel_height), w, h);
                 let m = Affine::new([f64::from(t.sx), f64::from(t.ky), f64::from(t.kx), f64::from(t.sy), f64::from(t.tx), f64::from(t.ty)]);
                 let (pw, ph) = if img.scale_mode == kition_design_color::ImageScaleMode::Tile {
-                    (f64::from(data.width), f64::from(data.height))
+                    (f64::from(data.pixel_width), f64::from(data.pixel_height))
                 } else {
-                    (f64::from(data.width) * 4.0, f64::from(data.height) * 4.0)
+                    (f64::from(data.pixel_width) * 4.0, f64::from(data.pixel_height) * 4.0)
                 };
                 let _ = write!(
                     self.defs,
@@ -267,8 +267,8 @@ impl W<'_> {
                     num(pw),
                     num(ph),
                     matrix(m),
-                    data.width,
-                    data.height
+                    data.pixel_width,
+                    data.pixel_height
                 );
                 let op = if p.opacity < 0.999 { format!(" fill-opacity=\"{}\"", num(f64::from(p.opacity))) } else { String::new() };
                 Some(format!("fill=\"url(#{pid})\"{op}{blend}"))

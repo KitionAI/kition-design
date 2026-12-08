@@ -471,7 +471,7 @@ fn values_are_written_as_the_format_says() {
     let image = objects(&content, "Image").into_iter().find(|i| i["key"] == json!(made.hash)).unwrap();
     assert_eq!(
         image,
-        &json!({ "$type": "Image", "key": made.hash, "width": 3, "height": 2,
+        &json!({ "$type": "Image", "key": made.hash, "pixelWidth": 3, "pixelHeight": 2,
             "asset": { "asset": format!("kition-asset:{}", made.hash), "mime": "image/png", "size": png().len() } }),
         "{image}"
     );

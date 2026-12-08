@@ -51,7 +51,7 @@ fn library_roundtrip_with_its_own_images() {
     assert!(back.images.is_empty(), "the file itself doesn't use the image");
     let lib = back.published.unwrap();
     assert_eq!(lib.manifest.version, 3);
-    assert!(lib.doc.images.get(&hash).is_some_and(|i| (i.width, i.height) == (2, 2)));
+    assert!(lib.doc.images.get(&hash).is_some_and(|i| (i.pixel_width, i.pixel_height) == (2, 2)));
     // The same library saves to the same bytes.
     let snapshot = |file: &[u8]| {
         let mut z = zip::ZipArchive::new(std::io::Cursor::new(file)).unwrap();

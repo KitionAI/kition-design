@@ -245,8 +245,8 @@
       "fields": {
         "key": { "kind": "string", "readOnly": true },
         "asset": { "kind": "blob", "optional": true },
-        "width": { "kind": "integer", "unit": "px", "optional": true, "description": "The bitmap's width in pixels." },
-        "height": { "kind": "integer", "unit": "px", "optional": true, "description": "The bitmap's height in pixels." }
+        "pixelWidth": { "kind": "integer", "unit": "px", "optional": true, "description": "The bitmap's width in pixels." },
+        "pixelHeight": { "kind": "integer", "unit": "px", "optional": true, "description": "The bitmap's height in pixels." }
       }
     },
     "CommentThread": {

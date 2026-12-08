@@ -165,7 +165,7 @@ fn open_and_import_rest_json() {
     let doc = s.doc().unwrap();
     let photo = doc.nodes().find(|n| n.name == "Photo").unwrap();
     let kition_design_color::PaintKind::Image(img) = &photo.fills[0].kind else { panic!() };
-    assert_eq!(doc.images.get(&img.image).map(|i| (i.width, i.height)), Some((3, 2)), "read from images/ next to the file");
+    assert_eq!(doc.images.get(&img.image).map(|i| (i.pixel_width, i.pixel_height)), Some((3, 2)), "read from images/ next to the file");
 
     // Import into another document: pages are appended and references follow the new ids.
     let mut s = Session::new();

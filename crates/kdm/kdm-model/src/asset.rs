@@ -1,7 +1,7 @@
 //! References to assets the host keeps (the kit asset standard; Kit UI protocol section 7k,
 //! `asset.put` and `asset.get`): an image's bytes are named by kition-kdm's shared asset reference
 //! (`KitModel` M30, [`AssetRef`]: `{"asset":"kition-asset:<sha256>","mime":…,"size":<bytes>}`) in
-//! the `Image` object's `asset` field, beside its pixel `width` and `height`, never held in the
+//! the `Image` object's `asset` field, beside its `pixelWidth` and `pixelHeight`, never held in the
 //! replica. The bytes are the host's (the workspace's `.kition/objects/` on the person's machine,
 //! the object store on Kition One); the editor reads the ones the design shows through the host
 //! and hands them to the engine, which keeps them by hash for this session only (the session's

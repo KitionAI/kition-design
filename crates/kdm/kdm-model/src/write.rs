@@ -186,8 +186,8 @@ impl Writer<'_, '_> {
 
     /// The images the replica lists: one `Image` object per image the design uses (its layers, the
     /// library store's and its paint styles), each its `key` (the id paints name it by), its
-    /// `asset` (the shared asset reference to the host's bytes, M30) and its pixel `width` and
-    /// `height`. The bytes go to the session's store, never into the replica; an image no longer
+    /// `asset` (the shared asset reference to the host's bytes, M30) and its `pixelWidth` and
+    /// `pixelHeight`. The bytes go to the session's store, never into the replica; an image no longer
     /// used loses its object (the bytes stay the host's, and an undo that uses it again lists it
     /// again).
     fn images(&mut self, after: &Document) -> KdmResult<()> {
@@ -211,8 +211,8 @@ impl Writer<'_, '_> {
                     if let Some(asset) = asset {
                         fields.insert("asset".into(), serde_json::to_value(asset).map_err(kdm_err)?);
                     }
-                    fields.insert("width".into(), json!(img.width));
-                    fields.insert("height".into(), json!(img.height));
+                    fields.insert("pixelWidth".into(), json!(img.pixel_width));
+                    fields.insert("pixelHeight".into(), json!(img.pixel_height));
                     let o = self.tx.create("Image", fields)?;
                     self.ids.images.insert(hash.clone(), o.clone());
                     self.wrote = true;
