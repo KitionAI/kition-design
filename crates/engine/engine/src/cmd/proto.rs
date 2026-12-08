@@ -109,7 +109,7 @@ pub fn specs() -> Vec<CommandSpec> {
         spec!(
             "proto.settings",
             "Prototype settings",
-            "{device? (a device name, \"Custom size\" or \"None\"), background?, rotation?: portrait|landscape (or the angle in degrees, clockwise: 0 or -90; phones and tablets turn), finish? (one of the device's finishes by name: the colour of its body), width?, height? (the custom size's screen, 1–10000 points; picks \"Custom size\"), responsive?: bool (frames resize to the screen and their constraints and auto layout respond)}",
+            "{device? (a device name, \"Custom size\" or \"None\"), background?, rotation?: portrait|landscape (or the angle in degrees, clockwise: 0 or -90; phones and tablets turn), finish? (one of the device's finishes by name: the colour of its body), width?, height? (the custom size's screen, 1–10000 px; picks \"Custom size\"), responsive?: bool (frames resize to the screen and their constraints and auto layout respond)}",
             true,
             settings
         ),
@@ -187,7 +187,7 @@ fn settings(s: &mut Session, p: &Value) -> Result<Value> {
     let side = |key: &str| -> Result<Option<f64>> {
         match p.get(key) {
             None | Some(Value::Null) => Ok(None),
-            Some(v) => v.as_f64().and_then(PrototypeSettings::custom_side).map(Some).ok_or_else(|| bad(cmd, format!("{key}: 1–10000 points"))),
+            Some(v) => v.as_f64().and_then(PrototypeSettings::custom_side).map(Some).ok_or_else(|| bad(cmd, format!("`{key}`: got {v}; allowed 1 to 10000 (px)"))),
         }
     };
     let (w, h) = (side("width")?, side("height")?);

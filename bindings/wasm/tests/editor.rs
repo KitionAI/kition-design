@@ -215,7 +215,7 @@ fn the_text_tool_types_through_text_events() {
     let done = doc.key("Escape", ToolMods::default(), 1.0).unwrap();
     assert!(!done.wants_text);
     let rows = doc.query("layers", &json!({})).unwrap();
-    assert!(rows.to_string().contains("\"TEXT\""), "{rows}");
+    assert!(rows.to_string().contains("\"kind\":\"text\""), "{rows}");
 }
 
 #[test]
