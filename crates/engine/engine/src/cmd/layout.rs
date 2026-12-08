@@ -13,7 +13,7 @@ pub fn specs() -> Vec<CommandSpec> {
     vec![spec!(
         "layout.setTrack",
         "Set grid track size",
-        "{ids?, axis: columns|rows, index (0-based), sizing: fixed|hug|fill, value? (fixed: px, default the track's current size; fill: fr, default 1)}",
+        "{ids?, axis: columns|rows, index (0-based), kind: fixed|hug|fill, value? (fixed: px, default the track's current size; fill: its share, default 1)}",
         true,
         set_track
     )]
@@ -31,7 +31,10 @@ fn set_track(s: &mut Session, p: &Value) -> Result<Value> {
         _ => return Err(bad(CMD, "`axis` must be columns or rows")),
     };
     let index = req_num(CMD, p, "index")?;
-    let kind = get(p, "sizing").and_then(sizing).ok_or_else(|| bad(CMD, "`sizing` must be fixed, hug or fill"))?;
+    let kind = match get(p, "kind") {
+        Some(v) => sizing(v).ok_or_else(|| bad(CMD, format!("`kind`: got {v}; allowed: \"fixed\", \"hug\", \"fill\"")))?,
+        None => return Err(bad(CMD, "`kind` is required: \"fixed\", \"hug\" or \"fill\"")),
+    };
     let value = num(p, "value");
     let doc = s.doc_mut()?;
     for id in ids {
@@ -219,9 +222,9 @@ mod tests {
         assert_eq!(x(&s, kids[1]).0, 110.0);
         assert_eq!(x(&s, kids[2]).0, 300.0);
         // layout.setTrack: switching to fixed keeps the current size.
-        ex(&mut s, "layout.setTrack", json!({"ids": [f], "axis": "columns", "index": 1, "sizing": "fixed"}));
+        ex(&mut s, "layout.setTrack", json!({"ids": [f], "axis": "columns", "index": 1, "kind": "fixed"}));
         assert_eq!(node(&s, f).layout.unwrap().column_tracks.get(1).copied(), Some(GridTrack::fixed(180.0)));
-        ex(&mut s, "layout.setTrack", json!({"ids": [f], "axis": "rows", "index": 0, "sizing": "fixed", "value": 50}));
+        ex(&mut s, "layout.setTrack", json!({"ids": [f], "axis": "rows", "index": 0, "kind": "fixed", "value": 50}));
         assert_eq!(node(&s, f).layout.unwrap().row_tracks, vec![GridTrack::fixed(50.0)]);
         s.undo().unwrap();
         assert!(node(&s, f).layout.unwrap().row_tracks.is_empty());
@@ -240,11 +243,11 @@ mod tests {
         assert_eq!(node(&s, f).layout.unwrap().column_tracks.len(), 2);
         // Errors roll back.
         for bad in [
-            json!({"ids": [f], "axis": "diagonal", "index": 0, "sizing": "fixed"}),
-            json!({"ids": [f], "axis": "columns", "index": 9, "sizing": "fixed"}),
-            json!({"ids": [f], "axis": "columns", "index": -1, "sizing": "hug"}),
-            json!({"ids": [f], "axis": "columns", "index": 0, "sizing": "stretchy"}),
-            json!({"ids": [kids[1]], "axis": "columns", "index": 0, "sizing": "hug"}),
+            json!({"ids": [f], "axis": "diagonal", "index": 0, "kind": "fixed"}),
+            json!({"ids": [f], "axis": "columns", "index": 9, "kind": "fixed"}),
+            json!({"ids": [f], "axis": "columns", "index": -1, "kind": "hug"}),
+            json!({"ids": [f], "axis": "columns", "index": 0, "kind": "stretchy"}),
+            json!({"ids": [kids[1]], "axis": "columns", "index": 0, "kind": "hug"}),
         ] {
             assert!(s.execute("layout.setTrack", &bad).is_err(), "{bad}");
         }
@@ -258,7 +261,7 @@ mod tests {
         let f = id(&ex(&mut s, "frame.add", json!({"x": 0, "y": 0, "width": 320, "height": 200, "props": {"layout": "grid"}})));
         // A hostile file can carry a count node.set would have clamped.
         s.doc_mut().unwrap().get_mut(f).unwrap().layout.as_mut().unwrap().grid_columns = 5_000_000;
-        let p = json!({"ids": [f], "axis": "columns", "index": 4_999_999, "sizing": "hug"});
+        let p = json!({"ids": [f], "axis": "columns", "index": 4_999_999, "kind": "hug"});
         assert!(s.execute("layout.setTrack", &p).is_err());
         assert!(node(&s, f).layout.unwrap().column_tracks.len() <= 1000);
     }
@@ -304,7 +307,7 @@ mod tests {
         }
         // Tracks as track objects and extreme strings.
         let t: Vec<Option<GridTrack>> =
-            [json!({"sizing": "fill", "value": 2}), json!({"sizing": "fixed"}), json!("120px"), json!("1e400fr"), json!("hug")]
+            [json!({"kind": "fill", "value": 2}), json!({"kind": "fixed"}), json!("120px"), json!("1e400fr"), json!("hug")]
                 .iter()
                 .map(super::super::props::track_of)
                 .collect();

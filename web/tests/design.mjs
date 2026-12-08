@@ -141,7 +141,7 @@ try {
   await until(async () => (await byTest('design-design-track-columns-0-sizing').count()) === 1)
   await byTest('design-design-track-columns-0-sizing').click()
   await byTest('design-design-track-columns-0-sizing-hug').click()
-  await until(async () => (await node(AL_FRAME)).layout.columnTracks?.[0]?.sizing === 'hug')
+  await until(async () => (await node(AL_FRAME)).layout.columnTracks?.[0]?.kind === 'hug')
   const geometry = await designKit((id) => window.designKit.query('layout.gridGeometry', { id }), AL_FRAME)
   const hugSize = String(Math.round(geometry.columns[0].size * 100) / 100)
   step('a hug track shows the size the engine resolves', await until(async () => (await byTest('design-design-track-columns-0').locator('input').inputValue()) === hugSize), `${await byTest('design-design-track-columns-0').locator('input').inputValue()} vs ${hugSize}`)

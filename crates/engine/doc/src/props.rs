@@ -1097,13 +1097,53 @@ impl Sizing {
 }
 
 /// One grid auto layout track (a column or a row): a fixed size in px, hugging its contents, or
-/// filling a share of the free space (`value` fractional units, like CSS `fr`).
+/// filling a share of the free space (`value` fractional units, like CSS `fr`). Stored and read as
+/// `{"kind": "fixed", "value": <px>}`, `{"kind": "hug"}` or `{"kind": "fill", "value": <share>}`.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase", default)]
+#[serde(into = "GridTrackForm", from = "GridTrackForm")]
 pub struct GridTrack {
     pub sizing: Sizing,
     /// Fixed: the size in px. Fill: the fractional units. Hug: unused.
     pub value: f64,
+}
+
+/// [`GridTrack`]'s stored form: the sizing as its `kind`, with the number only where it means
+/// something (a fixed track's size in px, a filling track's share).
+#[derive(Clone, Copy, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+enum GridTrackForm {
+    Fixed {
+        value: f64,
+    },
+    Hug,
+    Fill {
+        #[serde(default = "one_share")]
+        value: f64,
+    },
+}
+
+fn one_share() -> f64 {
+    1.0
+}
+
+impl From<GridTrack> for GridTrackForm {
+    fn from(t: GridTrack) -> Self {
+        match t.sizing {
+            Sizing::Fixed => Self::Fixed { value: t.value },
+            Sizing::Hug => Self::Hug,
+            Sizing::Fill => Self::Fill { value: t.value },
+        }
+    }
+}
+
+impl From<GridTrackForm> for GridTrack {
+    fn from(f: GridTrackForm) -> Self {
+        match f {
+            GridTrackForm::Fixed { value } => Self::fixed(value),
+            GridTrackForm::Hug => Self::hug(),
+            GridTrackForm::Fill { value } => Self::fill(value),
+        }
+    }
 }
 
 impl Default for GridTrack {

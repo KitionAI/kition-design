@@ -1525,7 +1525,7 @@ const ROWS: &[Row] = &[
     s(
         r##"[["node.set", {"ids": ["$X"], "props": {"layout": "grid", "gridColumns": 2, "gridRows": 1}}]]"##,
         "layout.setTrack",
-        r##"{"ids": ["$X"], "axis": "columns", "index": 0, "sizing": "fill"}"##,
+        r##"{"ids": ["$X"], "axis": "columns", "index": 0, "kind": "fill"}"##,
         &[],
         "",
         &[("$X", "layout,frame", false)],
@@ -1534,7 +1534,7 @@ const ROWS: &[Row] = &[
     s(
         r##"[["node.set", {"ids": ["$X"], "props": {"layout": "grid", "gridColumns": 2, "gridRows": 1}}]]"##,
         "layout.setTrack",
-        r##"{"ids": ["$X"], "axis": "columns", "index": 1, "sizing": "fixed"}"##,
+        r##"{"ids": ["$X"], "axis": "columns", "index": 1, "kind": "fixed"}"##,
         &[],
         "",
         &[("$X", "layout,frame,~hierarchy", false)],
@@ -5285,7 +5285,7 @@ const ROWS: &[Row] = &[
     s(
         r##"[["node.set", {"ids": ["$X"], "props": {"layout": "grid", "gridColumns": 2, "gridRows": 1}}], ["select.set", {"ids": ["$X"]}]]"##,
         "layout.setTrack",
-        r##"{"axis": "columns", "index": 0, "sizing": "fill"}"##,
+        r##"{"axis": "columns", "index": 0, "kind": "fill"}"##,
         &[],
         "selection",
         &[("$X", "layout,frame", false)],

@@ -86,8 +86,8 @@ export type AutoLayout = {
   reverseZ: boolean
   gridColumns: number
   gridRows: number
-  columnTracks: Array<{ sizing: Sizing; value: number }>
-  rowTracks: Array<{ sizing: Sizing; value: number }>
+  columnTracks: GridTrack[]
+  rowTracks: GridTrack[]
 }
 
 /** A colour as the engine stores, reads and takes it (`{rgb: "#RRGGBB"}`, `alpha` 0 to 1 when not opaque). */
@@ -117,6 +117,9 @@ export type ExportSetting = {
   svgSimplifyStroke?: boolean
   vdCompat?: string
 }
+
+/** One grid track as the kit stores it: a fixed size in px, hugging, or a share of the free space. */
+export type GridTrack = { kind: Sizing; value?: number }
 
 export type PropDef = { kind: 'boolean' | 'text' | 'instanceSwap' | 'variant' | 'slot'; default?: unknown; preferred?: number[] }
 

@@ -816,9 +816,11 @@
       "description": "Where the layer is and its size, one value so two edits never pair one person's position with another's size."
     },
     "GridTrack": {
-      "members": {
-        "sizing": { "values": ["fixed", "hug", "fill"] },
-        "value": { "kind": "number", "description": "Fixed: the size in px. Fill: its share of the free space (fractional units). Hug: unused." }
+      "tag": "kind",
+      "variants": {
+        "fixed": { "members": { "value": { "kind": "number", "unit": "px", "description": "The track's size." } } },
+        "hug": { "members": {} },
+        "fill": { "members": { "value": { "kind": "number", "optional": true, "default": 1, "description": "Its share of the free space (fractional units, like CSS `fr`)." } } }
       }
     },
     "Guide": {

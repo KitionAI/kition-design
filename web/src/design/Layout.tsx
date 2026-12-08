@@ -14,7 +14,7 @@ import { Checkbox, IconButton, Segmented, MenuButton, MenuSelect, NumberField } 
 import { fieldProps, iconLead, leadTip, SectionHeader, type MenuEntry, DROPDOWN, menuRows, useDropdownButton, tipped } from '../ui'
 import { useCommandField, useDesign, usePropField, useShortcutTip } from './hooks'
 import { AddSlot, BindableField, COL, Line, Sub } from './fields'
-import { common, inInstance, isFrameLike, round2, type AutoLayout, type NodeJson, type Sizing } from './model'
+import { common, inInstance, isFrameLike, round2, type AutoLayout, type GridTrack, type NodeJson, type Sizing } from './model'
 
 /** The "In an instance" note, shared by everything an instance takes from its main. */
 const FROM_MAIN = 'In an instance, this comes from the main component'
@@ -425,7 +425,7 @@ function Tracks({ layout, id, disabled }: { layout: AutoLayout; id: number; disa
         <div key={axis}>
           <Sub a={axis === 'columns' ? t('Column sizes') : t('Row sizes')} />
           {geometry[axis].slice(0, 24).map((track, i) => (
-            <TrackRow key={i} id={id} axis={axis} index={i} track={(axis === 'columns' ? layout.columnTracks : layout.rowTracks)[i] ?? { sizing: 'fill', value: 1 }} size={round2(track.size)} disabled={disabled} />
+            <TrackRow key={i} id={id} axis={axis} index={i} track={(axis === 'columns' ? layout.columnTracks : layout.rowTracks)[i] ?? { kind: 'fill', value: 1 }} size={round2(track.size)} disabled={disabled} />
           ))}
         </div>
       ))}
@@ -456,19 +456,19 @@ function Spacing() {
   )
 }
 
-function TrackRow({ id, axis, index, track, size, disabled }: { id: number; axis: 'columns' | 'rows'; index: number; track: { sizing: Sizing; value: number }; size: number; disabled: boolean }) {
+function TrackRow({ id, axis, index, track, size, disabled }: { id: number; axis: 'columns' | 'rows'; index: number; track: GridTrack; size: number; disabled: boolean }) {
   const { t, run } = useDesignKit()
-  const fill = track.sizing === 'fill'
+  const fill = track.kind === 'fill'
   const base = { ids: [id], axis, index }
-  const actions = useCommandField((v) => ({ command: 'layout.setTrack', params: { ...base, sizing: fill ? 'fill' : 'fixed', value: Math.max(0, v) } }))
+  const actions = useCommandField((v) => ({ command: 'layout.setTrack', params: { ...base, kind: fill ? 'fill' : 'fixed', value: Math.max(0, v) } }))
   return (
     <Line>
-      <NumberField {...fieldProps(fill ? track.value : size, { suffix: fill ? 'fr' : '' })} label={String(index + 1)} step={fill ? 0.1 : 1} width={COL} disabled={disabled} {...actions} testId={`design-design-track-${axis}-${index}`} />
+      <NumberField {...fieldProps(fill ? (track.value ?? 1) : size, { suffix: fill ? 'fr' : '' })} label={String(index + 1)} step={fill ? 0.1 : 1} width={COL} disabled={disabled} {...actions} testId={`design-design-track-${axis}-${index}`} />
       {/* Upstream's button says Fixed / Hug / Fill; its menu (no check marks) says Hug contents and Fill (fr). */}
       <MenuSelect<Sizing>
         {...DROPDOWN}
         checks={false}
-        value={track.sizing}
+        value={track.kind}
         options={(
           [
             ['fixed', 'Fixed', 'Fixed'],
@@ -476,11 +476,11 @@ function TrackRow({ id, axis, index, track, size, disabled }: { id: number; axis
             ['fill', 'Fill (fr)', 'Fill'],
           ] as const
         ).map(([sizing, label, shown]) => ({ value: sizing, label: t(label), buttonLabel: t(shown) }))}
-        icon={SIZING_ICON[track.sizing]}
+        icon={SIZING_ICON[track.kind]}
         width={COL}
         disabled={disabled}
         label={t('Resizing')}
-        onChange={(sizing) => void run('layout.setTrack', { ...base, sizing })}
+        onChange={(kind) => void run('layout.setTrack', { ...base, kind })}
         testId={`design-design-track-${axis}-${index}-sizing`}
       />
     </Line>

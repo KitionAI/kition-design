@@ -642,7 +642,7 @@ fn layout_removed(rest: &mut Rest<'_>) {
 fn track(rest: &mut Rest<'_>) {
     let doc = rest.doc;
     let ids: Vec<NodeId> = rest.targets().into_iter().filter(|i| doc.contains(*i)).collect();
-    let measured = rest.params.get("sizing").and_then(Value::as_str).is_some_and(|s| s.eq_ignore_ascii_case("fixed"))
+    let measured = rest.params.get("kind").and_then(Value::as_str).is_some_and(|s| s.eq_ignore_ascii_case("fixed"))
         && rest.params.get("value").is_none_or(Value::is_null);
     for &i in &ids {
         clear(rest, i);

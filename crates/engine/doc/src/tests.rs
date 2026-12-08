@@ -347,10 +347,10 @@ fn auto_layout_loads_files_without_grid_tracks() {
     assert_eq!((al.grid_columns, al.column_tracks.len(), al.row_tracks.len()), (3, 0, 0));
     let cl: ChildLayout = serde_json::from_str(r#"{"sizingH":"fill","absolute":true,"minW":10}"#).unwrap();
     assert_eq!((cl.grid_column, cl.grid_row, cl.column_span(), cl.row_span()), (None, None, 1, 1));
-    // Tracks round-trip; a track missing its value reads as the default kind's value.
-    let t: GridTrack = serde_json::from_str(r#"{"sizing":"fixed","value":120}"#).unwrap();
+    // Tracks round-trip; a filling track missing its value fills one share.
+    let t: GridTrack = serde_json::from_str(r#"{"kind":"fixed","value":120}"#).unwrap();
     assert_eq!(t, GridTrack::fixed(120.0));
-    assert_eq!(serde_json::from_str::<GridTrack>("{}").unwrap(), GridTrack::fill(1.0));
+    assert_eq!(serde_json::from_str::<GridTrack>(r#"{"kind":"fill"}"#).unwrap(), GridTrack::fill(1.0));
 }
 
 #[test]

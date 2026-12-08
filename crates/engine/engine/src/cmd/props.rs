@@ -17,7 +17,7 @@ fills (paints or colours; gradients as {kind: linearGradient|radialGradient|angu
 strokeCap / startCap / endCap, strokeJoin, miterAngle (degrees: sharper joins bevel; or miterLimit as a ratio), dashes [..], widthProfile (preset uniform|wedge|taper|eye|rounded|pinch, [[t, scale], ...] or null), brush (preset id, {preset, spacing, sizeJitter, rotationJitter, scatter, seed} or null), cornerRadius (n or [tl,tr,br,bl]), cornerSmoothing (0-1), effects, \
 clip, isMask, layout (null|horizontal|vertical|grid|{...}), gap, crossGap, padding (n or [t,r,b,l]), paddingTop/Right/Bottom/Left, \
 mainAlign (min|center|max, or the auto gaps spaceBetween|spaceAround|spaceEvenly), crossAlign (min|center|max|baseline: first text baselines, horizontal layouts), contentAlign (wrapped lines: auto = packed where crossAlign says | spaceBetween), wrap (rows of a horizontal layout, columns of a vertical one), strokesIncluded (the frame's inside stroke takes up space), reverseZ (canvas stacking: true = first on top), \
-columnGap / rowGap (aliases of gap / crossGap), gridColumns, gridRows, columnTracks / rowTracks ([120 | \"1fr\" | \"auto\" | {sizing, value}]), \
+columnGap / rowGap (aliases of gap / crossGap), gridColumns, gridRows, columnTracks / rowTracks ([120 | \"1fr\" | \"auto\" | {kind, value}]), \
 gridColumn / gridRow (0-based cell anchor, null = auto), gridColumnSpan, gridRowSpan, gridAlignH / gridAlignV (a grid child's alignment in its cell: min|center|max, auto/null = the frame's), sizingH / sizingV (fixed|hug|fill), \
 absolute (ignore auto layout; follows constraints), minWidth, maxWidth, minHeight, maxHeight (null removes), constraints {horizontal, vertical}, grids, exports, characters, fontFamily, fontStyle, \
 fontSize, lineHeight (auto|px|\"150%\"), letterSpacing (px|\"2%\"), textAlign (left|center|right|justify), textAlignVertical (top|center|bottom), textAutoResize \
@@ -231,10 +231,10 @@ pub fn width_points_json(profile: Option<&WidthProfile>) -> Value {
     }
 }
 
-const TRACK_HELP: &str = "tracks: [px | \"120px\" | \"1fr\" | \"auto\" (hug) | {sizing: fixed|hug|fill, value}]";
+const TRACK_HELP: &str = "tracks: [px | \"120px\" | \"1fr\" | \"auto\" (hug) | {kind: fixed|hug|fill, value}]";
 
 /// One grid track from `120` / `"120px"` (fixed), `"2fr"` / `"fill"` (fill), `"auto"` / `"hug"`,
-/// or `{sizing, value}`.
+/// or the stored `{kind, value}`.
 pub fn track_of(v: &Value) -> Option<GridTrack> {
     match v {
         Value::Number(_) => f64_of(v).map(|px| GridTrack::fixed(px.clamp(0.0, 1e6))),
@@ -250,8 +250,8 @@ pub fn track_of(v: &Value) -> Option<GridTrack> {
             }
         }
         Value::Object(o) => {
-            let s = o.get("sizing").or_else(|| o.get("type")).and_then(sizing)?;
-            let val = o.get("value").or_else(|| o.get("size")).and_then(f64_of);
+            let s = o.get("kind").and_then(sizing)?;
+            let val = o.get("value").and_then(f64_of);
             Some(match s {
                 Sizing::Fixed => GridTrack::fixed(val?.clamp(0.0, 1e6)),
                 Sizing::Hug => GridTrack::hug(),
