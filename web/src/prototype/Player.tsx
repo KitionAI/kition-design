@@ -14,11 +14,11 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { Button, Checkbox } from '@kition/tessera/ui'
 import { useDesignKit } from '../kit/hooks'
-import { cssColor, readColor } from '../paint/color'
+import { cssColor, readColor, toCssHex } from '../paint/color'
 import { ease, placement as transitionPlacement, type EasingJson } from './easing'
 
 export type PlayerFlow = { start: number; name: string; description?: string | null }
-export type PlayerDevice = { name: string; width: number; height: number; landscape: boolean; rotates: boolean; finish?: { name: string; rgb: string } }
+export type PlayerDevice = { name: string; width: number; height: number; landscape: boolean; rotates: boolean; finish?: { name: string; color: string } }
 type Box = { x: number; y: number; width: number; height: number }
 export type PlayerHotspot = Box & { id: number; name: string | null; triggers: string[] }
 export type PlayerOverlay = Box & { id: number; name: string | null; background: string | null; closeOnOutside: boolean; position: string }
@@ -33,6 +33,11 @@ function cssBackgrounds(answer: Answer): Answer {
   if (s) {
     s.background = css(s.background) ?? '#000000'
     for (const o of s.overlays ?? []) o.background = css(o.background)
+    const finish = s.device?.finish
+    if (finish) {
+      const c = readColor(finish.color)
+      finish.color = c ? toCssHex(c) : '#38393d'
+    }
   }
   return answer
 }
@@ -187,7 +192,7 @@ export function place(state: PlayerState, area: { width: number; height: number 
 
 /** The device body behind the screen and the glass over it (upstream `device::device_body`, `device_glass`). */
 function DeviceBody({ device, w, h }: { device: PlayerDevice; w: number; h: number }) {
-  const color = device.finish?.rgb ?? '#38393d'
+  const color = device.finish?.color ?? '#38393d'
   const body = shade(color, 0)
   const edge = shade(color, -0.3)
   const metal = shade(color, 0.12)

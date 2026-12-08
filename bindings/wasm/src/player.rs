@@ -67,7 +67,7 @@
 //! ```text
 //! { start, current, name, flow: null | { start, name, description }, flows: [{ start, name, description }],
 //!   screen: { width, height }, frame: { x, y, width, height },
-//!   device: null | { name, width, height, landscape, rotates, color: null | { name, rgb: "#rrggbb" } },
+//!   device: null | { name, width, height, landscape, rotates, finish?: { name, color: a colour object ({"rgb": "#RRGGBB"}) } },
 //!   background: a colour object ({"rgb": "#RRGGBB"}), responsive: bool,
 //!   history: [frame id], canBack: bool,
 //!   overlays: [{ id, name, x, y, width, height, background: null | a colour object ({"rgb": "#RRGGBB", "alpha"?}), closeOnOutside, position }],
@@ -1221,7 +1221,8 @@ impl Player {
             });
             // A custom size has no body, so no finish: the member is left out.
             if let Some(c) = settings.device_finish() {
-                device["finish"] = json!({ "name": c.name, "rgb": format!("#{:02x}{:02x}{:02x}", c.rgb[0], c.rgb[1], c.rgb[2]) });
+                let [r, g, b] = c.rgb;
+                device["finish"] = json!({ "name": c.name, "color": kition_design_color::kdm::json(Color::from_rgb8_const(r, g, b)) });
             }
             device
         });

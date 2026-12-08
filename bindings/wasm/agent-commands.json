@@ -38,7 +38,9 @@
       "additionalProperties": true,
       "properties": {
        "color": {
-        "type": "string"
+        "additionalProperties": true,
+        "description": "A colour: {\"rgb\": \"#RRGGBB\"}, with \"alpha\" 0 to 1 when not opaque ({\"rgbFloat\": [r, g, b]} between the 8-bit steps).",
+        "type": "object"
        },
        "count": {
         "type": "number"
@@ -1654,8 +1656,20 @@
     "description": "Formats: png, jpg, webp, svg, pdf, xml. With perObject: the Inspect tab's assets in and under the layers (layers with export settings, icons as SVG, images as PNG) instead of the layers."
    },
    "background": {
-    "type": "string",
-    "description": "Formats: png, jpg, webp. A colour painted under the picture, or \"transparent\"; transparent when absent, and white for jpg."
+    "oneOf": [
+     {
+      "additionalProperties": true,
+      "description": "A colour: {\"rgb\": \"#RRGGBB\"}, with \"alpha\" 0 to 1 when not opaque ({\"rgbFloat\": [r, g, b]} between the 8-bit steps).",
+      "type": "object"
+     },
+     {
+      "enum": [
+       "transparent"
+      ],
+      "type": "string"
+     }
+    ],
+    "description": "Formats: png, jpg, webp. A colour object painted under the picture ({\"rgb\": \"#RRGGBB\"}), or \"transparent\"; transparent when absent, and white for jpg."
    },
    "bleed": {
     "oneOf": [
@@ -2022,15 +2036,9 @@
   "description": "Adds a fill paint (default light grey, white for frames) on top of the selected or given layers' fills.",
   "params": {
    "paint": {
-    "oneOf": [
-     {
-      "type": "string"
-     },
-     {
-      "additionalProperties": true,
-      "type": "object"
-     }
-    ]
+    "additionalProperties": true,
+    "description": "A colour object ({\"rgb\": \"#RRGGBB\"}, with \"alpha\" 0 to 1 when not opaque) for a solid paint, or a paint object (a solid colour, a gradient or an image).",
+    "type": "object"
    }
   }
  },
@@ -3226,7 +3234,9 @@
       "additionalProperties": true,
       "properties": {
        "color": {
-        "type": "string"
+        "additionalProperties": true,
+        "description": "A colour: {\"rgb\": \"#RRGGBB\"}, with \"alpha\" 0 to 1 when not opaque ({\"rgbFloat\": [r, g, b]} between the 8-bit steps).",
+        "type": "object"
        },
        "count": {
         "type": "number"
@@ -3563,7 +3573,9 @@
   "description": "Sets the prototype's device, background, rotation, device finish and custom size.",
   "params": {
    "background": {
-    "type": "string"
+    "additionalProperties": true,
+    "description": "A colour: {\"rgb\": \"#RRGGBB\"}, with \"alpha\" 0 to 1 when not opaque ({\"rgbFloat\": [r, g, b]} between the 8-bit steps).",
+    "type": "object"
    },
    "device": {
     "type": "string"
@@ -3975,15 +3987,9 @@
   "description": "Replaces the paint in given fill or stroke slots (from select.colors) with a new paint.",
   "params": {
    "paint": {
-    "oneOf": [
-     {
-      "type": "string"
-     },
-     {
-      "additionalProperties": true,
-      "type": "object"
-     }
-    ]
+    "additionalProperties": true,
+    "description": "A colour object ({\"rgb\": \"#RRGGBB\"}, with \"alpha\" 0 to 1 when not opaque) for a solid paint, or a paint object (a solid colour, a gradient or an image).",
+    "type": "object"
    }
   }
  },
@@ -4126,15 +4132,9 @@
   "description": "Adds a stroke paint (default black) to the selected or given layers.",
   "params": {
    "paint": {
-    "oneOf": [
-     {
-      "type": "string"
-     },
-     {
-      "additionalProperties": true,
-      "type": "object"
-     }
-    ]
+    "additionalProperties": true,
+    "description": "A colour object ({\"rgb\": \"#RRGGBB\"}, with \"alpha\" 0 to 1 when not opaque) for a solid paint, or a paint object (a solid colour, a gradient or an image).",
+    "type": "object"
    }
   }
  },
