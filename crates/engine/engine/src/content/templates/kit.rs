@@ -25,7 +25,8 @@ pub(super) fn merged(mut base: Value, over: Value) -> Value {
     base
 }
 
-/// Every `#RRGGBB` / `#RRGGBBAA` string in `v` as the `kdm.Color` object it names.
+/// Every `#RRGGBB` / `#RRGGBBAA` string in `v` as the `kdm.Color` object it names. A colour
+/// already written as an object (its `rgb` member) is left as it is.
 fn hex_to_colors(v: &mut Value) {
     match v {
         Value::String(t) => {
@@ -35,7 +36,7 @@ fn hex_to_colors(v: &mut Value) {
             }
         }
         Value::Array(a) => a.iter_mut().for_each(hex_to_colors),
-        Value::Object(o) => o.values_mut().for_each(hex_to_colors),
+        Value::Object(o) => o.iter_mut().filter(|(k, _)| k.as_str() != "rgb").for_each(|(_, v)| hex_to_colors(v)),
         _ => {}
     }
 }
