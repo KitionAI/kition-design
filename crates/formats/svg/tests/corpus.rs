@@ -401,7 +401,7 @@ fn images_are_image_fills() {
     assert_eq!((photo.kind.type_name(), photo.width, photo.height), ("RECTANGLE", 40.0, 20.0));
     assert!(matches!(&photo.fills[0].kind, PaintKind::Image(i) if i.scale_mode == ImageScaleMode::Fill));
     assert_eq!(d.images.len(), 1, "the same image is stored once");
-    assert_eq!(d.images.values().next().map(|i| (i.width, i.height)), Some((4, 2)));
+    assert_eq!(d.images.values().next().map(|i| (i.pixel_width, i.pixel_height)), Some((4, 2)));
     // Patterns: a repeating tile, and images (drawn or embedded) shown once.
     let (d, f) = imported("patterns");
     let mode = |name: &str| match &layer(&d, f, name).fills[0].kind {

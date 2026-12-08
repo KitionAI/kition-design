@@ -257,7 +257,7 @@ fn image_format(bytes: &[u8]) -> &'static str {
 }
 
 /// `image.info { hash }`: one image the file holds (an image paint's `image`), for the colour
-/// picker's image settings: `{ hash, width, height, bytes, format, profile, uses }` with `format`
+/// picker's image settings: `{ hash, pixelWidth, pixelHeight, bytes, format, profile, uses }` with `format`
 /// `png`, `jpeg`, `gif`, `webp`, `bmp`, `tiff` or `unknown`, `profile` the embedded colour profile's
 /// name (upstream's "Color profile" line; null: taken as sRGB), and `uses` how many paints of the
 /// file show it.
@@ -269,8 +269,8 @@ pub fn image_info(doc: &DesignDocument, params: &Value) -> Result<Value, String>
     let uses: usize = d.nodes().map(|n| n.fills.iter().chain(n.strokes.iter()).filter(|p| shows(p)).count()).sum();
     Ok(json!({
         "hash": hash,
-        "width": data.width,
-        "height": data.height,
+        "pixelWidth": data.pixel_width,
+        "pixelHeight": data.pixel_height,
         "bytes": data.bytes.len(),
         "format": image_format(&data.bytes),
         "profile": kition_design_render::images::profile_name(hash, Some(data)),

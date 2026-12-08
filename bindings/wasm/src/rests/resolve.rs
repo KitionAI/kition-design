@@ -1616,7 +1616,7 @@ fn snapshot_fingerprint(doc: &Document) -> Result<String, String> {
     let mut digest = Sha256::new();
     digest.update(serde_json::to_vec(doc).map_err(crate::engine_error)?);
     for (key, image) in &doc.images {
-        digest.update(serde_json::to_vec(&(key, image.width, image.height, image.bytes.len())).map_err(crate::engine_error)?);
+        digest.update(serde_json::to_vec(&(key, image.pixel_width, image.pixel_height, image.bytes.len())).map_err(crate::engine_error)?);
         digest.update(image.bytes.as_slice());
     }
     Ok(format!("{:x}", digest.finalize()))

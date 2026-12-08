@@ -238,8 +238,8 @@ fn an_image_from_bytes_goes_into_a_fill_in_place_and_reports_its_info() {
     let n = node(&doc, &rect);
     assert_eq!(n["fills"].as_array().unwrap().len(), 1, "replaced, not added: {n}");
     let info = doc.query("image.info", &json!({ "hash": hash })).unwrap();
-    assert_eq!(info["width"], 6);
-    assert_eq!(info["height"], 4);
+    assert_eq!(info["pixelWidth"], 6);
+    assert_eq!(info["pixelHeight"], 4);
     assert_eq!(info["format"], "png");
     assert_eq!(info["uses"], 1);
     assert_eq!(info["profile"], Value::Null);

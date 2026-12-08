@@ -389,7 +389,7 @@ pub fn paint_handles(doc: &DesignDocument, params: &Value) -> Result<Value, Stri
         }
         PaintKind::Image(img) if img.scale_mode == ImageScaleMode::Crop => {
             let data = d.images.get(&img.image).ok_or_else(|| format!("not-found: the image of layer {id} is not in the file"))?;
-            let crop = img.effective_crop(f64::from(data.width), f64::from(data.height), n.width, n.height);
+            let crop = img.effective_crop(f64::from(data.pixel_width), f64::from(data.pixel_height), n.width, n.height);
             let (u0, v0, u1, v1) = kition_design_color::ImagePaint::crop_rect(crop);
             json!({
                 "kind": "crop",
