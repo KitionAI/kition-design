@@ -238,7 +238,7 @@ fn selection(doc: &DesignDocument) -> Result<Value, String> {
     let mut common = Map::new();
     let mut mixed: Vec<String> = Vec::new();
     let keys: BTreeSet<String> = nodes.iter().filter_map(Value::as_object).flat_map(|o| o.keys().cloned()).collect();
-    for key in keys.into_iter().filter(|k| !matches!(k.as_str(), "id" | "name" | "absoluteBounds" | "childCount" | "children" | "parent")) {
+    for key in keys.into_iter().filter(|k| !matches!(k.as_str(), "id" | "name" | "area" | "childCount" | "children" | "parent")) {
         let mut values = nodes.iter().map(|n| n.get(&key));
         let first = values.next().flatten();
         if values.all(|v| v == first) {
@@ -249,12 +249,14 @@ fn selection(doc: &DesignDocument) -> Result<Value, String> {
             mixed.push(key);
         }
     }
-    let labels: BTreeSet<&str> = ids.iter().filter_map(|i| d.node(*i)).map(|n| n.kind.label()).collect();
-    let kind = match labels.len() {
-        1 => labels.into_iter().next().map_or(Value::Null, |l| json!(l)),
-        _ => json!("Mixed"),
-    };
+    // The layers' stored `kind` word when they share one, `mixed` when they differ (the editor
+    // makes the label).
     let kinds: BTreeSet<&str> = ids.iter().filter_map(|i| d.node(*i)).map(|n| n.kind.word()).collect();
+    let kind = match kinds.len() {
+        0 => Value::Null,
+        1 => kinds.iter().next().map_or(Value::Null, |k| json!(k)),
+        _ => json!("mixed"),
+    };
     let parent_al = ids.iter().filter_map(|i| d.node(*i)).any(|n| n.parent.and_then(|p| d.node(p)).is_some_and(|p| p.layout.is_some()));
     let text = text_runs(doc.session(), d, ids);
     let component = ids.first().copied().filter(|_| ids.len() == 1).map(|id| {

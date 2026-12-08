@@ -25,7 +25,7 @@ const ids = (list) => JSON.stringify([...list].map(String).sort())
 const selection = async () => (await inspect()).selection
 const box = async (id) => {
   const n = await node(id)
-  const b = n.absoluteBounds
+  const b = n.area
   return { x: b.x, y: b.y, w: b.width, h: b.height, rotation: n.rotation ?? 0 }
 }
 const show = (b) => `${Math.round(b.x)},${Math.round(b.y)} ${Math.round(b.w)}x${Math.round(b.h)}${b.rotation ? ` ${Math.round(b.rotation)}deg` : ''}`
@@ -170,7 +170,7 @@ const undo = async (times = 1) => {
   for (let i = 0; i < times; i += 1) await page.keyboard.press(`${mod}+z`)
   await settle(300)
 }
-/** The `inspect` bounds (`selectionBounds`, `contentBounds`; document-area coordinates) as a document box. */
+/** The `inspect` bounds (`selectionArea`, `contentArea`; document-area coordinates) as a document box. */
 const docBox = async (b) => {
   if (!b) return null
   const area = (await inspect()).area
@@ -356,7 +356,7 @@ try {
     check('a marquee that touches a rectangle\'s corner selects it', ids(await selection()) === ids([M2]), JSON.stringify(await selection()))
     await click(150, 290, ['Shift'])
     check('Shift+click adds one', ids(await selection()) === ids([M1, M2]), JSON.stringify(await selection()))
-    const bounds = await docBox((await inspect()).selectionBounds)
+    const bounds = await docBox((await inspect()).selectionArea)
     check('one box round both', bounds && near(bounds.x, 100) && near(bounds.y, 100) && near(bounds.w, 300) && near(bounds.h, 230), JSON.stringify(bounds))
     await quiet(deselect)
     await drag({ x: 450, y: 20 }, { x: 510, y: 60 })
@@ -864,12 +864,12 @@ try {
     const after = await view()
     check('Space+drag pans', near((after.x - before.x) * after.zoom, 120, 3) && near((after.y - before.y) * after.zoom, 60, 3), JSON.stringify([before, after]))
     await quiet(() => key('Shift+1', 500))
-    const content = await docBox((await inspect()).contentBounds)
+    const content = await docBox((await inspect()).contentArea)
     check('Shift+1 fits everything', content && (await inView(content)), JSON.stringify([content, await view()]))
     const [sel] = await selection()
     if (sel === undefined) await quiet(async () => select([(await inspect()).tree?.[0]?.id]))
     await quiet(() => key('Shift+2', 500))
-    const sb = await docBox((await inspect()).selectionBounds)
+    const sb = await docBox((await inspect()).selectionArea)
     check('Shift+2 zooms to the selection', sb && (await inView(sb)) && (sb.w * (await view()).zoom > surface.width * 0.3 || sb.h * (await view()).zoom > surface.height * 0.3), JSON.stringify([sb, (await view()).zoom]))
     await quiet(() => key('Shift+0', 500))
     check('Shift+0 is 100 %', near((await view()).zoom, 1, 0.001), `${(await view()).zoom}`)

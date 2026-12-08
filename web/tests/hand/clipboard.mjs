@@ -97,7 +97,7 @@ const drop = async (files, at) => {
 
 try {
   const near = (a, b, tolerance = 2) => Math.abs(a - b) <= tolerance
-  const box = async (id) => (await node(id)).absoluteBounds
+  const box = async (id) => (await node(id)).area
   const selected = async () => (await inspect()).selection
   /** The view's centre as a document point. */
   const centre = async () => {
@@ -158,7 +158,7 @@ try {
     await paste({ text: SVG })
     id = await added(layers + 1)
     const svg = id == null ? null : await node(id)
-    b = svg?.absoluteBounds
+    b = svg?.area
     step('pasted SVG text becomes an editable frame', svg?.kind === 'frame' && (await inspect()).layers >= layers + 1, JSON.stringify({ kind: svg?.kind, layers: (await inspect()).layers }))
     step('the SVG sits in the middle of the view', !!b && near(b.width, 60) && near(b.x + b.width / 2, middle.x, 3) && near(b.y + b.height / 2, middle.y, 3), JSON.stringify({ b, middle }))
     // Plain text: a text layer saying it.

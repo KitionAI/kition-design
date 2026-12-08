@@ -18,7 +18,7 @@ export type DesignInspect = {
   /** The page's background, `#RRGGBB`. */
   background: string
   selection: number[]
-  selectionBounds: Rect | null
+  selectionArea: Rect | null
   layers: number
   /** The engine's tool id (`move`, `frame`, `rectangle`, …). */
   tool: string
@@ -47,7 +47,7 @@ export const EMPTY_INSPECT: DesignInspect = {
   pages: [],
   background: '#f5f5f5',
   selection: [],
-  selectionBounds: null,
+  selectionArea: null,
   layers: 0,
   tool: 'move',
   editing: 'none',

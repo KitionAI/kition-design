@@ -105,11 +105,11 @@ export function PresentComments({ s, scale }: { s: PlayerState; scale: number })
   const open = useOpenComment()
   const frame = s.current
   const list = useQuery<{ threads: Listed[] }>('comments', { frame, filter: 'open' })
-  const node = useQuery<{ absoluteBounds?: Box | null }>('node', { id: frame, depth: 0 })
+  const node = useQuery<{ area?: Box | null }>('node', { id: frame, depth: 0 })
   // Each pin's initials as the canvas draws them; no clusters at this zoom.
   const faces = useQuery<Pins>('commentPins', { zoom: 4096, ...(open != null ? { open } : {}) })
   const byId = useMemo(() => new Map((faces?.pins ?? []).map((pin) => [pin.id, pin])), [faces])
-  const fb = node?.absoluteBounds
+  const fb = node?.area
   if (!fb || !s.frame || !s.screen) return null
   const threads = [...(list?.threads ?? [])].reverse()
   return (

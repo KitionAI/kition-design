@@ -28,7 +28,7 @@ const expect = (what, ok, detail = '') => {
 const selection = async () => (await inspect()).selection
 const selected = async (id) => (await selection()).map(String).includes(String(id))
 const box = async (id) => {
-  const b = (await node(id)).absoluteBounds
+  const b = (await node(id)).area
   return { x: b.x, y: b.y, w: b.width, h: b.height }
 }
 const kids = async (id) => (await query('node', { id, depth: 1 })).children ?? []

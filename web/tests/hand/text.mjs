@@ -85,7 +85,7 @@ try {
     await page.keyboard.press('Enter')
     await page.keyboard.type('second line')
     await until(async () => (await characters(text)) === 'Hello there\nsecond line', 40)
-    const b = (await node(text)).absoluteBounds
+    const b = (await node(text)).area
     const first = await toPage(b.x + 12, b.y + b.height / 4)
     await page.mouse.click(first.x, first.y, { clickCount: 3 })
     step('a triple-click selects the paragraph under it', await until(async () => JSON.stringify(await range()) === '[0,11]', 40), JSON.stringify(await range()))

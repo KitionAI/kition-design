@@ -103,7 +103,7 @@ try {
     await click(150, 130)
     await settle(200)
     // The frame, not its child: pick it by its name label.
-    const box = (await node(AL)).absoluteBounds
+    const box = (await node(AL)).area
     const label = await toPage(box.x + 10, box.y)
     await page.mouse.click(label.x, label.y - 9)
     await until(async () => JSON.stringify(await selection()) === JSON.stringify([AL]), 40)
@@ -253,15 +253,15 @@ try {
     await page.keyboard.press('Enter')
     await until(async () => (await layout(AL)).mainAlign === 'min', 30)
     const typed = await layout(AL)
-    const a = (await node(kids[0])).absoluteBounds
-    const b = (await node(kids[1])).absoluteBounds
+    const a = (await node(kids[0])).area
+    const b = (await node(kids[1])).area
     step('auto-gap typing a gap in the panel makes it fixed and the layers follow', typed.mainAlign === 'min' && typed.gap === 12 && near(b.x - (a.x + a.width), 12), `${show(typed)} distance ${b.x - (a.x + a.width)}`)
   })
 
   await part('reorder', async () => {
     const before = await order(AL)
-    const first = (await node(kids[0])).absoluteBounds
-    const second = (await node(kids[1])).absoluteBounds
+    const first = (await node(kids[0])).area
+    const second = (await node(kids[1])).area
     // Select the child (a click in a selected frame selects its child), then drag it past the second.
     await click(first.x + 20, first.y + 20)
     await until(async () => JSON.stringify(await selection()) === JSON.stringify([kids[0]]), 30)

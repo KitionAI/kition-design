@@ -214,7 +214,7 @@ export function CommentsLayer() {
       setState({ draft: { x: at.x, y: at.y, ...(anchor === undefined ? {} : { anchor }) }, open: null })
       return
     }
-    const bounds = designKit.inspect.selectionBounds
+    const bounds = designKit.inspect.selectionArea
     const first = designKit.inspect.selection[0]
     if (!bounds || first === undefined) {
       toast.info(t('Select a layer to comment on, or click with the Comment tool'))

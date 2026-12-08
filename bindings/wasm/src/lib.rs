@@ -90,9 +90,9 @@ pub const EDITOR_STATE: &[&str] = &[
     "/background",
     "/area",
     "/initialArea",
-    "/contentBounds",
+    "/contentArea",
     "/selection",
-    "/selectionBounds",
+    "/selectionArea",
     "/tool",
     "/editing",
     "/textEdit",
@@ -472,10 +472,10 @@ impl KitDocument for DesignDocument {
     }
 
     /// The design as JSON (cheap: it runs after every change): history, the document frame, the
-    /// current page, the pages, the selection and its bounds in document pixels, the tool and the
+    /// current page, the pages, the selection and the area it covers (`selectionArea`) in document pixels, the tool and the
     /// editing modes, the area the editor opens on, the hovered layer (`hover`: id or null, shared
     /// by the canvas and the layers panel, see [`DesignDocument::set_hover`]) and the page's content
-    /// (`contentBounds`: the top-level layers' bounds in document pixels, null on an empty page).
+    /// (`contentArea`: the area the top-level layers cover in document pixels, null on an empty page).
     fn inspect(&self) -> Result<Value, String> {
         let ds = self.ds()?;
         let doc = &ds.doc;
@@ -512,7 +512,7 @@ impl KitDocument for DesignDocument {
             "pages": pages,
             "background": query::page_background(doc, ds.page).to_css_hex(),
             "selection": ds.selection,
-            "selectionBounds": selection_bounds,
+            "selectionArea": selection_bounds,
             "layers": doc.nodes().filter(|n| !n.is_page()).count(),
             // The current page's layers as the Layers panel lists them (at most 500).
             "tree": kition_design_engine::inspect::layer_tree(doc, ds.page, 500).0,
@@ -527,7 +527,7 @@ impl KitDocument for DesignDocument {
             "undo": self.session.undo_labels(1).first(),
             "interaction": self.interaction_label(),
             "hover": ds.hover,
-            "contentBounds": doc.page_content_bounds(ds.page).map(|b| area.rect_json(b)),
+            "contentArea": doc.page_content_bounds(ds.page).map(|b| area.rect_json(b)),
         }))
     }
 

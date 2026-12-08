@@ -127,7 +127,7 @@ try {
     await until(async () => (await inspect()).selection.length === 1 && (await inspect()).tool === 'move', 60)
     await settle(400)
     rect = (await inspect()).selection[0]
-    step('setup a rectangle drawn and selected', typeof rect === 'number' && Math.round((await node(rect)).absoluteBounds.width) === 100)
+    step('setup a rectangle drawn and selected', typeof rect === 'number' && Math.round((await node(rect)).area.width) === 100)
     await until(async () => (await field('design-design-x')) !== '', 40)
   })
 
@@ -177,7 +177,7 @@ try {
     for (const q of after.queries) asked.set(q, (asked.get(q) ?? 0) + 1)
     const twice = [...asked].filter(([, n]) => n > 1)
     step('release the panels ask again, one round', after.queries.some((q) => q.startsWith('selection ')) && twice.length === 0, twice.map(([q, n]) => `${q} x${n}`).join(', '))
-    const b = (await node(rect)).absoluteBounds
+    const b = (await node(rect)).area
     // Within a snap's reach of where the pointer left it.
     step('release the rectangle is where the drag left it', Math.abs(b.x - (1500 + samples * 4)) <= 8 && Math.abs(b.y - (600 + samples * 2)) <= 8, JSON.stringify(b))
     step('release the X field shows where it is', Number(await field('design-design-x')) === Number(xs[1]), `${await field('design-design-x')} vs ${xs[1]}`)
@@ -220,7 +220,7 @@ try {
   })
 
   await part('hover', async () => {
-    const b = (await node(rect)).absoluteBounds
+    const b = (await node(rect)).area
     const inside = await toPage(b.x + 30, b.y + 30)
     await page.mouse.move(inside.x, inside.y)
     await settle(400)

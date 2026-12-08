@@ -55,7 +55,7 @@ function editor(page, frame) {
   }
   /** Fits the canvas to the layers' bounds, with `margin` document pixels around them. */
   const show = async (nodes, margin = 24) => {
-    const boxes = nodes.map((node) => node.absoluteBounds)
+    const boxes = nodes.map((node) => node.area)
     const left = Math.min(...boxes.map((b) => b.x))
     const top = Math.min(...boxes.map((b) => b.y))
     const right = Math.max(...boxes.map((b) => b.x + b.width))

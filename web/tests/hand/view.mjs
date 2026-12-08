@@ -49,7 +49,7 @@ try {
     await settle(400)
     frameId = (await inspect()).selection[0]
     const after = (await inspect()).area
-    const b = (await node(frameId)).absoluteBounds
+    const b = (await node(frameId)).area
     const shown = await toPage(b.x, b.y)
     console.log(`  area ${JSON.stringify(before)} -> ${JSON.stringify(after)}, frame ${JSON.stringify(b)}`)
     step('the new frame is where it was drawn', near(b.x, 0, 1) && near(b.y, 0, 1) && near(b.width, 375, 1) && near(b.height, 812, 1), JSON.stringify(b))
@@ -194,7 +194,7 @@ try {
     await page.keyboard.press('Shift+Digit1')
     await page.waitForTimeout(600)
     await settle()
-    const b = (await node(frameId)).absoluteBounds
+    const b = (await node(frameId)).area
     const a = await toPage(b.x, b.y)
     const z = await toPage(b.x + b.width, b.y + b.height)
     const inView = a.x >= surface.x - 1 && a.y >= surface.y - 1 && z.x <= surface.x + surface.width + 1 && z.y <= surface.y + surface.height + 1
@@ -266,7 +266,7 @@ try {
     await until(async () => (await inspect()).tool === 'move', 60)
     await settle(300)
     const id = (await inspect()).selection[0]
-    const b = id != null ? (await node(id)).absoluteBounds : null
+    const b = id != null ? (await node(id)).area : null
     step('a frame drawn between two points of the reported view is exactly there at 75 %', !!b && b.x === 600 && b.y === 100 && b.width === 100 && b.height === 80, JSON.stringify(b))
     // A click on its name label (page point from the reported view) picks it after a click away.
     await page.mouse.click(empty.x, empty.y)
@@ -330,7 +330,7 @@ try {
     await page.mouse.click(start.x, start.y)
     await settle()
     const before = await view()
-    const b0 = (await node(shown)).absoluteBounds
+    const b0 = (await node(shown)).area
     const undo0 = (await hand.undoStack()).length
     const edge = { x: surface.x + surface.width - 4, y: start.y }
     await page.mouse.move(start.x, start.y)
@@ -343,7 +343,7 @@ try {
     await page.mouse.move(still.x, still.y)
     await page.waitForTimeout(400)
     const pointerDoc = await toDoc(still.x, still.y)
-    const b1 = (await node(shown)).absoluteBounds
+    const b1 = (await node(shown)).area
     await page.mouse.up()
     await settle(400)
     const panned = (during.x - before.x) * during.zoom
@@ -357,7 +357,7 @@ try {
     step('edge pan stops with the release', (await view()).x === stopped.x, `${stopped.x} -> ${(await view()).x}`)
     await page.keyboard.press(`${mod}+z`)
     await settle(300)
-    step('edge pan Cmd+Z puts the frame back', (await node(shown)).absoluteBounds.x === b0.x, JSON.stringify((await node(shown)).absoluteBounds))
+    step('edge pan Cmd+Z puts the frame back', (await node(shown)).area.x === b0.x, JSON.stringify((await node(shown)).area))
   })
   await finish()
 } catch (error) {

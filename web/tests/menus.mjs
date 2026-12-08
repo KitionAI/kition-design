@@ -230,7 +230,7 @@ try {
   await designKit(() => window.designKit.run('select.set', { ids: [] }))
   const target = frames[0]
   const area = (await inspect()).area
-  const point = await toPage(target.absoluteBounds.x - area.x + target.absoluteBounds.width / 2, target.absoluteBounds.y - area.y + 20)
+  const point = await toPage(target.area.x - area.x + target.area.width / 2, target.area.y - area.y + 20)
   await page.mouse.click(point.x, point.y, { button: 'right' })
   await until(async () => (await kit.getByTestId('design-context-menu').count()) === 1)
   step('a right-click opens the context menu', (await kit.getByTestId('design-context-menu').count()) === 1)

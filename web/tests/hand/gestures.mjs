@@ -23,7 +23,7 @@ const { page, kit, designKit, step, until, part, finish, mod, inspect, run, node
 const near = (a, b, within = 1) => Math.abs(a - b) <= within
 const box = async (id) => {
   const n = await node(id)
-  const b = n.absoluteBounds
+  const b = n.area
   return { x: b.x, y: b.y, w: b.width, h: b.height, w0: n.width, h0: n.height, rotation: n.rotation ?? 0 }
 }
 const show = (b) => `${Math.round(b.x)},${Math.round(b.y)} ${Math.round(b.w)}x${Math.round(b.h)}${b.rotation ? ` ${Math.round(b.rotation)}deg` : ''}`
@@ -438,7 +438,7 @@ try {
     const pasted = (await selection())[0]
     const n = pasted !== undefined ? await node(pasted) : null
     const parent = n?.parent && typeof n.parent === 'object' ? n.parent.id : n?.parent
-    step('pasted instance Paste here away from the selected set pastes on the page, at the point', n?.kind === 'instance' && String(parent) !== String(set) && near(n.absoluteBounds.x, 600, 1) && near(n.absoluteBounds.y, 1000, 1), JSON.stringify(n && { type: n.kind, parent, bounds: n.absoluteBounds, escaped }))
+    step('pasted instance Paste here away from the selected set pastes on the page, at the point', n?.kind === 'instance' && String(parent) !== String(set) && near(n.area.x, 600, 1) && near(n.area.y, 1000, 1), JSON.stringify(n && { type: n.kind, parent, bounds: n.area, escaped }))
     await click(900, 1200)
     await click(680, 1020)
     step('pasted instance a click at its centre selects it', pasted !== undefined && JSON.stringify(await selection()) === JSON.stringify([pasted]), JSON.stringify(await selection()))

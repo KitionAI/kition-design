@@ -147,7 +147,7 @@ fn the_rectangle_tool_draws_through_pointer_events_and_undo_removes_it() {
         "back to Move: {:?}",
         done.requests
     );
-    let selected = doc.inspect().unwrap()["selectionBounds"].clone();
+    let selected = doc.inspect().unwrap()["selectionArea"].clone();
     assert_eq!(selected, json!({ "x": 1400.0, "y": 1300.0, "width": 60.0, "height": 50.0 }), "drawn where the pointer went, in document pixels");
     doc.execute("edit.undo", json!({})).unwrap();
     assert_eq!(layers(&doc), before);
@@ -188,10 +188,10 @@ fn the_selection_shows_outlines_handles_and_hover() {
     assert!(shown.overlays.iter().any(|o| matches!(o, ToolOverlay::Path { color, .. } if color[..3] == [0x00, 0x87, 0x5F])), "the green outline");
     assert!(shown.busy, "a selection takes Delete, arrows and Escape");
     // Arrow keys nudge the selection; Escape clears it.
-    let x0 = doc.inspect().unwrap()["selectionBounds"]["x"].as_f64().unwrap();
+    let x0 = doc.inspect().unwrap()["selectionArea"]["x"].as_f64().unwrap();
     let nudged = doc.key("ArrowRight", ToolMods { shift: true, ..ToolMods::default() }, 1.0).unwrap();
     assert!(nudged.requests.is_empty(), "{:?}", nudged.requests);
-    assert_eq!(doc.inspect().unwrap()["selectionBounds"]["x"].as_f64().unwrap(), x0 + 10.0);
+    assert_eq!(doc.inspect().unwrap()["selectionArea"]["x"].as_f64().unwrap(), x0 + 10.0);
     doc.key("Escape", ToolMods::default(), 1.0).unwrap();
     assert_eq!(doc.inspect().unwrap()["selection"], json!([]));
     // Hovering the rectangle outlines it.
@@ -238,7 +238,7 @@ fn queries_answer_the_panels() {
     doc.execute("select.set", json!({ "ids": [id] })).unwrap();
     doc.execute("layout.add", json!({ "direction": "vertical" })).unwrap();
     let one = doc.query("selection", &json!({})).unwrap();
-    assert_eq!(one["kind"], "Frame");
+    assert_eq!(one["kind"], "frame");
     assert!(one["common"]["width"].as_f64().is_some(), "{one}");
     assert_eq!(one["nodes"][0]["layout"]["mode"], "vertical");
     let rows = doc.query("layers", &json!({})).unwrap();
@@ -247,8 +247,8 @@ fn queries_answer_the_panels() {
     doc.execute("select.set", json!({ "ids": [id, rect] })).unwrap();
     let two = doc.query("selection", &json!({})).unwrap();
     assert_eq!(two["count"], 2);
-    assert_eq!(two["kind"], "Mixed");
-    assert!(two["mixed"].as_array().unwrap().iter().any(|k| k == "type"), "{two}");
+    assert_eq!(two["kind"], "mixed");
+    assert!(two["mixed"].as_array().unwrap().iter().any(|k| k == "kind"), "{two}");
     for name in [
         "components",
         "styles",

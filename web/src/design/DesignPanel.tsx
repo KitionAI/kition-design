@@ -60,7 +60,7 @@ export function DesignPanel() {
   const anyText = design.nodes.some((n) => n.kind === 'text')
   return (
     <DesignContext.Provider value={design}>
-      <div className="design-design" data-testid="design-design-panel" data-selection={design.answer.kind ?? 'Mixed'}>
+      <div className="design-design" data-testid="design-design-panel" data-selection={design.answer.kind ?? 'mixed'}>
         <SelectionHeader />
         <ComponentBlocks />
         <Separator />

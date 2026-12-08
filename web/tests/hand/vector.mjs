@@ -232,7 +232,7 @@ try {
     if (!open) throw new Error('no open path from pen-double-click')
     await press('Escape')
     // Select the open path by its segment, then Enter edits its points.
-    const b = (await node(open)).absoluteBounds
+    const b = (await node(open)).area
     await click(350, 250)
     await until(async () => JSON.stringify(await selection()) === JSON.stringify([open]), 20)
     await press('Enter')
@@ -323,7 +323,7 @@ try {
     step('pencil every drag sample reaches the engine while it is slow', sent >= moves - 2, `${sent} of ${moves} moves`)
     await until(async () => (await inspect()).layers === layers + 1, 30)
     const id = (await selection())[0]
-    const b = id ? (await node(id)).absoluteBounds : null
+    const b = id ? (await node(id)).area : null
     step('pencil the stroke follows the zigzag', (await inspect()).layers === layers + 1 && b && b.height >= 35 && b.width >= 280, JSON.stringify(b))
   })
 } catch (error) {

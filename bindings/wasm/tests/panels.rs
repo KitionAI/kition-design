@@ -182,7 +182,7 @@ fn set_viewport_places_shapes_in_the_view() {
     };
     doc.pointer(&hover).unwrap();
     doc.key("Enter", ToolMods::default(), 2.0).unwrap();
-    let bounds = doc.inspect().unwrap()["selectionBounds"].clone();
+    let bounds = doc.inspect().unwrap()["selectionArea"].clone();
     let cx = bounds["x"].as_f64().unwrap() + bounds["width"].as_f64().unwrap() / 2.0;
     let cy = bounds["y"].as_f64().unwrap() + bounds["height"].as_f64().unwrap() / 2.0;
     assert_eq!((cx, cy), (1600.0, 1600.0), "{bounds}");

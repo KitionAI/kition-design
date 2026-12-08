@@ -358,7 +358,7 @@ fn node_input(doc: &Document, id: NodeId, path: &str, collected: &mut Rest<'_>) 
             relative_query(doc, id, collected);
             return;
         }
-        "absoluteBounds" => {
+        "area" => {
             world_query(doc, id, collected);
             return;
         }

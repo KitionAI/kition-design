@@ -24,14 +24,14 @@ export function useSelection() {
     () => ({
       ids,
       count: ids.length,
-      bounds: inspect.selectionBounds,
+      bounds: inspect.selectionArea,
       /** Selects exactly `next` (an empty list clears it). */
       set: (next: number[]) => run('select.set', { ids: next }),
       /** Adds `id` to the selection, or removes it when selected (Shift-click). */
       toggle: (id: number) => run('select.set', { ids: ids.includes(id) ? ids.filter((other) => other !== id) : [...ids, id] }),
       clear: () => run('select.set', { ids: [] }),
     }),
-    [ids, inspect.selectionBounds, run],
+    [ids, inspect.selectionArea, run],
   )
 }
 

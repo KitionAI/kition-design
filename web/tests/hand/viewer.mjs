@@ -140,7 +140,7 @@ try {
   if (!segment || segment === 'input') {
     await by('tool-move').click()
     await designKit(() => window.designKit.viewTo('view.zoomFit'))
-    const bounds = beforeNode.absoluteBounds
+    const bounds = beforeNode.area
     const box = await surface.boundingBox()
     const v = await view()
     const area = (await inspect()).area

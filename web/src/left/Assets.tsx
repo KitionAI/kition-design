@@ -212,9 +212,9 @@ function DropFeedback({ preview }: { preview: DropPreview }) {
   useEffect(() => {
     if (outlined == null) return undefined
     let live = true
-    void query<{ absoluteBounds?: Rect }>('node', { id: outlined }).then(
+    void query<{ area?: Rect }>('node', { id: outlined }).then(
       (node) => {
-        if (live && node.absoluteBounds) setBounds({ id: outlined, rect: node.absoluteBounds })
+        if (live && node.area) setBounds({ id: outlined, rect: node.area })
       },
       () => undefined,
     )
@@ -225,7 +225,7 @@ function DropFeedback({ preview }: { preview: DropPreview }) {
   if (!view) return null
   const sx = (x: number) => (x - view.x) * view.zoom
   const sy = (y: number) => (y - view.y) * view.zoom
-  // `absoluteBounds` is page space; the view is in document pixels.
+  // `area` is page space; the view is in document pixels.
   const box = bounds && bounds.id === outlined ? bounds.rect : null
   const color = preview.swap != null ? 'var(--design-component-const)' : 'var(--design-accent-line)'
   return (

@@ -123,7 +123,7 @@ try {
     step('player: Inspect again closes the panel', await until(async () => (await kit.getByTestId('design-proto-present-inspect').count()) === 0))
 
     // Comments: the pins of the frame's comments; a pin opens its thread; Escape closes the thread first.
-    const home = (await query('node', { id: HOME })).absoluteBounds
+    const home = (await query('node', { id: HOME })).area
     const added = await run('comment.add', { anchor: { point: { x: home.x + 100, y: home.y + 200 } }, body: 'Presenter comment' })
     await kit.getByTestId('design-proto-present-comments').click()
     const pin = kit.getByTestId(`design-proto-present-pin-${added.id}`)
@@ -267,7 +267,7 @@ try {
   await until(async () => (await handle.count()) === 1)
   const hb = await handle.boundingBox()
   const area = (await designKit(() => window.designKit.inspect)).area
-  const dark = (await query('node', { id: DARK })).absoluteBounds
+  const dark = (await query('node', { id: DARK })).area
   const target = await toPage(dark.x - area.x + dark.width / 2, dark.y - area.y + dark.height / 2)
   await page.mouse.move(hb.x + hb.width / 2, hb.y + hb.height / 2)
   await page.mouse.down()

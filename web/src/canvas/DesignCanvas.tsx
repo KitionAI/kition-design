@@ -18,7 +18,7 @@ import type { DesignChrome } from '../kit/types'
 import { chromeDecoration, readTheme, type ChromeTheme, type ZoneKey } from './chrome'
 import { CanvasOverlays } from './overlays'
 import { setCanvasPage, setSizePill } from './engineOverlays'
-import { contentBounds, raster, rememberPageView, rememberedPageView } from './view'
+import { contentArea, raster, rememberPageView, rememberedPageView } from './view'
 import { useAreaOriginKept, useCanvasInput } from './input/wheel'
 import { onSurface, usePressLayer, usePressRouting } from './input/order'
 import { useCanvasPointer } from './input/pointer'
@@ -117,7 +117,7 @@ export function DesignCanvas({ onView }: { onView: (view: KitCanvasView) => void
   useEffect(() => {
     if (!doc || fit?.doc === doc) return
     let live = true
-    void contentBounds(query, inspect).then((area) => {
+    void contentArea(query, inspect).then((area) => {
       if (live) {
         const shown = area ?? inspect.initialArea
         setFit({ doc, area: shown ? raster(shown) : null })
@@ -236,10 +236,10 @@ export function DesignCanvas({ onView }: { onView: (view: KitCanvasView) => void
         <KitDocumentCanvas tool={readOnly && activeTool === 'move' ? selectTool : undefined} canvas={canvas} viewMemory={viewMemory} initialArea={fit.area} framed={false} decorate={decorate} decorateUnder={decorateUnder} animated={wantsText} onView={onView} testId="design-canvas">
           {chrome?.autoLayout && view && activeTool === 'move' ? <AutoLayoutHandles chrome={chrome} view={view} hot={hot} onHot={setHot} /> : null}
           {renaming && view && chrome ? <LabelRename id={renaming} chrome={chrome} view={view} onDone={commit => { nameLease.finish(commit); setRenaming(null) }} /> : null}
-          {readOnly && view && inspect.selectionBounds && (
+          {readOnly && view && inspect.selectionArea && (
             <div className="design-viewer-selection" data-testid="design-viewer-selection" style={{
-              left: (inspect.selectionBounds.x - view.x) * view.zoom, top: (inspect.selectionBounds.y - view.y) * view.zoom,
-              width: inspect.selectionBounds.width * view.zoom, height: inspect.selectionBounds.height * view.zoom,
+              left: (inspect.selectionArea.x - view.x) * view.zoom, top: (inspect.selectionArea.y - view.y) * view.zoom,
+              width: inspect.selectionArea.width * view.zoom, height: inspect.selectionArea.height * view.zoom,
             }} />
           )}
           {!readOnly && <CanvasOverlays />}

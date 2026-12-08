@@ -1244,7 +1244,7 @@ pub fn describe(doc: &Document, id: NodeId) -> Value {
         "opacity": n.opacity, "blend": n.blend,
     });
     if let Some(b) = doc.world_bounds(id) {
-        v["absoluteBounds"] = json!({"x": b.x0, "y": b.y0, "width": b.width(), "height": b.height()});
+        v["area"] = json!({"x": b.x0, "y": b.y0, "width": b.width(), "height": b.height()});
     }
     let _ = Point::ZERO;
     let _ = Color::BLACK;

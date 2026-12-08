@@ -52,9 +52,9 @@ try {
     const view = await designKit(() => window.designKit.canvas.current.view())
     return { x: surface.x + (x - view.x) * view.zoom, y: surface.y + (y - view.y) * view.zoom }
   }
-  // The middle of layer `id` in the window (`absoluteBounds` is page space).
+  // The middle of layer `id` in the window (`area` is page space).
   const middleOf = async (id) => {
-    const b = (await node(id)).absoluteBounds
+    const b = (await node(id)).area
     const area = (await inspect()).area
     return onScreen(b.x - area.x + b.width / 2, b.y - area.y + b.height / 2)
   }

@@ -195,7 +195,7 @@ export function invoke(designKit: DesignKit, id: string) {
 export function openContextMenuAtSelection(designKit: DesignKit) {
   const surface = document.querySelector('[data-testid="kit-canvas-surface"]')?.getBoundingClientRect()
   const view = designKit.canvas.current?.view()
-  const bounds = designKit.inspect.selectionBounds
+  const bounds = designKit.inspect.selectionArea
   let x = surface ? surface.left + surface.width / 2 : window.innerWidth / 2
   let y = surface ? surface.top + surface.height / 2 : window.innerHeight / 2
   if (surface && view && bounds) {

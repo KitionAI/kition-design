@@ -77,7 +77,7 @@ try {
     return { x: surface.x + (x - area.x - v.x) * v.zoom, y: surface.y + (y - area.y - v.y) * v.zoom }
   }
   const centre = async (id) => {
-    const b = (await node(id)).absoluteBounds
+    const b = (await node(id)).area
     return toPage(b.x + b.width / 2, b.y + b.height / 2)
   }
   /** An empty spot of the canvas (its top-right corner, clear of the sample's frames). */
@@ -100,7 +100,7 @@ try {
     await page.mouse.click(at.x, at.y)
     await until(async () => JSON.stringify((await inspect()).selection) === JSON.stringify([rect]))
   }
-  const x = async () => (await node(rect)).absoluteBounds.x
+  const x = async () => (await node(rect)).area.x
   /** Types `value` in a Design panel field and presses `key` (Enter or Escape), as a person does. */
   const typeInField = async (testId, value, key = 'Enter') => {
     const input = kit.getByTestId(testId).locator('input')
@@ -218,7 +218,7 @@ try {
     const first = rows[0]
     await kit.locator(`[data-row-id='${first}'] .design-layer-name`).click()
     await until(async () => JSON.stringify((await inspect()).selection) === JSON.stringify([first]))
-    const before = (await node(first)).absoluteBounds
+    const before = (await node(first)).area
     await page.keyboard.press('r')
     step('R on a clicked layer row picks the Rectangle tool', await until(() => toolIs('rectangle'), 40), `${JSON.stringify(await tool())}, focus ${await focused()}`)
     await page.keyboard.press('v')
@@ -226,7 +226,7 @@ try {
     await kit.locator(`[data-row-id='${first}'] .design-layer-name`).click()
     await page.keyboard.press('ArrowDown')
     const moved = await until(async () => (await inspect()).selection[0] !== first, 30)
-    const after = (await node(first)).absoluteBounds
+    const after = (await node(first)).area
     step('Down on a layer row selects the next row (and moves nothing)', moved && after.x === before.x && after.y === before.y, `${JSON.stringify((await inspect()).selection)} ${JSON.stringify(after)}`)
   })
 
@@ -581,7 +581,7 @@ try {
     step('a double-click on a row\'s icon selects its layer', await until(async () => JSON.stringify((await inspect()).selection) === `[${first}]`, 40), JSON.stringify((await inspect()).selection))
     step('and opens no name field', (await kit.getByTestId('design-layer-rename').count()) === 0)
     const centred = async () => {
-      const b = (await node(first)).absoluteBounds
+      const b = (await node(first)).area
       const at = await toPage(b.x + b.width / 2, b.y + b.height / 2)
       return Math.abs(at.x - (surface.x + surface.width / 2)) < 24 && Math.abs(at.y - (surface.y + surface.height / 2)) < 24
     }

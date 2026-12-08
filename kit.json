@@ -13,7 +13,7 @@
     "class": "DesignDocument",
     "contract": 2,
     "crate": "kition-design-kit",
-    "editorState": ["/page", "/tree", "/background", "/area", "/initialArea", "/contentBounds", "/selection", "/selectionBounds", "/tool", "/editing", "/textEdit", "/vectorEdit", "/interaction", "/hover", "/contentRevision"]
+    "editorState": ["/page", "/tree", "/background", "/area", "/initialArea", "/contentArea", "/selection", "/selectionArea", "/tool", "/editing", "/textEdit", "/vectorEdit", "/interaction", "/hover", "/contentRevision"]
   },
   "formats": [
     {

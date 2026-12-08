@@ -156,8 +156,8 @@ export function ProtoCanvasLayer({ view }: { view: KitCanvasView }) {
       })
     }
     const frameBounds = async (id: number): Promise<Rect | null> => {
-      const node = await query<{ absoluteBounds?: Rect }>('node', { id }).catch(() => null)
-      const b = node?.absoluteBounds
+      const node = await query<{ area?: Rect }>('node', { id }).catch(() => null)
+      const b = node?.area
       return b ? { x: b.x - inspect.area.x, y: b.y - inspect.area.y, width: b.width, height: b.height } : null
     }
     const up = () => {

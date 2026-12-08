@@ -290,7 +290,7 @@ fn dev_mode_tool_state_pixel_preview_and_content_bounds() {
     doc.execute("view.pixelPreview", json!({ "scale": 2 })).unwrap();
     assert_eq!(doc.query("checked", &json!({})).unwrap()["pixelPreview"], json!({ "on": true, "scale": 2 }));
 
-    let b = doc.inspect().unwrap()["contentBounds"].clone();
+    let b = doc.inspect().unwrap()["contentArea"].clone();
     assert_eq!(b["width"], 400.0, "{b}");
     assert_eq!(b["height"], 300.0);
 }

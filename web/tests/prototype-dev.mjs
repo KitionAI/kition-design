@@ -67,7 +67,7 @@ export async function devSteps({ page, kit, designKit, step, until, toPage, canv
   await designKit(() => window.designKit.viewTo('view.zoomFit'))
   await page.waitForTimeout(300)
   const area = await designKit(() => window.designKit.inspect.area)
-  const dark = (await query('node', { id: 239 })).absoluteBounds
+  const dark = (await query('node', { id: 239 })).area
   const at = await toPage(dark.x - area.x + dark.width / 2, dark.y - area.y + 200)
   await page.mouse.move(at.x - 12, at.y)
   await page.mouse.move(at.x, at.y, { steps: 4 })

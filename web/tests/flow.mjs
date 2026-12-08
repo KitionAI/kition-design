@@ -82,7 +82,7 @@ try {
   const document = await designKit(() => window.designKit.query('document', { depth: 1 }))
   const area = (await inspect()).area
   const dark = document.pages[0].children.find((child) => child.name === 'Home — Dark')
-  const label = await toPage(dark.absoluteBounds.x - area.x + 20, dark.absoluteBounds.y - area.y)
+  const label = await toPage(dark.area.x - area.x + 20, dark.area.y - area.y)
   await page.mouse.click(label.x, label.y - 9)
   await until(async () => (await inspect()).selection.includes(dark.id))
   step('selects a frame by its label', (await inspect()).selection.includes(dark.id))

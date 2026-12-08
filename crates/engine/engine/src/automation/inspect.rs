@@ -25,7 +25,7 @@ pub fn node_json(doc: &Document, id: NodeId, depth: usize) -> Value {
             o.insert("rotation".into(), json!(round(rot)));
         }
         if let Some(b) = doc.world_bounds(id) {
-            o.insert("absoluteBounds".into(), json!({"x": round(b.x0), "y": round(b.y0), "width": round(b.width()), "height": round(b.height())}));
+            o.insert("area".into(), json!({"x": round(b.x0), "y": round(b.y0), "width": round(b.width()), "height": round(b.height())}));
         }
         if !n.visible {
             o.insert("hidden".into(), json!(true));

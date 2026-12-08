@@ -100,9 +100,9 @@ function useHoverDistances(root: React.RefObject<HTMLDivElement | null>, view: K
         lastTarget = key
         const [distances, node] = await Promise.all([
           query<{ lines: Line[] }>('distances', { ids: selection, to: target }).catch(() => null),
-          query<{ absoluteBounds?: Rect }>('node', { id: target }).catch(() => null),
+          query<{ area?: Rect }>('node', { id: target }).catch(() => null),
         ])
-        const b = node?.absoluteBounds
+        const b = node?.area
         setAnswer({ lines: distances?.lines ?? [], box: b ? { x: b.x - area.x, y: b.y - area.y, width: b.width, height: b.height } : null })
       } finally {
         busy = false
