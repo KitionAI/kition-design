@@ -96,7 +96,7 @@ pub fn specs() -> Vec<CommandSpec> {
         spec!(
             "board.sticky",
             "Sticky note",
-            "{x, y (its top-left, in the parent), text?, color? (yellow|orange|red|pink|violet|blue|green|gray, or a colour object {\"rgb\": \"#RRGGBB\"}; default the sticky tool's), author? (a name, or false for none; default yours), parent?} → {id, text}",
+            "{x, y (its top-left, in the parent), text?, color? (a board colour {\"preset\": yellow|orange|red|pink|violet|blue|green|gray}, or a colour object {\"rgb\": \"#RRGGBB\"}; default the sticky tool's), author? (a name, or false for none; default yours), parent?} → {id, text}",
             true,
             sticky_cmd
         ),
@@ -146,7 +146,7 @@ pub fn specs() -> Vec<CommandSpec> {
         spec!(
             "board.setColor",
             "Board color",
-            "{ids?, color (a board colour name, or a colour object {\"rgb\": \"#RRGGBB\"})}  stickies and shapes take it as their fill, connectors and ink as their line",
+            "{ids?, color (a board colour {\"preset\": \"<name>\"}, or a colour object {\"rgb\": \"#RRGGBB\"})}  stickies and shapes take it as their fill, connectors and ink as their line",
             true,
             set_color
         ),
@@ -241,12 +241,25 @@ fn cap_of(cmd: &str, p: &Value, key: &str) -> Result<Option<StrokeCap>> {
     }
 }
 
-/// `color`: a board colour's name, or any colour.
+/// `color`: a board colour as `{"preset": "<name>"}` ([`BOARD_COLORS`]), or any `kdm.Color`. A bare
+/// name is refused with how to write it.
 fn color_param(cmd: &str, p: &Value) -> Result<Option<Color>> {
     match get(p, "color") {
         None | Some(Value::Null) => Ok(None),
-        Some(Value::String(s)) if board_color(s).is_some() => Ok(board_color(s)),
-        Some(v) => crate::params::color_res(cmd, "color", v).map(Some),
+        Some(Value::String(s)) => {
+            let names: Vec<&str> = BOARD_COLORS.iter().map(|(n, _)| *n).collect();
+            Err(bad(
+                cmd,
+                format!(
+                    "`color`: got {s:?}; a board colour is written {{\"preset\": \"<name>\"}} with a name of {}, and any other colour as a kdm.Color ({{\"rgb\": \"#RRGGBB\"}})",
+                    names.join("|")
+                ),
+            ))
+        }
+        Some(v) => match v.get("preset").and_then(Value::as_str).and_then(board_color) {
+            Some(c) => Ok(Some(c)),
+            None => crate::params::color_res(cmd, "color", v).map(Some),
+        },
     }
 }
 

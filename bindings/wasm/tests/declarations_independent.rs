@@ -4730,12 +4730,12 @@ const ROWS: &[Row] = &[
     // board.sticky on the current page: colour from the sticky tool, author from prefs/live name; nothing else read
     b(r##""##, "board.sticky", r##"{"x": 0, "y": 900, "text": "Idea"}"##, &[], "part,mode", &[]),
     // board.sticky with colour and author given: only the current page is read
-    b(r##""##, "board.sticky", r##"{"x": 0, "y": 900, "color": "blue", "author": false}"##, &[], "part", &[]),
+    b(r##""##, "board.sticky", r##"{"x": 0, "y": 900, "color": {"preset": "blue"}, "author": false}"##, &[], "part", &[]),
     // board.sticky into a section made by a before step: the parent named by id (it exists; its kind only validates), no layout there, so nothing else read
     b(
         r##"[["node.add", {"kind": "section", "name": "Area", "x": 0, "y": 1200, "width": 600, "height": 400}]]"##,
         "board.sticky",
-        r##"{"x": 20, "y": 20, "parent": "$S1", "color": "blue", "author": false}"##,
+        r##"{"x": 20, "y": 20, "parent": "$S1", "color": {"preset": "blue"}, "author": false}"##,
         &[],
         "",
         &[("$S1", "-", false)],
@@ -4745,7 +4745,7 @@ const ROWS: &[Row] = &[
     // board.nextSticky falling back to the first selected layer
     b(r##""##, "board.nextSticky", r##"{}"##, &["$Sticky2"], "selection,mode", &[("$Sticky2", "props.board,fills,frame", true)]),
     // board.shape with shape and colour given: only the current page is read
-    b(r##""##, "board.shape", r##"{"shape": "diamond", "x": 0, "y": 900, "color": "blue", "text": "Q"}"##, &[], "part", &[]),
+    b(r##""##, "board.shape", r##"{"shape": "diamond", "x": 0, "y": 900, "color": {"preset": "blue"}, "text": "Q"}"##, &[], "part", &[]),
     // board.shape with defaults: shape and colour from the board tool state
     b(r##""##, "board.shape", r##"{"x": 0, "y": 900}"##, &[], "part,mode", &[]),
     // board.connector between $Sticky and $Shape: route from both layers' world bounds (auto sides; elbow avoids both boxes); ends stored by id; routing default from the tool; added to the current page
@@ -4805,14 +4805,14 @@ const ROWS: &[Row] = &[
     // board.stamp at a page point with its stamp given: author from prefs; only the current page
     b(r##""##, "board.stamp", r##"{"x": 50, "y": 900, "stamp": "heart"}"##, &[], "part,mode", &[]),
     // board.ink from points with a colour: a new vector on the current page
-    b(r##""##, "board.ink", r##"{"points": [[0, 900], [40, 940]], "color": "blue"}"##, &[], "part", &[]),
+    b(r##""##, "board.ink", r##"{"points": [[0, 900], [40, 940]], "color": {"preset": "blue"}}"##, &[], "part", &[]),
     // board.setColor on a sticky: replaces its fills whole
-    b(r##""##, "board.setColor", r##"{"ids": ["$Sticky"], "color": "blue"}"##, &[], "", &[("$Sticky", "props.board,fills", false)]),
+    b(r##""##, "board.setColor", r##"{"ids": ["$Sticky"], "color": {"preset": "blue"}}"##, &[], "", &[("$Sticky", "props.board,fills", false)]),
     // board.setColor on a shape: replaces the fills and strokes of its FIRST child (taken as the outline)
     b(
         r##""##,
         "board.setColor",
-        r##"{"ids": ["$Shape"], "color": "green"}"##,
+        r##"{"ids": ["$Shape"], "color": {"preset": "green"}}"##,
         &[],
         "",
         &[("$Shape", "props.board", false), ("slot:$Shape", "fills,strokes", true)],
@@ -4821,7 +4821,7 @@ const ROWS: &[Row] = &[
     b(
         r##""##,
         "board.setColor",
-        r##"{"color": "red"}"##,
+        r##"{"color": {"preset": "red"}}"##,
         &["$Conn", "$Ink"],
         "selection",
         &[("$Conn", "props.board,strokes", false), ("$Ink", "props.board,strokes", false)],
@@ -6533,7 +6533,7 @@ pub fn board() -> &'static Fixture {
         let mut d = DesignDocument::open("Board.kdesign", &bytes).unwrap();
         let page = d.inspect().unwrap()["page"].clone();
         let mut ex = |c: &str, p: Value| d.execute(c, p.clone()).unwrap_or_else(|e| panic!("{c} {p}: {e}"));
-        let sticky = id(&ex("board.sticky", json!({ "x": 0, "y": 0, "text": "Idea", "color": "yellow" })));
+        let sticky = id(&ex("board.sticky", json!({ "x": 0, "y": 0, "text": "Idea", "color": {"preset": "yellow"} })));
         let sticky2 = id(&ex("board.sticky", json!({ "x": 300, "y": 0, "text": "Next" })));
         let shape = id(&ex("board.shape", json!({ "shape": "rectangle", "x": 0, "y": 300, "text": "Box" })));
         let conn = id(&ex("board.connector", json!({ "from": sticky, "to": sticky2, "label": "next" })));

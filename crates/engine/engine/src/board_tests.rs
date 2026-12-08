@@ -80,7 +80,7 @@ fn board_commands_refuse_on_design_files_and_prototyping_refuses_on_boards() {
 fn a_sticky_is_a_square_frame_whose_note_shrinks_as_it_grows() {
     let mut s = board();
     s.prefs.user_name = "Ada".into();
-    let r = s.execute("board.sticky", &json!({"x": 10, "y": 20, "text": "Hi", "color": "blue"})).unwrap();
+    let r = s.execute("board.sticky", &json!({"x": 10, "y": 20, "text": "Hi", "color": {"preset": "blue"}})).unwrap();
     let (st, note) = (id(&r, "id"), id(&r, "text"));
     let n = node(&s, st);
     assert!(n.is_board_atom() && matches!(&n.board, Some(BoardItem::Sticky { author }) if author == "Ada"));
@@ -106,7 +106,7 @@ fn a_sticky_is_a_square_frame_whose_note_shrinks_as_it_grows() {
 #[test]
 fn next_sticky_goes_beside_in_the_same_colour_and_emptied_notes_stay() {
     let mut s = board();
-    let a = id(&s.execute("board.sticky", &json!({"x": 0, "y": 0, "color": "pink"})).unwrap(), "id");
+    let a = id(&s.execute("board.sticky", &json!({"x": 0, "y": 0, "color": {"preset": "pink"}})).unwrap(), "id");
     let r = s.execute("board.nextSticky", &json!({})).unwrap();
     let b = id(&r, "id");
     let (na, nb) = (node(&s, a), node(&s, b));
@@ -126,7 +126,7 @@ fn next_sticky_goes_beside_in_the_same_colour_and_emptied_notes_stay() {
 #[test]
 fn shapes_carry_text_and_change_outline() {
     let mut s = board();
-    let r = s.execute("board.shape", &json!({"shape": "diamond", "x": 0, "y": 0, "text": "Decide", "color": "green"})).unwrap();
+    let r = s.execute("board.shape", &json!({"shape": "diamond", "x": 0, "y": 0, "text": "Decide", "color": {"preset": "green"}})).unwrap();
     let sh = id(&r, "id");
     let n = node(&s, sh);
     assert_eq!(n.board, Some(BoardItem::Shape { shape: BoardShape::Diamond }));
@@ -222,7 +222,7 @@ fn stamps_and_ink_and_the_eraser() {
 #[test]
 fn the_sticky_and_connector_tools() {
     let mut s = board();
-    s.execute("tool.sticky", &json!({"color": "orange"})).unwrap();
+    s.execute("tool.sticky", &json!({"color": {"preset": "orange"}})).unwrap();
     s.pointer(&PointerEvent::at(PointerKind::Down, 100.0, 100.0, 1.0)).unwrap();
     s.pointer(&PointerEvent::at(PointerKind::Up, 100.0, 100.0, 1.0)).unwrap();
     let te = s.ds().unwrap().text_edit.clone().expect("typing in the new sticky");
@@ -254,7 +254,7 @@ fn boards_sync_in_live_sessions() {
     room.check();
     // Person 1 moves the sticky person 0 connected: both see the connector follow it.
     room.s(1).execute("transform.move", &json!({"ids": [b], "dx": 0, "dy": 250})).unwrap();
-    room.s(0).execute("board.setColor", &json!({"ids": [a], "color": "violet"})).unwrap();
+    room.s(0).execute("board.setColor", &json!({"ids": [a], "color": {"preset": "violet"}})).unwrap();
     room.settle();
     room.check();
     let doc = room.server.document();

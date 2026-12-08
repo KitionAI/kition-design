@@ -151,7 +151,7 @@ impl Builder<'_> {
 
     /// A sticky in `section` (or on the page) at (`x`, `y`) in it.
     fn sticky(&mut self, section: Option<NodeId>, (x, y): (f64, f64), text: &str, color: &str) -> Result<NodeId> {
-        let p = json!({"text": text, "color": color, "author": false});
+        let p = json!({"text": text, "color": {"preset": color}, "author": false});
         match section {
             Some(sec) => self.run("board.sticky", placed(p, sec, (x, y))),
             None => self.top("board.sticky", x, y, p),
@@ -159,7 +159,7 @@ impl Builder<'_> {
     }
 
     fn shape(&mut self, shape: &str, (x, y, w, h): (f64, f64, f64, f64), text: &str, color: &str) -> Result<NodeId> {
-        self.top("board.shape", x, y, json!({"shape": shape, "width": w, "height": h, "text": text, "color": color}))
+        self.top("board.shape", x, y, json!({"shape": shape, "width": w, "height": h, "text": text, "color": {"preset": color}}))
     }
 
     fn connector(&mut self, from: NodeId, to: NodeId, extra: Value) -> Result<NodeId> {

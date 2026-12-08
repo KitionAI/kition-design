@@ -160,11 +160,14 @@ fn styles_labels_and_their_refusals() {
     assert!(s.execute("board.setStyle", &json!({"ids": [a], "fontSize": 30})).is_err(), "stickies size their own text");
     assert!(s.execute("board.setStyle", &json!({"ids": [c], "fontSize": 0})).is_err());
     let st = id(&s.execute("board.stamp", &json!({"x": 0, "y": 0, "stamp": "check"})).unwrap(), "id");
-    assert!(s.execute("board.setColor", &json!({"ids": [st], "color": "blue"})).is_err());
+    assert!(s.execute("board.setColor", &json!({"ids": [st], "color": {"preset": "blue"}})).is_err());
     assert!(s.execute("board.setColor", &json!({"ids": [a]})).is_err());
     assert!(s.execute("board.label", &json!({"id": a, "text": "x"})).is_err());
     // A palette colour on a line draws in its deeper shade; a hex colour as given.
-    s.execute("board.setColor", &json!({"ids": [c], "color": "blue"})).unwrap();
+    s.execute("board.setColor", &json!({"ids": [c], "color": {"preset": "blue"}})).unwrap();
+    // A bare palette name is not a colour: the error says how to write it.
+    let bare = s.execute("board.setColor", &json!({"ids": [c], "color": "blue"})).unwrap_err().to_string();
+    assert!(bare.contains(r#"{"preset": "<name>"}"#), "{bare}");
     assert!(node(&s, c).strokes[0].solid_color().is_some() && node(&s, c).strokes[0].solid_color() != board_color("blue"));
     s.execute("board.setColor", &json!({"ids": [c], "color": {"rgb": "#123456"}})).unwrap();
     assert_eq!(node(&s, c).strokes[0].solid_color().map(|c| c.to_hex()), Some("123456".into()));
@@ -199,7 +202,7 @@ fn the_shape_stamp_highlighter_and_connector_tools_and_double_clicks() {
     assert_eq!(stamps, 2);
     assert_eq!(s.tool.tool, ToolId::Stamp, "stamps go on one after another");
     assert!(s.execute("tool.stamp", &json!({"stamp": "skull"})).is_err());
-    s.execute("tool.highlighter", &json!({"color": "pink"})).unwrap();
+    s.execute("tool.highlighter", &json!({"color": {"preset": "pink"}})).unwrap();
     assert_eq!(Some(s.tool.board.highlighter), board_color("pink"));
     s.execute("tool.marker", &json!({"color": {"rgb": "#336699"}})).unwrap();
     assert_eq!(s.tool.board.marker.to_hex(), "336699");
