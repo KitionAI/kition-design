@@ -867,7 +867,7 @@ dependencies = [
 
 [[package]]
 name = "kition-design"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "base64 0.22.1",
  "image",
@@ -888,7 +888,7 @@ dependencies = [
 
 [[package]]
 name = "kition-design-collab"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "base64 0.22.1",
  "chrono",
@@ -903,7 +903,7 @@ dependencies = [
 
 [[package]]
 name = "kition-design-color"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "kition-kdm",
  "serde",
@@ -912,7 +912,7 @@ dependencies = [
 
 [[package]]
 name = "kition-design-doc"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "kition-design-color",
  "kition-design-geom",
@@ -923,11 +923,11 @@ dependencies = [
 
 [[package]]
 name = "kition-design-docpath"
-version = "0.1.0"
+version = "0.2.0"
 
 [[package]]
 name = "kition-design-engine"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "base64 0.22.1",
  "deunicode",
@@ -960,7 +960,7 @@ dependencies = [
 
 [[package]]
 name = "kition-design-format"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "flate2",
  "image",
@@ -978,7 +978,7 @@ dependencies = [
 
 [[package]]
 name = "kition-design-geom"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "kurbo",
  "libm",
@@ -987,7 +987,7 @@ dependencies = [
 
 [[package]]
 name = "kition-design-kdm"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "chrono",
  "kition-container",
@@ -999,7 +999,7 @@ dependencies = [
 
 [[package]]
 name = "kition-design-kit"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "base64 0.22.1",
  "image",
@@ -1025,7 +1025,7 @@ dependencies = [
 
 [[package]]
 name = "kition-design-layout"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "kition-design-doc",
  "kition-design-geom",
@@ -1033,7 +1033,7 @@ dependencies = [
 
 [[package]]
 name = "kition-design-pathops"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "kition-design-doc",
  "kition-design-geom",
@@ -1042,7 +1042,7 @@ dependencies = [
 
 [[package]]
 name = "kition-design-pdf"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "flate2",
  "kition-design-color",
@@ -1059,7 +1059,7 @@ dependencies = [
 
 [[package]]
 name = "kition-design-plugin"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "kition-design-color",
  "serde",
@@ -1072,7 +1072,7 @@ dependencies = [
 
 [[package]]
 name = "kition-design-render"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "crc32fast",
  "image",
@@ -1090,7 +1090,7 @@ dependencies = [
 
 [[package]]
 name = "kition-design-svg"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "base64 0.22.1",
  "flate2",
@@ -1106,7 +1106,7 @@ dependencies = [
 
 [[package]]
 name = "kition-design-text"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "core-text",
  "harfrust 0.13.3",
@@ -1121,7 +1121,7 @@ dependencies = [
 
 [[package]]
 name = "kition-design-vectordrawable"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "kition-design-color",
  "kition-design-doc",
@@ -2539,7 +2539,7 @@ checksum = "9440ea3e5aeabb0ac63af70daf835274065238cdd0cec83418f417eae38bacee"
 
 [[package]]
 name = "xtask"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "kition-design-engine",
  "serde_json",

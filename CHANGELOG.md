@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Version 0.2.0: Kition's vocabulary unification is an incompatible change, so every Kition
+  package moves from 0.1.x to 0.2.0 together. Protocol and format versions stay 1.
 - The person's view of a design is kept by the host (capability `view-state`), never in the file:
   the page shown, the camera and the comment threads they read; opened again, the design shows that
   page with that camera, and a thread with a message since reads unread. Missing fonts (fonts are

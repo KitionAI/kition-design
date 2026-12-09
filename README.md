@@ -182,7 +182,7 @@ auto layout narrowed to make room. The agent's guide is [agent/guide.md](agent/g
 
 ## Maturity
 
-Version 0.1.0 · KHP 1.0, conformance level `agent-ready`.
+Version 0.2.0 · KHP 1.0, conformance level `agent-ready`.
 
 | Works today | Partly there | Not yet |
 | --- | --- | --- |
