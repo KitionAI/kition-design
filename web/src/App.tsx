@@ -328,6 +328,10 @@ function Frame({ canvas, onView, listed }: { listed: ListedThread[]; canvas: Rea
 /**
  * Escape closes the find bar from its second row too (Find in, Layer names): the bar's own fields
  * take Escape themselves, its choices do not, and the key would stay in the bar.
+ * It also closes the bar when no control holds the keyboard (the frame itself or the page's body
+ * has it): a click on Replace in Safari does not focus the button, and Replace greying itself out
+ * after renaming the last match drops the focus; the canvas would take that Escape first, and the
+ * bar stayed open over the canvas.
  */
 function FindRowEscape() {
   const find = useFrameFind()
@@ -337,7 +341,8 @@ function FindRowEscape() {
     const onKeyDown = (event: KeyboardEvent) => {
       const target = event.target
       if (event.key !== 'Escape' || event.defaultPrevented || !latest.current?.open || !(target instanceof Element)) return
-      if (!target.closest('.kui-find-row') || target.closest('input, textarea')) return
+      const nowhere = target === document.body || target === document.documentElement || target.classList.contains('kui-app')
+      if (!nowhere && (!target.closest('.kui-find-row') || target.closest('input, textarea'))) return
       event.preventDefault()
       event.stopPropagation()
       latest.current.close()
