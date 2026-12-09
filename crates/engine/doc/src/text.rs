@@ -534,7 +534,7 @@ impl TextPath {
 
     /// The path (empty when `d` doesn't parse).
     pub fn path(&self) -> kition_design_geom::BezPath {
-        kition_design_geom::BezPath::from_svg(&self.d).unwrap_or_default()
+        kition_design_geom::path_from_svg(&self.d).unwrap_or_default()
     }
 
     /// The start offset clamped into 0..1 (NaN: 0).

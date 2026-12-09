@@ -47,6 +47,8 @@ kition-kits = { git = "https://github.com/KitionAI/kition-sdk", rev = "6a8f19cee
 
 # foundation
 kurbo = { version = "0.13", features = ["serde"] }
+# Elementary functions computed in Rust, the same on every platform (arcs in SVG path data).
+libm = "0.2"
 thiserror = "2"
 serde = { version = "1", features = ["derive", "rc"] }
 serde_json = { version = "1", features = ["float_roundtrip"] }

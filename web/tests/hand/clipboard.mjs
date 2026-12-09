@@ -260,7 +260,7 @@ try {
     let id = await added(layers + 1)
     const where = await hand.toDoc(point.x, point.y)
     let b = id == null ? null : await box(id)
-    step('a dropped image is a new layer whose top-left is where it landed', !!b && near(b.x, where.x) && near(b.y, where.y) && near(b.width, 40) && (await node(id)).fills?.[0]?.type === 'image', JSON.stringify({ b, where }))
+    step('a dropped image is a new layer whose top-left is where it landed', !!b && near(b.x, where.x) && near(b.y, where.y) && near(b.width, 40) && (await node(id)).fills?.[0]?.kind === 'image', JSON.stringify({ b, where }))
     step('the hint goes after the drop', await until(async () => (await kit.getByTestId('design-drop-hint').count()) === 0, 30))
     layers = (await inspect()).layers
     const svgPoint = await toPage(420, 300)

@@ -116,9 +116,9 @@ fn label_edge(p00: Point, p10: Point, p01: Point) -> (Point, f64, f64) {
 fn status(n: &kition_design_doc::Node) -> Value {
     match n.dev_status {
         DevStatus::None => Value::Null,
-        DevStatus::ReadyForDev if n.dev_changed => json!({ "label": "Changed", "color": {"rgb": "#A75B00"} }),
-        DevStatus::ReadyForDev => json!({ "label": "Ready for dev", "color": {"rgb": "#087D4F"} }),
-        DevStatus::Completed => json!({ "label": "Completed", "color": {"rgb": "#6E6E73"} }),
+        DevStatus::ReadyForDev if n.dev_changed => json!({ "label": "Changed", "color": "#a75b00" }),
+        DevStatus::ReadyForDev => json!({ "label": "Ready for dev", "color": "#087d4f" }),
+        DevStatus::Completed => json!({ "label": "Completed", "color": "#6e6e73" }),
     }
 }
 

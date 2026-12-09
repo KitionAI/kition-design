@@ -146,7 +146,7 @@ try {
 
   await kit.getByTestId('design-color-picker-kind-linear').click()
   await until(async () => (await node(SAVE)).fills[0].kind === 'gradient')
-  step('Linear turns the paint into a gradient', (await node(SAVE)).fills[0].kind === 'linear')
+  step('Linear turns the paint into a gradient', (await node(SAVE)).fills[0].kind === 'gradient' && (await node(SAVE)).fills[0].shape === 'linear')
   step('the gradient stop bar shows its stops', await until(async () => (await kit.getByTestId('design-color-picker-stop-1').count()) === 1))
   step('the canvas shows the gradient handles (paintHandles)', await until(async () => (await kit.getByTestId('design-gradient-handles').count()) === 1))
 

@@ -248,7 +248,7 @@ pub(super) fn stamp_cmd(s: &mut Session, p: &Value) -> Result<Value> {
         n.board = Some(BoardItem::Stamp { stamp, author });
     })?;
     for part in stamp.mark() {
-        let path = kition_design_geom::BezPath::from_svg(part.d).map_err(|e| EngineError::Other(format!("stamp mark: {e}")))?;
+        let path = kition_design_geom::path_from_svg(part.d).map_err(|e| EngineError::Other(format!("stamp mark: {e}")))?;
         add(doc, id, NodeKind::Vector { network: VectorNetwork::from_path(&path) }, "Mark", (0.0, 0.0), (STAMP_SIZE, STAMP_SIZE), |n| {
             if part.filled {
                 n.fills = vec![Paint::solid(Color::WHITE)];

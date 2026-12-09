@@ -218,6 +218,12 @@ fn add(doc: &mut Document, parent: NodeId, d: &WidgetNode, cmd: &str) -> Result<
     d.children.iter().try_for_each(|c| add(doc, id, c, cmd))
 }
 
+/// A widget colour (the description's `#RRGGBB` / `#RRGGBBAA`, checked by [`WidgetRender::parse`]) as
+/// the colour object `node.set` takes: the one place the widget format's colours are converted.
+fn paint(hex: &str) -> Value {
+    kition_design_color::Color::from_hex(hex).map(kition_design_color::kdm::json).unwrap_or(Value::Null)
+}
+
 /// `node.set` properties for described layer `d` (validated already); `root`: the widget itself,
 /// which keeps its place and size unless the description gives one.
 fn props(d: &WidgetNode, root: bool) -> Map<String, Value> {
@@ -228,7 +234,7 @@ fn props(d: &WidgetNode, root: bool) -> Map<String, Value> {
     match d.kind {
         WidgetKind::Text => {
             if let Some(c) = &d.color {
-                set("fills", json!([c]));
+                set("fills", json!([paint(c)]));
             }
             set("fontSize", json!(d.size.unwrap_or(14.0)));
             if d.bold {
@@ -238,10 +244,10 @@ fn props(d: &WidgetNode, root: bool) -> Map<String, Value> {
             set("textAutoResize", json!(if d.width.is_some() { "height" } else { "widthAndHeight" }));
         }
         WidgetKind::Image => {}
-        _ => set("fills", json!(d.fill.iter().collect::<Vec<_>>())),
+        _ => set("fills", json!(d.fill.iter().map(|c| paint(c)).collect::<Vec<_>>())),
     }
     if let Some(c) = &d.stroke {
-        set("strokes", json!([c]));
+        set("strokes", json!([paint(c)]));
         set("strokeWeight", json!(d.stroke_weight.unwrap_or(1.0)));
     } else if root {
         set("strokes", json!([]));

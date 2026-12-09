@@ -18,7 +18,7 @@ fn effect_types_by_name() {
 
 #[test]
 fn old_noise_and_texture_files_still_open() {
-    let e: Effect = serde_json::from_str(r#"{"kind":"noise","size":1.0,"density":0.3,"color":{"r":1.0,"g":0.0,"b":0.0,"a":0.5}}"#).unwrap();
+    let e: Effect = serde_json::from_str(r##"{"kind":"noise","size":1.0,"density":0.3,"color":{"rgb":"#FF0000","alpha":0.5}}"##).unwrap();
     let EffectKind::Noise(n) = &e.kind else { panic!("{e:?}") };
     assert_eq!((n.mode, n.size, n.density, n.size_y), (NoiseMode::Mono, 1.0, 0.3, None));
     assert_eq!(n.color.a, 0.5);

@@ -206,10 +206,10 @@ async fn receipts_name_layers_by_the_ids_inspect_lists_with_before_and_after() {
     // the layer.
     let ran = f.ok("run", json!({ "steps": [{ "command": "node.set", "on": [bx], "params": { "props": { "fill": {"rgb": "#C00000"} } } }] })).await;
     assert_eq!(ids(&ran["changes"]["changed"]), [bx.to_string()], "exactly that layer: {ran}");
-    for channel in ["r", "g", "b"] {
-        let color = edit(&entry(&ran["changes"]["changed"], bx), &format!("fills.0.paint.color.{channel}"));
-        assert_ne!(color["before"], color["after"]);
-    }
+    // The colour is one stored member, `rgb`: every channel of #336699 differs from #C00000.
+    let color = edit(&entry(&ran["changes"]["changed"], bx), "fills.0.paint.color.rgb");
+    assert_ne!(color["before"], color["after"]);
+    assert_eq!((color["before"].clone(), color["after"].clone()), (json!("#336699"), json!("#C00000")), "{ran}");
     // A reparent into a frame of the other page: a move, from and to named by layer ids.
     let ran = f.ok("run", json!({ "steps": [{ "command": "node.reparent", "params": { "ids": [badge], "parent": panel } }] })).await;
     let moved = entry(&ran["changes"]["moved"], badge);

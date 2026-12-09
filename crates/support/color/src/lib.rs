@@ -98,8 +98,10 @@ pub mod kdm {
     }
 
     /// A colour as `kdm.Color`: `rgb` on the 8-bit grid, `rgbFloat` otherwise, `alpha` below 1.
+    /// Channels outside 0 to 1 (a computed colour) are clamped, so what is written is always a
+    /// colour [`from_kdm`] reads back.
     pub fn to_kdm(c: Color) -> KdmColor {
-        let [r, g, b, a] = [c.r, c.g, c.b, c.a].map(wide);
+        let [r, g, b, a] = [c.r, c.g, c.b, c.a].map(|v| wide(v).clamp(0.0, 1.0));
         let base = match (on_grid(r), on_grid(g), on_grid(b)) {
             (Some(r), Some(g), Some(b)) => KdmColor::rgb(Rgb(r, g, b)),
             _ => KdmColor::rgb_float(r, g, b),

@@ -44,19 +44,32 @@ export function readValue(stored: unknown): VariableValue | null {
   return null
 }
 
+type StoredVariables = { collections?: Collection[]; variables?: Array<Omit<Variable, 'values'> & { values: Record<string, unknown> }> }
+
+/** A `variables` answer (or one library's in `variables.libraries`) with each stored value read by [`readValue`]. */
+function readVariables(answer: StoredVariables): Variables {
+  const variables = (answer.variables ?? []).map((v) => ({
+    ...v,
+    values: Object.fromEntries(Object.entries(v.values ?? {}).flatMap(([mode, stored]) => {
+      const value = readValue(stored)
+      return value ? [[mode, value]] : []
+    })),
+  }))
+  return { collections: answer.collections ?? [], variables }
+}
+
 export function useVariables(): Variables {
-  const answer = useQuery<{ collections?: Collection[]; variables?: Array<Omit<Variable, 'values'> & { values: Record<string, unknown> }> }>('variables')
-  return useMemo(() => {
-    if (!answer) return EMPTY
-    const variables = (answer.variables ?? []).map((v) => ({
-      ...v,
-      values: Object.fromEntries(Object.entries(v.values ?? {}).flatMap(([mode, stored]) => {
-        const value = readValue(stored)
-        return value ? [[mode, value]] : []
-      })),
-    }))
-    return { collections: answer.collections ?? [], variables }
-  }, [answer])
+  const answer = useQuery<StoredVariables>('variables')
+  return useMemo(() => (answer ? readVariables(answer) : EMPTY), [answer])
+}
+
+/** Each enabled library's published collections and variables, and this file's linked copies (`variables.libraries`). */
+export type VariableLibraries = { copies: { collections: string[]; variables: string[] }; libraries: Array<{ id: string; name: string; error: string | null } & Variables> }
+
+/** `variables.libraries`, each library's values read as [`useVariables`] reads the file's. */
+export function useVariableLibraries(skip = false): VariableLibraries | null {
+  const answer = useQuery<{ copies: VariableLibraries['copies']; libraries: Array<{ id: string; name: string; error: string | null } & StoredVariables> }>('variables.libraries', {}, { skip })
+  return useMemo(() => (answer ? { copies: answer.copies, libraries: (answer.libraries ?? []).map((l) => ({ ...l, ...readVariables(l) })) } : null), [answer])
 }
 
 /** `id`'s value with each collection in the mode `modes` names (its default mode otherwise), through aliases. */

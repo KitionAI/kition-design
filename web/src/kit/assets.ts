@@ -25,7 +25,7 @@ export type AssetStore = {
 
 /** The engine's asset members. */
 export type AssetEngine = {
-  /** `[{ref, mime}]`: every image the design names. */
+  /** `[{asset, mime}]`: every image the design names (`asset` its reference). */
   assets(): Promise<Array<{ asset: string; mime: string }>>
   /** The bytes of one, when the engine holds them (else empty). */
   bytes(ref: string): Promise<Uint8Array>

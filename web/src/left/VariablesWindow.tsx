@@ -9,7 +9,7 @@
  * them are left out of its own collections, as upstream's `View::local`.
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { useDesignKit, useQuery } from '../kit/hooks'
+import { useDesignKit } from '../kit/hooks'
 import { LibraryIcon, PlusIcon, RotateCcwIcon, SearchIcon, TypeIcon, UnlinkIcon, VariableIcon, XIcon } from '@kition/tessera/icons/react'
 import { Button, Checkbox, IconButton, NumberField, SwatchButton, TextInput, toast, ContextMenu, useLayer } from '@kition/tessera/ui'
 import { fieldActions, fieldProps } from '../ui'
@@ -22,7 +22,7 @@ import { devRefuses } from './dev'
 import { RenameInput } from './fields'
 import { colorCss } from './swatch'
 import { openVariablePicker } from './VariablePicker'
-import { colorOf, display, groupOf, groups, hexOf, resolve, SCOPES, unique, useVariables, valueJson, type Collection, type Variable, type VariableKind, type Variables } from './variables'
+import { colorOf, display, groupOf, groups, hexOf, resolve, SCOPES, unique, useVariableLibraries, useVariables, valueJson, type Collection, type Variable, type VariableKind, type Variables } from './variables'
 import { fieldDone, useKeyboardReturn, menuReturn } from '../kit/focus'
 import { fileName, pickFile } from '../menus/invoke'
 
@@ -41,8 +41,6 @@ type MenuAt = { x: number; y: number; items: MenuEntry[]; from?: string }
 
 const sameRename = (a: Rename | null, b: Rename) => JSON.stringify(a) === JSON.stringify(b)
 
-/** Each enabled library's published collections and variables, and this file's linked copies (`variables.libraries`). */
-type VariableLibraries = { copies: { collections: string[]; variables: string[] }; libraries: Array<{ id: string; name: string; error: string | null } & Variables> }
 /** A library collection chosen in the sidebar. */
 type LibraryPick = { library: string; collection: string }
 
@@ -50,7 +48,7 @@ export function VariablesWindow({ initial, onClose }: { initial?: string | null;
   const designKit = useDesignKit()
   const { t, run } = designKit
   const vars = useVariables()
-  const libraryAnswer = useQuery<VariableLibraries>('variables.libraries')
+  const libraryAnswer = useVariableLibraries()
   const copies = new Set(libraryAnswer?.copies.collections ?? [])
   const libraries = (libraryAnswer?.libraries ?? []).filter((l) => l.collections.length > 0)
   const [picked, setPicked] = useState<LibraryPick | null>(null)

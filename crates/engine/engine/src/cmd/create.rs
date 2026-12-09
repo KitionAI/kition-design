@@ -164,7 +164,7 @@ fn create_kind(s: &mut Session, p: &Value, t: &str) -> Result<Value> {
 
 /// Parse SVG path data (`M L H V C S Q T A Z`, absolute and relative) into a bezier path.
 pub fn parse_path_data(d: &str) -> Option<kition_design_geom::BezPath> {
-    kition_design_geom::BezPath::from_svg(d).ok()
+    kition_design_geom::path_from_svg(d).ok()
 }
 
 /// A vector's geometry made from SVG path data (see [`path_network`]).

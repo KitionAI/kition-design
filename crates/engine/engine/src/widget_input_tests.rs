@@ -113,10 +113,10 @@ fn menu_items_call_the_plugin_back_with_their_values() {
     // A toggle flips by default, or takes the value given; a colour is matched in any case.
     assert_eq!(event(&mut s, json!({"id": w, "item": "big"})), json!({"menu": "big", "value": false}));
     assert_eq!(event(&mut s, json!({"id": w, "item": "big", "value": true})), json!({"menu": "big", "value": true}));
-    assert_eq!(event(&mut s, json!({"id": w, "item": "color", "value": "#00ff00"})), json!({"menu": "color", "value": "#00FF00"}));
+    assert_eq!(event(&mut s, json!({"id": w, "item": "color", "value": {"rgb": "#00ff00"}})), json!({"menu": "color", "value": "#00FF00"}));
     let undo = undo_len(&s);
     for (p, why) in [
-        (json!({"id": w, "item": "color", "value": "#0000FF"}), "must be one of #FF0000, #00FF00"),
+        (json!({"id": w, "item": "color", "value": {"rgb": "#0000FF"}}), r##"must be one of {"rgb": "#FF0000"}, {"rgb": "#00FF00"}"##),
         (json!({"id": w, "item": "color"}), "must be one of"),
         (json!({"id": w, "item": "color", "value": "#".repeat(5000)}), "must be one of"),
         (json!({"id": w, "item": "nope"}), "it has: reset, big, color"),

@@ -36,7 +36,7 @@ fn effect_set_edits_noise_texture_and_glass() {
     let r = rect(&mut s);
     s.execute(
         "effect.add",
-        &json!({"ids": [r], "effect": {"kind": "noise", "mode": "duo", "size": 2, "density": 0.4, "secondary": {"r": 1, "g": 1, "b": 1, "a": 1}}}),
+        &json!({"ids": [r], "effect": {"kind": "noise", "mode": "duo", "size": 2, "density": 0.4, "secondary": {"rgb": "#FFFFFF"}}}),
     )
     .unwrap();
     s.execute("effect.add", &json!({"ids": [r], "effect": {"kind": "texture", "radius": 6, "clipToShape": true}})).unwrap();

@@ -574,7 +574,7 @@ try {
     await quiet(() => select([P]))
     await press(kit.getByTestId('design-effect-add'))
     const e = (await node(P)).effects?.[0]
-    check('a drop shadow X 0 Y 4 blur 4 black 25 %', e?.kind === 'dropShadow' && JSON.stringify(e.offset) === '[0,4]' && e.radius === 4 && JSON.stringify(e.color) === '{"rgb":"#000000","alpha":0.25}', JSON.stringify(e))
+    check('a drop shadow X 0 Y 4 blur 4 black 25 %', e?.kind === 'dropShadow' && JSON.stringify(e.offset) === '[0,4]' && e.radius === 4 && JSON.stringify(e.color) === '{"alpha":0.25,"rgb":"#000000"}', JSON.stringify(e))
   })
 
   // 20–23 on three rectangles in a frame.

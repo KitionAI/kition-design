@@ -43,7 +43,7 @@ test('the design keeps its images in the host store and the engine is handed the
   const local = new Uint8Array([9, 9, 9])
   stored.set(ref(7), { bytes: new Uint8Array([7, 7]).buffer, mime: 'image/png' })
   const engine = {
-    assets: async () => [{ ref: ref(3), mime: 'image/png' }, { ref: ref(7), mime: 'image/png' }],
+    assets: async () => [{ asset: ref(3), mime: 'image/png' }, { asset: ref(7), mime: 'image/png' }],
     bytes: async (r) => (r === ref(3) ? local : new Uint8Array()),
     wanted: async () => [ref(7)].filter((r) => !given.includes(r)),
     give: async (r) => { given.push(r); return true },

@@ -241,7 +241,7 @@ fn text_styles_and_text_previews() {
     assert_eq!(title["style"]["fontSize"], 32.0, "{title}");
     let id = title["id"].as_str().unwrap();
     assert!(style.to_string().contains(id) || !id.is_empty());
-    let sample = doc.text_preview(&json!({ "styleId": id, "color": {"rgb": "#5645D4"} })).unwrap();
+    let sample = doc.text_preview(&json!({ "styleId": id, "color": "#5645d4" })).unwrap();
     assert!(is_png(&sample));
     assert!(png_size(&sample).1 > png_size(&doc.text_preview(&json!({ "family": family })).unwrap()).1, "32 px type is taller than 13 px");
     assert!(doc.text_preview(&json!({})).is_err());

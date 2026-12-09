@@ -90,12 +90,12 @@ impl W {
 
 /// A widget showing `label` with the clickable parts `targets` (a rectangle, then ellipses).
 fn look(n: i64, label: &str, targets: &[&str]) -> Value {
-    let mut children = vec![json!({"type": "text", "name": "Label", "text": label, "size": 12, "color": {"rgb": "#111111"}})];
+    let mut children = vec![json!({"type": "text", "name": "Label", "text": label, "size": 12, "color": "#111111"})];
     for (i, t) in targets.iter().enumerate() {
         let kind = if i == 0 { "rectangle" } else { "ellipse" };
-        children.push(json!({"type": kind, "target": t, "width": 20, "height": 20, "fill": {"rgb": "#0D99FF"}}));
+        children.push(json!({"type": kind, "target": t, "width": 20, "height": 20, "fill": "#0D99FF"}));
     }
-    json!({"state": {"n": n}, "root": {"type": "frame", "name": "Tally", "layout": "horizontal", "gap": 8, "padding": 10, "fill": {"rgb": "#FFFFFF"}, "children": children}})
+    json!({"state": {"n": n}, "root": {"type": "frame", "name": "Tally", "layout": "horizontal", "gap": 8, "padding": 10, "fill": "#FFFFFF", "children": children}})
 }
 
 /// The test widget: it shows 1 when inserted, 2 after `inc` and 0 after `dec`; `extra` runs

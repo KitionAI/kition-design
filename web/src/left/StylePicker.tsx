@@ -23,7 +23,7 @@ import { devRefuses } from './dev'
 import { RenameInput } from './fields'
 import { paintCss } from './swatch'
 import { openVariablePicker, VariableList, variableRow } from './VariablePicker'
-import { useVariables, type Variables } from './variables'
+import { useVariableLibraries, useVariables, type Variables } from './variables'
 import { menuReturn, useKeyboardReturn } from '../kit/focus'
 
 export type StyleSlot = 'fill' | 'stroke' | 'effect' | 'grid' | 'text'
@@ -40,7 +40,6 @@ type StyleJson = { id: string; name: string; description?: string; kind: 'paint'
 type TextStyleJson = { id: string; style: TextDef }
 /** A library's published style as `styles.libraries` answers it (text styles carry their properties). */
 type LibraryStyleJson = StyleJson & { text?: TextDef }
-type VariableLibraries = { copies: { collections: string[]; variables: string[] }; libraries: Array<{ id: string; name: string } & Variables> }
 type StyleLibraries = { copies: Record<string, { library: string; style: string }>; libraries: Array<{ id: string; name: string; error: string | null; styles: LibraryStyleJson[] }> }
 
 const W = 240
@@ -136,7 +135,7 @@ export function StylePicker({ request, onClose }: { request: StylePickerRequest;
   const all = useQuery<StyleJson[]>('styles')
   const textStyles = useQuery<{ styles: TextStyleJson[] }>('textStyles', {}, { skip: slot !== 'text' })
   const libraryAnswer = useQuery<StyleLibraries>('styles.libraries', { kind: HOLDS[slot] })
-  const variableLibraries = useQuery<VariableLibraries>('variables.libraries', {}, { skip: !(slot === 'fill' || slot === 'stroke') })
+  const variableLibraries = useVariableLibraries(!(slot === 'fill' || slot === 'stroke'))
   const selection = useQuery<{ nodes?: Array<{ styles?: Record<string, string | null> }> }>('selection')
   const vars = useVariables()
   const [query, setQuery] = useState('')

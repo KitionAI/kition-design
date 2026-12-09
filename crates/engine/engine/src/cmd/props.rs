@@ -352,6 +352,11 @@ fn set_paints(n: &mut Node, fills: bool, paints: Vec<Paint>) {
     }
 }
 
+/// The colour of `fill` / `stroke`; a refusal also names `"none"` and null, the other values they take.
+fn paint_color(cmd: &str, key: &str, v: &Value) -> Result<Color> {
+    kition_design_color::kdm::from_json(v).map_err(|e| bad(cmd, format!("`{key}`: {e}; or \"none\" or null for no {key}")))
+}
+
 /// `"none"` (either case) and null ask for no paint, as an empty `fills`/`strokes` list does.
 fn paint_none(v: &Value) -> bool {
     v.is_null() || v.as_str().is_some_and(|s| s.eq_ignore_ascii_case("none"))
@@ -463,7 +468,7 @@ pub fn apply(cmd: &str, doc: &mut Document, id: NodeId, props: &Map<String, Valu
                 if paint_none(v) {
                     set_paints(doc.get_mut(id)?, true, vec![]);
                 } else {
-                    let c = color_res(cmd, "fill", v)?;
+                    let c = paint_color(cmd, "fill", v)?;
                     set_paints(doc.get_mut(id)?, true, vec![Paint::solid(c)]);
                 }
             }
@@ -476,7 +481,7 @@ pub fn apply(cmd: &str, doc: &mut Document, id: NodeId, props: &Map<String, Valu
                 if paint_none(v) {
                     set_paints(doc.get_mut(id)?, false, vec![]);
                 } else {
-                    let c = color_res(cmd, "stroke", v)?;
+                    let c = paint_color(cmd, "stroke", v)?;
                     set_paints(doc.get_mut(id)?, false, vec![Paint::solid(c)]);
                 }
             }
