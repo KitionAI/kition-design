@@ -981,6 +981,7 @@ name = "kition-design-geom"
 version = "0.1.0"
 dependencies = [
  "kurbo",
+ "libm",
  "serde",
 ]
 
