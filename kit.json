@@ -80,10 +80,10 @@
     "describe": {
       "noun": "interface design",
       "fileTypes": ".kdesign",
-      "reports": "its pages, layer count, selection, tool, and undo state",
+      "reports": "its pages, layer count, and undo state",
       "covers": "frames, shapes, text, auto layout, components, styles, variables, prototyping, and more",
       "queries": "`rectangle`, `auto layout`, or `component`",
-      "example": "shape.rectangle"
+      "example": "node.add"
     },
     "render": "file.render",
     "export": {
