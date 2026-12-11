@@ -120,7 +120,12 @@ pub(crate) fn declare(command: &mut KitCommand) {
             refs.push(("value.alias", VARIABLE, true));
         }
         if let Some(target) = command.targets {
-            let types = if command.id.starts_with("comment.") { &["CommentThread"][..] } else { NODE };
+            let types = match command.id.as_str() {
+                // An agent's `comment:…` names one comment, a thread's first or a reply.
+                "comment.edit" | "comment.react" => &["Comment"][..],
+                id if id.starts_with("comment.") => &["CommentThread"][..],
+                _ => NODE,
+            };
             refs.push((target, types, false));
             if target == "ids" && command.schema.as_ref().is_some_and(|schema| schema.get("id").is_some()) {
                 refs.push(("id", NODE, false));

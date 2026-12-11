@@ -28,7 +28,7 @@ design_run {"path": "Card.kdesign", "steps": [
   {"command": "node.add", "as": "card", "params": {"kind": "frame", "parent": "page:…",
     "frame": {"x": 0, "y": 0, "width": 360, "height": 200},
     "props": {"name": "Card", "fills": [{"kind": "solid", "color": {"rgb": "#FFFFFF"}}], "corners": 16,
-      "layout": {"mode": "vertical", "gap": 12, "padding": {"top": 24, "right": 24, "bottom": 24, "left": 24}}}}},
+      "layout": {"mode": "vertical", "gap": 12, "padding": [24, 24, 24, 24]}}}},
   {"command": "node.add", "as": "title", "params": {"kind": "text", "parent": "$card", "frame": {"x": 0, "y": 0},
     "props": {"text": "Weekly report"}}},
   {"command": "text.style", "params": {"id": "$title", "fontSize": 24, "fontStyle": "Bold"}},
@@ -95,12 +95,12 @@ design_run {"path": "Card.kdesign", "steps": [
 | Value | Form |
 |---|---|
 | `frame` | `{x, y, width, height, rotation?, flipH?, flipV?}`: px in the parent's space (the frame it is in; a group has none of its own), the unturned box turned clockwise about its centre; a read gives `flipV` for a mirror and `shear` (read only) for a skewed layer |
-| A paint (`fills`, `strokes`, `text.style` `fills`) | `{kind: "solid", color, opacity?, blend?, hidden?}`, `{kind: "gradient", shape: linear|radial|angular|diamond, stops: [{position (0-1), color}], from?, to?, width?}` (handles as `[x, y]` in the layer's box, 0-1), `{kind: "image", image, scaleMode?: fill|fit|crop|tile}`; a list bottom first, `[]` for none |
+| A paint (`fills`, `strokes`, `text.style` `fills`) | `{kind: "solid", color, opacity?, blend?, hidden?}`, `{kind: "gradient", shape: linear|radial|angular|diamond, stops: [{position (0-1), color}], from?, to?, width?}` (handles as `[x, y]` in the layer's box, 0-1), `{kind: "image", image, scaleMode?: fill|fit|crop|tile}`, `{kind: "pattern", source: "shape:…", tile?: grid|horizontalHex|verticalHex, scale?, spacing?: [x, y], align?: start|center|end}` (the layer drawn as the tile); a list bottom first, `[]` for none |
 | A colour | `{"rgb": "#RRGGBB", "alpha"?: 0-1}` |
-| `stroke` | `{weight, align: inside|center|outside, sides?: {top, right, bottom, left}, capStart, capEnd: none|round|square|lineArrow|triangleArrow|reversedTriangle|circleFilled|diamondFilled, join: miter|bevel|round, miterLimit, dashes: [px], widthProfile?, brush?}` |
+| `stroke` | `{weight, align: inside|center|outside, sides?: [top, right, bottom, left], capStart, capEnd: none|round|square|lineArrow|triangleArrow|reversedTriangle|circleFilled|diamondFilled, join: miter|bevel|round, miterLimit, dashes: [px], widthProfile?, brush?}` |
 | `effects` | `[{kind: dropShadow|innerShadow, color, offset: [x, y], radius, spread, blend?, showBehind?}, {kind: layerBlur|backgroundBlur, radius}, …]` |
-| `corners` | `{topLeft, topRight, bottomRight, bottomLeft, smoothing?}` in px, or one number for all four |
-| `layout` | `{mode: horizontal|vertical|grid, gap, crossGap, padding: {top, right, bottom, left}, mainAlign: min|center|max|spaceBetween|spaceAround|spaceEvenly, crossAlign: min|center|max|baseline, contentAlign: auto|spaceBetween, wrap, gridColumns, gridRows, columnTracks, rowTracks, strokesIncluded, reverseZ}`; `null` for none |
+| `corners` | `{radii: [topLeft, topRight, bottomRight, bottomLeft], smoothing?}` in px, or one number for all four |
+| `layout` | `{mode: horizontal|vertical|grid, gap, crossGap, padding: [top, right, bottom, left], mainAlign: min|center|max|spaceBetween|spaceAround|spaceEvenly, crossAlign: min|center|max|baseline, contentAlign: auto|spaceBetween, wrap, gridColumns, gridRows, columnTracks, rowTracks, strokesIncluded, reverseZ}`; `null` for none |
 | `childLayout` | `{sizingH, sizingV: fixed|hug|fill, absolute, minWidth, maxWidth, minHeight, maxHeight, gridColumn, gridRow, gridColumnSpan, gridRowSpan, gridAlignH, gridAlignV}` |
 | `constraints` | `{horizontal: left|right|leftRight|center|scale, vertical: top|bottom|topBottom|center|scale}` |
 | `kind` | the kind's own members: polygon `{count}`, star `{count, innerRatio}`, ellipse `{start, sweep, inner}` (degrees, ratio), text `{align, verticalAlign, autoResize, paragraphSpacing, paragraphIndent, listSpacing, hangingPunctuation, hangingList, leadingTrim, maxLines, features}`, section `{contentsHidden}`, component `{description}`, instance `{props}` |

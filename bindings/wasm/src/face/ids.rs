@@ -129,20 +129,34 @@ fn prefixed(value: &Value, at: &str, prefix: &str, form: &str) -> Result<u64, St
         .ok_or_else(|| format!("invalid-params: `{at}` is {value}: it is {form}"))
 }
 
-/// The tool id of an object the guard's hooks name by its engine number (a layer or a page of
-/// `doc`); every other value (a style's key, an id already typed) as it is.
+/// The tool id of an object the guard's hooks name as the engine does: a layer or a page of `doc`
+/// by its number, a comment thread by its number (`thread:<n>`); every other value (a style's or a variable's key,
+/// an id already typed) as it is.
 pub(crate) fn tool_value(doc: &Document, value: &Value) -> Value {
-    match value.as_u64() {
-        Some(n) => typed_value(doc, NodeId(n)),
-        None => value.clone(),
+    match value {
+        Value::Number(number) => match number.as_u64() {
+            // A comment thread's number is no layer's (`repair_comment_ids`).
+            Some(n) if !doc.contains(NodeId(n)) && doc.comments.iter().any(|thread| thread.id == n) => Value::String(format!("{THREAD}{n}")),
+            Some(n) => typed_value(doc, NodeId(n)),
+            None => value.clone(),
+        },
+        _ => value.clone(),
     }
 }
 
-/// The engine number of a layer's or page's tool id, for the guard's hooks; every other value as
-/// it is.
+/// The engine's name of an object the guard names by its tool id: a layer's, page's or comment
+/// thread's number; every other value as it is.
 pub(crate) fn engine_value(value: &Value) -> Value {
-    match value.as_str().and_then(kition_design_kdm::text_node) {
-        Some(id) => Value::from(id.0),
+    match value.as_str() {
+        Some(text) => match kition_design_kdm::text_node(text) {
+            Some(id) => Value::from(id.0),
+            None => [THREAD, COMMENT]
+                .iter()
+                .find_map(|prefix| text.strip_prefix(prefix))
+                .filter(|digits| !digits.is_empty() && digits.bytes().all(|b| b.is_ascii_digit()))
+                .and_then(|digits| digits.parse::<u64>().ok())
+                .map_or_else(|| value.clone(), Value::from),
+        },
         None => value.clone(),
     }
 }
@@ -159,4 +173,30 @@ pub(crate) fn typed_layers(doc: &Document, params: &Value) -> Value {
         }
     }
     params
+}
+
+/// A derived value the guard reads (`~hierarchy`, `~children`, `~assets`, …) with every layer and
+/// page named by its id, as an agent writes them back (R1); a style by its key, as the object model
+/// names it.
+pub(crate) fn typed_derived(doc: &Document, name: &str, value: &mut Value) {
+    let layer = |value: &mut Value| {
+        if let Some(n) = value.as_u64() {
+            *value = typed_value(doc, NodeId(n));
+        }
+    };
+    let layers = |value: &mut Value| value.as_array_mut().into_iter().flatten().for_each(layer);
+    match name {
+        "hierarchy" => value.get_mut("parent").into_iter().for_each(layer),
+        "children" | "textNodes" => layers(value),
+        "codeOwners" => value.as_object_mut().into_iter().flat_map(|owners| owners.values_mut()).for_each(layers),
+        "assets" => value.get_mut("components").into_iter().for_each(layers),
+        "libraryUsage" => {
+            for node in value.get_mut("nodes").and_then(Value::as_array_mut).into_iter().flatten() {
+                node.get_mut("id").into_iter().for_each(layer);
+                node.get_mut("component").into_iter().for_each(layer);
+                node.get_mut("ancestors").into_iter().for_each(layers);
+            }
+        }
+        _ => {}
+    }
 }

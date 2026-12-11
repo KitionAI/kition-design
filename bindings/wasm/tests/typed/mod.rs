@@ -33,11 +33,15 @@ pub fn typed(doc: &DesignDocument, value: &Value) -> Value {
     }
 }
 
-/// An id's number; any other value as it is.
+/// An id's number (a layer's, a page's or a comment thread's); any other value as it is.
 pub fn number(value: &Value) -> Value {
     match value.as_str().and_then(kition_design_kdm::text_node) {
         Some(id) => Value::from(id.0),
-        None => value.clone(),
+        None => value
+            .as_str()
+            .and_then(|text| text.strip_prefix("thread:"))
+            .and_then(|n| n.parse::<u64>().ok())
+            .map_or_else(|| value.clone(), Value::from),
     }
 }
 

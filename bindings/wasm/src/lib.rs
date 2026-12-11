@@ -601,6 +601,9 @@ impl KitDocument for DesignDocument {
             .into_iter()
             .map(|mut values| {
                 values.id = face::ids::tool_value(&doc, &values.id);
+                for (name, value) in values.values.iter_mut() {
+                    face::ids::typed_derived(&doc, name, value);
+                }
                 values
             })
             .collect())
@@ -689,6 +692,13 @@ impl DesignDocument {
         }
         for command in &mut commands {
             if face && face::kept::kept(&command.id).is_some() {
+                addressing::declare(command);
+                continue;
+            }
+            if face && let Some(schema) = face::comment_schema(&command.id) {
+                command.schema = Some(Value::Object(schema));
+                command.reads = acts::reads_any(&command.id);
+                command.targets = acts::targets_any(&command.id);
                 addressing::declare(command);
                 continue;
             }

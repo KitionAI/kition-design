@@ -106,7 +106,7 @@ pub(crate) fn read_node(
     let lists = read_items(replica, object)?;
     for ((field, _, _), list) in LISTS.iter().zip(&lists) {
         if !list.is_empty() {
-            regs.insert(*field, Value::Array(list.iter().map(|(_, item)| item.value.clone()).collect()));
+            regs.insert(*field, Value::Array(list.iter().map(|(_, item)| items::engine_paint(&item.value)).collect()));
         }
     }
     let (mut node, snapshot, dropped) = fields::node_from_lenient(key, &regs, parent, kids)?;

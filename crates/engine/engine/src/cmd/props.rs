@@ -671,13 +671,14 @@ pub fn apply(cmd: &str, doc: &mut Document, id: NodeId, props: &Map<String, Valu
                 let a = v.as_array().ok_or_else(|| bad(cmd, format!("`{k}` must be an array of tracks")))?;
                 let tracks = a.iter().map(track_of).collect::<Option<Vec<_>>>().ok_or_else(|| bad(cmd, TRACK_HELP))?;
                 let l = layout_mut(cmd, k, doc.get_mut(id)?)?;
-                if k.contains("olumn") {
-                    l.grid_columns = (tracks.len() as u32).clamp(1, 1000);
-                    l.column_tracks = tracks;
-                } else {
-                    l.grid_rows = (tracks.len() as u32).clamp(1, 1000);
-                    l.row_tracks = tracks;
+                // No tracks: every column (row) of the count is 1fr, as a layout with none reads;
+                // the count stays, so a layout written back as read keeps it.
+                let (count, list) =
+                    if k.contains("olumn") { (&mut l.grid_columns, &mut l.column_tracks) } else { (&mut l.grid_rows, &mut l.row_tracks) };
+                if !tracks.is_empty() {
+                    *count = (tracks.len() as u32).clamp(1, 1000);
                 }
+                *list = tracks;
             }
             "gridColumn" | "gridColumnAnchorIndex" | "gridRow" | "gridRowAnchorIndex" => {
                 let val = match v {
@@ -709,7 +710,8 @@ pub fn apply(cmd: &str, doc: &mut Document, id: NodeId, props: &Map<String, Valu
                 }
             }
             "gridColumnSpan" | "gridRowSpan" => {
-                let span = f64_of(v).ok_or_else(|| bad(cmd, format!("`{k}` must be a number")))?.clamp(1.0, 1000.0) as u32;
+                // 0 is the stored default, a span of one (`ChildLayout::column_span`).
+                let span = f64_of(v).ok_or_else(|| bad(cmd, format!("`{k}` must be a number")))?.clamp(0.0, 1000.0) as u32;
                 let cl = &mut doc.get_mut(id)?.child_layout;
                 if k == "gridColumnSpan" {
                     cl.grid_column_span = span;

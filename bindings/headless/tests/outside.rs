@@ -17,6 +17,8 @@ mod batch_read;
 mod declared_writes;
 #[path = "outside/expectations_review.rs"]
 mod expectations_review;
+#[path = "outside/families.rs"]
+mod families;
 #[path = "outside/guarded_writes.rs"]
 mod guarded_writes;
 #[path = "outside/precision_read.rs"]

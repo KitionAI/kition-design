@@ -981,12 +981,12 @@ fn props_schema() -> Value {
             "locked": { "type": "boolean" },
             "opacity": { "type": "number", "unit": "ratio", "description": "0 to 1." },
             "frame": { "type": "object", "additionalProperties": true, "description": "{x, y, width, height, rotation?, flipH?, flipV?} in px and degrees, in the parent's space; one layer only." },
-            "fills": { "type": "array", "items": { "type": "object", "additionalProperties": true }, "description": "Paints, bottom first: {kind: \"solid\", color, opacity?, blend?, hidden?}, {kind: \"gradient\", shape: linear|radial|angular|diamond, stops: [{position (0-1), color}], from?, to?, width?}, {kind: \"image\", image, scaleMode?}; [] for none." },
+            "fills": { "type": "array", "items": { "type": "object", "additionalProperties": true }, "description": "Paints, bottom first: {kind: \"solid\", color, opacity?, blend?, hidden?}, {kind: \"gradient\", shape: linear|radial|angular|diamond, stops: [{position (0-1), color}], from?, to?, width?}, {kind: \"image\", image, scaleMode?}, {kind: \"pattern\", source (a layer's id, `shape:…`), tile?, scale?, spacing?, align?}; [] for none." },
             "strokes": { "type": "array", "items": { "type": "object", "additionalProperties": true }, "description": "Paints of the stroke, as fills." },
-            "stroke": { "type": "object", "additionalProperties": true, "description": "{weight (px), align: inside|center|outside, sides? {top, right, bottom, left}, capStart, capEnd: none|round|square|lineArrow|triangleArrow|reversedTriangle|circleFilled|diamondFilled, join: miter|bevel|round, miterLimit, dashes [px], widthProfile?, brush?}" },
+            "stroke": { "type": "object", "additionalProperties": true, "description": "{weight (px), align: inside|center|outside, sides? [top, right, bottom, left], capStart, capEnd: none|round|square|lineArrow|triangleArrow|reversedTriangle|circleFilled|diamondFilled, join: miter|bevel|round, miterLimit, dashes [px], widthProfile?, brush?}" },
             "effects": { "type": "array", "items": { "type": "object", "additionalProperties": true }, "description": "{kind: dropShadow|innerShadow, color, offset [x, y], radius, spread, blend?, showBehind?}, {kind: layerBlur|backgroundBlur, radius}, …" },
-            "corners": { "type": "json", "description": "{topLeft, topRight, bottomRight, bottomLeft, smoothing?} in px, or one number for all four." },
-            "layout": { "type": "json", "description": "Auto layout {mode: horizontal|vertical|grid, gap, crossGap, padding {top, right, bottom, left}, mainAlign: min|center|max|spaceBetween|spaceAround|spaceEvenly, crossAlign: min|center|max|baseline, contentAlign, wrap, gridColumns, gridRows, columnTracks, rowTracks, strokesIncluded, reverseZ}, or null for none." },
+            "corners": { "type": "json", "description": "{radii: [topLeft, topRight, bottomRight, bottomLeft], smoothing?} in px, or one number for all four." },
+            "layout": { "type": "json", "description": "Auto layout {mode: horizontal|vertical|grid, gap, crossGap, padding [top, right, bottom, left], mainAlign: min|center|max|spaceBetween|spaceAround|spaceEvenly, crossAlign: min|center|max|baseline, contentAlign, wrap, gridColumns, gridRows, columnTracks, rowTracks, strokesIncluded, reverseZ}, or null for none." },
             "childLayout": { "type": "object", "additionalProperties": true, "description": "In an auto layout parent: {sizingH, sizingV: fixed|hug|fill, absolute, minWidth, maxWidth, minHeight, maxHeight, gridColumn, gridRow, gridColumnSpan, gridRowSpan, gridAlignH, gridAlignV}." },
             "constraints": { "type": "object", "additionalProperties": true, "description": "{horizontal: left|right|leftRight|center|scale, vertical: top|bottom|topBottom|center|scale}." },
             "kind": { "type": "object", "additionalProperties": true, "description": "The kind's own members: polygon {count}, star {count, innerRatio}, ellipse {start, sweep, inner}, text {align, verticalAlign, autoResize, paragraphSpacing, paragraphIndent, listSpacing, hangingPunctuation, hangingList, leadingTrim, maxLines, features}, section {contentsHidden}, component {description}." },
@@ -1060,8 +1060,8 @@ pub(crate) fn plan(doc: &Document, command: &str, params: &Value) -> (String, Va
         "node.set" => {
             let first = ids.as_array().and_then(|l| l.first()).and_then(Value::as_u64).map(NodeId);
             let look = given.get("props").and_then(Value::as_object);
-            match (first, look) {
-                (Some(id), Some(look)) => match props::engine_set(doc, id, look) {
+            match (first, look.map(|look| props::typed_sources(doc, look))) {
+                (Some(id), Some(look)) => match props::engine_set(doc, id, &look) {
                     Ok(set) => {
                         let mut engine_props = set.props;
                         if let Some(text) = set.text {

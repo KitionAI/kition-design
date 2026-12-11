@@ -1105,7 +1105,7 @@
         },
         "pattern": {
           "members": {
-            "source": { "kind": "integer", "description": "The layer drawn as the tile: its `key`." },
+            "source": { "kind": "string", "description": "The layer drawn as the tile: its `key`, `shape:<n>`." },
             "tile": {
               "values": ["grid", "horizontalHex", "verticalHex"],
               "description": "How the tiles are laid out: rows and columns, or every other row (column) shifted by half a tile."

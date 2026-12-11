@@ -4,7 +4,7 @@
 //! engine's here, and the engine's answer back.
 
 use kition_design_doc::{Document, NodeId};
-use serde_json::{Map, Value};
+use serde_json::{Map, Value, json};
 
 pub(crate) mod hooks;
 pub(crate) mod ids;
@@ -107,10 +107,80 @@ pub(crate) fn engine_params(doc: &Document, command: &str, params: &Value) -> Re
     Ok(Value::Object(out))
 }
 
+/// The members an agent writes for each shared comment command, as `design_commands` lists them:
+/// ids as `thread:…`, `comment:…`, `page:…` and `shape:…`, never a number.
+pub(crate) fn comment_schema(command: &str) -> Option<Map<String, Value>> {
+    let thread = json!({ "type": "string", "description": "A thread's id, `thread:…`, as comment.list reads it.", "required": true });
+    let comment = json!({ "type": "string", "description": "A comment's id, `comment:…` (a thread's first comment or a reply), as comment.list reads it.", "required": true });
+    let body = json!({ "type": "string", "required": true });
+    let name = json!({ "type": "string", "description": "The author's display name." });
+    let members: Vec<(&str, Value)> = match command {
+        "comment.list" => vec![
+            ("page", json!({ "type": "string", "description": "A page's id, `page:…`, or \"all\" for every page." })),
+            ("frame", json!({ "type": "string", "description": "A top-level frame's id, `shape:…`: only the threads in it." })),
+            ("filter", json!({ "type": "string", "enum": ["all", "open", "resolved", "mine", "unread"] })),
+            ("resolved", json!({ "type": "boolean" })),
+            ("sort", json!({ "type": "string", "enum": ["date", "page"] })),
+            ("query", json!({ "type": "string", "description": "Only the threads whose comments hold these words." })),
+            ("author", json!({ "type": "string", "description": "Who is asking, for `mine` and `unread`." })),
+        ],
+        "comment.add" => vec![
+            (
+                "anchor",
+                json!({
+                    "type": "object",
+                    "required": true,
+                    "additionalProperties": false,
+                    "description": "Where the thread is: {page: \"page:…\", point: {x, y}} on a page, or {ids: [\"shape:…\"], point: {x, y}} on a layer, in px.",
+                    "properties": {
+                        "page": { "type": "string", "description": "A page's id, `page:…`." },
+                        "ids": { "type": "array", "items": { "type": "string" }, "description": "The layer it is on, `[\"shape:…\"]`." },
+                        "point": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "properties": { "x": { "type": "number", "unit": "px" }, "y": { "type": "number", "unit": "px" } }
+                        }
+                    }
+                }),
+            ),
+            ("body", body),
+            ("name", name),
+        ],
+        "comment.reply" => vec![("id", thread), ("body", body), ("name", name)],
+        "comment.edit" => vec![("id", comment), ("body", body), ("name", name)],
+        "comment.resolve" => vec![("id", thread), ("resolved", json!({ "type": "boolean", "description": "false reopens the thread." }))],
+        "comment.react" => vec![("id", comment), ("emoji", json!({ "type": "string", "required": true })), ("on", json!({ "type": "boolean" }))],
+        "comment.markRead" => {
+            vec![
+                ("id", json!({ "type": "string", "description": "A thread's id, `thread:…`; left out: every thread." })),
+                ("read", json!({ "type": "boolean" })),
+            ]
+        }
+        "comment.link" => vec![("id", thread)],
+        "comment.people" => vec![("author", json!({ "type": "string", "description": "Who is asking." }))],
+        _ => return None,
+    };
+    Some(members.into_iter().map(|(member, node)| (member.to_owned(), node)).collect())
+}
+
 /// A comment command's parameters: `id` a thread (`thread:<n>`), or a comment for `comment.edit`
 /// and `comment.react` (`comment:<n>`, which names its thread too); an anchor's `page` and `ids` the page's and the
 /// layers' ids.
 fn comment_params(doc: &Document, command: &str, mut out: Map<String, Value>) -> Result<Value, String> {
+    if let Some(schema) = comment_schema(command)
+        && let Some(unknown) = out.keys().find(|key| !schema.contains_key(*key))
+    {
+        let takes = schema.keys().map(String::as_str).collect::<Vec<_>>().join(", ");
+        return Err(format!("invalid-params: {command} takes no `{unknown}`: it takes {}", if takes.is_empty() { "nothing" } else { &takes }));
+    }
+    if command == "comment.list" {
+        if let Some(page) = out.get("page").cloned().filter(|page| page != "all") {
+            out.insert("page".into(), Value::from(ids::engine_id(doc, &page, "page", Names::Page)?.0));
+        }
+        if let Some(frame) = out.get("frame").cloned() {
+            out.insert("frame".into(), Value::from(ids::engine_id(doc, &frame, "frame", Names::Layer)?.0));
+        }
+    }
     if let Some(id) = out.get("id").cloned() {
         if matches!(command, "comment.edit" | "comment.react") {
             let message = ids::comment_id(&id, "id")?;

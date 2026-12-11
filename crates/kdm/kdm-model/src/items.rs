@@ -64,7 +64,7 @@ pub fn items(n: &Node, field: &str) -> KdmResult<Vec<Item>> {
     }
     .map_err(kdm_err)?;
     let Value::Array(values) = values else { return Err(kdm_err(format!("{field} is not a list"))) };
-    let mut out: Vec<Item> = values.into_iter().map(|value| Item { value, bound: BTreeMap::new() }).collect();
+    let mut out: Vec<Item> = values.into_iter().map(|value| Item { value: stored_paint(value), bound: BTreeMap::new() }).collect();
     for (key, variable) in &n.bound {
         if let Some((list, index, inner)) = item_key(n, key)
             && list == field
@@ -74,6 +74,29 @@ pub fn items(n: &Node, field: &str) -> KdmResult<Vec<Item>> {
         }
     }
     Ok(out)
+}
+
+/// A paint as the replica stores it: a pattern's `source` is the layer's `key` (`shape:<n>`), as
+/// every other reference to a layer, where the engine holds its number.
+fn stored_paint(mut value: Value) -> Value {
+    if value.get("kind").and_then(Value::as_str) == Some("pattern")
+        && let Some(n) = value.get("source").and_then(Value::as_u64)
+    {
+        value["source"] = Value::String(crate::ids::node_key(kition_design_doc::NodeId(n), false));
+    }
+    value
+}
+
+/// A paint read from the replica in the engine's form: a pattern's `source` key (`shape:<n>`) as
+/// the layer's number ([`stored_paint`] the other way).
+pub fn engine_paint(value: &Value) -> Value {
+    let mut value = value.clone();
+    if value.get("kind").and_then(Value::as_str) == Some("pattern")
+        && let Some(id) = value.get("source").and_then(crate::ids::key_node)
+    {
+        value["source"] = Value::from(id.0);
+    }
+    value
 }
 
 /// Adds the bindings of items read from the replica to `n` (as the engine names them).

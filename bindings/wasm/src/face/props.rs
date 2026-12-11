@@ -44,11 +44,11 @@ const SECOND_NAMES: &[(&str, &str)] = &[
     ("fill", "fills, a list of paints: [{\"kind\": \"solid\", \"color\": {\"rgb\": \"#RRGGBB\"}}]"),
     ("strokeWeight", "stroke.weight"),
     ("strokeAlign", "stroke.align"),
-    ("strokeSides", "stroke.sides {top, right, bottom, left}"),
-    ("strokeTopWeight", "stroke.sides.top"),
-    ("strokeRightWeight", "stroke.sides.right"),
-    ("strokeBottomWeight", "stroke.sides.bottom"),
-    ("strokeLeftWeight", "stroke.sides.left"),
+    ("strokeSides", "stroke.sides [top, right, bottom, left]"),
+    ("strokeTopWeight", "stroke.sides[0]"),
+    ("strokeRightWeight", "stroke.sides[1]"),
+    ("strokeBottomWeight", "stroke.sides[2]"),
+    ("strokeLeftWeight", "stroke.sides[3]"),
     ("strokeCap", "stroke.capStart and stroke.capEnd"),
     ("startCap", "stroke.capStart"),
     ("endCap", "stroke.capEnd"),
@@ -59,11 +59,11 @@ const SECOND_NAMES: &[(&str, &str)] = &[
     ("widthProfile", "stroke.widthProfile"),
     ("brush", "stroke.brush"),
     ("strokeBrush", "stroke.brush"),
-    ("cornerRadius", "corners {topLeft, topRight, bottomRight, bottomLeft}, or one number for all four"),
-    ("topLeftRadius", "corners.topLeft"),
-    ("topRightRadius", "corners.topRight"),
-    ("bottomRightRadius", "corners.bottomRight"),
-    ("bottomLeftRadius", "corners.bottomLeft"),
+    ("cornerRadius", "corners {radii: [topLeft, topRight, bottomRight, bottomLeft]}, or one number for all four"),
+    ("topLeftRadius", "corners.radii[0]"),
+    ("topRightRadius", "corners.radii[1]"),
+    ("bottomRightRadius", "corners.radii[2]"),
+    ("bottomLeftRadius", "corners.radii[3]"),
     ("cornerSmoothing", "corners.smoothing"),
     ("blend", "props.blend"),
     ("blendMode", "props.blend"),
@@ -87,13 +87,13 @@ const SECOND_NAMES: &[(&str, &str)] = &[
     ("crossGap", "layout.crossGap"),
     ("counterAxisSpacing", "layout.crossGap"),
     ("rowGap", "layout.crossGap"),
-    ("padding", "layout.padding {top, right, bottom, left}"),
-    ("paddingTop", "layout.padding.top"),
-    ("paddingRight", "layout.padding.right"),
-    ("paddingBottom", "layout.padding.bottom"),
-    ("paddingLeft", "layout.padding.left"),
-    ("paddingHorizontal", "layout.padding.left and layout.padding.right"),
-    ("paddingVertical", "layout.padding.top and layout.padding.bottom"),
+    ("padding", "layout.padding [top, right, bottom, left]"),
+    ("paddingTop", "layout.padding[0]"),
+    ("paddingRight", "layout.padding[1]"),
+    ("paddingBottom", "layout.padding[2]"),
+    ("paddingLeft", "layout.padding[3]"),
+    ("paddingHorizontal", "layout.padding[1] and layout.padding[3]"),
+    ("paddingVertical", "layout.padding[0] and layout.padding[2]"),
     ("mainAlign", "layout.mainAlign"),
     ("primaryAxisAlignItems", "layout.mainAlign"),
     ("crossAlign", "layout.crossAlign"),
@@ -276,7 +276,7 @@ fn members_of(name: &str) -> Map<String, Value> {
     definition(name).and_then(|d| d.get("members")).and_then(Value::as_object).cloned().unwrap_or_default()
 }
 
-/// Four sides by name: `{top, right, bottom, left}`, each optional in a write (left out: as it is).
+/// The four sides, in the order of the stored `[top, right, bottom, left]`.
 const SIDES: [&str; 4] = ["top", "right", "bottom", "left"];
 /// Four corners by name.
 const CORNERS: [&str; 4] = ["topLeft", "topRight", "bottomRight", "bottomLeft"];
@@ -285,13 +285,11 @@ fn number(value: &Value, at: &str) -> Result<f64, String> {
     value.as_f64().filter(|v| v.is_finite()).ok_or_else(|| format!("`{at}` is {value}: it is a number"))
 }
 
-/// `{top, right, bottom, left}` (any of them) as `(side, number)` pairs.
+/// `[top, right, bottom, left]` as `(side, number)` pairs.
 fn sides(value: &Value, at: &str) -> Result<Vec<(&'static str, f64)>, String> {
-    let object = value.as_object().ok_or_else(|| format!("`{at}` is {value}: it is {{top, right, bottom, left}} in px"))?;
-    if let Some(other) = object.keys().find(|k| !SIDES.contains(&k.as_str())) {
-        return Err(format!("`{at}` has `{other}`: the sides are top, right, bottom and left"));
-    }
-    SIDES.iter().filter_map(|side| object.get(*side).map(|v| number(v, &format!("{at}.{side}")).map(|n| (*side, n)))).collect()
+    let wrong = || format!("`{at}` is {value}: it is `[top, right, bottom, left]` in px, as design_query reads it");
+    let items = value.as_array().filter(|items| items.len() == SIDES.len()).ok_or_else(wrong)?;
+    SIDES.iter().zip(items).enumerate().map(|(i, (side, v))| number(v, &format!("{at}[{i}]")).map(|n| (*side, n))).collect()
 }
 
 /// What a `node.set` from an agent asks of one layer: the engine's `props`, and the frame when it
@@ -429,6 +427,59 @@ const PROPS: &[(&str, &str)] = &[
     ("pluginData", "pluginData"),
 ];
 
+/// A list of paints in the engine's form: a pattern's `source`, the layer's id (`shape:<n>`) as
+/// design_query reads it, as the layer's number.
+fn engine_paints(doc: &Document, value: &Value, at: &str) -> Result<Value, String> {
+    let mut value = value.clone();
+    for (index, paint) in value.as_array_mut().into_iter().flatten().enumerate() {
+        if paint.get("kind").and_then(Value::as_str) == Some("pattern")
+            && let Some(source) = paint.get("source").cloned()
+        {
+            paint["source"] = Value::from(ids::engine_id(doc, &source, &format!("{at}[{index}].source"), ids::Names::Layer).map_err(refuse)?.0);
+        }
+    }
+    Ok(value)
+}
+
+/// `props` with each pattern's `source` a premise plan reads as the layer's number (its
+/// parameters' ids are the engine's numbers there) as the layer's id again, as an agent wrote it.
+pub(crate) fn typed_sources(doc: &Document, props: &Map<String, Value>) -> Map<String, Value> {
+    let mut props = props.clone();
+    for key in ["fills", "strokes"] {
+        for paint in props.get_mut(key).and_then(Value::as_array_mut).into_iter().flatten() {
+            if paint.get("kind").and_then(Value::as_str) == Some("pattern")
+                && let Some(n) = paint.get("source").and_then(Value::as_u64)
+            {
+                paint["source"] = ids::typed_value(doc, NodeId(n));
+            }
+        }
+    }
+    props
+}
+
+/// Whether two values are the same, a number by its value (`24` and `24.0`).
+fn same(a: &Value, b: &Value) -> bool {
+    match (a, b) {
+        (Value::Number(x), Value::Number(y)) => x.as_f64() == y.as_f64(),
+        (Value::Array(x), Value::Array(y)) => x.len() == y.len() && x.iter().zip(y).all(|(x, y)| same(x, y)),
+        (Value::Object(x), Value::Object(y)) => x.len() == y.len() && x.iter().all(|(k, v)| y.get(k).is_some_and(|w| same(v, w))),
+        _ => a == b,
+    }
+}
+
+/// A layer's `kind` as design_query reads it (its stored register).
+fn stored_kind(node: &kition_design_doc::Node) -> Map<String, Value> {
+    let mut node = node.clone();
+    if let kition_design_doc::NodeKind::Text(text) = &mut node.kind {
+        *text = kition_design_kdm::text::canonical(text);
+    }
+    kition_design_kdm::fields::node_fields(&node, None)
+        .ok()
+        .and_then(|fields| fields.into_iter().find(|(field, _)| *field == "kind"))
+        .and_then(|(_, kind)| kind.as_object().cloned())
+        .unwrap_or_default()
+}
+
 /// A refusal of `node.set`'s `props`, naming the one way.
 fn refuse(message: String) -> String {
     format!("invalid-params: node.set: {message}")
@@ -462,7 +513,7 @@ pub(crate) fn engine_set(doc: &Document, id: NodeId, given: &Map<String, Value>)
             "fills" | "strokes" => {
                 let spec = json!({ "items": { "type": "PaintValue" } });
                 check(value, &spec, &at).map_err(|e| refuse(format!("{e}; a paint is written as design_query reads a fill's `paint`: {{\"kind\": \"solid\", \"color\": {{\"rgb\": \"#1F6F54\"}}}}, {{\"kind\": \"gradient\", \"shape\": \"linear\", \"stops\": [{{\"position\": 0, \"color\": …}}, …]}}")))?;
-                out.insert(key.clone(), value.clone());
+                out.insert(key.clone(), engine_paints(doc, value, &at)?);
             }
             "effects" => {
                 check(value, &json!({ "items": { "type": "EffectValue" } }), &at).map_err(refuse)?;
@@ -500,21 +551,30 @@ pub(crate) fn engine_set(doc: &Document, id: NodeId, given: &Map<String, Value>)
                 Value::Object(object) => {
                     for (member, v) in object {
                         let at = format!("{at}.{member}");
-                        let n = number(v, &at).map_err(refuse)?;
                         match member.as_str() {
-                            "smoothing" => out.insert("cornerSmoothing".into(), json!(n)),
-                            corner if CORNERS.contains(&corner) => out.insert(format!("{corner}Radius"), json!(n)),
+                            "smoothing" => {
+                                out.insert("cornerSmoothing".into(), json!(number(v, &at).map_err(refuse)?));
+                            }
+                            "radii" => {
+                                let radii = v
+                                    .as_array()
+                                    .filter(|radii| radii.len() == CORNERS.len())
+                                    .ok_or_else(|| refuse(format!("`{at}` is {v}: it is `[topLeft, topRight, bottomRight, bottomLeft]` in px")))?;
+                                for (i, (corner, r)) in CORNERS.iter().zip(radii).enumerate() {
+                                    out.insert(format!("{corner}Radius"), json!(number(r, &format!("{at}[{i}]")).map_err(refuse)?));
+                                }
+                            }
                             _ => {
                                 return Err(refuse(format!(
-                                    "`{at}` is no corner: corners are topLeft, topRight, bottomRight, bottomLeft, and smoothing"
+                                    "`{at}` is no member of corners: they are {{radii: [topLeft, topRight, bottomRight, bottomLeft], smoothing?}}, as design_query reads them"
                                 )));
                             }
-                        };
+                        }
                     }
                 }
                 _ => {
                     return Err(refuse(format!(
-                        "`{at}` is {value}: it is {{topLeft, topRight, bottomRight, bottomLeft, smoothing?}} in px, or one number for all four"
+                        "`{at}` is {value}: it is {{radii: [topLeft, topRight, bottomRight, bottomLeft], smoothing?}} in px, or one number for all four"
                     )));
                 }
             },
@@ -569,7 +629,20 @@ pub(crate) fn engine_set(doc: &Document, id: NodeId, given: &Map<String, Value>)
                         continue;
                     }
                     let at = format!("{at}.{member}");
+                    // A member of the kind no write sets (a text's base `style`), written as
+                    // design_query reads it, changes nothing.
+                    if key == "kind"
+                        && table.iter().all(|(m, _)| m != member)
+                        && stored_kind(node).get(member.as_str()).is_some_and(|now| same(now, v))
+                    {
+                        continue;
+                    }
                     let Some((_, engine)) = table.iter().find(|(m, _)| m == member) else {
+                        if key == "kind" && member == "style" && node.kind.text().is_some() {
+                            return Err(refuse(format!(
+                                "`{at}` is the text's style, which text.style sets: text.style {{id, fontSize, fontStyle, …}}"
+                            )));
+                        }
                         let takes = table.iter().map(|(m, _)| *m).collect::<Vec<_>>().join(", ");
                         return Err(refuse(if takes.is_empty() {
                             format!("`{at}`: a {} layer's kind has no member to set", node.kind.word())
