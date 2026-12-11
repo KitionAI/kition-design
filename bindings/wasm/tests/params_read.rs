@@ -155,7 +155,7 @@ fn every_parameter_the_engine_reads_is_in_the_schema() {
     }
     let schemas: BTreeMap<String, BTreeSet<String>> = DesignDocument::create("Design.kdesign", 400, 300)
         .unwrap()
-        .commands()
+        .editor_commands()
         .into_iter()
         .map(|c| (c.id, c.schema.and_then(|s| s.as_object().map(|o| o.keys().cloned().collect())).unwrap_or_default()))
         .collect();

@@ -429,6 +429,44 @@ pub(super) fn created(rest: &mut Rest<'_>) {
 
 /// Geometry keys of `node.set` (`props::apply`, cmd/props.rs:413-460).
 const GEOMETRY: &[&str] = &["x", "y", "rotation", "width", "height", "w", "h"];
+
+/// The engine's auto layout keys of `node.set` (an agent's `layout` member, face/props.rs `LAYOUT`
+/// and `padding`): a change re-flows the frame's children from their sizes.
+const LAYOUT_KEYS: &[&str] = &[
+    "layout",
+    "wrap",
+    "gap",
+    "crossGap",
+    "mainAlign",
+    "crossAlign",
+    "contentAlign",
+    "gridColumns",
+    "gridRows",
+    "columnTracks",
+    "rowTracks",
+    "strokesIncluded",
+    "reverseZ",
+    "paddingTop",
+    "paddingRight",
+    "paddingBottom",
+    "paddingLeft",
+];
+
+/// `node.set` of an auto layout's members: the frame's own layout and size, and each child's
+/// size, visibility and sizing rules, which the re-flow reads (as `layout.add` does).
+fn laid_out(rest: &mut Rest<'_>) {
+    let doc = rest.doc;
+    let ids: Vec<NodeId> = rest.targets().into_iter().filter(|i| doc.contains(*i)).collect();
+    for &i in &ids {
+        let Some(n) = doc.node(i) else { continue };
+        rest.need(i.0, &["kind", "layout", "frame", "childLayout", "~hierarchy"], false);
+        for c in n.children.iter().copied() {
+            let text = doc.node(c).is_some_and(|c| c.kind.text().is_some());
+            rest.need(c.0, if text { &["frame", "hidden", "childLayout", "kind"] } else { &["frame", "hidden", "childLayout"] }, true);
+        }
+        settle(rest, i);
+    }
+}
 const SIZE: &[&str] = &["width", "height", "w", "h"];
 
 /// `node.set` (cmd/edit/props.rs:92 → cmd/props.rs:413): x/y in the frame space of the groups it
@@ -443,6 +481,9 @@ fn set(rest: &mut Rest<'_>) {
     let geometry = keys.iter().any(|k| GEOMETRY.contains(k));
     let sized = keys.iter().any(|k| SIZE.contains(k));
     let placed = keys.iter().any(|k| matches!(*k, "x" | "y" | "rotation"));
+    if keys.iter().any(|k| LAYOUT_KEYS.contains(k)) {
+        laid_out(rest);
+    }
     if !geometry {
         return;
     }
