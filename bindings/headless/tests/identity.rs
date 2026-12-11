@@ -269,7 +269,7 @@ async fn an_agents_batches_save_content_alone() {
         let ran = kit
             .request(
                 "model.batch",
-                json!({ "documentId": document, "ops": [{ "op": "set", "target": kept.to_string(), "field": "name", "value": name }] }),
+                json!({ "documentId": document, "ops": [{ "op": "set", "target": format!("shape:{kept}"), "field": "name", "value": name }] }),
                 LIMIT,
             )
             .await

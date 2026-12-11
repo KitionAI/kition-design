@@ -9,7 +9,6 @@ use kition_kit::KitDocument;
 const ALLOW: &[(&str, &str, &str)] = &[
     ("edit.pasteOver", "id", "paste_over reads the selection and clipboard, not this extra schema member"),
     ("edit.find", "id", "find searches the page, not this extra schema member"),
-    ("edit.replace", "id", "replace searches the page, not this extra schema member"),
     ("edit.pickColor", "id", "pickColor changes the tool; this extra schema member is unused"),
     ("select.children", "id", "select_children reads the selection, not this extra schema member"),
     ("select.parent", "id", "select_parent reads the selection, not this extra schema member"),
@@ -65,7 +64,6 @@ const ALLOW: &[(&str, &str, &str)] = &[
     ("board.voteResults", "id", "reads voter; this extra schema member is unused"),
     ("board.template", "id", "reads template name; this extra schema member is unused"),
     ("board.templates", "id", "lists templates; this extra schema member is unused"),
-    ("file.render", "id", "reads target; this extra schema member is unused"),
 ];
 
 #[test]

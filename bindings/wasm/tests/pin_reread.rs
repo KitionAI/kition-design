@@ -65,7 +65,7 @@ fn the_file_read_again_refuses_a_deleted_active_target_and_changes_nothing() {
 fn an_outside_save_keeps_the_agents_undo_and_the_colleagues_edit() {
     let mut live = DesignDocument::create(FILE, 800, 600).unwrap();
     let a = rectangle(&mut live, "A", 20.0);
-    live.execute_as("transform.move", json!({"ids":[a],"dx":30,"dy":0}), &Origin::agent("agent:me")).unwrap();
+    live.execute_as("node.transform", json!({"ids":[format!("shape:{a}")],"dx":30,"dy":0}), &Origin::agent("agent:me")).unwrap();
     live.mark_saved();
     assert_eq!(x_of(&live, &a), 50.0);
     let mut b = Value::Null;

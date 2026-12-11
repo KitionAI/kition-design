@@ -370,7 +370,11 @@ fn objects<'a>(content: &'a Value, ty: &str) -> Vec<&'a Value> {
 }
 
 fn node(content: &Value, id: NodeId) -> &Value {
-    objects(content, "Node").into_iter().find(|o| o["key"] == json!(id.0)).unwrap()
+    // A layer's key is its tool id: `page:<n>` for a page, `shape:<n>` for any other layer.
+    objects(content, "Node")
+        .into_iter()
+        .find(|o| o["key"] == json!(format!("shape:{}", id.0)) || o["key"] == json!(format!("page:{}", id.0)))
+        .unwrap()
 }
 
 #[test]

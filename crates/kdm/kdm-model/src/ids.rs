@@ -7,6 +7,30 @@ use std::collections::{HashMap, HashSet};
 use kition_design_doc::NodeId;
 use kition_kit::kdm::{NodeRef, ObjectId};
 
+/// The prefix of a page's id (`page:12`) in `Node.key`, the id every tool answers and takes.
+pub const PAGE: &str = "page:";
+/// The prefix of every other layer's id (`shape:12`): a frame, a group, a shape, a text, an
+/// instance; the kind is the layer's `kind`, not its prefix.
+pub const SHAPE: &str = "shape:";
+
+/// A layer's id as `Node.key` holds it and every tool names it: `page:<n>` for a page,
+/// `shape:<n>` for every other layer, `n` the engine's id of it.
+pub fn node_key(id: NodeId, page: bool) -> String {
+    format!("{}{}", if page { PAGE } else { SHAPE }, id.0)
+}
+
+/// The engine's id of the layer `key` names (`shape:<n>` or `page:<n>`), whichever prefix it
+/// has; `None` for any other value.
+pub fn key_node(key: &serde_json::Value) -> Option<NodeId> {
+    key.as_str().and_then(text_node)
+}
+
+/// [`key_node`] of a string.
+pub fn text_node(text: &str) -> Option<NodeId> {
+    let digits = text.strip_prefix(SHAPE).or_else(|| text.strip_prefix(PAGE))?;
+    (!digits.is_empty() && digits.bytes().all(|b| b.is_ascii_digit())).then(|| digits.parse().ok().map(NodeId)).flatten()
+}
+
 /// One comment thread: its object and its messages' objects, in order.
 #[derive(Clone, Debug, Default)]
 pub struct Thread {

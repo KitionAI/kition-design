@@ -236,7 +236,7 @@ impl Writer<'_, '_> {
 
     fn node_object(&mut self, after: &Document, n: &Node) -> KdmResult<ObjectId> {
         let mut fields = fields_map(fields::node_fields(n, snapshot_value(after, n.id)?.as_ref())?);
-        fields.insert("key".into(), json!(n.id.0));
+        fields.insert("key".into(), json!(crate::ids::node_key(n.id, n.is_page())));
         self.wrote = true;
         let object = self.tx.create("Node", fields)?;
         self.ids.set_items(n.id, Default::default());

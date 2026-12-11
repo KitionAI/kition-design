@@ -3,11 +3,10 @@
 //! parameters, taken and put back without an edit, set for one call from what the call says it
 //! acts on, and kept out of an agent's commands that name what they act on.
 //!
-//! A call's **part** is a page: `{"pageId": id}` (the id inspect lists for it, which stays the same
-//! when pages are added, moved or renamed) or `{"page": n}` (its place, counted from 1, as
-//! diagnostics give it). `slide` and `slideId` name no part of a design.
+//! A call's **part** is a page by its id, `{"id": "page:<n>"}` (`agent.partIds`), the id
+//! design_inspect lists for it, which stays the same when pages are added, moved or renamed.
 //!
-//! A call's **`on`** is layers by their numeric ids (`12` or `"12"`), as inspect lists them. They
+//! A call's **`on`** is layers by their ids (`"shape:12"`), as design_inspect lists them. They
 //! become the selection, which lives on one page: on the call's part when it has one, else on the
 //! page the layers are on, which their ids name (no part is needed). Layers of two pages in one
 //! step are refused: a command that reads the selection acts on the current page's. A command that
@@ -27,6 +26,7 @@ use kition_kit::CallContext;
 use serde_json::{Value, json};
 
 use crate::DesignDocument;
+use crate::face::ids::{LISTED, Names, engine_id};
 
 /// How many snapshots [`DesignDocument::editor_state`](kition_kit::KitDocument::editor_state) keeps
 /// for [`DesignDocument::restore_editor_state`](kition_kit::KitDocument::restore_editor_state): a
@@ -137,66 +137,35 @@ pub(crate) fn names_target(params: &Value) -> bool {
     NAMING.iter().any(|key| params.get(*key).is_some_and(|value| !value.is_null()))
 }
 
-/// Where the inspect tool lists what a call may name.
-const LISTED: &str = "pages' ids are in design_inspect's `pages`, layers' ids in a page's `layers` (design_inspect with `target: {\"pageId\": id}`)";
-
 fn page_name(doc: &Document, page: NodeId) -> String {
-    doc.node(page).map_or_else(|| page.to_string(), |node| format!("`{}` ({page})", node.name))
+    let id = crate::face::ids::typed(doc, page);
+    doc.node(page).map_or_else(|| id.clone(), |node| format!("`{}` ({id})", node.name))
 }
 
-/// The page a call's part names: `{"pageId": id}` or `{"page": n}` (counted from 1).
+/// The page a call's part names: `{"id": "page:<n>"}` (`agent.partIds`), or the page of the layer
+/// `{"id": "shape:<n>"}` names (an inspect's preview of one layer, drawn by `file.render`).
 pub(crate) fn part_page(doc: &Document, part: &Value) -> Result<NodeId, String> {
-    let Some(fields) = part.as_object() else { return Err(format!("the part {part} is not `{{\"pageId\": id}}` or `{{\"page\": n}}`: {LISTED}")) };
-    if fields.len() != 1 {
-        return Err(format!("the part {part} names {} members: a part is one page, `{{\"pageId\": id}}` or `{{\"page\": n}}`", fields.len()));
-    }
-    let (key, value) = fields.iter().next().ok_or_else(|| format!("the part {part} names no page"))?;
-    match key.as_str() {
-        "pageId" => {
-            let id = value
-                .as_u64()
-                .or_else(|| value.as_str().and_then(|text| text.trim().parse().ok()))
-                .map(NodeId)
-                .ok_or_else(|| format!("`pageId` is {value}: it is a page's id, a whole number: {LISTED}"))?;
-            if doc.pages.contains(&id) {
-                Ok(id)
-            } else if doc.contains(id) {
-                Err(format!("{id} is a layer, not a page: a part is a page; {LISTED}"))
-            } else {
-                Err(format!("the design has no page {id}: {LISTED}"))
+    let form = "a part is one page, `{\"id\": \"page:<n>\"}`";
+    let Some(fields) = part.as_object() else { return Err(format!("the part {part} is not a page: {form}; {LISTED}")) };
+    match (fields.len(), fields.get("id")) {
+        (1, Some(id)) => {
+            let named = engine_id(doc, id, "part.id", Names::LayerOrPage)?;
+            if doc.pages.contains(&named) {
+                return Ok(named);
             }
+            page_of(doc, named).ok_or_else(|| format!("the part {part} is a layer on no page (a library copy): {form}; {LISTED}"))
         }
-        "page" => {
-            let count = doc.pages.len();
-            value
-                .as_u64()
-                .and_then(|n| n.checked_sub(1))
-                .and_then(|index| usize::try_from(index).ok())
-                .and_then(|index| doc.pages.get(index).copied())
-                .ok_or_else(|| {
-                    format!("`page` is {value}: pages are counted from 1 and the design has {count} page(s); or name it by id, `{{\"pageId\": id}}`")
-                })
-        }
-        other => Err(format!("the part has `{other}`, which names no part of a design: a part is a page, `{{\"pageId\": id}}` or `{{\"page\": n}}`")),
+        _ => Err(format!("the part is {part}: {form}; {LISTED}")),
     }
 }
 
 /// A layer an `on` item names.
 fn on_item(doc: &Document, item: &Value) -> Result<NodeId, String> {
-    let id = item
-        .as_u64()
-        .or_else(|| item.as_str().and_then(|text| text.trim().parse().ok()))
-        .map(NodeId)
-        .ok_or_else(|| format!("`on` holds {item}, which is not a layer id: a layer is named by its numeric id (`12`); {LISTED}"))?;
-    if doc.pages.contains(&id) {
-        return Err(format!(
-            "`on` holds {id}, a page: a page is the call's part (the run's `target` or the step's `at.part`, `{{\"pageId\": {id}}}`), and `on` names layers on it"
-        ));
+    if let Some(page) = item.as_str().and_then(kition_design_kdm::text_node).filter(|id| doc.pages.contains(id)) {
+        let id = crate::face::ids::typed(doc, page);
+        return Err(format!("`on` holds {id:?}, a page: a page is the call's part, `{{\"id\": \"{id}\"}}`, and `on` names layers on it"));
     }
-    if !doc.contains(id) {
-        return Err(format!("the design has no layer {id}: {LISTED}"));
-    }
-    Ok(id)
+    engine_id(doc, item, "on", Names::Layer)
 }
 
 /// The page layer `id` is on, if it is on one (library copies are on none).

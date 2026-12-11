@@ -200,7 +200,7 @@ pub(crate) fn one_copy_per_component(tx: &mut Tx<'_>) -> KdmResult<bool> {
     let store_entries = tx.tree(&root, STORE_TREE)?;
     let node_entries = tx.tree(&root, "nodes")?;
     // Keys of live layers (the first object of a key, as the reader reads it).
-    let key_of = |tx: &Tx<'_>, o: &ObjectId| tx.get(o, "key").ok().and_then(|k| k.as_u64()).map(NodeId);
+    let key_of = |tx: &Tx<'_>, o: &ObjectId| tx.get(o, "key").ok().as_ref().and_then(crate::ids::key_node);
     let mut store_by_key: HashMap<NodeId, &TreeEntry> = HashMap::new();
     let mut taken: BTreeSet<NodeId> = BTreeSet::new();
     for e in store_entries.iter().chain(&node_entries) {
@@ -358,7 +358,7 @@ pub(crate) fn one_copy_per_component(tx: &mut Tx<'_>) -> KdmResult<bool> {
                 }
                 item_values = changed.items;
             }
-            fields.insert("key".into(), json!(key.0));
+            fields.insert("key".into(), json!(crate::ids::node_key(*key, false)));
             tx.create_with_id("Node", id, fields)?;
             copy_items(tx, &objects, id, &item_values)?;
             copy_text(tx, object, id)?;

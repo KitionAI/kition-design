@@ -16,6 +16,7 @@ use kition_headless::{FileIdentity, Headless, KitInfo};
 
 fn main() -> ExitCode {
     kition_design_kit::pin_fonts();
+    kition_design_kit::serve_agents();
     let built = KitInfo::from_manifest(include_str!("../../../kit.json"), kition_design_kit::SANDBOXED, kition_design_kit::EDITOR_STATE)
         .and_then(|kit| kition_design::DesignFiles::new().map(|files| (kit, files)));
     let (kit, files) = match built {

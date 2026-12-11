@@ -3,6 +3,8 @@
 //! run cannot keep that state across another program's save, so these check `under` directly.
 #![allow(clippy::unwrap_used, clippy::panic)]
 
+mod typed;
+
 use kition_design_kit::DesignDocument;
 use kition_kit::KitDocument;
 use serde_json::{Value, json};
@@ -39,7 +41,7 @@ fn vector_edit_mode_holds_the_network_and_refit_geometry() {
         ("vector.edit.cornerRadius", json!({"radius":2}), false),
         ("vector.deleteHeal", json!({}), true),
     ] {
-        let under = doc.under(command, &params).unwrap().unwrap_or_else(|| panic!("{command}: nothing held"));
+        let under = typed::under(&doc, command, &params).unwrap().unwrap_or_else(|| panic!("{command}: nothing held"));
         let need = under.premises.iter().find(|p| p.id == a).unwrap();
         assert_eq!(need.fields.as_ref().unwrap(), if refits { &["frame.transform", "kind"][..] } else { &["kind"][..] }, "{command}");
         assert_eq!(need.positions.as_ref().unwrap(), if refits { &["frame"][..] } else { &[][..] }, "{command}");
@@ -52,9 +54,9 @@ fn a_repeated_duplicate_holds_the_last_sources_and_copies() {
     let (mut doc, _, a) = setup();
     let copy = doc.execute("edit.duplicate", json!({"ids":[a]})).unwrap()["ids"][0].clone();
     doc.execute("transform.move", json!({"ids":[copy],"dx":50})).unwrap();
-    let under = doc.under("edit.duplicate", &json!({"ids":[copy]})).unwrap().unwrap();
+    let under = typed::under(&doc, "edit.duplicate", &json!({"ids":[copy]})).unwrap().unwrap();
     assert!(holds(&under, &a, "frame.transform"), "{:?}", under.premises);
-    let under = doc.under("edit.duplicate", &json!({"ids":[copy],"dx":5,"dy":0})).unwrap().unwrap();
+    let under = typed::under(&doc, "edit.duplicate", &json!({"ids":[copy],"dx":5,"dy":0})).unwrap().unwrap();
     assert!(!under.premises.iter().any(|p| p.id == a), "an explicit offset reads no sources: {:?}", under.premises);
 }
 
@@ -66,7 +68,7 @@ fn a_paste_holds_copied_mains_and_resources() {
     let style = doc.execute("style.add", json!({"kind":"paint","name":"Accent","value":[{"rgb": "#FF0000"}]})).unwrap()["id"].clone();
     doc.execute("style.apply", json!({"ids":[a],"style":style})).unwrap();
     doc.execute("edit.copy", json!({"ids":[main, a]})).unwrap();
-    let under = doc.under("edit.paste", &json!({})).unwrap().unwrap();
+    let under = typed::under(&doc, "edit.paste", &json!({})).unwrap().unwrap();
     assert!(whole(&under, &main), "{:?}", under.premises);
     assert!(under.premises.iter().any(|p| p.id == style), "{:?}", under.premises);
     assert!(!holds(&under, &json!("design"), "libraries"), "a local clipboard reads no library records: {:?}", under.premises);

@@ -921,12 +921,6 @@
      "slot"
     ],
     "type": "string"
-   },
-   "preferred": {
-    "items": {
-     "type": "string"
-    },
-    "type": "array"
    }
   }
  },
@@ -1440,15 +1434,6 @@
    "wholeWord": {
     "type": "boolean",
     "default": false
-   },
-   "layerNames": {
-    "type": "boolean",
-    "default": false,
-    "description": "Layer names too, besides the text of text layers."
-   },
-   "all": {
-    "type": "boolean",
-    "description": "Every match on the current page."
    }
   }
  },
@@ -1961,7 +1946,7 @@
      "type": "string"
     },
     "page": {
-     "type": "number"
+     "type": "string"
     },
     "png": {
      "type": "string"
@@ -2248,21 +2233,7 @@
  "image.place": {
   "description": "Places an image from base64 or a path as a new image layer, or adds it as a fill on an existing layer.",
   "params": {
-   "data": {
-    "type": "string"
-   },
    "parent": {
-    "description": "an id (a number, or its digits as text)",
-    "oneOf": [
-     {
-      "type": "integer"
-     },
-     {
-      "type": "string"
-     }
-    ]
-   },
-   "target": {
     "description": "an id (a number, or its digits as text)",
     "oneOf": [
      {
@@ -3015,9 +2986,6 @@
  "node.add": {
   "description": "Creates a layer of a kind (rectangle, ellipse, polygon, star, line, arrow, vector, text, frame, section, component, slice) at x, y in a parent with properties; answers its id.",
   "params": {
-   "characters": {
-    "type": "string"
-   },
    "kind": {
     "enum": [
      "rectangle",
@@ -3045,9 +3013,6 @@
       "type": "string"
      }
     ]
-   },
-   "select": {
-    "type": "boolean"
    }
   }
  },
@@ -4205,9 +4170,6 @@
  "style.add": {
   "description": "Creates a paint, text, effect or grid style from a layer (default the first selected) or a value; answers its id.",
   "params": {
-   "description": {
-    "type": "string"
-   },
    "from": {
     "description": "an id (a number, or its digits as text)",
     "oneOf": [
@@ -4227,9 +4189,6 @@
      "grid"
     ],
     "type": "string"
-   },
-   "value": {
-    "type": "json"
    }
   }
  },
@@ -4665,23 +4624,6 @@
    "fontStyle": {
     "type": "string"
    },
-   "fontWeight": {
-    "type": "number"
-   },
-   "hyperlink": {
-    "oneOf": [
-     {
-      "type": "string"
-     },
-     {
-      "additionalProperties": true,
-      "type": "object"
-     },
-     {
-      "type": "null"
-     }
-    ]
-   },
    "letterSpacing": {
     "oneOf": [
      {
@@ -4703,31 +4645,6 @@
       "type": "object"
      }
     ]
-   },
-   "textCase": {
-    "enum": [
-     "original",
-     "upper",
-     "lower",
-     "title",
-     "smallCaps"
-    ],
-    "type": "string"
-   },
-   "textDecoration": {
-    "enum": [
-     "none",
-     "underline",
-     "strikethrough"
-    ],
-    "type": "string"
-   },
-   "textFills": {
-    "items": {
-     "additionalProperties": true,
-     "type": "object"
-    },
-    "type": "array"
    }
   }
  },

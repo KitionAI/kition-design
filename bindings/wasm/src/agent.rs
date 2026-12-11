@@ -5,12 +5,11 @@
 //! server among them) or plug-in directory, which the kit leaves out; libraries from files are read
 //! through the lent files, `crate::libraries`).
 //!
-//! `file.render` is a function of the design and the call: its view is `target` (a page by
-//! `pageId` or `page` counted from 1, a layer by `objectId` or a diagnostic's `path`, a `frame`, or
-//! an `area` of a page), `page` (from 1) or `slide` (from 0), the first page without any, never the
-//! current page, the selection or the view. It draws on the calling thread, never in bands across
-//! threads, so the bytes do not depend on the host's thread count, with the fonts built into the
-//! kit. It never changes the document.
+//! `file.render` is a function of the design and the call: its view is `target` (a page or a layer
+//! by its id, `page:<n>` or `shape:<n>`, or an `area` of a page), the first page without one,
+//! never the current page, the selection or the view. It draws on the calling thread, never in
+//! bands across threads, so the bytes do not depend on the host's thread count, with the fonts
+//! built into the kit. It never changes the document.
 
 use base64::Engine as _;
 use kition_design_doc::{Document, NodeId};
@@ -20,6 +19,7 @@ use kition_kit::KitCommand;
 use serde_json::{Value, json};
 
 use crate::DesignDocument;
+use crate::face::ids::{self, Names, typed};
 
 /// The preview command's id.
 pub const RENDER: &str = "file.render";
@@ -44,11 +44,10 @@ pub fn output() -> Value {
             "width": { "type": "integer", "required": true },
             "height": { "type": "integer", "required": true },
             "scale": { "type": "number", "required": true, "description": "The scale drawn at, after the size budget." },
-            "page": { "type": "integer", "required": true, "description": "The page drawn, counted from 1." },
-            "pageId": { "type": "integer", "required": true, "description": "The page drawn, by its id." },
+            "page": { "type": "string", "required": true, "description": "The page drawn, by its id (`page:<n>`)." },
             "pageName": { "type": "string", "required": true },
             "drew": { "type": "string", "required": true, "description": "What the view is: `page` (its content), `layer` (one layer where it is on its page) or `area` (an area of the page)." },
-            "objectId": { "type": "json", "required": true, "description": "The layer drawn (a layer or frame view), else null." },
+            "id": { "type": "json", "required": true, "description": "The layer drawn (a layer view), by its id; else null." },
             "area": { "type": "json", "required": true, "description": "The canvas area drawn, in page coordinates: {x, y, width, height} (what `target.area` takes)." },
         },
     })
@@ -69,28 +68,19 @@ pub fn owns(id: &str) -> bool {
 
 /// The binding's commands, as the catalog lists them.
 pub fn commands(open: bool) -> Vec<KitCommand> {
-    let page = |what: &str| {
-        json!({
-            "index": { "type": "integer", "description": format!("The page {what}, counted from 0 (its `index` in inspect's `pages`).") },
-            "id": { "oneOf": [{ "type": "integer" }, { "type": "string" }], "description": format!("The page {what}, by its id (inspect's `pages[].id`), which stays the same when pages are added, moved or renamed.") },
-        })
-    };
-    let mut inspect_schema = page("to list");
-    inspect_schema["id"]["description"] =
-        json!("A page's id (inspect's `pages[].id`): that page's layers; or a layer's id: that layer and the layers in it.");
+    let id = |what: &str| json!({ "id": { "type": "string", "required": true, "description": what } });
     vec![
         KitCommand {
             id: GO.to_owned(),
             title: "Go to page".to_owned(),
-            description: "Makes a page the current one, by its id or its index, as clicking it in the Pages list does; answers its id, index and name. Agents name the page a step acts on with `at.part` instead, which goes there for that step only.".to_owned(),
-            params: Some("{id? (page id) | index? (from 0)} → {id, index, name}".to_owned()),
-            schema: Some(page("to go to")),
+            description: "Makes a page the current one, as clicking it in the Pages list does; answers its id and name.".to_owned(),
+            params: Some("{id (a page's id, page:<n>)} → {id, name}".to_owned()),
+            schema: Some(id("The page to go to, by its id (`page:<n>`), as design_inspect lists it.")),
             output_schema: Some(json!({
                 "type": "object",
                 "additionalProperties": false,
                 "properties": {
-                    "id": { "type": "integer", "required": true },
-                    "index": { "type": "integer", "required": true, "description": "Counted from 0." },
+                    "id": { "type": "string", "required": true },
                     "name": { "type": "string", "required": true },
                 },
             })),
@@ -101,17 +91,16 @@ pub fn commands(open: bool) -> Vec<KitCommand> {
         KitCommand {
             id: INSPECT.to_owned(),
             title: "List page layers".to_owned(),
-            description: "Lists the layers of any page (by id or index), or one layer and the layers in it (by its id), without going to that page: each with its id, name, kind, `index` (its place among its siblings, 0 the first child: the bottom unless its frame stacks the first on top) and `z` (its place in paint order, 0 at the bottom), topmost first as the Layers panel shows them.".to_owned(),
-            params: Some("{id? (page or layer id) | index? (page, from 0)} → {id, index, name, page, layers: [{id, name, kind, index, z, hidden?, children?, childCount?}], truncated}".to_owned()),
-            schema: Some(inspect_schema),
+            description: "Lists the layers of a page, or one layer and the layers in it, without going to that page: each with its id, name, kind and frame (node.set's `frame`), topmost first as the Layers panel shows them; without `id`, the page the call is on.".to_owned(),
+            params: Some("{id? (a page's id, page:<n>, or a layer's, shape:<n>)} → {id, name, page, layers: [{id, name, kind, frame {x, y, width, height, rotation?, flipV?, shear?}, hidden?, children?, childCount?}], truncated}".to_owned()),
+            schema: Some(json!({ "id": { "type": "string", "description": "A page's id (`page:<n>`): its layers; or a layer's id (`shape:<n>`): that layer and the layers in it." } })),
             output_schema: Some(json!({
                 "type": "object",
                 "additionalProperties": false,
                 "properties": {
-                    "id": { "type": "integer", "required": true, "description": "The page's id, or the layer's." },
-                    "index": { "type": "integer", "required": true, "description": "The page's index, counted from 0." },
+                    "id": { "type": "string", "required": true, "description": "The page's id, or the layer's." },
                     "name": { "type": "string", "required": true },
-                    "page": { "type": "integer", "required": true, "description": "The id of the page listed, or of the layer's page." },
+                    "page": { "type": "string", "required": true, "description": "The id of the page listed, or of the layer's page." },
                     "layers": { "type": "array", "required": true, "items": { "type": "json" }, "description": "The page's top-level layers (a layer: itself), topmost first, each with its children." },
                     "truncated": { "type": "boolean", "required": true, "description": "Whether more layers than the 500 listed are there." },
                 },
@@ -123,30 +112,24 @@ pub fn commands(open: bool) -> Vec<KitCommand> {
         KitCommand {
         id: RENDER.to_owned(),
         title: "Render preview".to_owned(),
-        description: "Draws a view of the design as a PNG preview, a function of the design and the call alone: a page by id or number, a layer, a frame or an area of a page, framed to it; without a target the first page. Never the current page, the selection or the view, and never a change. Use it to look at the result of an edit.".to_owned(),
+        description: "Draws a view of the design as a PNG preview, a function of the design and the call alone: a page or a layer by its id, or an area of a page, framed to it; without a target the first page. Never the current page, the selection or the view, and never a change.".to_owned(),
         menu: None,
         shortcut: None,
         params: Some(
-            "{target? {pageId? (a page's id) | page? (counted from 1), objectId? | path? (\"layer:<id>\", a diagnostic's) | frame? (a frame's id), area? {x, y, width, height} (page coordinates)}, page? (counted from 1), slide? (a page counted from 0), scale? (up to 2, default 1), maxSize? (pixels on the longer side, up to 4096, default 2048)} → {png (base64), mimeType, width, height, scale, page, pageId, pageName, drew, objectId, bounds}".to_owned(),
+            "{target? {id? (a page's id, page:<n>, or a layer's, shape:<n>), area? {x, y, width, height} (page coordinates, on the page `id` names)}, scale? (up to 2, default 1), maxSize? (pixels on the longer side, up to 4096, default 2048)} → {png (base64), mimeType, width, height, scale, page, pageName, drew, id, area}".to_owned(),
         ),
         schema: Some(json!({
             "target": {
                 "type": "object",
                 "additionalProperties": false,
-                "description": "The view: a page (`pageId`, or `page` counted from 1), a layer (`objectId`, or a diagnostic's `path` `layer:<id>`), a frame (`frame`), or an `area` of a page; a layer names its page. Without one, the first page.",
+                "description": "The view: a page or a layer by its `id`, or an `area` of a page (the page `id` names, else the first). Without one, the first page.",
                 "properties": {
-                    "pageId": { "oneOf": [{ "type": "integer" }, { "type": "string" }], "description": "A page's id, as inspect lists it." },
-                    "page": { "type": "integer", "description": "A page counted from 1, as diagnostics give it." },
-                    "objectId": { "oneOf": [{ "type": "integer" }, { "type": "string" }], "description": "A layer's id: that layer where it is on its page." },
-                    "path": { "type": "string", "description": "A diagnostic's target, `layer:<id>`." },
-                    "frame": { "oneOf": [{ "type": "integer" }, { "type": "string" }], "description": "A frame's (or section's, or component's) id." },
-                    "area": { "type": "object", "additionalProperties": false, "description": "An area in page coordinates {x, y, width, height}, on the page named (the first without one).", "properties": {
+                    "id": { "type": "string", "description": "A page's id (`page:<n>`) or a layer's (`shape:<n>`), as design_inspect lists it." },
+                    "area": { "type": "object", "additionalProperties": false, "description": "An area in page coordinates {x, y, width, height}.", "properties": {
                         "x": { "type": "number" }, "y": { "type": "number" }, "width": { "type": "number" }, "height": { "type": "number" }
                     } },
                 },
             },
-            "page": { "type": "integer", "description": "The page to draw, counted from 1." },
-            "slide": { "type": "integer", "description": "The page to draw, counted from 0 (what hosts send for one part of a document)." },
             "scale": { "type": "number", "description": "Device pixels per canvas unit, above 0 and up to 2; default 1." },
             "maxSize": { "type": "integer", "description": "The most pixels on the longer side, 1 to 4096; default 2048. A larger view is drawn at a smaller scale." },
         })),
@@ -211,60 +194,14 @@ fn integer(params: &Value, key: &str) -> Result<Option<i64>, String> {
     }
 }
 
-/// The page id of page `number` (counted from 1).
-fn page_numbered(doc: &Document, number: i64) -> Result<NodeId, String> {
-    number
-        .checked_sub(1)
-        .and_then(|index| usize::try_from(index).ok())
-        .and_then(|index| doc.pages.get(index).copied())
-        .ok_or_else(|| format!("not-found: there is no page {number}; the design has {} page(s)", doc.pages.len()))
-}
-
 /// The members a view (`target`) takes.
-const VIEW_MEMBERS: [&str; 6] = ["pageId", "page", "objectId", "path", "frame", "area"];
+const VIEW_MEMBERS: [&str; 2] = ["id", "area"];
 
 /// What to draw: a page's content, one layer where it is on its page, or an area of a page.
 enum Subject {
     Page(NodeId),
     Layer(NodeId, NodeId),
     Area(NodeId, Rect),
-}
-
-fn as_id(value: &Value) -> Option<NodeId> {
-    value.as_u64().or_else(|| value.as_str().and_then(|text| text.trim().parse().ok())).map(NodeId)
-}
-
-/// The page `target.pageId` names.
-fn page_by_id(doc: &Document, value: &Value) -> Result<NodeId, String> {
-    let id = as_id(value).ok_or_else(|| format!("invalid-params: `target.pageId` is {value}, not a page id"))?;
-    if doc.pages.contains(&id) {
-        Ok(id)
-    } else if doc.contains(id) {
-        Err(format!("invalid-params: {id} is a layer, not a page: give it as `objectId`, or a page's id as `pageId`"))
-    } else {
-        Err(format!("not-found: the design has no page {id}; inspect's `pages` lists their ids"))
-    }
-}
-
-/// The layer `objectId`, `path` or `frame` names, with its page.
-fn layer(doc: &Document, key: &str, value: &Value) -> Result<(NodeId, NodeId), String> {
-    let text = match (key, value.as_str()) {
-        ("path", Some(path)) => {
-            path.strip_prefix("layer:").ok_or_else(|| format!("invalid-params: target.path {path:?} is not a layer (`layer:<id>`)"))?.to_owned()
-        }
-        ("path", None) => return Err(format!("invalid-params: target.path is {value}, not `layer:<id>`")),
-        _ => value.as_str().map_or_else(|| value.to_string(), str::to_owned),
-    };
-    let id: NodeId = text.trim().parse().map_err(|_| format!("invalid-params: target.{key} {value} is not a layer id"))?;
-    let node = doc.node(id).ok_or_else(|| format!("not-found: no layer {id}"))?;
-    if doc.pages.contains(&id) {
-        return Err(format!("invalid-params: {id} is a page: give it as `pageId`"));
-    }
-    if key == "frame" && !node.kind.is_frame_like() {
-        return Err(format!("invalid-params: target.frame {id} is a {}, not a frame: give it as `objectId`", node.kind.word()));
-    }
-    let page = doc.page_of(id).filter(|page| doc.pages.contains(page)).ok_or_else(|| format!("not-found: layer {id} is on no page"))?;
-    Ok((id, page))
 }
 
 /// An area of a page, `{x, y, width, height}` in page coordinates.
@@ -276,56 +213,31 @@ fn area(value: &Value) -> Result<Rect, String> {
     }
 }
 
+/// The page layer `id` is on.
+fn page_of(doc: &Document, id: NodeId) -> Result<NodeId, String> {
+    doc.page_of(id).filter(|page| doc.pages.contains(page)).ok_or_else(|| format!("not-found: layer {} is on no page", typed(doc, id)))
+}
+
 /// The view a call names (module docs): the first page without one.
 fn subject(doc: &Document, params: &Value) -> Result<Subject, String> {
-    let mut page: Option<NodeId> = None;
-    let mut name_page = |found: NodeId, by: &str| -> Result<(), String> {
-        match page {
-            Some(other) if other != found => Err(format!("invalid-params: {by} is on page {found}, and the view names page {other}: name one page")),
-            _ => {
-                page = Some(found);
-                Ok(())
-            }
-        }
-    };
-    if let Some(number) = integer(params, "page")? {
-        name_page(page_numbered(doc, number)?, "`page`")?;
-    }
-    if let Some(slide) = integer(params, "slide")? {
-        name_page(page_numbered(doc, slide.saturating_add(1))?, "`slide`")?;
-    }
-    let Some(target) = params.get("target").filter(|t| !t.is_null()) else {
-        return Ok(Subject::Page(page.or_else(|| doc.pages.first().copied()).ok_or("not-found: the design has no page")?));
-    };
+    let first = || doc.pages.first().copied().ok_or_else(|| "not-found: the design has no page".to_owned());
+    let Some(target) = params.get("target").filter(|t| !t.is_null()) else { return Ok(Subject::Page(first()?)) };
     let Some(members) = target.as_object() else { return Err(format!("invalid-params: `target` must be an object, not {target}")) };
     if let Some(other) = members.keys().find(|key| !VIEW_MEMBERS.contains(&key.as_str())) {
         return Err(format!(
-            "invalid-params: `target.{other}` is no view of a design: a view takes {} (a page by id or number, a layer, a frame, an area)",
-            VIEW_MEMBERS.join(", ")
+            "invalid-params: `target.{other}` is no view of a design: a view is `{{\"id\": \"page:…\"}}`, `{{\"id\": \"shape:…\"}}` or `{{\"id\": \"page:…\", \"area\": {{x, y, width, height}}}}`"
         ));
     }
-    if members.is_empty() {
-        return Err("invalid-params: `target` names no page, layer, frame or area".to_owned());
-    }
-    if let Some(value) = members.get("pageId") {
-        name_page(page_by_id(doc, value)?, "`pageId`")?;
-    }
-    if let Some(number) = integer(target, "page")? {
-        name_page(page_numbered(doc, number)?, "`page`")?;
-    }
-    let named: Vec<&str> = ["objectId", "path", "frame"].into_iter().filter(|key| members.contains_key(*key)).collect();
-    if named.len() > 1 || (!named.is_empty() && members.contains_key("area")) {
-        return Err("invalid-params: a view is one layer (`objectId`, `path` or `frame`) or one `area`, not several".to_owned());
-    }
-    if let Some(key) = named.first() {
-        let (id, on) = layer(doc, key, &members[*key])?;
-        name_page(on, &format!("layer {id}"))?;
-        return Ok(Subject::Layer(id, on));
-    }
-    let page = page.or_else(|| doc.pages.first().copied()).ok_or("not-found: the design has no page")?;
-    match members.get("area") {
-        Some(value) => Ok(Subject::Area(page, area(value)?)),
-        None => Ok(Subject::Page(page)),
+    let named = members.get("id").map(|id| ids::engine_id(doc, id, "target.id", Names::LayerOrPage)).transpose()?;
+    match (named, members.get("area")) {
+        (Some(id), None) if doc.pages.contains(&id) => Ok(Subject::Page(id)),
+        (Some(id), None) => Ok(Subject::Layer(id, page_of(doc, id)?)),
+        (Some(id), Some(value)) if doc.pages.contains(&id) => Ok(Subject::Area(id, area(value)?)),
+        (Some(id), Some(_)) => {
+            Err(format!("invalid-params: `target.area` is on a page: give the page's id with it, not the layer {}", typed(doc, id)))
+        }
+        (None, Some(value)) => Ok(Subject::Area(first()?, area(value)?)),
+        (None, None) => Err("invalid-params: `target` names no page, layer or area: `{\"id\": \"page:…\"}`".to_owned()),
     }
 }
 
@@ -365,8 +277,10 @@ fn render(doc: &DesignDocument, params: &Value) -> Result<Value, String> {
     let (page, area, drew, object) = match subject(d, params)? {
         Subject::Page(page) => (page, content(d, page).unwrap_or_else(|| Rect::new(0.0, 0.0, EMPTY.0, EMPTY.1)), "page", None),
         Subject::Layer(id, page) => {
-            let bounds =
-                d.world_render_bounds(id).or_else(|| d.world_bounds(id)).ok_or_else(|| format!("invalid-params: layer {id} draws nothing"))?;
+            let bounds = d
+                .world_render_bounds(id)
+                .or_else(|| d.world_bounds(id))
+                .ok_or_else(|| format!("invalid-params: layer {} draws nothing", typed(d, id)))?;
             (page, bounds, "layer", Some(id))
         }
         Subject::Area(page, area) => (page, area, "area", None),
@@ -382,68 +296,51 @@ fn render(doc: &DesignDocument, params: &Value) -> Result<Value, String> {
     let mut pixmap = kition_design_render::render_view_single(d, page, &view, &options).ok_or_else(|| format!("cannot render {width} x {height}"))?;
     kition_design_render::to_srgb(&mut pixmap, d.color_profile);
     let png = kition_design_render::encode_png(&pixmap)?;
-    let number = d.pages.iter().position(|p| *p == page).map_or(0, |index| index + 1);
-    Ok(json!({
+    let mut answer = json!({
         "png": base64::engine::general_purpose::STANDARD.encode(png),
         "mimeType": "image/png",
         "width": width,
         "height": height,
         "scale": scale,
-        "page": number,
-        "pageId": page,
+        "page": typed(d, page),
         "pageName": d.node(page).map(|node| node.name.clone()).unwrap_or_default(),
         "drew": drew,
-        "objectId": object,
         "area": { "x": area.x0, "y": area.y0, "width": area.width(), "height": area.height() },
-    }))
+    });
+    answer["id"] = object.map_or(Value::Null, |id| Value::String(typed(d, id)));
+    Ok(answer)
 }
 
-/// The page `params` names by `id` or `index`, and its index.
-fn named_page(d: &Document, params: &Value) -> Result<(NodeId, usize), String> {
-    let id = match params.get("id") {
-        None | Some(Value::Null) => None,
-        Some(value) => Some(
-            value
-                .as_u64()
-                .or_else(|| value.as_str().and_then(|text| text.trim().parse().ok()))
-                .map(NodeId)
-                .ok_or_else(|| format!("invalid-params: `id` is {value}, not a page id"))?,
-        ),
-    };
-    let count = d.pages.len();
-    match (id, integer(params, "index")?) {
-        (Some(_), Some(_)) => Err("invalid-params: give the page by `id` or by `index`, not both".to_owned()),
-        (Some(id), None) => d
-            .pages
-            .iter()
-            .position(|page| *page == id)
-            .map(|index| (id, index))
-            .ok_or_else(|| format!("invalid-params: the design has no page {id}; its {count} pages' ids are in inspect's `pages`")),
-        (None, Some(index)) => usize::try_from(index)
-            .ok()
-            .and_then(|index| d.pages.get(index).map(|page| (*page, index)))
-            .ok_or_else(|| format!("invalid-params: there is no page {index}: pages count from 0 and the design has {count} pages")),
-        (None, None) => Err("invalid-params: give the page by `id` (inspect's `pages[].id`) or `index` (from 0)".to_owned()),
-    }
+/// The page `params.id` names (a page's id).
+fn named_page(d: &Document, params: &Value) -> Result<NodeId, String> {
+    let id = params
+        .get("id")
+        .filter(|v| !v.is_null())
+        .ok_or_else(|| format!("invalid-params: give the page by its `id`, \"page:<n>\"; {}", ids::LISTED))?;
+    ids::engine_id(d, id, "id", Names::Page)
 }
 
 /// `page.go`: makes the page current, as the Pages list does.
 fn go(doc: &mut DesignDocument, params: &Value) -> Result<Value, String> {
-    let (page, index) = named_page(&doc.ds()?.doc, params)?;
+    let page = named_page(&doc.ds()?.doc, params)?;
     doc.run_offered("page.select", json!({ "id": page.0 }))?;
-    let name = doc.ds()?.doc.node(page).map(|node| node.name.clone()).unwrap_or_default();
-    Ok(json!({ "id": page, "index": index, "name": name }))
+    let d = &doc.ds()?.doc;
+    let name = d.node(page).map(|node| node.name.clone()).unwrap_or_default();
+    Ok(json!({ "id": typed(d, page), "name": name }))
 }
 
 /// One layer and the layers in it, topmost first, at most `left` in all.
-fn layer_json(d: &Document, id: NodeId, index: usize, z: usize, left: &mut usize, cut: &mut bool) -> Option<Value> {
+fn layer_json(d: &Document, id: NodeId, left: &mut usize, cut: &mut bool) -> Option<Value> {
     let node = d.node(id)?;
     if *left == 0 {
         *cut = true;
         return None;
     }
     *left -= 1;
-    let mut out = json!({ "id": id, "name": node.name, "kind": node.kind.word(), "index": index, "z": z });
+    let mut out = json!({ "id": typed(d, id), "name": node.name, "kind": node.kind.word() });
+    if !node.is_page() {
+        out["frame"] = crate::face::kept::frame_json(&crate::face::kept::read_frame(d, id), crate::face::kept::shear(d, id));
+    }
     if !node.visible {
         out["hidden"] = json!(true);
     }
@@ -457,46 +354,30 @@ fn layer_json(d: &Document, id: NodeId, index: usize, z: usize, left: &mut usize
     Some(out)
 }
 
-/// The children of `parent`, topmost first (the Layers panel's order: the last child first), each
-/// with its `index` among its siblings and `z`, its place in paint order from the bottom.
+/// The children of `parent`, topmost first (the Layers panel's order: the last child first; a
+/// frame that stacks its first child on top lists them in paint order the same way).
 fn children_json(d: &Document, parent: NodeId, left: &mut usize, cut: &mut bool) -> Vec<Value> {
     let Some(node) = d.node(parent) else { return Vec::new() };
     let painted: Vec<NodeId> = node.paint_order().collect();
-    node.children
-        .iter()
-        .enumerate()
-        .rev()
-        .filter_map(|(index, child)| {
-            let z = painted.iter().position(|p| p == child).unwrap_or(index);
-            layer_json(d, *child, index, z, left, cut)
-        })
-        .collect()
+    painted.iter().rev().filter_map(|child| layer_json(d, *child, left, cut)).collect()
 }
 
-/// `page.inspect`: a page's layers, or one layer's, without going there.
+/// `page.inspect`: a page's layers, or one layer's, without going there; without `id`, the current
+/// page (the one a call's part goes to).
 fn list(doc: &mut DesignDocument, params: &Value) -> Result<Value, String> {
     let d: &Document = &doc.ds()?.doc;
-    let layer = params
-        .get("id")
-        .and_then(|value| value.as_u64().or_else(|| value.as_str().and_then(|text| text.trim().parse().ok())))
-        .map(NodeId)
-        .filter(|id| !d.pages.contains(id) && integer(params, "index").ok().flatten().is_none());
+    let named = match params.get("id").filter(|v| !v.is_null()) {
+        Some(id) => ids::engine_id(d, id, "id", Names::LayerOrPage)?,
+        None => doc.ds()?.page,
+    };
     let (mut left, mut cut) = (MAX_LISTED, false);
-    if let Some(id) = layer {
-        let node = d.node(id).ok_or_else(|| format!("invalid-params: the design has no page or layer {id}; pages' ids are in inspect's `pages`"))?;
-        let page = d
-            .page_of(id)
-            .filter(|page| d.pages.contains(page))
-            .ok_or_else(|| format!("invalid-params: layer {id} is on no page (a library copy)"))?;
-        let index = d.pages.iter().position(|p| *p == page).unwrap_or(0);
-        let parent = node.parent.and_then(|parent| d.node(parent));
-        let place = parent.and_then(|parent| parent.children.iter().position(|c| *c == id)).unwrap_or(0);
-        let z = parent.and_then(|parent| parent.paint_order().position(|c| c == id)).unwrap_or(place);
-        let listed = layer_json(d, id, place, z, &mut left, &mut cut).into_iter().collect::<Vec<_>>();
-        return Ok(json!({ "id": id, "index": index, "name": node.name, "page": page, "layers": listed, "truncated": cut }));
+    if !d.pages.contains(&named) {
+        let node = d.node(named).ok_or_else(|| format!("not-found: the design has no layer {}", typed(d, named)))?;
+        let page = page_of(d, named)?;
+        let listed = layer_json(d, named, &mut left, &mut cut).into_iter().collect::<Vec<_>>();
+        return Ok(json!({ "id": typed(d, named), "name": node.name, "page": typed(d, page), "layers": listed, "truncated": cut }));
     }
-    let (page, index) = named_page(d, params)?;
-    let name = d.node(page).map(|node| node.name.clone()).unwrap_or_default();
-    let layers = children_json(d, page, &mut left, &mut cut);
-    Ok(json!({ "id": page, "index": index, "name": name, "page": page, "layers": layers, "truncated": cut }))
+    let name = d.node(named).map(|node| node.name.clone()).unwrap_or_default();
+    let layers = children_json(d, named, &mut left, &mut cut);
+    Ok(json!({ "id": typed(d, named), "name": name, "page": typed(d, named), "layers": layers, "truncated": cut }))
 }

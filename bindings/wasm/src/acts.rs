@@ -942,6 +942,12 @@ pub const BINDING_COMMANDS: &[(&str, &[EditorState], Option<&str>, &str)] = &[
     ),
     ("page.go", &[], None, "goes to the page its `id` or `index` names: navigation"),
     ("page.inspect", &[], None, "lists the page or layer its `id` or `index` names, wherever the editor is"),
+    // The agent face's own commands (`face::kept::OWN`): each acts on the layers its `ids` name.
+    ("node.transform", &[], Some("ids"), "moves, turns, scales or mirrors the layers its `ids` name, about the centre of their box"),
+    ("arrange.frame", &[], Some("ids"), "wraps the layers its `ids` name in a new frame"),
+    ("arrange.align", &[], Some("ids"), "lines up the layers its `ids` name, one layer in its parent frame"),
+    ("arrange.distribute", &[], Some("ids"), "spaces out the layers its `ids` name"),
+    ("bool.combine", &[], Some("ids"), "combines the layers its `ids` name, or sets the operation of the boolean group named"),
 ];
 
 /// [`reads`] for any command the kit lists: the engine's, or the binding's own.

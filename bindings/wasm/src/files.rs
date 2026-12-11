@@ -9,7 +9,39 @@ pub const FILES: &[FileParam] = &[
     FileParam::read("file.import", "path", &[]),
     // A `.kdesign` published as a library; a share link is not a file and goes through the host.
     FileParam::read("library.add", "path", &["kdesign"]),
+    // A picture of the workspace an agent places (`face::kept`), read through the host.
+    FileParam::read("image.place", "path", &["png", "jpg", "jpeg", "gif", "webp", "bmp"]),
 ];
+
+/// What a path outside the workspace answers, whatever its form and whether or not a file is
+/// there.
+const NOT_LENT: &str = "this file is not available to the kit: give a path in the workspace, relative to the design's folder";
+
+/// The largest picture a command reads through the host, in bytes (256 MiB).
+const MAX_LENT: u64 = 256 << 20;
+
+/// A workspace file a command names by `path`, as the host lends it (`kition_kit::host`): a path
+/// in the workspace, relative to the design's folder; any other is refused with one sentence before
+/// the host is asked, so the answer never tells whether a file is there.
+pub(crate) fn read_lent(path: &str) -> Result<Vec<u8>, String> {
+    let trimmed = path.trim_start();
+    let drive = trimmed.as_bytes().get(1) == Some(&b':') && trimmed.as_bytes().first().is_some_and(u8::is_ascii_alphabetic);
+    if trimmed.starts_with('/') || trimmed.starts_with('\\') || drive || trimmed.get(..5).is_some_and(|s| s.eq_ignore_ascii_case("file:")) {
+        return Err(format!("invalid-params: {NOT_LENT}"));
+    }
+    let lent = |error: String| {
+        if error.contains("not available") || error.contains("outside the workspace") {
+            format!("invalid-params: {NOT_LENT}")
+        } else {
+            format!("not-found: {error}")
+        }
+    };
+    let size = kition_kit::host::size(path).map_err(lent)?;
+    if size > MAX_LENT {
+        return Err(format!("invalid-params: {path} is larger than {} MiB", MAX_LENT >> 20));
+    }
+    kition_kit::host::read(path).map_err(lent)
+}
 
 #[cfg(test)]
 mod tests {
@@ -29,8 +61,7 @@ mod tests {
         ("proto.conditional.addBlock", "path"),
         ("proto.conditional.setCondition", "path"),
         ("proto.conditional.removeBlock", "path"),
-        // SVG path data.
-        ("node.add", "path"),
+        // SVG path data (an agent's `node.add` takes it as `props.d`).
         ("vector.add", "path"),
         ("board.ink", "path"),
         // The vector or shape layer the text follows.

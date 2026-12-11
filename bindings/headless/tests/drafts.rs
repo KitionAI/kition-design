@@ -76,14 +76,18 @@ impl Drafts {
 
     /// Renames page `id` in the agent's draft.
     async fn rename_in_draft(&self, id: u64, name: &str) -> Value {
-        self.ok("run", json!({ "draft": true, "steps": [{ "command": "page.rename", "params": { "id": id, "name": name } }] })).await
+        self.ok("run", json!({ "draft": true, "steps": [{ "command": "page.rename", "params": { "id": format!("page:{id}"), "name": name } }] }))
+            .await
     }
 
     /// The page names `design_inspect` lists, of the draft or of the file.
     async fn inspected_names(&self, draft: bool) -> Vec<(u64, String)> {
         let seen = self.ok("inspect", json!({ "draft": draft })).await;
         let pages = seen["details"]["pages"].as_array().unwrap_or_else(|| panic!("pages: {seen}"));
-        pages.iter().map(|page| (page["id"].as_u64().unwrap(), page["name"].as_str().unwrap().to_owned())).collect()
+        pages
+            .iter()
+            .map(|page| (kition_design_kdm::text_node(page["id"].as_str().unwrap()).unwrap().0, page["name"].as_str().unwrap().to_owned()))
+            .collect()
     }
 
     async fn compare(&self) -> Value {
@@ -123,8 +127,10 @@ async fn a_draft_forks_compares_merges_and_discards_through_the_headless_kit() {
     assert_eq!(compared["stale"], false, "{compared}");
     assert!(compared.get("diffUnavailable").is_none(), "{compared}");
     let changed = compared["diff"]["changed"].as_array().unwrap_or_else(|| panic!("a changed list: {compared}"));
-    let page =
-        changed.iter().find(|entry| id_text(&entry["id"]) == Some(home.to_string())).unwrap_or_else(|| panic!("page {home} changed: {compared}"));
+    let page = changed
+        .iter()
+        .find(|entry| id_text(&entry["id"]) == Some(format!("page:{home}")))
+        .unwrap_or_else(|| panic!("page {home} changed: {compared}"));
     assert!(page["edits"].to_string().contains("Drafted"), "the rename is the change: {compared}");
     for list in ["created", "deleted"] {
         assert!(compared["diff"][list].as_array().is_none_or(Vec::is_empty), "{list}: {compared}");

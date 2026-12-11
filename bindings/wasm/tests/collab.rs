@@ -22,6 +22,14 @@ fn rect(doc: &mut DesignDocument, x: f64) {
     doc.execute("shape.rectangle", json!({ "x": x, "y": 150, "width": 30, "height": 30 })).unwrap();
 }
 
+/// The agent's 20 px ellipse at (200, 150) on the first page, made the one way an agent makes a
+/// layer (`node.add`).
+fn agent_ellipse(doc: &mut DesignDocument, agent: &Origin) {
+    let page = format!("page:{}", doc.inspect().unwrap()["pages"][0]["id"]);
+    let params = json!({ "kind": "ellipse", "parent": page, "frame": { "x": 200, "y": 150, "width": 20, "height": 20 } });
+    doc.execute_as("node.add", params, agent).unwrap();
+}
+
 #[test]
 fn a_design_has_its_replica_from_the_start() {
     let mut doc = DesignDocument::open("Design.kdesign", &fixture()).unwrap();
@@ -104,7 +112,7 @@ fn undo_and_redo_are_the_persons() {
     let mut doc = DesignDocument::open("Design.kdesign", &fixture()).unwrap();
     assert!(!doc.can_undo());
     let before = layers(&doc);
-    doc.execute_as("shape.ellipse", json!({ "x": 200, "y": 150, "width": 20, "height": 20 }), &Origin::agent("agent:test")).unwrap();
+    agent_ellipse(&mut doc, &Origin::agent("agent:test"));
     assert!(!doc.can_undo(), "the agent's step is not the person's to undo");
     assert!(!doc.undo().unwrap().0);
     rect(&mut doc, 300.0);
@@ -196,7 +204,7 @@ fn history_lists_one_scopes_steps() {
     let mut doc = DesignDocument::open("Design.kdesign", &fixture()).unwrap();
     let agent = Origin::agent("agent:test");
     rect(&mut doc, 200.0);
-    doc.execute_as("shape.ellipse", json!({ "x": 200, "y": 150, "width": 20, "height": 20 }), &agent).unwrap();
+    agent_ellipse(&mut doc, &agent);
     let person = doc.query("history", &json!({})).unwrap();
     assert_eq!(person["undo"], json!(["Rectangle"]), "{person}");
     assert_eq!(doc.inspect().unwrap()["undo"], "Rectangle", "the person's next undo");
@@ -287,7 +295,7 @@ fn an_agents_undo_leaves_the_persons_interaction_alone() {
     let agent = Origin::agent("agent:test");
     let rect = the_rect(&doc);
     let before = layers(&doc);
-    doc.execute_as("shape.ellipse", json!({ "x": 200, "y": 150, "width": 20, "height": 20 }), &agent).unwrap();
+    agent_ellipse(&mut doc, &agent);
     assert!(doc.begin_interaction("Scrub").unwrap());
     set_x(&mut doc, &rect, 50.0);
     doc.execute_as("edit.undo", json!({}), &agent).unwrap();
@@ -314,7 +322,7 @@ fn an_agents_edit_during_the_persons_interaction_is_its_own_step() {
         let before = layers(&doc);
         assert!(doc.begin_interaction("Scrub").unwrap());
         set_x(&mut doc, &rect, 50.0);
-        doc.execute_as("shape.ellipse", json!({ "x": 200, "y": 150, "width": 20, "height": 20 }), &agent).unwrap();
+        agent_ellipse(&mut doc, &agent);
         assert_eq!(x_of(&doc, &rect), 50.0, "the scrub so far stays on screen");
         assert_eq!(doc.inspect().unwrap()["interaction"], "Scrub");
         set_x(&mut doc, &rect, 60.0);
@@ -580,7 +588,7 @@ fn a_merge_that_changes_nothing_records_no_step() {
     let mut draft = DesignDocument::open_with_replica("Design.kdesign", &[], &doc.snapshot().unwrap(), &doc.blobs().unwrap()).unwrap();
     let card = the_rect(&draft);
     let agent = Origin::agent("agent:drafter");
-    draft.execute_as("edit.delete", json!({ "ids": [card] }), &agent).unwrap();
+    draft.execute_as("edit.delete", json!({ "ids": [format!("shape:{card}")] }), &agent).unwrap();
     let changes = draft.export_changes(&base).unwrap();
 
     doc.execute("edit.delete", json!({ "ids": [the_rect(&doc)] })).unwrap();

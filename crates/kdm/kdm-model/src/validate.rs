@@ -81,9 +81,9 @@ pub(crate) fn live_keys(tx: &Tx<'_>) -> KdmResult<BTreeSet<NodeId>> {
     let mut keys: BTreeSet<NodeId> = BTreeSet::new();
     for e in tx.tree(&root, "nodes")?.iter().chain(&store_entries) {
         if tx.exists(&e.object)
-            && let Some(k) = tx.get(&e.object, "key").ok().and_then(|v| v.as_u64())
+            && let Some(k) = tx.get(&e.object, "key").ok().as_ref().and_then(crate::ids::key_node)
         {
-            keys.insert(NodeId(k));
+            keys.insert(k);
         }
     }
     keys.extend(store_root_key(tx, &store_entries));
@@ -457,13 +457,19 @@ fn keep_a_page(tx: &mut Tx<'_>) -> KdmResult<bool> {
     page.name = "Page 1".into();
     let mut fields: serde_json::Map<String, Value> =
         crate::fields::node_fields(&page, None)?.into_iter().filter(|(_, v)| !v.is_null()).map(|(k, v)| (k.to_owned(), v)).collect();
-    fields.insert("key".into(), json!(key.0));
+    fields.insert("key".into(), json!(crate::ids::node_key(key, true)));
     // An id taken by an object deleted earlier: leave the state as it is rather than fail the repair.
     if tx.create_with_id("Node", &id, fields).is_err() {
         return Ok(false);
     }
     tx.tree_create(&root, "nodes", None, &id)?;
     Ok(true)
+}
+
+/// Whether layer object `object` is a page (its `kind` register's tag), which names its key
+/// `page:` rather than `shape:`.
+fn is_page_object(tx: &Tx<'_>, object: &ObjectId) -> bool {
+    tx.get(object, "kind").ok().is_some_and(|kind| kind.get("kind").and_then(Value::as_str) == Some("page"))
 }
 
 /// V3 for layers: of the live layers of one key, the one whose object id sorts first keeps it
@@ -475,8 +481,8 @@ fn unique_node_keys(tx: &mut Tx<'_>, entries: &[kition_kit::kdm::TreeEntry], sto
         if !tx.exists(&e.object) {
             continue;
         }
-        if let Some(k) = tx.get(&e.object, "key").ok().and_then(|v| v.as_u64()) {
-            by_key.entry(k).or_default().push(e.object.clone());
+        if let Some(k) = tx.get(&e.object, "key").ok().as_ref().and_then(crate::ids::key_node) {
+            by_key.entry(k.0).or_default().push(e.object.clone());
         }
     }
     let mut taken: BTreeSet<NodeId> = by_key.keys().copied().map(NodeId).chain(store).collect();
@@ -485,7 +491,7 @@ fn unique_node_keys(tx: &mut Tx<'_>, entries: &[kition_kit::kdm::TreeEntry], sto
     // batches) gets one of the repair space, derived from its object id.
     let mut keyless: Vec<ObjectId> = entries
         .iter()
-        .filter(|e| tx.exists(&e.object) && tx.get(&e.object, "key").ok().and_then(|v| v.as_u64()).is_none())
+        .filter(|e| tx.exists(&e.object) && tx.get(&e.object, "key").ok().as_ref().and_then(crate::ids::key_node).is_none())
         .map(|e| e.object.clone())
         .collect();
     keyless.sort();
@@ -493,7 +499,7 @@ fn unique_node_keys(tx: &mut Tx<'_>, entries: &[kition_kit::kdm::TreeEntry], sto
     for object in keyless {
         let key = free_repair_key(object.as_str(), |k| taken.contains(&k));
         taken.insert(key);
-        tx.set(&object, "key", json!(key.0))?;
+        tx.set(&object, "key", json!(crate::ids::node_key(key, is_page_object(tx, &object))))?;
         wrote = true;
     }
     for (key, mut objects) in by_key.into_iter().filter(|(k, o)| o.len() > 1 || store == Some(NodeId(*k))) {
@@ -503,7 +509,7 @@ fn unique_node_keys(tx: &mut Tx<'_>, entries: &[kition_kit::kdm::TreeEntry], sto
         for object in objects.iter().skip(keeps) {
             let key = free_repair_key(object.as_str(), |k| taken.contains(&k));
             taken.insert(key);
-            tx.set(object, "key", json!(key.0))?;
+            tx.set(object, "key", json!(crate::ids::node_key(key, is_page_object(tx, object))))?;
             wrote = true;
         }
     }

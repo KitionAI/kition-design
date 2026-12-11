@@ -47,7 +47,7 @@ use kition_design_doc::Document;
 use kition_kit::kdm::{KdmError, ObjectId, Schema};
 use kition_kit::session::KitError;
 
-pub use ids::Ids;
+pub use ids::{Ids, PAGE, SHAPE, key_node, node_key, text_node};
 pub use read::{read_document, read_with};
 pub use session::{DesignSession, Planned, blobs_of, undoable};
 pub use validate::{repair_comment_ids, validate};

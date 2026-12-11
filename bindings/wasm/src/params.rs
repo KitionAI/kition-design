@@ -206,7 +206,6 @@ const EXTRA: &[(&str, &[(&str, Kind)])] = &[
     ("vector.simplify", &[("id", Kind::IndexOrName)]),
     ("vector.smoothJoin", &[("link", Kind::String), ("code", Kind::String), ("id", Kind::IndexOrName)]),
     ("widget.list", &[("id", Kind::IndexOrName), ("ids", Kind::Array)]),
-    ("file.render", &[("commands", Kind::Array), ("id", Kind::IndexOrName)]),
 ];
 
 /// Adds to `schema` (a command's `ParameterSchemaSpec`) the keys `id` reads that its notation

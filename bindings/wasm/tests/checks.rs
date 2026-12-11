@@ -63,7 +63,7 @@ fn every_fixture_reports_its_code() {
                 if serde_json::to_value(diagnostic.severity).unwrap() != entry["severity"] {
                     failures.push(format!("{name}: {code} is not {}", entry["severity"]));
                 }
-                if code != "design.truncated" && diagnostic.target.path.is_none() && diagnostic.target.page.is_none() {
+                if code != "design.truncated" && diagnostic.target.path.is_none() && diagnostic.target.part.is_none() {
                     failures.push(format!("{name}: {code} has no target: {diagnostic:?}"));
                 }
                 if diagnostic.fix.is_none() != WITHOUT_FIX.contains(&code) {
@@ -233,6 +233,6 @@ fn the_backdrop_is_the_nearest_sibling_under_the_text() {
     let on_light = add(&mut doc, NodeKind::Text(TextData::new("x")), "On light", (401.0, 302.0, 10.0, 10.0), black);
     let found = kition_design_kit::check::check(&doc);
     let low: Vec<String> = found.iter().filter(|d| d.code == "design.low-contrast").filter_map(|d| d.target.path.clone()).collect();
-    assert!(low.contains(&format!("layer:{on_dark}")), "{low:?}");
-    assert!(!low.contains(&format!("layer:{on_light}")), "{low:?}");
+    assert!(low.contains(&format!("shape:{on_dark}")), "{low:?}");
+    assert!(!low.contains(&format!("shape:{on_light}")), "{low:?}");
 }

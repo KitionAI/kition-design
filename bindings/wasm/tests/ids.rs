@@ -64,11 +64,20 @@ fn the_object_model_answers_and_takes_the_layer_ids() {
     let mut exchange = Exchange::new();
     let answer = exchange.batch(&mut doc, &json!({ "ops": [], "load": [{ "target": "root", "fields": ["nodes"] }] }), false).unwrap();
     let nodes = answer["loaded"][0]["fields"]["nodes"].as_array().unwrap().clone();
-    let named: BTreeSet<u64> =
-        nodes.iter().map(|entry| entry["object"].as_str().unwrap().parse::<u64>().unwrap_or_else(|_| panic!("not a layer id: {entry}"))).collect();
+    let named: BTreeSet<u64> = nodes
+        .iter()
+        .map(|entry| kition_design_kdm::text_node(entry["object"].as_str().unwrap()).unwrap_or_else(|| panic!("not a layer id: {entry}")).0)
+        .collect();
     assert_eq!(named, before.keys().copied().collect::<BTreeSet<_>>(), "the model names every layer and page by its layer id");
+    for entry in &nodes {
+        let object = entry["object"].as_str().unwrap();
+        let page = entry["parent"].is_null();
+        assert!(object.starts_with(if page { "page:" } else { "shape:" }), "a page is page:<n>, a layer shape:<n>: {entry}");
+    }
     // A batch names a layer by it.
     let frame = *before.iter().find(|(_, name)| name.as_str() == "Frame 2").unwrap().0;
-    exchange.batch(&mut doc, &json!({ "ops": [{ "op": "set", "target": frame.to_string(), "field": "name", "value": "Renamed" }] }), false).unwrap();
+    exchange
+        .batch(&mut doc, &json!({ "ops": [{ "op": "set", "target": format!("shape:{frame}"), "field": "name", "value": "Renamed" }] }), false)
+        .unwrap();
     assert_eq!(layers(&doc)[&frame], "Renamed");
 }

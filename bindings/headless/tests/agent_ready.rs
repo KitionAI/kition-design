@@ -123,14 +123,16 @@ fn previews_are_framed_and_targeted() {
     let expected = decode(&std::fs::read(repo().join("conformance/expected/basic.png")).unwrap());
     assert_eq!(expected.dimensions(), whole.dimensions());
     assert_eq!(render(&mut kit, json!({ "scale": 2 })).dimensions(), (800, 600));
-    assert_eq!(render(&mut kit, json!({ "slide": 0 })).dimensions(), (400, 300), "a host's part preview");
+    // The conformance drawing's one page is `page:1`, as its file names it.
+    assert_eq!(render(&mut kit, json!({ "target": { "id": "page:1" } })).dimensions(), (400, 300), "a host's part preview");
     let diagnostics = {
         let fixture = open(&mut kit, &folder, "check-off-pixel.kdesign");
         let answer = kit.check(&fixture).unwrap();
         (fixture, answer["diagnostics"][0]["target"].clone())
     };
     let (fixture, target) = diagnostics;
-    let answer = kit.execute(&fixture, "file.render", params(json!({ "target": target })), Origin::Agent).unwrap().result.unwrap();
+    // The diagnostic names its layer by its id (`target.path`), which a view takes as its `id`.
+    let answer = kit.execute(&fixture, "file.render", params(json!({ "target": { "id": target["path"] } })), Origin::Agent).unwrap().result.unwrap();
     assert_eq!((answer["width"].as_u64(), answer["height"].as_u64()), (Some(121), Some(81)), "the diagnostic's layer, on whole pixels");
     let _ = std::fs::remove_dir_all(root);
 }

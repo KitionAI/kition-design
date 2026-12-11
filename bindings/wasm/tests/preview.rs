@@ -66,7 +66,8 @@ fn the_preview_is_real_and_framed_to_the_content() {
     // The page holds one 400 x 300 frame at the canvas origin.
     assert_eq!((image.width, image.height), (400, 300));
     assert_eq!(answer["area"], json!({ "x": 0.0, "y": 0.0, "width": 400.0, "height": 300.0 }));
-    assert_eq!((answer["page"].as_u64(), answer["scale"].as_f64()), (Some(1), Some(1.0)));
+    let page = format!("page:{}", doc.session().ds().unwrap().doc.pages[0].0);
+    assert_eq!((answer["page"].as_str(), answer["scale"].as_f64()), (Some(page.as_str()), Some(1.0)));
     assert!(colours(&image).len() > 4, "a uniform preview: {:?}", colours(&image).len());
     // The rectangle at (40, 40) is the brand purple; the frame around it is white.
     assert_eq!(at(&image, 100, 80), [0x56, 0x45, 0xD4, 255]);
@@ -81,19 +82,18 @@ fn the_preview_is_real_and_framed_to_the_content() {
 fn a_target_draws_that_layer_or_page() {
     let mut doc = basic();
     let (frame, rect) = ids(&doc);
-    let (answer, layer, _) = render(&mut doc, json!({ "target": { "path": format!("layer:{rect}"), "page": 1 } }));
+    let page = format!("page:{}", doc.session().ds().unwrap().doc.pages[0].0);
+    let (answer, layer, _) = render(&mut doc, json!({ "target": { "id": format!("shape:{rect}") } }));
     assert_eq!((layer.width, layer.height), (160, 100));
     assert_eq!(answer["area"], json!({ "x": 40.0, "y": 40.0, "width": 160.0, "height": 100.0 }));
     assert_eq!(colours(&layer), BTreeSet::from([[0x56, 0x45, 0xD4, 255]]), "the rectangle fills its own preview");
-    let (_, by_object, _) = render(&mut doc, json!({ "target": { "objectId": rect.to_string() } }));
+    let (_, by_object, _) = render(&mut doc, json!({ "target": { "id": format!("shape:{rect}") } }));
     assert_eq!(by_object.rgba, layer.rgba);
-    let (_, whole, _) = render(&mut doc, json!({ "target": { "path": format!("layer:{frame}") } }));
-    let (_, page, _) = render(&mut doc, json!({ "target": { "page": 1 } }));
-    let (_, numbered, _) = render(&mut doc, json!({ "page": 1 }));
-    let (_, part, _) = render(&mut doc, json!({ "slide": 0 }));
+    let (_, whole, _) = render(&mut doc, json!({ "target": { "id": format!("shape:{frame}") } }));
+    let (_, page, _) = render(&mut doc, json!({ "target": { "id": page } }));
+    let (_, first, _) = render(&mut doc, json!({}));
     assert_eq!(whole.rgba, page.rgba);
-    assert_eq!(page.rgba, numbered.rgba);
-    assert_eq!(page.rgba, part.rgba);
+    assert_eq!(page.rgba, first.rgba);
 }
 
 #[test]
@@ -103,8 +103,8 @@ fn another_page_previews_without_switching_to_it() {
     let current = doc.session().ds().unwrap().page;
     let second = doc.session().ds().unwrap().doc.pages[1];
     doc.execute("page.select", json!({ "id": doc.session().ds().unwrap().doc.pages[0] })).unwrap();
-    let (answer, empty, _) = render(&mut doc, json!({ "page": 2 }));
-    assert_eq!(answer["page"], 2);
+    let (answer, empty, _) = render(&mut doc, json!({ "target": { "id": format!("page:{}", second.0) } }));
+    assert_eq!(answer["page"], json!(format!("page:{}", second.0)));
     assert_eq!((empty.width, empty.height), (1920, 1080), "an empty page shows one view of its background");
     assert_eq!(colours(&empty).len(), 1);
     assert_ne!(doc.session().ds().unwrap().page, second);
@@ -124,9 +124,9 @@ fn scale_and_size_budget() {
         json!({ "scale": "big" }),
         json!({ "maxSize": 5000 }),
         json!({ "maxSize": 0 }),
-        json!({ "page": 9 }),
-        json!({ "page": 0 }),
-        json!({ "slide": -1 }),
+        json!({ "target": { "id": "page:9" } }),
+        json!({ "target": { "id": "page:0" } }),
+        json!({ "target": { "id": -1 } }),
         json!({ "target": { "path": "style:S:1" } }),
         json!({ "target": { "path": "layer:999999" } }),
         json!({ "target": {} }),
@@ -198,15 +198,16 @@ fn the_previews_match_the_expected_previews() {
     compare("basic.png", &image, &png);
     let (_, image, png) = render(&mut doc, json!({ "scale": 2 }));
     compare("basic-scale-2.png", &image, &png);
-    let (_, image, png) = render(&mut doc, json!({ "target": { "path": format!("layer:{rect}") } }));
+    let (_, image, png) = render(&mut doc, json!({ "target": { "id": format!("shape:{rect}") } }));
     compare("basic-target.png", &image, &png);
 }
 
-/// A page number at the ends of the integer range is "no such page", never an overflow.
+/// A page id at the ends of the integer range is "no such page", never an overflow.
 #[test]
 fn extreme_page_numbers_are_not_found() {
     let mut doc = basic();
-    for params in [json!({ "page": i64::MIN }), json!({ "target": { "page": i64::MIN } }), json!({ "slide": i64::MAX }), json!({ "page": 0 })] {
+    let ends = [format!("page:{}", u64::MAX), "page:0".to_owned(), format!("shape:{}", u64::MAX), format!("page:{}", u64::MAX - 1)];
+    for params in ends.iter().map(|id| json!({ "target": { "id": id } })) {
         let error = doc.execute("file.render", params.clone()).unwrap_err();
         assert!(error.starts_with("not-found:"), "{params}: {error}");
     }

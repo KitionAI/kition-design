@@ -194,8 +194,8 @@ pub fn read_with(replica: &Replica, blobs: &dyn BlobSource, reuse: Option<Reuse<
             let known = reuse.as_ref().filter(|_| !changed(&entry.object)).and_then(|r| r.ids.node_of(&entry.object));
             let key = match known {
                 Some(k) => k,
-                None => match replica.get(&entry.object, "key")?.as_u64() {
-                    Some(k) => NodeId(k),
+                None => match crate::ids::key_node(&replica.get(&entry.object, "key")?) {
+                    Some(k) => k,
                     None => continue,
                 },
             };

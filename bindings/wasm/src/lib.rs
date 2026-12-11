@@ -45,6 +45,7 @@ pub mod collab;
 mod commands;
 mod context;
 mod damage;
+mod face;
 mod files;
 pub mod libraries;
 pub mod lists;
@@ -75,7 +76,7 @@ pub use area::Area;
 /// Commands whose file parameters the engine reads through lent files (`kition-design`'s SANDBOXED
 /// list): none. The engine never reaches the file system here (every call runs confined to no
 /// folder at all, [`no_files`]), so a command naming a path fails.
-pub const SANDBOXED: &[&str] = &[];
+pub const SANDBOXED: &[&str] = &["image.place"];
 
 /// The editor's state in [`KitDocument::inspect`], as JSON Pointers: the current page and what
 /// inspect reports of it (its layer tree, its background, the document frame and the area the
@@ -178,6 +179,16 @@ fn title_of(name: &str) -> String {
     if stem.trim().is_empty() { "Untitled".to_owned() } else { stem }
 }
 
+/// Whether this process serves Kition's agent tools ([`serve_agents`]).
+static SERVES_AGENTS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// Says this process is the kit executable for agents (`kition-design`): what it reads out names
+/// pages and layers by their ids (`page:<n>`, `shape:<n>`), as its commands take them. The
+/// person's editor (this crate in a page) keeps the engine's numbers.
+pub fn serve_agents() {
+    SERVES_AGENTS.store(true, std::sync::atomic::Ordering::Relaxed);
+}
+
 /// The extensions [`DesignDocument::open`] reads.
 pub const OPENS: &[&str] = &["kdesign", "fig", "json", "sketch", "svg", "png", "jpg", "jpeg", "gif", "webp", "bmp", "tif", "tiff"];
 
@@ -190,7 +201,7 @@ impl DesignDocument {
     /// are the ones the catalogue offers agents, read once.
     pub(crate) fn refuse_unknown(&self, command: &str, params: &Value) -> Result<(), String> {
         static SCHEMAS: std::sync::OnceLock<std::collections::HashMap<String, Value>> = std::sync::OnceLock::new();
-        let schemas = SCHEMAS.get_or_init(|| self.commands().into_iter().filter_map(|command| Some((command.id, command.schema?))).collect());
+        let schemas = SCHEMAS.get_or_init(|| self.catalogue(false).into_iter().filter_map(|command| Some((command.id, command.schema?))).collect());
         schemas.get(command).map_or(Ok(()), |schema| kition_kit::schema::refuse_unknown(command, schema, params))
     }
 
@@ -240,6 +251,12 @@ impl DesignDocument {
     /// The engine session (read access, for tests and hosts).
     pub fn session(&self) -> &Session {
         &self.session
+    }
+
+    /// Whether what this document reads out goes to an agent: in the kit executable for agents,
+    /// or while an agent's command runs.
+    pub(crate) fn reads_for_agent(&self) -> bool {
+        SERVES_AGENTS.load(std::sync::atomic::Ordering::Relaxed) || self.is_agent()
     }
 
     pub(crate) fn ds(&self) -> Result<&kition_design_engine::DocState, String> {
@@ -401,13 +418,18 @@ impl KitDocument for DesignDocument {
                 self.session.set_selection(Vec::new());
             }
         }
+        if self.is_agent() {
+            return self.execute_for_agent(command, &params);
+        }
+        // The face's own commands: the person's editor names layers by the engine's numbers, as
+        // in every other command; they are run as an agent's, by their ids.
+        if face::kept::OWN.contains(&command) {
+            let params = face::ids::typed_layers(&self.ds()?.doc, &params);
+            return face::kept::run(self, command, &params);
+        }
         self.refuse_unknown(command, &params)?;
         if agent::owns(command) {
             return agent::run(self, command, &params);
-        }
-        if self.is_agent() && !context::moves_the_editor(command) && context::names_target(&params) {
-            let named = params.clone();
-            return self.bracketed(&named, |doc| doc.run_offered(command, params));
         }
         self.run_offered(command, params)
     }
@@ -481,11 +503,20 @@ impl KitDocument for DesignDocument {
         let doc = &ds.doc;
         let area = self.area();
         let (undo, redo) = self.session.undo_depth();
+        let for_agent = self.reads_for_agent();
         let pages: Vec<Value> = doc
             .pages
             .iter()
             .enumerate()
-            .filter_map(|(index, id)| doc.node(*id).map(|page| json!({ "id": id, "index": index, "name": page.name, "layers": page.children.len() })))
+            .filter_map(|(index, id)| {
+                doc.node(*id).map(|page| {
+                    if for_agent {
+                        json!({ "id": face::ids::typed(doc, *id), "name": page.name, "layers": page.children.len() })
+                    } else {
+                        json!({ "id": id, "index": index, "name": page.name, "layers": page.children.len() })
+                    }
+                })
+            })
             .collect();
         // A weak reference distinguishes successive allocations even across undo and preview.
         // It observes in-place edits through Arc::make_mut without retaining a document snapshot.
@@ -535,60 +566,67 @@ impl KitDocument for DesignDocument {
     /// commands (`board.*`, the board tools) stay listed for board files and are disabled on
     /// designs ([`commands`]).
     fn commands(&self) -> Vec<KitCommand> {
-        let mut commands: Vec<kition_kit::KitCommand> = {
-            let mut list = commands::list(&self.session);
-            list.extend(agent::commands(self.session.ds().is_ok()));
-            list
-        };
-        agent_text::apply(&mut commands);
-        for command in &mut commands {
-            if let Some(schema) = command.schema.as_mut() {
-                params::complete(&command.id, schema);
-            }
-            command.reads = acts::reads_any(&command.id);
-            command.targets = acts::targets_any(&command.id);
-            addressing::declare(command);
-            if command.id == "library.place" {
-                command.places = &["component", "x", "y"];
-            } else if matches!(command.id.as_str(), "instance.swapAt" | "instance.place" | "library.swapAt" | "tool.place") {
-                command.places = &["x", "y"];
-                if command.id == "tool.place" {
-                    command.places = &["tool", "x", "y"];
-                }
-            } else if command.id.starts_with("proto.") || command.id.starts_with("variable.") {
-                command.places = &["expression", "condition", "expr", "action", "actions", "interaction", "blocks", "value", "values"];
-            } else if command.id == "node.set" {
-                // The pinned SDK reads place keys at the top level; nested paths are not followed.
-                command.places = &["props"];
-            } else if command.id == "style.renameFolder" {
-                command.places = &["folder"];
-            }
-            if matches!(command.id.as_str(), "node.add" | "node.reparent" | "node.reorder" | "page.move") {
-                command.places = &["index"];
-            }
-        }
-        kition_kit::files::declare(&mut commands, files::FILES);
-        commands
+        self.catalogue(true)
     }
 
     fn disabled_commands(&self) -> Vec<String> {
         commands::disabled(&self.session)
     }
 
+    /// What an agent's write rests on ([`rests`]), its objects named by their tool ids
+    /// (`shape:<n>`, `page:<n>`), as the object model names them.
     fn under(&self, command: &str, params: &Value) -> Result<Option<kition_kit::Under>, String> {
-        rests::under(self, command, params)
+        let doc = self.ds()?.doc.clone();
+        let given = face::hooks::engine_numbers(params);
+        let order = face::kept::neighbour_order(&doc, command, &given);
+        let (command, params) = face::kept::plan(&doc, command, &given);
+        let mut under = rests::under(self, &command, &params)?;
+        if let Some(order) = order {
+            under.get_or_insert_with(kition_kit::Under::default).orders.push(order);
+        }
+        Ok(under.map(|under| face::hooks::tool_under(&doc, under)))
     }
 
     fn covered(&self, command: &str, params: &Value, objects: &[kition_kit::CoveredAsk]) -> Result<Option<kition_kit::CoveredAt>, String> {
-        rests::resolve::covered(self, command, params, objects)
+        let doc = self.ds()?.doc.clone();
+        let (command, params) = face::kept::plan(&doc, command, &face::hooks::engine_numbers(params));
+        let objects = face::hooks::engine_asks(objects);
+        Ok(rests::resolve::covered(self, &command, &params, &objects)?.map(|at| face::hooks::tool_covered(&doc, at)))
     }
 
     fn derived(&self, ids: &[Value], names: &[String]) -> Result<Vec<kition_kit::DerivedValues>, String> {
-        rests::resolve::derived(self, ids, names)
+        let doc = self.ds()?.doc.clone();
+        let numbers: Vec<Value> = ids.iter().map(face::ids::engine_value).collect();
+        Ok(rests::resolve::derived(self, &numbers, names)?
+            .into_iter()
+            .map(|mut values| {
+                values.id = face::ids::tool_value(&doc, &values.id);
+                values
+            })
+            .collect())
     }
 
     fn carried(&self, ids: &[Value], changes: &[Value]) -> Result<Vec<kition_kit::Carried>, String> {
-        rests::resolve::carried(self, ids, changes)
+        let doc = self.ds()?.doc.clone();
+        let numbers: Vec<Value> = ids.iter().map(face::ids::engine_value).collect();
+        // The changes name their objects by their tool ids too.
+        let changes: Vec<Value> = changes
+            .iter()
+            .map(|change| {
+                let mut change = change.clone();
+                if let Some(id) = change.get("id").map(face::ids::engine_value) {
+                    change["id"] = id;
+                }
+                change
+            })
+            .collect();
+        Ok(rests::resolve::carried(self, &numbers, &changes)?
+            .into_iter()
+            .map(|mut carried| {
+                carried.id = face::ids::tool_value(&doc, &carried.id);
+                carried
+            })
+            .collect())
     }
 
     /// The design as `.kdesign` bytes: its content (the replica's `content.json`: no version, no
@@ -619,8 +657,98 @@ impl KitDocument for DesignDocument {
 }
 
 impl DesignDocument {
+    /// The person's catalogue: every command as the engine and the person's editor take it, with
+    /// its parameters' schema ([`KitDocument::commands`] is the agent's).
+    #[must_use]
+    pub fn editor_commands(&self) -> Vec<KitCommand> {
+        self.catalogue(false)
+    }
+
+    /// Whether an agent runs `command`: one of the kept commands ([`face::kept`]) or of the ones
+    /// shared with the person as they are ([`face::PASSED`]). Every other command is refused to
+    /// an agent (the allow-list `execute_for_agent` applies).
+    #[must_use]
+    pub fn offered_to_agents(command: &str) -> bool {
+        face::kept::kept(command).is_some() || face::PASSED.contains(&command)
+    }
+
+    /// The kit's commands: the engine's with the upstream menus' titles, paths and shortcuts, and
+    /// the binding's own. With `face`, the commands an agent runs are listed as an agent writes
+    /// them ([`face::kept`]); without, as the engine and the person's editor take them. Board-only
+    /// commands (`board.*`, the board tools) stay listed for board files and are disabled on
+    /// designs ([`commands`]).
+    pub(crate) fn catalogue(&self, face: bool) -> Vec<KitCommand> {
+        let mut commands: Vec<kition_kit::KitCommand> = {
+            let mut list = commands::list(&self.session);
+            list.extend(agent::commands(self.session.ds().is_ok()));
+            list
+        };
+        agent_text::apply(&mut commands);
+        if face {
+            face::kept::catalogue(&mut commands, self.session.ds().is_ok());
+        }
+        for command in &mut commands {
+            if face && face::kept::kept(&command.id).is_some() {
+                addressing::declare(command);
+                continue;
+            }
+            if let Some(schema) = command.schema.as_mut() {
+                params::complete(&command.id, schema);
+            }
+            command.reads = acts::reads_any(&command.id);
+            command.targets = acts::targets_any(&command.id);
+            addressing::declare(command);
+            if command.id == "library.place" {
+                command.places = &["component", "x", "y"];
+            } else if matches!(command.id.as_str(), "instance.swapAt" | "instance.place" | "library.swapAt" | "tool.place") {
+                command.places = &["x", "y"];
+                if command.id == "tool.place" {
+                    command.places = &["tool", "x", "y"];
+                }
+            } else if command.id.starts_with("proto.") || command.id.starts_with("variable.") {
+                command.places = &["expression", "condition", "expr", "action", "actions", "interaction", "blocks", "value", "values"];
+            } else if command.id == "node.set" {
+                // The pinned SDK reads place keys at the top level; nested paths are not followed.
+                command.places = &["props"];
+            } else if command.id == "style.renameFolder" {
+                command.places = &["folder"];
+            }
+            if matches!(command.id.as_str(), "node.add" | "node.reparent" | "node.reorder" | "page.move") {
+                command.places = &["index"];
+            }
+        }
+        kition_kit::files::declare(&mut commands, files::FILES);
+        commands
+    }
+
+    /// An agent's command ([`face`]): its ids turned into the engine's numbers, run on the page it
+    /// names with the editor's state put back afterwards ([`DesignDocument::bracketed`]), and its
+    /// answer's layers and pages named by their ids.
+    fn execute_for_agent(&mut self, command: &str, params: &Value) -> Result<Value, String> {
+        face::refuse_editor_only(command, params)?;
+        if face::kept::kept(command).is_some() {
+            return face::kept::run(self, command, params);
+        }
+        if !face::PASSED.contains(&command) {
+            return Err(format!("unknown-command: {command} is not a command of this kit; design_commands lists them"));
+        }
+        self.refuse_unknown(command, params)?;
+        let before = self.ds()?.doc.clone();
+        let params = face::engine_params(&before, command, params)?;
+        let answer = if agent::owns(command) {
+            agent::run(self, command, &params)
+        } else if !context::moves_the_editor(command) && context::names_target(&params) {
+            let named = params.clone();
+            self.bracketed(&named, |doc| doc.run_offered(command, params))
+        } else {
+            self.run_offered(command, params)
+        }?;
+        let after = self.ds().map(|ds| ds.doc.clone()).unwrap_or_else(|_| before.clone());
+        Ok(face::agent_answer(&after, Some(&before), command, answer))
+    }
+
     /// Runs an offered command (not one of the binding's own, [`agent`]).
-    fn run_offered(&mut self, command: &str, params: Value) -> Result<Value, String> {
+    pub(crate) fn run_offered(&mut self, command: &str, params: Value) -> Result<Value, String> {
         if !commands::offered(command) {
             return Err(format!("unknown command {command}"));
         }

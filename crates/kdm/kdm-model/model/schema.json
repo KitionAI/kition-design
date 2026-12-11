@@ -75,7 +75,7 @@
         "transform": { "description": "Local affine transform, independent of width and height." }
       },
       "fields": {
-        "key": { "kind": "integer", "optional": true, "readOnly": true, "description": "The layer's id, the one the kit's tools give it." },
+        "key": { "kind": "string", "optional": true, "readOnly": true, "description": "The layer's id, the one every tool answers and takes: `page:<n>` for a page, `shape:<n>` for every other layer." },
         "name": { "kind": "string", "optional": true },
         "hidden": { "kind": "boolean", "optional": true, "label": "hidden" },
         "locked": { "kind": "boolean", "optional": true, "label": "locked" },
@@ -251,7 +251,7 @@
     },
     "CommentThread": {
       "batchOps": { "*": { "direct": true } },
-      "toolId": { "field": "key" },
+      "toolId": { "field": "key", "prefix": "thread:" },
       "fields": {
         "key": { "kind": "integer", "optional": true, "readOnly": true, "description": "The thread's id (the engine's comment id); a thread without one is not read." },
         "anchor": { "kind": "json", "type": "kdm.CommentAnchor" },
@@ -268,6 +268,7 @@
     "Comment": {
       "batchOps": { "*": { "direct": true } },
       "label": "body",
+      "toolId": { "field": "key", "prefix": "comment:" },
       "fields": {
         "author": { "kind": "string" },
         "name": { "kind": "string", "optional": true },

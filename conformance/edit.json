@@ -1,19 +1,26 @@
 {
   "steps": [
     {
-      "command": "shape.ellipse",
+      "command": "node.add",
       "params": {
-        "height": 60,
+        "frame": {
+          "height": 60,
+          "width": 60,
+          "x": 300,
+          "y": 200
+        },
+        "kind": "ellipse",
+        "parent": "page:1",
         "props": {
           "fills": [
             {
-              "rgb": "#0E9F6E"
+              "color": {
+                "rgb": "#0E9F6E"
+              },
+              "kind": "solid"
             }
           ]
-        },
-        "width": 60,
-        "x": 300,
-        "y": 200
+        }
       }
     }
   ]

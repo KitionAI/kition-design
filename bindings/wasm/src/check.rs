@@ -5,8 +5,8 @@
 //! (unused styles, colours a variable already holds, positions off the pixel grid).
 //!
 //! Every code is in [`CATALOGUE`] (shipped as `agent/checks.json`, one conformance fixture per
-//! code). Layers are named by `target.path` `layer:<id>` (the ids the engine's commands take in
-//! `ids`) and `target.page` (counted from 1); styles by `style:<id>`. Each diagnostic's `fix` is a
+//! code). Layers are named by `target.path`, their id `shape:<n>` (the ids an agent's commands take
+//! in `ids`), and `target.part`, their page's id `page:<n>`; styles by `style:<id>`. Each diagnostic's `fix` is a
 //! command `<prefix>_run` takes as it is. Only the pages are checked: the library store's copies are
 //! checked in the library, and the layers inside an instance only for what an override changes
 //! (text). A code found more than [`PER_CODE`] times is listed that often, and `design.truncated`
@@ -22,6 +22,19 @@ use serde_json::{Value, json};
 
 /// At most this many diagnostics of one code; the rest are counted in one `design.truncated`.
 pub const PER_CODE: usize = 100;
+
+/// Every layer or page number in `value` (a number or a list of them) as its id.
+fn type_ids(doc: &Document, value: &mut Value) {
+    match value {
+        Value::Number(number) => {
+            if let Some(n) = number.as_u64().map(NodeId).filter(|n| doc.contains(*n)) {
+                *value = Value::String(crate::face::ids::typed(doc, n));
+            }
+        }
+        Value::Array(items) => items.iter_mut().for_each(|item| type_ids(doc, item)),
+        _ => {}
+    }
+}
 
 /// One code the check reports: its severity and a one-sentence summary (`agent/checks.json`).
 #[derive(Clone, Copy, Debug)]
@@ -80,9 +93,13 @@ const SAME_COLOR: f32 = 0.5 / 255.0;
 /// How far off a whole pixel a position or size may be before it counts.
 const OFF_PIXEL: f64 = 0.01;
 
-fn on(n: &Node, page: u32) -> Target {
-    Target { path: Some(format!("layer:{}", n.id)), page: Some(page), ..Target::default() }
+fn on(n: &Node, page: &Part) -> Target {
+    Target { path: Some(format!("{}{}", crate::face::ids::SHAPE, n.id)), part: Some(page.0.clone()), ..Target::default() }
 }
+
+/// The page a diagnostic is on, by its id (`page:<n>`, `agent.partIds`).
+#[derive(Clone)]
+struct Part(String);
 
 fn label(n: &Node) -> String {
     if n.name.trim().is_empty() { format!("Layer {}", n.id) } else { format!("\"{}\"", n.name) }
@@ -142,12 +159,22 @@ pub fn check_with(doc: &Document, has_font: &mut dyn FnMut(&str) -> bool) -> Vec
 
 fn run(doc: &Document, has_font: &mut dyn FnMut(&str) -> bool, unreadable: &BTreeMap<String, (String, String)>) -> Vec<Diagnostic> {
     let mut checker = Checker::new(doc, has_font, unreadable);
-    for (index, page) in doc.pages.iter().enumerate() {
-        let number = u32::try_from(index + 1).unwrap_or(u32::MAX);
-        checker.page(*page, number);
+    for page in &doc.pages {
+        checker.page(*page, &Part(crate::face::ids::typed(doc, *page)));
     }
     checker.unused_styles();
-    checker.found.finish()
+    let mut found = checker.found.finish();
+    // A fix names layers by their ids, as `<prefix>_run` takes them.
+    for fix in found.iter_mut().filter_map(|d| d.fix.as_mut()) {
+        if let Some(Value::Object(params)) = fix.params.as_mut() {
+            for key in ["id", "ids", "start"] {
+                if let Some(value) = params.get_mut(key) {
+                    type_ids(doc, value);
+                }
+            }
+        }
+    }
+    found
 }
 
 struct Checker<'a> {
@@ -205,7 +232,7 @@ impl<'a> Checker<'a> {
         self.unreadable.get(library).map(|(name, why)| (name.as_str(), why.as_str()))
     }
 
-    fn page(&mut self, page: NodeId, number: u32) {
+    fn page(&mut self, page: NodeId, number: &Part) {
         let Some(p) = self.doc.node(page) else { return };
         if let NodeKind::Page { flows, .. } = &p.kind {
             for flow in flows {
@@ -215,9 +242,14 @@ impl<'a> Checker<'a> {
                         Diagnostic::new(
                             "design.broken-flow",
                             Severity::Error,
-                            format!("{name} on page {number} starts at layer {}, which is not on that page.", flow.start),
+                            format!(
+                                "{name} on page \"{}\" ({}) starts at layer {}, which is not on that page.",
+                                p.name,
+                                number.0,
+                                crate::face::ids::typed(self.doc, flow.start)
+                            ),
                         )
-                        .on(Target { page: Some(number), ..Target::default() })
+                        .on(Target { part: Some(number.0.clone()), ..Target::default() })
                         .fix("proto.flow.remove", Some(json!({ "start": flow.start }))),
                     );
                 }
@@ -235,7 +267,7 @@ impl<'a> Checker<'a> {
     }
 
     /// Checks one layer; answers whether to check its children.
-    fn node(&mut self, n: &Node, page: u32, in_instance: bool) -> bool {
+    fn node(&mut self, n: &Node, page: &Part, in_instance: bool) -> bool {
         self.note_styles(n);
         if let NodeKind::Text(_) = &n.kind {
             self.text(n, page);
@@ -311,7 +343,7 @@ impl<'a> Checker<'a> {
         !self.outside_clip(n, page)
     }
 
-    fn images(&mut self, n: &Node, page: u32) {
+    fn images(&mut self, n: &Node, page: &Part) {
         for (list, command, which) in [(&n.fills, "fill.remove", "fill"), (&n.strokes, "stroke.remove", "stroke")] {
             for (index, paint) in list.iter().enumerate() {
                 if let PaintKind::Image(image) = &paint.kind
@@ -334,7 +366,7 @@ impl<'a> Checker<'a> {
     }
 
     /// The first broken action of each interaction.
-    fn interactions(&mut self, n: &Node, page: u32) {
+    fn interactions(&mut self, n: &Node, page: &Part) {
         let doc = self.doc;
         for (index, interaction) in n.interactions.iter().enumerate() {
             let broken = proto::walk(&interaction.actions).find_map(|action| match action {
@@ -366,7 +398,7 @@ impl<'a> Checker<'a> {
     }
 
     /// Variables and styles the layer names that the file does not have.
-    fn bindings(&mut self, n: &Node, page: u32) {
+    fn bindings(&mut self, n: &Node, page: &Part) {
         let doc = self.doc;
         if let Some((field, variable)) = n.bound.iter().find(|(_, variable)| doc.variables.get(variable).is_none()) {
             self.found.push(
@@ -410,7 +442,7 @@ impl<'a> Checker<'a> {
     }
 
     /// A solid fill or stroke that equals a local colour variable's value without being bound.
-    fn unbound_color(&mut self, n: &Node, page: u32) {
+    fn unbound_color(&mut self, n: &Node, page: &Part) {
         if self.colors.is_empty() || matches!(n.kind, NodeKind::Text(_)) {
             return;
         }
@@ -440,7 +472,7 @@ impl<'a> Checker<'a> {
     }
 
     /// Off-pixel positions and sizes, and absolute layers in auto layout frames.
-    fn placement(&mut self, n: &Node, page: u32) {
+    fn placement(&mut self, n: &Node, page: &Part) {
         let doc = self.doc;
         let parent = n.parent.and_then(|p| doc.node(p));
         let in_layout = parent.is_some_and(|p| p.layout.is_some() && !p.is_page());
@@ -495,7 +527,7 @@ impl<'a> Checker<'a> {
 
     /// A visible layer wholly outside the frame that clips it (a frame that does not scroll).
     /// Answers true when it reported one (its children are hidden with it).
-    fn outside_clip(&mut self, n: &Node, page: u32) -> bool {
+    fn outside_clip(&mut self, n: &Node, page: &Part) -> bool {
         let doc = self.doc;
         if !n.visible || n.is_mask {
             return false;
@@ -523,7 +555,7 @@ impl<'a> Checker<'a> {
         true
     }
 
-    fn text(&mut self, n: &Node, page: u32) {
+    fn text(&mut self, n: &Node, page: &Part) {
         let NodeKind::Text(t) = &n.kind else { return };
         let mut missing: Vec<String> = Vec::new();
         for (_, _, style) in t.spans() {
@@ -582,7 +614,7 @@ impl<'a> Checker<'a> {
     }
 
     /// Text on a known solid backdrop with less than WCAG AA contrast.
-    fn contrast(&mut self, n: &Node, t: &kition_design_doc::TextData, page: u32) {
+    fn contrast(&mut self, n: &Node, t: &kition_design_doc::TextData, page: &Part) {
         let Some(backdrop) = backdrop(self.doc, n, &mut self.under) else { return };
         let mut worst: Option<(f32, f32, Color)> = None;
         for (start, end, style) in t.spans() {

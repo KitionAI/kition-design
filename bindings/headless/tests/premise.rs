@@ -26,7 +26,7 @@ fn kit() -> &'static KitDefinition {
 }
 
 fn id_of(answer: &Value) -> u64 {
-    answer["id"].as_u64().unwrap_or_else(|| panic!("no id in {answer}"))
+    num(&answer["id"]).unwrap_or_else(|| panic!("no id in {answer}"))
 }
 
 /// Page `Home`: frame `Card` holding text `Title`, rectangles `Box` and `Badge`; component `Button`
@@ -89,6 +89,8 @@ impl Fixture {
 
     async fn call_as(&self, agent: &str, action: &str, mut input: Value) -> Result<Value, Value> {
         input["path"] = json!(FILE);
+        let doc = DesignDocument::open(FILE, &self.file()).unwrap();
+        typed_input(doc.session().doc().unwrap(), &mut input);
         match tools::call_as(&self.kits, &format!("design_{action}"), &input, CallOptions::default(), agent).await {
             Some(Ok(output)) => Ok(output.output),
             Some(Err(error)) => Err(error.structured()),
@@ -119,7 +121,7 @@ impl Fixture {
 
     async fn page_id(&self, name: &str) -> u64 {
         let (pages, _) = self.pages().await;
-        pages.iter().find(|page| page["name"] == name).and_then(|page| page["id"].as_u64()).unwrap_or_else(|| panic!("no page {name}: {pages:?}"))
+        pages.iter().find(|page| page["name"] == name).and_then(|page| num(&page["id"])).unwrap_or_else(|| panic!("no page {name}: {pages:?}"))
     }
 
     /// The layers of page `page` (by id), as `design_inspect` lists that page.
@@ -141,7 +143,68 @@ impl Fixture {
 }
 
 fn find(layers: &Value, name: &str) -> Option<u64> {
-    layers.as_array()?.iter().find_map(|layer| if layer["name"] == name { layer["id"].as_u64() } else { find(&layer["children"], name) })
+    layers.as_array()?.iter().find_map(|layer| if layer["name"] == name { num(&layer["id"]) } else { find(&layer["children"], name) })
+}
+
+/// A layer's or page's number from its id (`shape:<n>`, `page:<n>`) as the tools answer it.
+fn num(value: &Value) -> Option<u64> {
+    value.as_u64().or_else(|| kition_design_kdm::text_node(value.as_str()?).map(|id| id.0))
+}
+
+/// The parameters that name a layer or a page, as an agent's step writes them.
+const NAMING: &[&str] = &["id", "ids", "parent", "node", "component", "dest", "layer", "source", "target", "before"];
+
+/// A call as an agent writes it: the layer and page numbers these tests keep, in a step's naming
+/// parameters and `on`, and a part or a view (`target`, `at.part`), as their ids.
+fn typed_input(doc: &kition_design_doc::Document, input: &mut Value) {
+    fn typed(doc: &kition_design_doc::Document, value: &mut Value) {
+        match value {
+            Value::Array(items) => items.iter_mut().for_each(|item| typed(doc, item)),
+            Value::Number(n) => {
+                if let Some(id) = n.as_u64().map(kition_design_doc::NodeId).filter(|id| doc.contains(*id)) {
+                    *value = json!(kition_design_kdm::node_key(id, doc.pages.contains(&id)));
+                }
+            }
+            Value::String(text) => {
+                if let Some(id) = text.parse::<u64>().ok().map(kition_design_doc::NodeId).filter(|id| doc.contains(*id)) {
+                    *value = json!(kition_design_kdm::node_key(id, doc.pages.contains(&id)));
+                }
+            }
+            _ => {}
+        }
+    }
+    fn part(doc: &kition_design_doc::Document, view: &mut Value) {
+        let Some(members) = view.as_object_mut() else { return };
+        for old in ["pageId", "objectId"] {
+            if let Some(mut id) = members.remove(old) {
+                typed(doc, &mut id);
+                members.insert("id".into(), id);
+            }
+        }
+    }
+    if let Some(target) = input.get_mut("target") {
+        part(doc, target);
+    }
+    for step in input["steps"].as_array_mut().into_iter().flatten() {
+        if let Some(on) = step.get_mut("on") {
+            typed(doc, on);
+        }
+        if let Some(at) = step.get_mut("at").and_then(|at| at.get_mut("part")) {
+            part(doc, at);
+        }
+        if let Some(Value::Object(params)) = step.get_mut("params") {
+            for key in NAMING {
+                if let Some(value) = params.get_mut(*key) {
+                    typed(doc, value);
+                }
+            }
+        }
+    }
+}
+
+/// A layer's id as the tools answer it.
+fn shape(id: u64) -> String {
+    format!("shape:{id}")
 }
 
 fn revision(answer: &Value) -> String {
@@ -150,7 +213,7 @@ fn revision(answer: &Value) -> String {
 
 /// The receipt entry for `id` in `list` (`changes.changed`, `moved`, …).
 fn entry(list: &Value, id: u64) -> Value {
-    list.as_array().and_then(|items| items.iter().find(|item| item["id"] == id)).cloned().unwrap_or_else(|| panic!("no {id} in {list}"))
+    list.as_array().and_then(|items| items.iter().find(|item| num(&item["id"]) == Some(id))).cloned().unwrap_or_else(|| panic!("no {id} in {list}"))
 }
 
 fn edit(changed: &Value, field: &str) -> Value {
@@ -163,7 +226,7 @@ fn edit(changed: &Value, field: &str) -> Value {
 
 fn ids(list: &Value) -> Vec<String> {
     let mut out: Vec<String> =
-        list.as_array().map(|items| items.iter().filter_map(|item| item["id"].as_u64().map(|id| id.to_string())).collect()).unwrap_or_default();
+        list.as_array().map(|items| items.iter().filter_map(|item| num(&item["id"]).map(|id| id.to_string())).collect()).unwrap_or_default();
     out.sort();
     out
 }
@@ -171,14 +234,14 @@ fn ids(list: &Value) -> Vec<String> {
 /// The component `Button` on `Home` and its layer `Bg`, and the instance's `Bg`.
 async fn button(f: &Fixture) -> (u64, u64) {
     let layers = f.layers(f.page_id("Home").await).await;
-    let of = |kind: &str| layers.as_array().unwrap().iter().find(|layer| layer["kind"] == kind).unwrap()["children"][0]["id"].as_u64().unwrap();
+    let of = |kind: &str| num(&layers.as_array().unwrap().iter().find(|layer| layer["kind"] == kind).unwrap()["children"][0]["id"]).unwrap();
     (of("component"), of("instance"))
 }
 
 /// A refusal of a write whose premises others changed, naming `id` with `reason`.
 fn assert_conflict(refused: &Value, id: u64, reason: &str) {
     assert_eq!(refused["error"]["code"], "conflict", "{refused}");
-    let found = refused["conflicts"].as_array().and_then(|conflicts| conflicts.iter().find(|conflict| conflict["id"] == id));
+    let found = refused["conflicts"].as_array().and_then(|conflicts| conflicts.iter().find(|conflict| num(&conflict["id"]) == Some(id)));
     let found = found.unwrap_or_else(|| panic!("no conflict on {id}: {refused}"));
     assert_eq!(found["reason"], reason, "{refused}");
 }
@@ -197,14 +260,15 @@ async fn receipts_name_layers_by_the_ids_inspect_lists_with_before_and_after() {
     );
     // A text change: the layer's `text` field (its characters, with the final paragraph break),
     // before and after.
-    let ran = f.ok("run", json!({ "steps": [{ "command": "text.set", "params": { "id": title, "characters": "Welcome" } }] })).await;
+    let ran = f.ok("run", json!({ "steps": [{ "command": "node.set", "params": { "ids": [title], "props": { "text": "Welcome" } } }] })).await;
     let characters = edit(&entry(&ran["changes"]["changed"], title), "text");
     let shown = |v: &Value| v.to_string();
     assert!(shown(&characters["before"]).contains("Hello") && !shown(&characters["before"]).contains("Welcome"), "{ran}");
     assert!(shown(&characters["after"]).contains("Welcome") && !shown(&characters["after"]).contains("Hello"), "{ran}");
-    // A fill change, by `on` into the command's `ids`: the layer's first `Paint` object, told by
-    // the layer.
-    let ran = f.ok("run", json!({ "steps": [{ "command": "node.set", "on": [bx], "params": { "props": { "fill": {"rgb": "#C00000"} } } }] })).await;
+    // A fill change: the layer's first `Paint` object, told by the layer.
+    let ran = f
+        .ok("run", json!({ "steps": [{ "command": "node.set", "params": { "ids": [bx], "props": { "fills": [{ "kind": "solid", "color": {"rgb": "#C00000"} }] } } }] }))
+        .await;
     assert_eq!(ids(&ran["changes"]["changed"]), [bx.to_string()], "exactly that layer: {ran}");
     // The colour is one stored member, `rgb`: every channel of #336699 differs from #C00000.
     let color = edit(&entry(&ran["changes"]["changed"], bx), "fills.0.paint.color.rgb");
@@ -213,18 +277,20 @@ async fn receipts_name_layers_by_the_ids_inspect_lists_with_before_and_after() {
     // A reparent into a frame of the other page: a move, from and to named by layer ids.
     let ran = f.ok("run", json!({ "steps": [{ "command": "node.reparent", "params": { "ids": [badge], "parent": panel } }] })).await;
     let moved = entry(&ran["changes"]["moved"], badge);
-    assert_eq!((moved["from"]["parent"].clone(), moved["to"]["parent"].clone()), (json!(card.to_string()), json!(panel.to_string())), "{ran}");
-    // A reorder within its parent: a move between indexes.
-    let ran = f.ok("run", json!({ "steps": [{ "command": "node.reorder", "params": { "id": bx, "index": 0 } }] })).await;
+    assert_eq!((moved["from"]["parent"].clone(), moved["to"]["parent"].clone()), (json!(shape(card)), json!(shape(panel))), "{ran}");
+    // A reorder within its parent (under `Hello`, its bottom layer now): a move between indexes.
+    let ran = f.ok("run", json!({ "steps": [{ "command": "node.reparent", "params": { "ids": [bx], "parent": card, "before": title } }] })).await;
     let moved = entry(&ran["changes"]["moved"], bx);
     assert_eq!(
         (moved["from"]["parent"].clone(), moved["to"]["parent"].clone(), moved["to"]["index"].clone()),
-        (json!(card.to_string()), json!(card.to_string()), json!(0)),
+        (json!(shape(card)), json!(shape(card)), json!(0)),
         "{ran}"
     );
     // An edit of a component's layer: reported for it and for each instance's mirrored layer.
     let (main, mirror) = button(&f).await;
-    let ran = f.ok("run", json!({ "steps": [{ "command": "node.set", "params": { "id": main, "props": { "fill": {"rgb": "#00FF00"} } } }] })).await;
+    let ran = f
+        .ok("run", json!({ "steps": [{ "command": "node.set", "params": { "ids": [main], "props": { "fills": [{ "kind": "solid", "color": {"rgb": "#00FF00"} }] } } }] }))
+        .await;
     let mut both = vec![main.to_string(), mirror.to_string()];
     both.sort();
     assert_eq!(ids(&ran["changes"]["changed"]), both, "{ran}");
@@ -246,14 +312,14 @@ async fn a_run_acts_on_two_pages_and_the_saved_file_keeps_the_persons_page() {
     let ran = f
         .ok(
             "run",
-            json!({ "target": { "pageId": second }, "steps": [
-                // On the run's page: a layer with no parent goes on `Second`.
-                { "command": "node.add", "params": { "kind": "ellipse", "x": 400, "y": 0, "width": 20, "height": 20, "name": "Dot" } },
-                // `on` a layer of the other page, with that page as the step's part.
-                { "command": "arrange.roundToPixels", "on": [bx], "at": { "part": { "pageId": home } } },
-                { "command": "node.set", "on": [other], "params": { "props": { "name": "Other 2" } } },
-                // A parent on the run's page, given explicitly.
-                { "command": "node.add", "params": { "kind": "rectangle", "parent": panel, "x": 5, "y": 5, "width": 5, "height": 5, "name": "Pip" } },
+            json!({ "steps": [
+                // On `Second`, named as the new layer's parent.
+                { "command": "node.add", "params": { "kind": "ellipse", "parent": second, "frame": { "x": 400, "y": 0, "width": 20, "height": 20 }, "props": { "name": "Dot" } } },
+                // A layer of the other page, by its id (on whole pixels already: it stays).
+                { "command": "node.transform", "params": { "ids": [bx], "dx": 0, "dy": 0 } },
+                { "command": "node.set", "params": { "ids": [other], "props": { "name": "Other 2" } } },
+                // A parent on `Second`, a frame.
+                { "command": "node.add", "params": { "kind": "rectangle", "parent": panel, "frame": { "x": 5, "y": 5, "width": 5, "height": 5 }, "props": { "name": "Pip" } } },
             ] }),
         )
         .await;
@@ -264,8 +330,9 @@ async fn a_run_acts_on_two_pages_and_the_saved_file_keeps_the_persons_page() {
         "{second_layers}"
     );
     assert_eq!(opens_on(&f.file()), home, "the saved file opens on the person's page, not the run's");
-    // The next call starts from the person's page: a layer without a parent goes on `Home`.
-    f.ok("run", json!({ "steps": [{ "command": "node.add", "params": { "kind": "ellipse", "x": 0, "y": 900, "width": 20, "height": 20, "name": "Home dot" } }] })).await;
+    // The next call acts on `Home` as it names it, and the file still opens there.
+    let dot = json!({ "kind": "ellipse", "parent": home, "frame": { "x": 0, "y": 900, "width": 20, "height": 20 }, "props": { "name": "Home dot" } });
+    f.ok("run", json!({ "steps": [{ "command": "node.add", "params": dot }] })).await;
     assert!(find(&f.layers(home).await, "Home dot").is_some());
     assert_eq!(opens_on(&f.file()), home);
     f.shutdown().await;
@@ -297,31 +364,30 @@ async fn a_failing_later_step_changes_nothing_and_leaves_the_person_where_they_w
 async fn inspect_lists_and_previews_any_page_by_id_without_going_there() {
     let f = Fixture::new();
     let (pages, _) = f.pages().await;
-    assert_eq!(
-        pages.iter().map(|page| (page["name"].clone(), page["index"].clone())).collect::<Vec<_>>(),
-        [(json!("Home"), json!(0)), (json!("Second"), json!(1))]
-    );
+    // The pages in their order, each by its id (a position names nothing).
+    assert_eq!(pages.iter().map(|page| page["name"].clone()).collect::<Vec<_>>(), [json!("Home"), json!("Second")]);
+    assert!(pages.iter().all(|page| page["id"].as_str().is_some_and(|id| id.starts_with("page:"))), "{pages:?}");
     let second = f.page_id("Second").await;
     let seen = f.ok("inspect", json!({ "target": { "pageId": second }, "preview": true })).await;
-    assert_eq!((seen["part"]["id"].clone(), seen["part"]["name"].clone()), (json!(second), json!("Second")), "{seen}");
+    assert_eq!((num(&seen["part"]["id"]), seen["part"]["name"].clone()), (Some(second), json!("Second")), "{seen}");
     assert_eq!(seen["part"]["layers"][0]["name"], "Panel", "{seen}");
     assert_eq!(
-        (seen["preview"]["pageId"].clone(), seen["preview"]["drew"].clone()),
-        (json!(second), json!("page")),
+        (num(&seen["preview"]["page"]), seen["preview"]["drew"].clone()),
+        (Some(second), json!("page")),
         "the preview shows that page: {seen}"
     );
     assert!(seen["details"].get("tree").is_none() && seen["details"].get("page").is_none(), "editor state is not what an agent reads");
-    // The inspection did not move the person: a layer without a parent still goes on `Home`.
-    f.ok(
-        "run",
-        json!({ "steps": [{ "command": "node.add", "params": { "kind": "ellipse", "x": 0, "y": 900, "width": 20, "height": 20, "name": "Here" } }] }),
-    )
-    .await;
+    // The inspection did not move the person: a run after it lands where it names, and the file
+    // still opens on `Home`.
+    let home = f.page_id("Home").await;
+    let here = json!({ "kind": "ellipse", "parent": home, "frame": { "x": 0, "y": 900, "width": 20, "height": 20 }, "props": { "name": "Here" } });
+    f.ok("run", json!({ "steps": [{ "command": "node.add", "params": here }] })).await;
     assert!(find(&f.layers(f.page_id("Home").await).await, "Here").is_some());
+    assert_eq!(opens_on(&f.file()), home);
     // A layer's preview names its page.
     let other = f.id("Second", "Other").await;
     let seen = f.ok("inspect", json!({ "target": { "objectId": other.to_string() }, "preview": true })).await;
-    assert_eq!((seen["preview"]["pageId"].clone(), seen["preview"]["objectId"].clone()), (json!(second), json!(other)), "{seen}");
+    assert_eq!((num(&seen["preview"]["page"]), num(&seen["preview"]["id"])), (Some(second), Some(other)), "{seen}");
     f.shutdown().await;
 }
 
@@ -334,12 +400,12 @@ async fn ids_from_an_earlier_inspect_name_the_same_layers_after_a_new_server_ope
     let again = Fixture { kits: Fixture::server(f.workspace.path()), workspace: f.workspace };
     assert_eq!(again.page_id("Renamed").await, second);
     assert_eq!(again.id("Renamed", "Other").await, other);
-    let ran = again.ok("run", json!({ "steps": [{ "command": "node.set", "params": { "id": other, "props": { "name": "Same" } } }] })).await;
+    let ran = again.ok("run", json!({ "steps": [{ "command": "node.set", "params": { "ids": [other], "props": { "name": "Same" } } }] })).await;
     assert_eq!(ids(&ran["changes"]["changed"]), [other.to_string()]);
     // The object model takes them too.
     let read = again.ok("query", json!({ "follow": "nodes", "fields": ["key", "name"] })).await;
     let listed = read["objects"].as_array().unwrap().iter().find(|object| object["fields"]["name"] == "Same").cloned().unwrap();
-    assert_eq!(listed["id"], other, "{listed}");
+    assert_eq!(num(&listed["id"]), Some(other), "{listed}");
     again.shutdown().await;
 }
 
@@ -350,9 +416,9 @@ async fn another_agents_edit_of_an_unrelated_layer_is_reported_and_my_write_appl
     let f = Fixture::new();
     let (_, basis) = f.pages().await;
     let (mine, theirs) = (f.id("Home", "Box").await, f.id("Second", "Other").await);
-    f.by(OTHER, "run", json!({ "steps": [{ "command": "node.set", "params": { "id": theirs, "props": { "name": "Theirs" } } }] })).await;
+    f.by(OTHER, "run", json!({ "steps": [{ "command": "node.set", "params": { "ids": [theirs], "props": { "name": "Theirs" } } }] })).await;
     let ran =
-        f.ok("run", json!({ "basis": basis, "steps": [{ "command": "node.set", "params": { "id": mine, "props": { "name": "Mine" } } }] })).await;
+        f.ok("run", json!({ "basis": basis, "steps": [{ "command": "node.set", "params": { "ids": [mine], "props": { "name": "Mine" } } }] })).await;
     assert_eq!(ids(&ran["others"]["changed"]), [theirs.to_string()], "{ran}");
     assert_eq!(ran["others"]["by"], json!([OTHER]), "{ran}");
     assert_eq!(ids(&ran["changes"]["changed"]), [mine.to_string()], "{ran}");
@@ -364,16 +430,17 @@ async fn overlapping_name_and_deletion_refuse_but_unrelated_fields_and_reparent_
     let f = Fixture::new();
     let (bx, badge, title, panel) =
         (f.id("Home", "Box").await, f.id("Home", "Badge").await, f.id("Home", "Hello").await, f.id("Second", "Panel").await);
-    // `on`, `ids`, and scalar `id` all name the same target. Renaming rests only on its name.
-    let mine = |id: u64| json!([{ "command": "node.set", "on": [id], "params": { "props": { "name": "Mine" } } }]);
+    // Renaming rests only on its name.
+    // By the id the agent read, also of a layer deleted since.
+    let mine = |id: u64| json!([{ "command": "node.set", "params": { "ids": [shape(id)], "props": { "name": "Mine" } } }]);
     // An unrelated field on the target is preserved and does not refuse a rename.
     let (_, basis) = f.pages().await;
-    f.by(OTHER, "run", json!({ "steps": [{ "command": "node.set", "params": { "id": bx, "props": { "opacity": 0.5 } } }] })).await;
+    f.by(OTHER, "run", json!({ "steps": [{ "command": "node.set", "params": { "ids": [bx], "props": { "opacity": 0.5 } } }] })).await;
     let ran = f.ok("run", json!({ "basis": basis, "steps": mine(bx) })).await;
     assert_eq!(ids(&ran["others"]["changed"]), [bx.to_string()], "{ran}");
     assert_eq!(edit(&entry(&ran["others"]["changed"], bx), "opacity")["after"], 0.5);
     let basis = revision(&ran);
-    f.by(OTHER, "run", json!({ "steps": [{ "command": "node.set", "params": { "id": bx, "props": { "name": "Theirs" } } }] })).await;
+    f.by(OTHER, "run", json!({ "steps": [{ "command": "node.set", "params": { "ids": [bx], "props": { "name": "Theirs" } } }] })).await;
     let before = f.file();
     let refused = f.refused("run", json!({ "basis": basis, "steps": mine(bx) })).await;
     assert_conflict(&refused, bx, "changed");

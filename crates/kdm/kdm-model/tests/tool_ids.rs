@@ -1,6 +1,5 @@
-//! Tool ids (KitObjectModel OM9): the object model names every layer and
-//! every page by its numeric layer id (`Node.key`, the id the kit's inspect lists and its commands
-//! take), so receipts, queries, batches and commands speak one id space. The ids are written by
+//! Tool ids (KitObjectModel OM9): the object model names every page `page:<n>` and every other
+//! layer `shape:<n>` (`Node.key`, the id the kit's inspect lists and its commands take), so receipts, queries, batches and commands speak one id space. The ids are written by
 //! the kit's own write path and survive a rename, a reorder, a reparent and a new replica made from
 //! the saved state.
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
@@ -37,9 +36,9 @@ fn named(session: &DesignSession) -> BTreeMap<NodeId, String> {
         .collect()
 }
 
-/// What `doc`'s layers and pages should be named by: their numeric ids.
+/// What `doc`'s layers and pages should be named by: `page:<n>` and `shape:<n>`.
 fn expected(doc: &Document) -> BTreeMap<NodeId, String> {
-    doc.nodes().map(|n| (n.id, n.id.0.to_string())).collect()
+    doc.nodes().map(|n| (n.id, format!("{}{}", if n.is_page() { "page:" } else { "shape:" }, n.id.0))).collect()
 }
 
 #[test]
@@ -59,7 +58,7 @@ fn layers_and_pages_are_named_by_the_ids_the_kit_lists() {
     let names = named(&session);
     assert_eq!(names, expected(&doc));
     for page in &doc.pages {
-        assert_eq!(names.get(page), Some(&page.0.to_string()), "page {page} is named by its id");
+        assert_eq!(names.get(page), Some(&format!("page:{}", page.0)), "page {page} is named by its id");
     }
 }
 

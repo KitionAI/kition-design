@@ -365,7 +365,7 @@ fn layer_fields(key: u64, name: &str) -> serde_json::Map<String, serde_json::Val
         .filter(|(_, v)| !v.is_null())
         .map(|(k, v)| (k.to_owned(), v))
         .collect();
-    fields.insert("key".into(), serde_json::json!(key));
+    fields.insert("key".into(), serde_json::json!(crate::node_key(NodeId(key), false)));
     fields
 }
 

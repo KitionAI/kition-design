@@ -1,6 +1,6 @@
 //! The agent's preview by explicit view (`file.render`, the kit's `agent.render`):
-//! a function of the design and the call alone. Its view is `target` (a page by id
-//! or number, a layer, a frame or an area of a page), the first page without one, never the
+//! a function of the design and the call alone. Its view is `target` (a page or a layer by its
+//! id, `page:<n>` or `shape:<n>`, or an area of a page), the first page without one, never the
 //! current page; the same call answers the same bytes, whatever the current page, the selection,
 //! the view, the tool or the number of threads.
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
@@ -16,6 +16,14 @@ struct Design {
     page2: u64,
     frame2: u64,
     c: u64,
+}
+
+fn page(id: u64) -> String {
+    format!("page:{id}")
+}
+
+fn shape(id: u64) -> String {
+    format!("shape:{id}")
 }
 
 fn id_of(answer: &Value) -> u64 {
@@ -60,11 +68,11 @@ fn render(doc: &mut DesignDocument, params: Value) -> (Value, Vec<u8>) {
 fn views(d: &Design) -> Vec<Value> {
     vec![
         json!({}),
-        json!({ "target": { "pageId": d.page2 } }),
-        json!({ "target": { "page": 1 } }),
-        json!({ "target": { "objectId": d.c.to_string() } }),
-        json!({ "target": { "frame": d.frame2 } }),
-        json!({ "target": { "pageId": d.page2, "area": { "x": 1000, "y": 0, "width": 120, "height": 80 } }, "scale": 2 }),
+        json!({ "target": { "id": page(d.page2) } }),
+        json!({ "target": { "id": page(d.page1) } }),
+        json!({ "target": { "id": shape(d.c) } }),
+        json!({ "target": { "id": shape(d.frame2) } }),
+        json!({ "target": { "id": page(d.page2), "area": { "x": 1000, "y": 0, "width": 120, "height": 80 } }, "scale": 2 }),
         json!({ "scale": 0.5, "maxSize": 120 }),
     ]
 }
@@ -74,14 +82,14 @@ fn the_default_view_is_the_first_page_never_the_current_one() {
     let mut d = design();
     assert_eq!(d.doc.inspect().unwrap()["page"], json!(d.page2), "the person is on page 2");
     let (answer, _) = render(&mut d.doc, json!({}));
-    assert_eq!((answer["page"].clone(), answer["pageId"].clone(), answer["drew"].clone()), (json!(1), json!(d.page1), json!("page")));
+    assert_eq!((answer["page"].clone(), answer["drew"].clone()), (json!(page(d.page1)), json!("page")));
     assert_eq!((answer["width"].clone(), answer["height"].clone()), (json!(400), json!(300)));
-    let (answer, _) = render(&mut d.doc, json!({ "target": { "pageId": d.page2 } }));
-    assert_eq!((answer["page"].clone(), answer["pageName"].clone()), (json!(2), json!("Second")));
+    let (answer, _) = render(&mut d.doc, json!({ "target": { "id": page(d.page2) } }));
+    assert_eq!((answer["page"].clone(), answer["pageName"].clone()), (json!(page(d.page2)), json!("Second")));
     assert_eq!(answer["area"], json!({ "x": 1000.0, "y": 0.0, "width": 300.0, "height": 200.0 }));
-    let (answer, _) = render(&mut d.doc, json!({ "target": { "objectId": d.c } }));
-    assert_eq!((answer["drew"].clone(), answer["objectId"].clone(), answer["pageId"].clone()), (json!("layer"), json!(d.c), json!(d.page2)));
-    let (answer, _) = render(&mut d.doc, json!({ "target": { "pageId": d.page2, "area": { "x": 1000, "y": 0, "width": 120, "height": 80 } } }));
+    let (answer, _) = render(&mut d.doc, json!({ "target": { "id": shape(d.c) } }));
+    assert_eq!((answer["drew"].clone(), answer["id"].clone(), answer["page"].clone()), (json!("layer"), json!(shape(d.c)), json!(page(d.page2))));
+    let (answer, _) = render(&mut d.doc, json!({ "target": { "id": page(d.page2), "area": { "x": 1000, "y": 0, "width": 120, "height": 80 } } }));
     assert_eq!((answer["drew"].clone(), answer["width"].clone(), answer["height"].clone()), (json!("area"), json!(120), json!(80)));
 }
 
@@ -106,7 +114,7 @@ fn the_same_bytes_on_one_thread_and_on_many() {
     let d = design();
     let mut big = d.doc;
     // A view large enough that a banded renderer would split it.
-    let call = json!({ "target": { "pageId": d.page2, "area": { "x": 900, "y": -100, "width": 1500, "height": 1000 } }, "scale": 1 });
+    let call = json!({ "target": { "id": page(d.page2), "area": { "x": 900, "y": -100, "width": 1500, "height": 1000 } }, "scale": 1 });
     let mut on = |threads: usize| {
         let pool = rayon::ThreadPoolBuilder::new().num_threads(threads).build().unwrap();
         pool.install(|| render(&mut big, call.clone()).1)
@@ -119,11 +127,11 @@ fn the_same_bytes_on_one_thread_and_on_many() {
 #[test]
 fn scale_and_size_are_kept() {
     let mut d = design();
-    let call = |scale: f64| json!({ "target": { "frame": d.frame2 }, "scale": scale });
+    let call = |scale: f64| json!({ "target": { "id": shape(d.frame2) }, "scale": scale });
     let (one, _) = render(&mut d.doc, call(1.0));
     let (two, _) = render(&mut d.doc, call(2.0));
     assert_eq!((one["width"].clone(), two["width"].clone(), two["scale"].clone()), (json!(300), json!(600), json!(2.0)));
-    let (fit, _) = render(&mut d.doc, json!({ "target": { "frame": d.frame2 }, "scale": 2, "maxSize": 150 }));
+    let (fit, _) = render(&mut d.doc, json!({ "target": { "id": shape(d.frame2) }, "scale": 2, "maxSize": 150 }));
     assert_eq!((fit["width"].clone(), fit["height"].clone(), fit["scale"].clone()), (json!(150), json!(100), json!(0.5)));
 }
 
@@ -131,14 +139,14 @@ fn scale_and_size_are_kept() {
 fn refusals_are_typed_and_say_what_is_taken() {
     let mut d = design();
     let refusals = [
-        (json!({ "target": { "time": 3 } }), "invalid-params:", "pageId"),
-        (json!({ "target": { "pageId": 999_999 } }), "not-found:", "page"),
-        (json!({ "target": { "pageId": d.c } }), "invalid-params:", "not a page"),
-        (json!({ "target": { "objectId": 999_999 } }), "not-found:", "layer"),
-        (json!({ "target": { "objectId": d.c, "pageId": d.page1 } }), "invalid-params:", "page"),
-        (json!({ "target": { "frame": d.c } }), "invalid-params:", "frame"),
+        (json!({ "target": { "time": 3 } }), "invalid-params:", "page:"),
+        (json!({ "target": { "id": page(999_999) } }), "not-found:", "page"),
+        (json!({ "target": { "id": page(d.c) } }), "invalid-params:", "a layer"),
+        (json!({ "target": { "id": shape(999_999) } }), "not-found:", "shape:999999"),
+        (json!({ "target": { "id": shape(d.c), "area": { "x": 0, "y": 0, "width": 5, "height": 5 } } }), "invalid-params:", "page"),
+        (json!({ "target": { "frame": shape(d.c) } }), "invalid-params:", "frame"),
         (json!({ "target": { "area": { "x": 0, "y": 0, "width": -5, "height": 10 } } }), "invalid-params:", "area"),
-        (json!({ "target": { "page": 3 } }), "not-found:", "2 page"),
+        (json!({ "target": { "page": 3 } }), "invalid-params:", "target.page"),
         (json!({ "scale": 2.5 }), "invalid-params:", "scale"),
         (json!({ "maxSize": 4097 }), "invalid-params:", "maxSize"),
     ];
@@ -155,7 +163,7 @@ fn the_render_command_declares_its_view() {
     assert!(command.reads.is_empty(), "it reads no editor state");
     let schema = command.schema.unwrap();
     let members: Vec<&String> = schema["target"]["properties"].as_object().unwrap().keys().collect();
-    for member in ["page", "pageId", "objectId", "path", "frame", "area"] {
+    for member in ["id", "area"] {
         assert!(members.iter().any(|m| *m == member), "target takes {member}: {members:?}");
     }
 }

@@ -82,7 +82,7 @@ pub(super) fn point_target(design: &DesignDocument, doc: &Document, command: &st
 }
 
 fn id(value: &Value) -> Option<NodeId> {
-    value.as_u64().or_else(|| value.as_str()?.parse().ok()).map(NodeId)
+    value.as_u64().map(NodeId).or_else(|| value.as_str().and_then(kition_design_kdm::text_node)).or_else(|| value.as_str()?.parse().ok().map(NodeId))
 }
 
 #[derive(Default)]
