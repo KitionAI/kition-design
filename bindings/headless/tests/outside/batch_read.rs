@@ -1,4 +1,9 @@
-//! Batch results carry dependencies from their source queries into later writes.
+//! Batch results carried dependencies from their source queries into later writes. command.batch
+//! is the person's (decision 2026-12-11): an agent writes design_run steps, a later step naming what
+//! an earlier one made with `as`, and has no form for "a value an earlier read answered"; each
+//! batch below is refused to an agent after the colleague's change, naming that way. What
+//! command.batch rests on is asserted on the editor's path by declarations_independent.rs
+//! `every_write_rests_on_what_its_handler_reads` (its command.batch rows).
 use super::*;
 
 fn prepare(f: &Fixture, edit: impl FnOnce(&mut DesignDocument) -> Value) -> Value {
@@ -8,33 +13,28 @@ fn prepare(f: &Fixture, edit: impl FnOnce(&mut DesignDocument) -> Value) -> Valu
     made
 }
 
-async fn case(
+/// The same setup and the same two changes of the colleague; after either, the agent's batch is
+/// refused naming the kept way and the file is as the colleague left it.
+async fn closed(
     setup: impl Fn(&Fixture) -> Value,
     batch: impl Fn(&Fixture, &Value) -> Value,
     related: impl Fn(&Fixture, &Value) -> Vec<(&'static str, Value)>,
     unrelated: impl Fn(&Fixture, &Value) -> Vec<(&'static str, Value)>,
 ) {
-    let mut failures = Vec::new();
     for necessary in [true, false] {
         let f = Fixture::new(Guard::Premise);
         let made = setup(&f);
         let basis = f.basis().await;
-        let change = if necessary { related(&f, &made) } else { unrelated(&f, &made) };
-        f.colleague(&change);
-        let answer = f.write(&basis, "command.batch", batch(&f, &made)).await;
-        let conflict = answer["error"]["code"] == "conflict";
-        assert!(conflict || answer.get("error").is_none(), "{answer}");
-        if conflict != necessary {
-            failures.push(format!("necessary={necessary}, change={change:?}, answer={answer}"));
-        }
+        f.colleague(&if necessary { related(&f, &made) } else { unrelated(&f, &made) });
+        let steps = json!([{"command":"command.batch","params":batch(&f, &made)}]);
+        refused_to_agent(&f, &basis, steps, &kept("command.batch")).await;
         f.shutdown().await;
     }
-    assert!(failures.is_empty(), "{failures:?}");
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn node_get_grid_cell_reads_parent_grid_without_holding_parent_appearance() {
-    case(
+async fn a_batch_feeding_a_grid_cell_to_a_write_is_refused_to_an_agent() {
+    closed(
         |f| {
             prepare(f, |d| {
                 let page = d.inspect().unwrap()["page"].clone();
@@ -60,8 +60,8 @@ async fn node_get_grid_cell_reads_parent_grid_without_holding_parent_appearance(
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn node_get_variable_modes_read_mode_names_without_holding_appearance() {
-    case(
+async fn a_batch_feeding_a_mode_name_to_a_write_is_refused_to_an_agent() {
+    closed(
         |f| {
             prepare(f, |d| {
                 d.execute("variable.addCollection", json!({"name":"Theme","modes":["Light","Dark"]})).unwrap();
@@ -82,8 +82,8 @@ async fn node_get_variable_modes_read_mode_names_without_holding_appearance() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn node_get_dev_resources_read_the_main_without_holding_appearance() {
-    case(
+async fn a_batch_feeding_a_dev_resource_to_a_write_is_refused_to_an_agent() {
+    closed(
         |f| {
             prepare(f, |d| {
                 d.execute("devResource.add", json!({"id":f.component,"url":"https://example.com/main","name":"Initial"})).unwrap();
@@ -103,8 +103,8 @@ async fn node_get_dev_resources_read_the_main_without_holding_appearance() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn style_list_result_reads_style_name_without_holding_layers() {
-    case(
+async fn a_batch_feeding_a_style_name_to_a_write_is_refused_to_an_agent() {
+    closed(
         |_| Value::Null,
         |f, _| {
             json!({"commands":[
@@ -119,8 +119,8 @@ async fn style_list_result_reads_style_name_without_holding_layers() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn nested_batch_results_keep_inner_reference_scopes_and_provenance() {
-    case(
+async fn a_nested_batch_with_reference_scopes_is_refused_to_an_agent() {
+    closed(
         |_| Value::Null,
         |f, _| {
             json!({"commands":[

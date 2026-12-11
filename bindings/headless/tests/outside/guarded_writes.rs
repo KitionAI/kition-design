@@ -8,18 +8,6 @@ fn rewrite(f: &Fixture, edit: impl FnOnce(&mut DesignDocument) -> Value) -> Valu
     out
 }
 
-async fn outcome(f: &Fixture, basis: &Value, command: &str, params: Value, necessary: bool) -> Value {
-    let before = f.bytes();
-    let answer = f.write(basis, command, params).await;
-    assert_eq!(answer["error"]["code"] == "conflict", necessary, "{command}, necessary={necessary}: {answer}");
-    if necessary {
-        assert_eq!(f.bytes(), before, "refusal must not save");
-    } else {
-        applied(&answer);
-    }
-    answer
-}
-
 fn library(f: &Fixture, path: &str) -> Value {
     let mut lib = DesignDocument::create(path, 100, 100).unwrap();
     let main = lib.inspect().unwrap()["tree"][0]["id"].clone();
@@ -47,8 +35,9 @@ fn update_library(f: &Fixture, path: &str) {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn library_refresh_swap_and_prune_hold_local_inputs() {
-    let mut failures = Vec::new();
+async fn library_refresh_swap_and_prune_are_refused_to_an_agent() {
+    // Library links are the person's (decision 2026-12-11): after each change, related or not,
+    // the agent's library write is refused naming the kept way.
     for change in ["main", "user", "prune", "swap", "unrelated", "prune-unrelated", "swap-unrelated"] {
         let f = Fixture::new(Guard::Premise);
         let lib = library(&f, "Library.kdesign");
@@ -71,18 +60,9 @@ async fn library_refresh_swap_and_prune_hold_local_inputs() {
             "prune" | "prune-unrelated" => ("library.remove", json!({"id":lib["link"]})),
             _ => ("library.acceptUpdates", json!({"ids":[lib["link"]]})),
         };
-        let before = f.bytes();
-        let necessary = !change.ends_with("unrelated");
-        let answer = if necessary { f.write(&basis, cmd, params).await } else { outcome(&f, &basis, cmd, params, false).await };
-        if (answer["error"]["code"] == "conflict") != necessary || (!necessary && answer.get("error").is_some()) {
-            failures.push(format!("{change}: {answer}"));
-        }
-        if necessary && answer["error"]["code"] == "conflict" {
-            assert_eq!(f.bytes(), before);
-        }
+        refused_to_agent(&f, &basis, json!([{"command":cmd,"params":params}]), &kept(cmd)).await;
         f.shutdown().await;
     }
-    assert!(failures.is_empty(), "{}", failures.join("\n"));
 }
 
 fn board_file(f: &Fixture) {
@@ -92,11 +72,12 @@ fn board_file(f: &Fixture) {
     std::fs::write(f.workspace.path().join(FILE), bytes).unwrap();
 }
 
-// Item 3: handlers that read beyond the objects they name. For each, a colleague change of what
-// the handler reads must refuse; an unrelated colleague change must apply.
+// Item 3: handlers that read beyond the objects they name. Each family is the person's (decision
+// 2026-12-11): after the colleague's change of what the handler reads, or an unrelated one, the
+// agent's write is refused naming the kept way. What each rests on is asserted on the editor's
+// path by declarations_independent.rs `every_write_rests_on_what_its_handler_reads`.
 #[tokio::test(flavor = "multi_thread")]
-async fn audited_families_hold_what_they_read() {
-    let mut failures = Vec::new();
+async fn audited_families_are_refused_to_an_agent() {
     let cases =
         ["data.fill", "variable.import", "dev.resolveChange", "devStatus", "codeConnect.set", "board.tableEdit", "board.vote", "shapeBuilder.merge"];
     for case in cases {
@@ -145,7 +126,7 @@ async fn audited_families_hold_what_they_read() {
                 "dev.resolveChange" => ("dev.resolveChange", json!({"ids":[f.frame]}), vec![("node.set", json!({"id":f.b,"props":{"opacity":0.4}}))]),
                 "devStatus" => (
                     "node.set",
-                    json!({"id":f.frame,"props":{"devStatus":"readyForDev"}}),
+                    json!({"ids":[f.frame],"props":{"devStatus":"readyForDev"}}),
                     vec![("node.set", json!({"id":f.b,"props":{"opacity":0.4}}))],
                 ),
                 "codeConnect.set" => (
@@ -176,28 +157,26 @@ async fn audited_families_hold_what_they_read() {
             } else {
                 f.colleague(&[unrelated]);
             }
-            let before = f.bytes();
-            let answer = f.write(&basis, command, params).await;
-            let refused = answer["error"]["code"] == "conflict";
-            if refused != necessary || (!necessary && answer.get("error").is_some()) {
-                failures.push(format!("{case} necessary={necessary}: {answer}"));
-            } else if refused && f.bytes() != before {
-                failures.push(format!("{case}: a refusal saved"));
-            }
+            let named = if command == "node.set" { DEV_STATUS_REFUSED.to_owned() } else { kept(command) };
+            refused_to_agent(&f, &basis, json!([{"command":command,"params":params}]), &named).await;
             f.shutdown().await;
         }
     }
-    assert!(failures.is_empty(), "{}", failures.join("\n"));
 }
+
+/// What an agent's node.set with `devStatus`, a member node.set does not take, is refused with.
+const DEV_STATUS_REFUSED: &str = "devStatus";
 
 fn changed(answer: &Value) -> Vec<Value> {
     answer["changes"]["changed"].as_array().into_iter().flatten().map(|c| c["id"].clone()).collect()
 }
 
 // Item 4: a write the engine propagates lands on what the agent observed. Propagation sources
-// it reads are held; the propagated targets are consequences named in the receipt.
+// it reads are held; the propagated targets are consequences named in the receipt. Setting a
+// style's or a variable's value is the person's (decision 2026-12-11): those two families assert
+// the agent's refusal after each change; the other three keep every expectation.
 #[tokio::test(flavor = "multi_thread")]
-async fn propagated_writes_hold_sources_and_report_targets() {
+async fn propagated_writes_hold_sources_and_report_targets_and_resource_setters_are_refused() {
     let mut failures = Vec::new();
     for family in ["style", "variable", "component", "autoLayout", "constraints"] {
         for colleague in ["source", "consequence", "unrelated"] {
@@ -256,24 +235,24 @@ async fn propagated_writes_hold_sources_and_report_targets() {
                 ),
                 "component" => (
                     "node.set",
-                    json!({"id":setup["child"],"props":{"opacity":0.5}}),
+                    json!({"ids":[setup["child"]],"props":{"opacity":0.5}}),
                     ("node.set", json!({"id":setup["child"],"props":{"opacity":0.25}})),
                     ("node.set", json!({"id":f.instance,"props":{"name":"Renamed"}})),
-                    vec![json!(copy.unwrap())],
+                    vec![json!(shape(copy.unwrap()))],
                 ),
                 "autoLayout" => (
                     "node.set",
-                    json!({"id":d[0],"props":{"width":30}}),
+                    json!({"ids":[d[0]],"props":{"frame":{"width":30}}}),
                     ("node.set", json!({"id":f.destination,"props":{"itemSpacing":7}})),
                     ("node.set", json!({"id":d[2],"props":{"name":"Renamed"}})),
-                    vec![json!(d[1]), json!(d[2])],
+                    vec![json!(shape(d[1])), json!(shape(d[2]))],
                 ),
                 _ => (
                     "node.set",
-                    json!({"id":f.frame,"props":{"width":1600}}),
+                    json!({"ids":[f.frame],"props":{"frame":{"width":1600}}}),
                     ("node.set", json!({"id":f.a,"props":{"constraints":{"horizontal":"left"}}})),
                     ("node.set", json!({"id":f.a,"props":{"name":"Renamed"}})),
-                    vec![json!(f.a)],
+                    vec![json!(shape(f.a))],
                 ),
             };
             let necessary = colleague == "source";
@@ -283,6 +262,11 @@ async fn propagated_writes_hold_sources_and_report_targets() {
                 _ => ("node.set", json!({"id":f.b,"props":{"opacity":0.5}})),
             };
             f.colleague(&[(change.0, change.1)]);
+            if matches!(family, "style" | "variable") {
+                refused_to_agent(&f, &basis, json!([{"command":command,"params":params}]), &kept(command)).await;
+                f.shutdown().await;
+                continue;
+            }
             let before = f.bytes();
             let answer = f.write(&basis, command, params).await;
             let refused = answer["error"]["code"] == "conflict";
@@ -307,24 +291,17 @@ async fn propagated_writes_hold_sources_and_report_targets() {
     assert!(failures.is_empty(), "{}", failures.join("\n"));
 }
 
-// With the pinned SDK a linked library file is outside the document's revision. When
-// only the library changed between observation and write there is no change set since `basis`,
-// so the guard has nothing to answer and a write consuming the library applies with the bytes
-// as they are now. The receipt names everything it changed. Answering `unknown` here needs an
-// SDK hook for external inputs (a kit-reported stamp per observed revision); when the SDK gains
-// one this test must change.
+// A linked library file is outside the document's revision: when only the library changed
+// between observation and write, the guard has no change set to answer. Accepting a library's
+// updates is the person's (decision 2026-12-11), so an agent cannot meet this: its call is
+// refused naming the kept way, and the file is as it was.
 #[tokio::test(flavor = "multi_thread")]
-async fn pinned_sdk_library_only_change_is_invisible_to_the_guard() {
+async fn accepting_updates_after_a_library_only_change_is_refused_to_an_agent() {
     let f = Fixture::new(Guard::Premise);
     let lib = library(&f, "Library.kdesign");
     let basis = f.basis().await;
-    let observed = f.call("run", json!({"steps":[{"command":"library.updates","params":{}}]})).await;
     update_library(&f, "Library.kdesign");
-    let before = f.bytes();
-    let answer = f.write(&basis, "library.acceptUpdates", json!({"ids":[lib["link"]]})).await;
-    assert!(answer.get("error").is_none(), "SDK external-input limitation changed: {answer}");
-    assert_ne!(f.bytes(), before);
-    assert!(changed(&answer).contains(&lib["main"]), "the receipt names the refreshed copy: {}", answer["changes"]);
-    println!("SDK EXTERNAL LIBRARY REPRO observed {} then applied {}", observed["completed"], answer["changes"]);
+    let steps = json!([{"command":"library.acceptUpdates","params":{"ids":[lib["link"]]}}]);
+    refused_to_agent(&f, &basis, steps, &kept("library.acceptUpdates")).await;
     f.shutdown().await;
 }

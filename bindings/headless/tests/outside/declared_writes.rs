@@ -13,21 +13,18 @@ fn rewrite(f: &Fixture, edit: impl FnOnce(&mut DesignDocument) -> Value) -> Valu
     out
 }
 
-async fn outcome(f: &Fixture, basis: &Value, command: &str, params: Value, necessary: bool) {
-    let before = f.bytes();
-    let answer = f.write(basis, command, params).await;
-    assert_eq!(answer["error"]["code"] == "conflict", necessary, "{command}, necessary={necessary}: {answer}");
-    if necessary {
-        assert_eq!(f.bytes(), before, "refusal must not save");
-    } else {
-        applied(&answer);
-    }
+/// An agent's `command`, closed to agents (decision 2026-12-11), is refused after the colleague's
+/// change, interfering or not, naming the kept way; the file is as the colleague left it. What the
+/// command rests on is asserted on the editor's path by declarations_independent.rs
+/// `every_write_rests_on_what_its_handler_reads`.
+async fn refused(f: &Fixture, basis: &Value, command: &str, params: Value) {
+    refused_to_agent(f, basis, json!([{"command":command,"params":params}]), &kept(command)).await;
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn tool_place_holds_the_actual_pick() {
-    // Each row pairs an interfering edit with a spatially unrelated edit. The place is the
-    // pointer-down corner (500, 400), not the supplied centre (550, 450).
+async fn placing_with_a_tool_is_refused_to_an_agent_after_any_change() {
+    // Each row pairs an interfering edit with a spatially unrelated edit; tool.place is the
+    // person's, so the agent's call is refused after each.
     for change in ["move", "delete", "cover", "layout", "unrelated-move", "unrelated-field"] {
         let f = Fixture::new(Guard::Premise);
         let basis = f.basis().await;
@@ -44,13 +41,13 @@ async fn tool_place_holds_the_actual_pick() {
             "unrelated-move" => f.colleague(&[("transform.move", json!({"ids":[f.b],"dx":10}))]),
             _ => f.colleague(&[("node.set", json!({"id":f.b,"props":{"opacity":0.5}}))]),
         }
-        outcome(&f, &basis, "tool.place", json!({"tool":"rectangle","x":550,"y":450}), !change.starts_with("unrelated")).await;
+        refused(&f, &basis, "tool.place", json!({"tool":"rectangle","x":550,"y":450})).await;
         f.shutdown().await;
     }
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn tool_place_holds_enclosed_geometry_but_not_unrelated_fields() {
+async fn placing_a_frame_with_a_tool_is_refused_to_an_agent() {
     for necessary in [true, false] {
         let f = Fixture::new(Guard::Premise);
         let child = {
@@ -60,7 +57,7 @@ async fn tool_place_holds_enclosed_geometry_but_not_unrelated_fields() {
         let basis = f.basis().await;
         let props = if necessary { json!({"x":200}) } else { json!({"opacity":0.5}) };
         f.colleague(&[("node.set", json!({"id":child,"props":props}))]);
-        outcome(&f, &basis, "tool.place", json!({"tool":"frame","x":550,"y":450}), necessary).await;
+        refused(&f, &basis, "tool.place", json!({"tool":"frame","x":550,"y":450})).await;
         if !necessary {
             assert_eq!(f.node(child)["opacity"], 0.5);
         }
@@ -69,7 +66,7 @@ async fn tool_place_holds_enclosed_geometry_but_not_unrelated_fields() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn vector_session_does_not_delete_a_colleagues_isolated_point() {
+async fn a_vector_session_is_refused_to_an_agent_and_keeps_a_colleagues_point() {
     for necessary in [true, false] {
         let f = Fixture::new(Guard::Premise);
         let vector = rewrite(&f, |d| d.execute("node.add", json!({"kind":"vector","parent":f.destination})).unwrap())["id"].clone();
@@ -79,30 +76,20 @@ async fn vector_session_does_not_delete_a_colleagues_isolated_point() {
         } else {
             f.colleague(&[("node.set", json!({"id":f.b,"props":{"opacity":0.5}}))]);
         }
-        let bytes = f.bytes();
-        let answer = f
-            .call(
-                "run",
-                json!({"basis":basis,"steps":[
-                    {"command":"vector.edit.begin","params":{"ids":[vector]}},
-                    {"command":"vector.edit.end","params":{}}
-                ]}),
-            )
-            .await;
-        assert_eq!(answer["error"]["code"] == "conflict", necessary, "necessary={necessary}: {answer}");
-        if necessary {
-            assert_eq!(f.bytes(), bytes, "refused session must not delete the colleague's point");
-        } else {
-            applied(&answer);
-            let doc = DesignDocument::open(FILE, &f.bytes()).unwrap();
-            assert!(!doc.session().doc().unwrap().contains(kition_design_doc::NodeId(vector.as_u64().unwrap())));
-        }
+        // The refused session does not delete the colleague's point (the file is unchanged); the
+        // person's session deleting an empty vector: vector_session_writes.rs
+        // `leaving_a_vector_edit_deletes_an_empty_edited_vector_and_keeps_a_drawn_one`.
+        let steps = json!([
+            {"command":"vector.edit.begin","params":{"ids":[vector]}},
+            {"command":"vector.edit.end","params":{}}
+        ]);
+        refused_to_agent(&f, &basis, steps, &kept("vector.edit.begin")).await;
         f.shutdown().await;
     }
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn vector_session_holds_boolean_conversion_operands() {
+async fn a_vector_session_on_a_boolean_is_refused_to_an_agent() {
     for necessary in [true, false] {
         let f = Fixture::new(Guard::Premise);
         let boolean = rewrite(&f, |d| d.execute("bool.union", json!({"ids":[f.a,f.b]})).unwrap())["id"].clone();
@@ -112,13 +99,13 @@ async fn vector_session_holds_boolean_conversion_operands() {
         } else {
             f.colleague(&[("node.set", json!({"id":f.destination,"props":{"opacity":0.5}}))]);
         }
-        outcome(&f, &basis, "vector.edit.begin", json!({"ids":[boolean]}), necessary).await;
+        refused(&f, &basis, "vector.edit.begin", json!({"ids":[boolean]})).await;
         f.shutdown().await;
     }
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn tool_switch_cleanup_pairs_interfering_and_unrelated_writers() {
+async fn a_tool_switch_leaving_a_vector_session_is_refused_to_an_agent() {
     for command in ["tool.rectangle", "tool.set", "edit.pickColor"] {
         for necessary in [true, false] {
             let f = Fixture::new(Guard::Premise);
@@ -129,32 +116,21 @@ async fn tool_switch_cleanup_pairs_interfering_and_unrelated_writers() {
             } else {
                 f.colleague(&[("node.set", json!({"id":f.b,"props":{"opacity":0.5}}))]);
             }
-            let bytes = f.bytes();
+            // The person's tool switch deleting the empty vector: vector_session_writes.rs
+            // `tool_switches_declare_vector_cleanup_writes_and_inputs`.
             let params = if command == "tool.set" { json!({"tool":"ellipse"}) } else { json!({}) };
-            let answer = f
-                .call(
-                    "run",
-                    json!({"basis":basis,"steps":[
-                        {"command":"vector.edit.begin","params":{"ids":[vector]}},
-                        {"command":command,"params":params}
-                    ]}),
-                )
-                .await;
-            assert_eq!(answer["error"]["code"] == "conflict", necessary, "{command}, necessary={necessary}: {answer}");
-            if necessary {
-                assert_eq!(f.bytes(), bytes);
-            } else {
-                applied(&answer);
-                let doc = DesignDocument::open(FILE, &f.bytes()).unwrap();
-                assert!(!doc.session().doc().unwrap().contains(kition_design_doc::NodeId(vector.as_u64().unwrap())));
-            }
+            let steps = json!([
+                {"command":"vector.edit.begin","params":{"ids":[vector]}},
+                {"command":command,"params":params}
+            ]);
+            refused_to_agent(&f, &basis, steps, &kept("vector.edit.begin")).await;
             f.shutdown().await;
         }
     }
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn waiting_for_sdk_tool_place_without_place_parameters() {
+async fn a_tool_placed_without_place_parameters_is_refused_to_an_agent() {
     let f = Fixture::new(Guard::Premise);
     let frame = rewrite(&f, |d| {
         let view = d.session().ds().unwrap().view.clone();
@@ -164,31 +140,18 @@ async fn waiting_for_sdk_tool_place_without_place_parameters() {
         .clone();
     let basis = f.basis().await;
     f.colleague(&[("transform.move", json!({"ids":[frame],"dx":1000}))]);
-    let before = f.bytes();
-    let answer = f
-        .call(
-            "run",
-            json!({"basis":basis,"steps":[
-                {"command":"tool.rectangle","params":{}},
-                {"command":"tool.place","params":{}}
-            ]}),
-        )
-        .await;
-    // The tool and default point of this step come from session state established by its
-    // prefix. The guard plans that prefix on an isolated copy, so the
-    // implicit place is replayed and the frame others moved away from it is `relocated`.
-    assert_eq!(answer["error"]["code"], "conflict", "{answer}");
-    assert!(
-        answer["conflicts"].as_array().unwrap().iter().any(|c| c["id"] == frame && c["reason"] == "relocated"),
-        "the moved frame is relocated: {answer}"
-    );
-    assert_eq!(f.bytes(), before, "refusal must not save");
+    // The tool and its default point were session state of the person's editor (decision
+    // 2026-12-11): the agent's run is refused at its first step, naming the kept way.
+    let steps = json!([
+        {"command":"tool.rectangle","params":{}},
+        {"command":"tool.place","params":{}}
+    ]);
+    refused_to_agent(&f, &basis, steps, &kept("tool.rectangle")).await;
     f.shutdown().await;
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn audited_dev_resource_fields_and_document_wide_font_refit() {
-    let mut failures = Vec::new();
+async fn dev_resource_edits_and_a_document_wide_refit_are_refused_to_an_agent() {
     for family in ["dev-resource", "font-refit"] {
         for necessary in [true, false] {
             let f = Fixture::new(Guard::Premise);
@@ -202,27 +165,18 @@ async fn audited_dev_resource_fields_and_document_wide_font_refit() {
                 ("font-refit", true) => f.colleague(&[("text.set", json!({"id":text,"characters":"A much longer colleague string"}))]),
                 _ => f.colleague(&[("node.set", json!({"id":f.a,"props":{"opacity":0.5}}))]),
             }
-            let bytes = f.bytes();
-            let answer = if family == "dev-resource" {
-                f.write(&basis, "devResource.edit", json!({"id":f.a,"index":0,"name":"Agent"})).await
+            if family == "dev-resource" {
+                refused(&f, &basis, "devResource.edit", json!({"id":f.a,"index":0,"name":"Agent"})).await;
             } else {
-                f.write(&basis, "text.refit", json!({})).await
-            };
-            let refused = answer["error"]["code"] == "conflict";
-            if refused {
-                assert_eq!(f.bytes(), bytes);
-            }
-            if refused != necessary || (!refused && answer.get("error").is_some()) {
-                failures.push(format!("{family}/necessary={necessary}: {answer}"));
+                refused(&f, &basis, "text.refit", json!({})).await;
             }
             f.shutdown().await;
         }
     }
-    assert!(failures.is_empty(), "{}", failures.join("\n"));
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn board_reattach_by_label_holds_the_connector_and_fixed_end() {
+async fn reattaching_a_board_connector_is_refused_to_an_agent() {
     for change in ["fixed-end", "routing", "unrelated"] {
         let f = Fixture::new(Guard::Premise);
         let mut file = kition_design_format::load_with_replica(&f.bytes()).unwrap();
@@ -242,7 +196,7 @@ async fn board_reattach_by_label_holds_the_connector_and_fixed_end() {
             "routing" => f.colleague(&[("board.setStyle", json!({"ids":[connector["id"]],"style":"straight"}))]),
             _ => f.colleague(&[("node.set", json!({"id":f.b,"props":{"opacity":0.5}}))]),
         }
-        outcome(&f, &basis, "board.reattach", json!({"id":connector["label"],"end":"from","target":f.b}), change != "unrelated").await;
+        refused(&f, &basis, "board.reattach", json!({"id":connector["label"],"end":"from","target":f.b})).await;
         f.shutdown().await;
     }
 }

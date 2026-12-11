@@ -49,6 +49,8 @@
 //!   read, 109.
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::indexing_slicing)]
 
+mod typed;
+
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::OnceLock;
 
@@ -402,7 +404,10 @@ fn values_at(params: &Value, path: &str) -> Vec<Value> {
 
 /// Whether `id` names a layer (a number), not a style, variable, library or the root.
 fn is_layer(id: &Value) -> bool {
-    id.as_u64().is_some() || id.as_str().is_some_and(|text| !text.is_empty() && text.bytes().all(|b| b.is_ascii_digit()))
+    id.as_u64().is_some()
+        || id
+            .as_str()
+            .is_some_and(|text| kition_design_kdm::text_node(text).is_some() || (!text.is_empty() && text.bytes().all(|b| b.is_ascii_digit())))
 }
 
 /// The fields a need holds, as the guard reads them: `frame` is a position field, so it is held
@@ -454,7 +459,8 @@ type Holds = BTreeMap<String, (Option<BTreeSet<String>>, bool)>;
 
 /// The role an id or key names (`design`: the design's root), else the value itself.
 fn name_of(value: &Value, roles: &[(&'static str, Value)]) -> String {
-    let number = value.as_str().and_then(|text| text.parse::<u64>().ok()).map(|n| json!(n));
+    let number =
+        value.as_str().and_then(|text| kition_design_kdm::text_node(text).map(|n| n.0).or_else(|| text.parse::<u64>().ok())).map(|n| json!(n));
     let value = number.as_ref().unwrap_or(value);
     roles
         .iter()
@@ -548,7 +554,8 @@ fn held(row: &Row, command: &KitCommand) -> Result<(BTreeSet<String>, Holds), St
             asked[param] = if many || on.len() > 1 { json!(on) } else { on[0].clone() };
         }
         _ if !on.is_empty() => {
-            doc.set_context(&CallContext { on: on.clone(), ..Default::default() })?;
+            let on: Vec<Value> = on.iter().map(|id| typed::typed(&doc, id)).collect();
+            doc.set_context(&CallContext { on, ..Default::default() })?;
         }
         _ => {}
     }
@@ -589,7 +596,7 @@ fn held(row: &Row, command: &KitCommand) -> Result<(BTreeSet<String>, Holds), St
             }
         }
     }
-    if let Some(under) = doc.under(&command.id, &asked)? {
+    if let Some(under) = typed::under(&doc, &command.id, &asked)? {
         for object in &under.objects {
             holds.entry(name_of(object, roles)).or_insert((None, true));
         }
@@ -873,7 +880,7 @@ const ROWS: &[Row] = &[
     s(r##"[["object.rename", {"ids": ["$E"], "name": "Oval"}]]"##, "edit.undo", r##"{}"##, &[], "", &[("$E", "name", false)]),
     // edit.redo: re-applies the undone rename: rests on the redo history and $E's name, which it replaces
     s(r##"[["object.rename", {"ids": ["$E"], "name": "Oval"}], ["edit.undo", {}]]"##, "edit.redo", r##"{}"##, &[], "", &[("$E", "name", false)]),
-    // Reviewed after behavior tests: read_defects::an_agents_cut_by_id_can_be_pasted proves the
+    // Reviewed after behavior tests: read_defects::a_persons_cut_by_id_can_be_pasted proves the
     // clipboard survives bracketed cuts (fixed by this card), so its whole source is read.
     r("edit.cut", r##"{"ids": ["$E"]}"##, &[], "", &[("$E", "*", true)]),
     // edit.cut on the selection (not bracketed): copies the whole subtree in page space (world transform) into the clipboard, then deletes it
@@ -1356,6 +1363,21 @@ const ROWS: &[Row] = &[
     r("arrange.packV", r##"{"ids": ["$R", "$E"]}"##, &[], "", &[("$R", "frame", true), ("$E", "frame", true)]),
     // arrange.roundToPixels: local translation and size rounded (no ancestors read)
     r("arrange.roundToPixels", r##"{"ids": ["$R"]}"##, &[], "", &[("$R", "frame", false)]),
+    // The agent face's own commands (`face::kept::OWN`), as the engine command each runs reads it:
+    // node.transform by an amount is transform.move
+    r("node.transform", r##"{"ids": ["$R"], "dx": 5, "dy": 5}"##, &[], "", &[("$R", "frame.transform", true)]),
+    // arrange.frame is object.frameSelection
+    r("arrange.frame", r##"{"ids": ["$E", "$V"]}"##, &[], "", &[("$E", "frame", true), ("$V", "frame", true)]),
+    // arrange.align on the left edge is align.left: union bounds of $R,$X
+    r("arrange.align", r##"{"ids": ["$R", "$X"], "edge": "left"}"##, &[], "", &[("$R", "frame", true), ("$X", "frame", true)]),
+    // arrange.distribute across is distribute.horizontal: 3 roots sorted by x, equal gaps
+    r(
+        "arrange.distribute",
+        r##"{"ids": ["$R", "$F", "$X"], "axis": "horizontal"}"##,
+        &[],
+        "",
+        &[("$R", "frame", true), ("$F", "frame", true), ("$X", "frame", true)],
+    ),
     // node.add: no parent -> on the current page, at the top; new layer only
     r("node.add", r##"{"kind": "rectangle", "x": 10, "y": 10, "width": 20, "height": 20}"##, &[], "part", &[("$P1", "-", false)]),
     // Reviewed after behavior tests: pinned from the declaration after review; create.rs:313
@@ -2698,6 +2720,14 @@ const ROWS: &[Row] = &[
     r(
         "bool.union",
         r##"{"ids": ["$R", "$E"]}"##,
+        &[],
+        "",
+        &[("$R", "frame,props.boolOp,~hierarchy", true), ("$E", "frame,fills,strokes,stroke,effects,props.boolOp,~hierarchy", true)],
+    ),
+    // bool.combine (the agent face's) with `operation: union` is bool.union
+    r(
+        "bool.combine",
+        r##"{"ids": ["$R", "$E"], "operation": "union"}"##,
         &[],
         "",
         &[("$R", "frame,props.boolOp,~hierarchy", true), ("$E", "frame,fills,strokes,stroke,effects,props.boolOp,~hierarchy", true)],

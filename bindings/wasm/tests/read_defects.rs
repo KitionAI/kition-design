@@ -20,18 +20,39 @@ fn names(doc: &DesignDocument) -> Vec<String> {
     doc.session().ds().unwrap().doc.nodes().map(|n| n.name.clone()).collect()
 }
 
-/// An agent's cut that names its layers keeps what it cut on the clipboard for the run's next
-/// step: the call puts the editor back, but the clipboard is what the call made, not where the
-/// editor was (`context.rs` `bracketed` restored it, so the cut layer was lost).
+/// A cut that names its layers keeps what it cut on the clipboard for the paste that follows.
 #[test]
-fn an_agents_cut_by_id_can_be_pasted() {
+fn a_persons_cut_by_id_can_be_pasted() {
     let mut doc = DesignDocument::create("Design.kdesign", 400, 300).unwrap();
     let page = doc.inspect().unwrap()["page"].clone();
     let card = id(&doc.execute("frame.add", json!({ "parent": page, "x": 500, "y": 0, "width": 50, "height": 50, "name": "Cut me" })).unwrap());
-    doc.execute_as("edit.cut", json!({ "ids": [card] }), &agent()).unwrap();
+    doc.execute("edit.cut", json!({ "ids": [card] })).unwrap();
     assert!(!names(&doc).contains(&"Cut me".to_owned()), "the cut layer is gone from the page");
-    doc.execute_as("edit.paste", json!({}), &agent()).unwrap_or_else(|e| panic!("the cut layer is on the clipboard: {e}"));
+    doc.execute("edit.paste", json!({})).unwrap_or_else(|e| panic!("the cut layer is on the clipboard: {e}"));
     assert!(names(&doc).contains(&"Cut me".to_owned()), "pasting brings it back");
+}
+
+/// The clipboard is the person's (decision 2026-12-11): an agent's cut by id and its paste are
+/// refused, each naming the kept way (edit.duplicate, or node.set with what design_query reads),
+/// and the layer stays where it was.
+#[test]
+fn an_agents_cut_by_id_and_paste_are_refused() {
+    let mut doc = DesignDocument::create("Design.kdesign", 400, 300).unwrap();
+    let page = doc.inspect().unwrap()["page"].clone();
+    let card = id(&doc.execute("frame.add", json!({ "parent": page, "x": 500, "y": 0, "width": 50, "height": 50, "name": "Cut me" })).unwrap());
+    let revision = doc.revision();
+    for (command, params) in [("edit.cut", json!({ "ids": [format!("shape:{card}")] })), ("edit.paste", json!({}))] {
+        let error = doc.execute_as(command, params, &agent()).expect_err(&format!("{command} runs for an agent"));
+        assert!(error.contains(&kept(command)), "{command}: the refusal names the kept way: {error}");
+    }
+    assert!(names(&doc).contains(&"Cut me".to_owned()), "the layer is still on the page");
+    assert_eq!(doc.revision(), revision, "the design is unchanged");
+}
+
+/// What `kit.json` names as an agent's way instead of `command` (`agent.editorOnly`).
+fn kept(command: &str) -> String {
+    let manifest: Value = serde_json::from_str(include_str!("../../../kit.json")).unwrap();
+    manifest["agent"]["editorOnly"][command].as_str().unwrap_or_else(|| panic!("{command} is open to agents")).to_owned()
 }
 
 /// `text.onPath` takes a vector or a shape as the path and removes it; a frame, a component or a

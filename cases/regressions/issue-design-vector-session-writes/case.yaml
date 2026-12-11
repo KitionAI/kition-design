@@ -1,13 +1,13 @@
 format: 1
 id: regressions/issue-design-vector-session-writes
 feature: design.agent.ids
-intent: Vector conversion holds boolean operands and cleanup holds every edited layer; an outside point addition refuses the session while an unrelated edit applies.
+intent: Vector conversion holds boolean operands, cleanup holds every edited layer and leaving a session deletes an empty edited vector; for an agent the vector session is the person's (decision 2026-12-11) and is refused naming the kept way, after an outside point addition or an unrelated edit, leaving the file as the other writer saved it.
 layer: gate
 dimension: collab
 source: { kind: synthetic, from: Kition Design code review, license: Apache-2.0 }
 input: []
 steps:
-  - cargo-test: { package: kition-design, test: outside, filter: "declared_writes::vector_session" }
+  - cargo-test: { package: kition-design, test: outside, filter: "declared_writes::a_vector_session_" }
   - cargo-test: { package: kition-design-kit, test: vector_session_writes }
 expected:
   - { actual: exit, compare: exit, value: 0 }

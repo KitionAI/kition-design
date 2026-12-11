@@ -1,13 +1,13 @@
 format: 1
 id: regressions/issue-design-audited-dev-resources
 feature: design.agent.ids
-intent: Dev-resource edits hold their indexed link and validity inputs without refusing unrelated opacity; document-wide font refit holds the text it measures.
+intent: Dev-resource edits and document-wide font refit are the person's (decision 2026-12-11); after a colleague's change of what they read, or of unrelated opacity, an agent's call is refused naming the kept way and the file is as the colleague left it.
 layer: gate
 dimension: collab
 source: { kind: synthetic, from: Kition Design code review, license: Apache-2.0 }
 input: []
 steps:
-  - cargo-test: { package: kition-design, test: outside, filter: audited_dev_resource }
+  - cargo-test: { package: kition-design, test: outside, filter: dev_resource_edits_and_a_document_wide_refit_are_refused_to_an_agent }
 expected:
   - { actual: exit, compare: exit, value: 0 }
 since: "2026-11-17"

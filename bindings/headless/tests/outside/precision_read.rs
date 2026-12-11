@@ -36,15 +36,38 @@ async fn case(
     assert!(failures.is_empty(), "{failures:?}");
 }
 
+/// The same setup and the same two changes of the colleague, for steps an agent can no longer
+/// write (decision 2026-12-11): after either change the agent's steps are refused naming `kept`
+/// (`super::kept` of the closed command), and the file is as the colleague left it. What the
+/// command rests on is asserted on the editor's path by declarations_independent.rs
+/// `every_write_rests_on_what_its_handler_reads`.
+async fn closed(
+    setup: impl Fn(&Fixture) -> Value,
+    steps: impl Fn(&Fixture, &Value) -> Vec<Value>,
+    related: impl Fn(&Fixture, &Value) -> Vec<(&'static str, Value)>,
+    unrelated: impl Fn(&Fixture, &Value) -> Vec<(&'static str, Value)>,
+    kept: &str,
+) {
+    for necessary in [true, false] {
+        let f = Fixture::new(Guard::Premise);
+        let made = setup(&f);
+        let basis = f.basis().await;
+        f.colleague(&if necessary { related(&f, &made) } else { unrelated(&f, &made) });
+        refused_to_agent(&f, &basis, json!(steps(&f, &made)), kept).await;
+        f.shutdown().await;
+    }
+}
+
 #[tokio::test(flavor = "multi_thread")]
-async fn caret_motion_reads_fixed_text_content_and_not_box_height() {
-    case(
+async fn caret_motion_in_a_text_edit_is_refused_to_an_agent() {
+    closed(
         |f| prepare(f, |d| {
             d.execute("text.add", json!({"parent":f.frame,"text":"abcd","width":100,"props":{"textAutoResize":"none","height":30}})).unwrap()["id"].clone()
         }),
         |_, text| vec![step("text.edit.begin", json!({"id":text,"caret":2})), step("text.edit.key", json!({"key":"Left"}))],
         |_, text| vec![("node.set", json!({"id":text,"props":{"characters":"efgh"}}))],
         |_, text| vec![("node.set", json!({"id":text,"props":{"height":80}}))],
+        &kept("text.edit.begin"),
     ).await;
 }
 
@@ -52,7 +75,7 @@ async fn caret_motion_reads_fixed_text_content_and_not_box_height() {
 async fn text_styling_outside_auto_layout_does_not_read_minimum_width() {
     case(
         |f| prepare(f, |d| d.execute("text.add", json!({"parent":f.frame,"text":"abcd"})).unwrap()["id"].clone()),
-        |_, text| vec![step("format.bold", json!({"ids":[text]}))],
+        |_, text| vec![step("text.style", json!({"id":text,"fontStyle":"Bold"}))],
         |_, text| vec![("node.set", json!({"id":text,"props":{"characters":"efgh"}}))],
         |_, text| vec![("node.set", json!({"id":text,"props":{"minWidth":300}}))],
     )
@@ -60,19 +83,20 @@ async fn text_styling_outside_auto_layout_does_not_read_minimum_width() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn drawing_a_rectangle_reads_its_parent_geometry_and_not_paint() {
-    case(
+async fn drawing_a_rectangle_with_a_tool_is_refused_to_an_agent() {
+    closed(
         |_| Value::Null,
         |_, _| vec![step("tool.place", json!({"tool":"rectangle","x":550,"y":450}))],
         |f, _| vec![("transform.move", json!({"ids":[f.destination],"dx":100}))],
         |f, _| vec![("node.set", json!({"id":f.destination,"props":{"fill":{"rgb": "#123456"}}}))],
+        &kept("tool.place"),
     )
     .await;
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn a_local_paste_reads_its_copied_main_and_not_unrelated_library_links() {
-    case(
+async fn a_local_copy_and_paste_is_refused_to_an_agent() {
+    closed(
         |f| {
             let mut library = DesignDocument::create("Unrelated.kdesign", 100, 100).unwrap();
             let main = library.inspect().unwrap()["tree"][0]["id"].clone();
@@ -88,6 +112,7 @@ async fn a_local_paste_reads_its_copied_main_and_not_unrelated_library_links() {
         |f, _| vec![step("edit.copy", json!({"ids":[f.component]})), step("edit.paste", json!({"parent":f.destination}))],
         |f, _| vec![("node.set", json!({"id":f.component,"props":{"opacity":0.5}}))],
         |_, link| vec![("library.remove", json!({"id":link}))],
+        &kept("edit.copy"),
     )
     .await;
 }
@@ -100,41 +125,44 @@ fn fitted_text(f: &Fixture) -> Value {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn refitting_fitted_text_reads_content_and_not_sibling_order() {
-    case(
+async fn refitting_fitted_text_is_refused_to_an_agent() {
+    closed(
         fitted_text,
         |_, text| vec![step("text.refit", json!({"ids":[text]}))],
         |_, text| vec![("node.set", json!({"id":text,"props":{"characters":"Changed"}}))],
         |_, text| vec![("node.reorder", json!({"id":text,"index":0}))],
+        &kept("text.refit"),
     )
     .await;
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn refitting_a_container_reads_text_membership_and_not_the_container_box() {
-    case(
+async fn refitting_a_container_after_a_text_change_is_refused_to_an_agent() {
+    closed(
         fitted_text,
         |f, _| vec![step("text.refit", json!({"ids":[f.destination]}))],
         |_, text| vec![("node.set", json!({"id":text,"props":{"characters":"Changed"}}))],
         |f, _| vec![("node.set", json!({"id":f.destination,"props":{"width":300}}))],
+        &kept("text.refit"),
     )
     .await;
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn refitting_a_container_holds_text_membership_and_not_non_text_membership() {
-    case(
+async fn refitting_a_container_after_a_new_member_is_refused_to_an_agent() {
+    closed(
         fitted_text,
         |f, _| vec![step("text.refit", json!({"ids":[f.destination]}))],
         |f, _| vec![("text.add", json!({"parent":f.destination,"text":"New text"}))],
         |f, _| vec![("shape.rectangle", json!({"parent":f.destination,"width":20,"height":20}))],
+        &kept("text.refit"),
     )
     .await;
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn outlining_an_open_path_reads_its_stroke_and_not_its_fill() {
-    case(
+async fn outlining_an_open_paths_stroke_is_refused_to_an_agent() {
+    closed(
         |f| {
             prepare(f, |d| {
                 let vector = d.execute("vector.add", json!({"parent":f.frame,"path":"M0 0 L100 0","closed":false})).unwrap()["id"].clone();
@@ -145,13 +173,14 @@ async fn outlining_an_open_path_reads_its_stroke_and_not_its_fill() {
         |_, vector| vec![step("vector.outlineStroke", json!({"ids":[vector]}))],
         |_, vector| vec![("node.set", json!({"id":vector,"props":{"strokeWeight":8}}))],
         |_, vector| vec![("node.set", json!({"id":vector,"props":{"fills":[{"rgb": "#FF0000"}]}}))],
+        &kept("vector.outlineStroke"),
     )
     .await;
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn a_shape_merge_reads_the_first_picked_regions_style() {
-    case(
+async fn a_shape_builder_merge_of_picked_regions_is_refused_to_an_agent() {
+    closed(
         |f| {
             prepare(f, |d| {
                 let first = d.execute("shape.rectangle", json!({"parent":f.frame,"x":20,"y":300,"width":100,"height":60})).unwrap()["id"].clone();
@@ -162,13 +191,14 @@ async fn a_shape_merge_reads_the_first_picked_regions_style() {
         |_, shapes| vec![step("shapeBuilder.merge", json!({"ids":shapes,"points":[[50,330],[40,420]]}))],
         |_, shapes| vec![("node.set", json!({"id":shapes[0],"props":{"opacity":0.5}}))],
         |_, shapes| vec![("node.set", json!({"id":shapes[1],"props":{"opacity":0.5}}))],
+        &kept("shapeBuilder.merge"),
     )
     .await;
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn removing_a_stroke_region_reads_the_remainders_appearance() {
-    case(
+async fn removing_a_stroke_region_with_the_shape_builder_is_refused_to_an_agent() {
+    closed(
         |f| {
             prepare(f, |d| {
                 let line =
@@ -182,13 +212,14 @@ async fn removing_a_stroke_region_reads_the_remainders_appearance() {
         |_, shapes| vec![step("shapeBuilder.remove", json!({"ids":shapes,"points":[[320,300]]}))],
         |_, shapes| vec![("node.set", json!({"id":shapes[0],"props":{"opacity":0.5}}))],
         |_, shapes| vec![("node.set", json!({"id":shapes[0],"props":{"fills":[{"rgb": "#FF0000"}]}}))],
+        &kept("shapeBuilder.remove"),
     )
     .await;
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn shape_builder_holds_a_groups_sources_when_deletion_keeps_its_bounds() {
-    case(
+async fn a_shape_builder_merge_of_a_group_is_refused_to_an_agent() {
+    closed(
         |f| {
             prepare(f, |d| {
                 let first = d.execute("shape.rectangle", json!({"parent":f.frame,"x":300,"y":330,"width":80,"height":40})).unwrap()["id"].clone();
@@ -200,6 +231,7 @@ async fn shape_builder_holds_a_groups_sources_when_deletion_keeps_its_bounds() {
         |_, made| vec![step("shapeBuilder.merge", json!({"ids":[made["group"]],"points":[[320,350]]}))],
         |_, made| vec![("edit.delete", json!({"ids":[made["second"]]}))],
         |_, made| vec![("object.rename", json!({"ids":[made["group"]],"name":"Colleague"}))],
+        &kept("shapeBuilder.merge"),
     )
     .await;
 }

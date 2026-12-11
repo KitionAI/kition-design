@@ -19,8 +19,16 @@ async fn outcome(f: &Fixture, basis: &Value, command: &str, params: Value, neces
     }
 }
 
+/// An agent's `command`, closed to agents (decision 2026-12-11), is refused after the colleague's
+/// change, related or not, naming the kept way; the file is as the colleague left it. What the
+/// command rests on is asserted on the editor's path by declarations_independent.rs
+/// `every_write_rests_on_what_its_handler_reads`.
+async fn refused(f: &Fixture, basis: &Value, command: &str, params: Value) {
+    refused_to_agent(f, basis, json!([{"command":command,"params":params}]), &kept(command)).await;
+}
+
 #[tokio::test(flavor = "multi_thread")]
-async fn instance_place_holds_the_drop_destination_and_source_descendants() {
+async fn placing_an_instance_at_a_drop_point_is_refused_to_an_agent_after_any_change() {
     for change in ["destination", "source", "unrelated"] {
         let f = Fixture::new(Guard::Premise);
         let child =
@@ -31,7 +39,7 @@ async fn instance_place_holds_the_drop_destination_and_source_descendants() {
             "source" => f.colleague(&[("node.set", json!({"id":child,"props":{"fill":{"rgb": "#00FF00"}}}))]),
             _ => f.colleague(&[("node.set", json!({"id":f.b,"props":{"opacity":0.5}}))]),
         }
-        outcome(&f, &basis, "instance.place", json!({"component":f.component,"x":520,"y":420}), change != "unrelated").await;
+        refused(&f, &basis, "instance.place", json!({"component":f.component,"x":520,"y":420})).await;
         f.shutdown().await;
     }
 }
@@ -50,7 +58,7 @@ fn library(f: &Fixture) -> Value {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn accepting_updates_holds_the_named_library_links() {
+async fn accepting_updates_of_a_named_link_is_refused_to_an_agent() {
     for necessary in [true, false] {
         let f = Fixture::new(Guard::Premise);
         let link = library(&f);
@@ -60,13 +68,13 @@ async fn accepting_updates_holds_the_named_library_links() {
         } else {
             f.colleague(&[("node.set", json!({"id":f.b,"props":{"opacity":0.5}}))]);
         }
-        outcome(&f, &basis, "library.acceptUpdates", json!({"ids":[link["id"]]}), necessary).await;
+        refused(&f, &basis, "library.acceptUpdates", json!({"ids":[link["id"]]})).await;
         f.shutdown().await;
     }
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn library_swap_holds_the_instance_at_the_point() {
+async fn library_writes_at_a_point_are_refused_to_an_agent() {
     for command in ["library.swapAt", "library.place"] {
         for necessary in [true, false] {
             let f = Fixture::new(Guard::Premise);
@@ -75,14 +83,14 @@ async fn library_swap_holds_the_instance_at_the_point() {
             let target = if command == "library.swapAt" { f.instance } else { f.destination };
             f.colleague(&[("transform.move", json!({"ids":[if necessary {target} else {f.b}],"dx":100,"dy":0}))]);
             let (x, y) = if command == "library.swapAt" { (210, 30) } else { (520, 420) };
-            outcome(&f, &basis, command, json!({"library":link["id"],"component":"Frame 1","x":x,"y":y}), necessary).await;
+            refused(&f, &basis, command, json!({"library":link["id"],"component":"Frame 1","x":x,"y":y})).await;
             f.shutdown().await;
         }
     }
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn library_place_uses_the_view_point_when_coordinates_are_omitted() {
+async fn library_place_at_the_view_point_is_refused_to_an_agent() {
     for necessary in [true, false] {
         let f = Fixture::new(Guard::Premise);
         let link = library(&f);
@@ -93,13 +101,13 @@ async fn library_place_uses_the_view_point_when_coordinates_are_omitted() {
         });
         let basis = f.basis().await;
         f.colleague(&[("transform.move", json!({"ids":[if necessary {destination} else {json!(f.b)}],"dx":300,"dy":0}))]);
-        outcome(&f, &basis, "library.place", json!({"library":link["id"],"component":"Frame 1"}), necessary).await;
+        refused(&f, &basis, "library.place", json!({"library":link["id"],"component":"Frame 1"})).await;
         f.shutdown().await;
     }
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn library_point_writes_hold_an_existing_local_main() {
+async fn library_point_writes_over_a_local_main_are_refused_to_an_agent() {
     for command in ["library.place", "library.swapAt"] {
         for necessary in [true, false] {
             let f = Fixture::new(Guard::Premise);
@@ -121,14 +129,14 @@ async fn library_point_writes_hold_an_existing_local_main() {
                 f.colleague(&[("node.set", json!({"id":f.b,"props":{"opacity":0.5}}))]);
             }
             let (x, y) = if command == "library.place" { (520, 420) } else { (210, 30) };
-            outcome(&f, &basis, command, json!({"library":link["id"],"component":"Frame 1","x":x,"y":y}), necessary).await;
+            refused(&f, &basis, command, json!({"library":link["id"],"component":"Frame 1","x":x,"y":y})).await;
             f.shutdown().await;
         }
     }
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn expression_names_cannot_silently_rebind() {
+async fn an_expression_interaction_is_refused_to_an_agent() {
     for necessary in [true, false] {
         let f = Fixture::new(Guard::Premise);
         let ids = rewrite(&f, |d| {
@@ -146,12 +154,11 @@ async fn expression_names_cannot_silently_rebind() {
         } else {
             f.colleague(&[("node.set", json!({"id":f.b,"props":{"opacity":0.5}}))]);
         }
-        outcome(
+        refused(
             &f,
             &basis,
             "proto.interaction.add",
             json!({"id":f.a,"action":{"kind":"setVariable","variable":ids["dest"],"expression":"count + 1"}}),
-            necessary,
         )
         .await;
         f.shutdown().await;
@@ -159,7 +166,7 @@ async fn expression_names_cannot_silently_rebind() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn implicit_prototype_conditions_hold_the_default_variable() {
+async fn adding_a_prototype_condition_block_is_refused_to_an_agent() {
     for necessary in [true, false] {
         let f = Fixture::new(Guard::Premise);
         let variable = rewrite(&f, |d| {
@@ -175,13 +182,13 @@ async fn implicit_prototype_conditions_hold_the_default_variable() {
         } else {
             f.colleague(&[("node.set", json!({"id":f.b,"props":{"opacity":0.5}}))]);
         }
-        outcome(&f, &basis, "proto.conditional.addBlock", json!({"id":f.a,"index":0,"path":[0]}), necessary).await;
+        refused(&f, &basis, "proto.conditional.addBlock", json!({"id":f.a,"index":0,"path":[0]})).await;
         f.shutdown().await;
     }
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn variable_bind_holds_the_alias_chain_it_evaluates() {
+async fn binding_to_an_alias_variable_is_refused_to_an_agent() {
     for necessary in [true, false] {
         let f = Fixture::new(Guard::Premise);
         let variables = rewrite(&f, |d| {
@@ -197,13 +204,16 @@ async fn variable_bind_holds_the_alias_chain_it_evaluates() {
         } else {
             f.colleague(&[("node.set", json!({"id":f.b,"props":{"opacity":0.5}}))]);
         }
-        outcome(&f, &basis, "variable.bind", json!({"ids":[f.a],"variable":variables["alias"],"field":"opacity"}), necessary).await;
+        refused(&f, &basis, "variable.bind", json!({"ids":[f.a],"variable":variables["alias"],"field":"opacity"})).await;
         f.shutdown().await;
     }
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn component_property_references_and_definitions_are_premises() {
+/// A property's default and an instance's stored defaults are premises of the kept writes; editing
+/// a property and setting an instance's properties are the person's (decision 2026-12-11) and are
+/// refused to an agent after each change.
+async fn component_property_references_are_premises_and_closed_property_writes_are_refused() {
     for form in ["default", "preferred", "definition", "property", "stored-default"] {
         for necessary in [true, false] {
             let f = Fixture::new(Guard::Premise);
@@ -223,20 +233,29 @@ async fn component_property_references_and_definitions_are_premises() {
                 f.colleague(&[("node.set", json!({"id":f.b,"props":{"opacity":0.5}}))]);
             }
             let (command, params) = match form {
-                "default" => ("component.addProperty", json!({"id":f.component,"name":"New","kind":"instanceSwap","default":other})),
+                "default" => {
+                    ("component.addProperty", json!({"id":f.component,"name":"New","kind":"instanceSwap","default":shape(other.as_u64().unwrap())}))
+                }
                 "preferred" => ("component.editProperty", json!({"id":f.component,"name":"Swap","preferred":[other.to_string()]})),
                 "definition" => ("instance.setProperties", json!({"ids":[f.instance],"properties":{"Swap":f.component}})),
-                "stored-default" => ("instance.add", json!({"component":f.component,"parent":f.frame,"x":300,"y":20})),
+                "stored-default" => ("instance.add", json!({"component":f.component,"parent":f.frame,"frame":{"x":300,"y":20}})),
                 _ => ("instance.setProperties", json!({"ids":[f.instance],"properties":{"Swap":other}})),
             };
-            outcome(&f, &basis, command, params, necessary).await;
+            if matches!(form, "default" | "stored-default") {
+                outcome(&f, &basis, command, params, necessary).await;
+            } else {
+                refused(&f, &basis, command, params).await;
+            }
             f.shutdown().await;
         }
     }
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn traversing_writes_hold_the_descendants_they_consume() {
+/// Duplicating a page holds the descendants it copies; bold on a frame, auto layout, flattening
+/// and publishing are the person's (decision 2026-12-11; an agent styles text with text.style and
+/// sets a layout with node.set) and are refused to an agent after each change.
+async fn traversing_writes_hold_the_descendants_they_consume_and_closed_ones_are_refused() {
     let mut failures = Vec::new();
     for family in ["text", "layout", "flatten", "page", "publish"] {
         for necessary in [true, false] {
@@ -264,6 +283,11 @@ async fn traversing_writes_hold_the_descendants_they_consume() {
                 "page" => ("page.duplicate", json!({"id":page})),
                 _ => ("library.publish", json!({})),
             };
+            if family != "page" {
+                refused(&f, &basis, command, params).await;
+                f.shutdown().await;
+                continue;
+            }
             let answer = f.write(&basis, command, params).await;
             if (answer["error"]["code"] == "conflict") != necessary || (!necessary && answer.get("error").is_some()) {
                 failures.push(format!("{family}, necessary={necessary}: {answer}"));
@@ -281,7 +305,7 @@ async fn resizing_a_plain_frame_holds_its_constrained_children() {
         f.colleague(&[("node.set", json!({"id":f.a,"props":{"constraints":{"horizontal":"right"}}}))]);
         let basis = f.basis().await;
         f.colleague(&[("node.set", json!({"id":if necessary {f.a} else {f.destination},"props":{"x":35}}))]);
-        outcome(&f, &basis, "node.set", json!({"id":f.frame,"props":{"width":900}}), necessary).await;
+        outcome(&f, &basis, "node.set", json!({"ids":[f.frame],"props":{"frame":{"width":900}}}), necessary).await;
         f.shutdown().await;
     }
 }
@@ -300,19 +324,21 @@ async fn comment_reply_indexes_hold_the_message_and_order() {
             json!([id, replies[0]])
         });
         let (thread, first) = (made[0].clone(), made[1].clone());
+        // The reply as comment.list names it.
+        let comment = format!("comment:{}", first.as_u64().map_or_else(|| first.as_str().unwrap().to_owned(), |n| n.to_string()));
         let basis = f.basis().await;
         if necessary {
             f.colleague(&[("comment.delete", json!({"id":thread,"comment":first}))]);
         } else {
             f.colleague(&[("node.set", json!({"id":f.b,"props":{"opacity":0.5}}))]);
         }
-        outcome(&f, &basis, "comment.edit", json!({"id":thread,"comment":first,"body":"Agent"}), necessary).await;
+        outcome(&f, &basis, "comment.edit", json!({"id":comment,"body":"Agent"}), necessary).await;
         f.shutdown().await;
     }
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn saved_category_ids_hold_the_record_they_resolve() {
+async fn editing_an_annotation_category_is_refused_to_an_agent() {
     for necessary in [true, false] {
         let f = Fixture::new(Guard::Premise);
         let category =
@@ -324,13 +350,16 @@ async fn saved_category_ids_hold_the_record_they_resolve() {
         } else {
             f.colleague(&[("annotation.editCategory", json!({"id":other,"name":"Unrelated"}))]);
         }
-        outcome(&f, &basis, "annotation.editCategory", json!({"id":category,"name":"Agent"}), necessary).await;
+        refused(&f, &basis, "annotation.editCategory", json!({"id":category,"name":"Agent"})).await;
         f.shutdown().await;
     }
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn normalization_search_and_layout_dependencies_are_held() {
+/// Layout and search dependencies are held by the kept writes (node.set's `layout`, edit.replace
+/// in the frame's ids); editing a component property and bold on a frame are the person's
+/// (decision 2026-12-11) and are refused to an agent after each change.
+async fn normalization_search_and_layout_dependencies_are_held_and_closed_ones_are_refused() {
     let mut failures = Vec::new();
     for family in ["component-users", "layout-props", "search", "text-membership"] {
         for necessary in [true, false] {
@@ -356,10 +385,15 @@ async fn normalization_search_and_layout_dependencies_are_held() {
             }
             let (command, params) = match family {
                 "component-users" => ("component.editProperty", json!({"id":f.component,"name":"Label","newName":"Title"})),
-                "layout-props" => ("node.set", json!({"id":f.frame,"props":{"gap":30}})),
+                "layout-props" => ("node.set", json!({"ids":[f.frame],"props":{"layout":{"gap":30}}})),
                 "text-membership" => ("format.bold", json!({"ids":[f.frame]})),
-                _ => ("edit.replace", json!({"text":"Original","replacement":"Agent","all":true})),
+                _ => ("edit.replace", json!({"ids":[f.frame],"text":"Original","replacement":"Agent"})),
             };
+            if matches!(family, "component-users" | "text-membership") {
+                refused(&f, &basis, command, params).await;
+                f.shutdown().await;
+                continue;
+            }
             let answer = f.write(&basis, command, params).await;
             if (answer["error"]["code"] == "conflict") != necessary || (!necessary && answer.get("error").is_some()) {
                 failures.push(format!("{family}, necessary={necessary}: {answer}"));
@@ -371,7 +405,9 @@ async fn normalization_search_and_layout_dependencies_are_held() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn stored_resources_and_nested_setters_hold_their_inputs() {
+/// A frame's size set by node.set holds its children; the variable, style-folder and interaction
+/// writes are the person's (decision 2026-12-11) and are refused to an agent after each change.
+async fn stored_resources_and_nested_setters_are_refused_and_a_frames_size_holds_its_children() {
     let mut failures = Vec::new();
     // (No "history" family: saved versions are a session's, never in the file a colleague writes.)
     for family in ["mode-copy", "default-mode", "style-name", "folder", "nested-action", "new-child"] {
@@ -409,10 +445,21 @@ async fn stored_resources_and_nested_setters_hold_their_inputs() {
                 "folder" => ("style.renameFolder", json!({"folder":"Folder","name":"Moved"})),
                 "nested-action" => (
                     "node.set",
-                    json!({"id":f.a,"props":{"interactions":[{"trigger":{"kind":"onClick"},"actions":[{"kind":"setVariable","variable":setup["dest"],"value":0,"expr":{"kind":"value","value":{"kind":"alias","variable":"count"}}}]}]}}),
+                    json!({"ids":[f.a],"props":{"interactions":[{"trigger":{"kind":"onClick"},"actions":[{"kind":"setVariable","variable":setup["dest"],"value":0,"expr":{"kind":"value","value":{"kind":"alias","variable":"count"}}}]}]}}),
                 ),
-                _ => ("node.set", json!({"id":f.frame,"props":{"width":900}})),
+                _ => ("node.set", json!({"ids":[f.frame],"props":{"frame":{"width":900}}})),
             };
+            if family == "nested-action" {
+                // Interactions are no member of node.set's props for an agent.
+                refused_to_agent(&f, &basis, json!([{"command":command,"params":params}]), "`props.interactions` is not a field of `props`").await;
+                f.shutdown().await;
+                continue;
+            }
+            if family != "new-child" {
+                refused(&f, &basis, command, params).await;
+                f.shutdown().await;
+                continue;
+            }
             let answer = f.write(&basis, command, params).await;
             if (answer["error"]["code"] == "conflict") != necessary || (!necessary && answer.get("error").is_some()) {
                 failures.push(format!("{family}, necessary={necessary}: {answer}"));
@@ -434,20 +481,27 @@ async fn legacy_numeric_thread_and_node_ids_do_not_share_a_guard_identity() {
         let bytes = kition_design_format::save_bytes(&legacy).unwrap();
         std::fs::write(f.workspace.path().join(FILE), bytes).unwrap();
         let thread = DesignDocument::open(FILE, &f.bytes()).unwrap().session().doc().unwrap().comments[0].id;
+        // The thread's first comment as comment.list names it.
+        let first = {
+            let doc = DesignDocument::open(FILE, &f.bytes()).unwrap();
+            let thread = &doc.session().doc().unwrap().comments[0];
+            let own = thread.messages().next().map_or(0, |m| m.id);
+            format!("comment:{}", if own == 0 { thread.id } else { own })
+        };
         let basis = f.basis().await;
         if necessary {
             f.colleague(&[("comment.edit", json!({"id":thread,"body":"Colleague"}))]);
         } else {
             f.colleague(&[("node.set", json!({"id":f.a,"props":{"opacity":0.5}}))]);
         }
-        outcome(&f, &basis, "comment.edit", json!({"id":thread,"body":"Agent"}), necessary).await;
+        outcome(&f, &basis, "comment.edit", json!({"id":first,"body":"Agent"}), necessary).await;
         f.shutdown().await;
     }
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn saved_presets_and_category_names_are_inputs_not_literals() {
-    let mut failures = Vec::new();
+async fn image_presets_and_annotation_categories_by_name_are_refused_to_an_agent() {
+    // Adjusting an image by preset name and annotating are the person's (decision 2026-12-11).
     for family in ["preset", "category"] {
         for necessary in [true, false] {
             let f = Fixture::new(Guard::Premise);
@@ -474,14 +528,10 @@ async fn saved_presets_and_category_names_are_inputs_not_literals() {
             } else {
                 ("annotation.add", json!({"id":f.a,"label":"Agent","category":"Review"}))
             };
-            let answer = f.write(&basis, command, params).await;
-            if (answer["error"]["code"] == "conflict") != necessary || (!necessary && answer.get("error").is_some()) {
-                failures.push(format!("{family}, necessary={necessary}: {answer}"));
-            }
+            refused(&f, &basis, command, params).await;
             f.shutdown().await;
         }
     }
-    assert!(failures.is_empty(), "{}", failures.join("\n"));
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -500,7 +550,8 @@ async fn page_move_holds_the_destination_window() {
         } else {
             f.colleague(&[("style.set", json!({"style":f.style,"description":"Unrelated"}))]);
         }
-        outcome(&f, &basis, "page.move", json!({"id":pages["first"],"index":1}), necessary).await;
+        // `First` between `Second` and `Third`.
+        outcome(&f, &basis, "page.move", json!({"id":pages["first"],"before":pages["third"]}), necessary).await;
         f.shutdown().await;
     }
 }
@@ -512,7 +563,7 @@ async fn pinned_sdk_root_position_hold_also_conflicts_with_parent_size() {
     f.colleague(&[("node.set", json!({"id":f.frame,"props":{"width":900}}))]);
     // The pinned SDK's Need::position matches exact paths or their root only. Keeping the
     // required parent transform held means using `frame`, which also holds its width.
-    let answer = f.write(&basis, "transform.move", json!({"ids":[f.a],"dx":5,"dy":0})).await;
+    let answer = f.write(&basis, "node.transform", json!({"ids":[f.a],"dx":5,"dy":0})).await;
     assert_eq!(answer["error"]["code"], "conflict", "SDK position limitation changed: {answer}");
     println!("SDK POSITION REPRO parent width alone refuses child move: {}", answer["conflicts"]);
     f.shutdown().await;
@@ -531,7 +582,10 @@ fn file_version(f: &Fixture) -> String {
 // change of a layer it replaces refuses it, and a conversation beside it (kept by the restore)
 // does not.
 #[tokio::test(flavor = "multi_thread")]
-async fn restoring_a_version_holds_its_snapshot_not_just_its_label() {
+/// Restoring a version is the person's (decision 2026-12-11; what a restore writes:
+/// version_tests.rs `restore_takes_the_content_at_a_version_as_one_undo_step`): refused to an
+/// agent after each change, and the colleague's content stays.
+async fn restoring_a_version_is_refused_to_an_agent() {
     for necessary in [true, false] {
         let f = Fixture::new(Guard::Premise);
         rewrite(&f, |d| d.execute("object.rename", json!({"ids":[f.a],"name":"Original"})).unwrap());
@@ -542,16 +596,15 @@ async fn restoring_a_version_holds_its_snapshot_not_just_its_label() {
         } else {
             f.colleague(&[("comment.add", json!({"body":"Unrelated conversation","anchor":{"ids":[],"point":{"x":1,"y":1}}}))]);
         }
-        outcome(&f, &basis, "version.restore", json!({"snapshot":version}), necessary).await;
-        if !necessary {
-            assert_eq!(f.node(f.a)["name"], "Original", "the restore wrote the version's content");
-        }
+        refused(&f, &basis, "version.restore", json!({"snapshot":version})).await;
+        let name = if necessary { "Replaced snapshot" } else { "Original" };
+        assert_eq!(f.node(f.a)["name"], name, "the file holds the colleague's content");
         f.shutdown().await;
     }
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn restoring_a_version_holds_the_styles_it_replaces() {
+async fn restoring_a_version_after_a_style_change_is_refused_to_an_agent() {
     for necessary in [true, false] {
         let f = Fixture::new(Guard::Premise);
         let version = file_version(&f);
@@ -561,13 +614,13 @@ async fn restoring_a_version_holds_the_styles_it_replaces() {
         } else {
             f.colleague(&[("comment.add", json!({"body":"Unrelated conversation","anchor":{"ids":[],"point":{"x":1,"y":1}}}))]);
         }
-        outcome(&f, &basis, "version.restore", json!({"snapshot":version}), necessary).await;
+        refused(&f, &basis, "version.restore", json!({"snapshot":version})).await;
         f.shutdown().await;
     }
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn publishing_holds_the_previous_asset_snapshot_not_only_its_manifest() {
+async fn publishing_over_a_previous_snapshot_is_refused_to_an_agent() {
     for necessary in [true, false] {
         let f = Fixture::new(Guard::Premise);
         rewrite(&f, |d| {
@@ -585,7 +638,7 @@ async fn publishing_holds_the_previous_asset_snapshot_not_only_its_manifest() {
         } else {
             f.colleague(&[("node.set", json!({"id":f.b,"props":{"opacity":0.5}}))]);
         }
-        outcome(&f, &basis, "library.publish", json!({}), necessary).await;
+        refused(&f, &basis, "library.publish", json!({})).await;
         f.shutdown().await;
     }
 }

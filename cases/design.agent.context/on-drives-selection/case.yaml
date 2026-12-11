@@ -2,7 +2,7 @@ format: 1
 id: design.agent.context/on-drives-selection
 feature: design.agent.context
 intent: >-
-  A selection-default command driven by on changes exactly those layers, on two pages, and leaves the person's selection, current page, view and tool alone.
+  A selection-default command is the person's (decision 2026-12-11): driven by on, on two pages, an agent's call is refused naming the kept way, and the layers and the person's selection, current page, view and tool are as they were. (The person's effect: context.rs a_persons_selection_command_changes_exactly_the_selected_layers.)
 layer: gate
 source:
   kind: synthetic
@@ -10,7 +10,7 @@ source:
   license: Apache-2.0
 input: []
 steps:
-  - cargo-test: { package: kition-design-kit, test: context, filter: a_selection_command_driven_by_on_changes_exactly_those_layers }
+  - cargo-test: { package: kition-design-kit, test: context, filter: a_selection_command_driven_by_on_is_refused_to_an_agent }
 expected:
   - actual: out:cargo-test
     compare: exit

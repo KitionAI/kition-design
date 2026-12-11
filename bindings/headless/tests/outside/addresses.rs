@@ -255,7 +255,7 @@ async fn rows(form: &'static str) -> (usize, usize, usize, usize, Vec<String>) {
             change_file(&f, &s, form, change, side);
             let bytes = f.bytes();
             let (command, params) = match form {
-                "id" => ("node.set", json!({"id":f.instance,"props":{"name":"Agent"}})),
+                "id" => ("node.set", json!({"ids":[shape(f.instance)],"props":{"name":"Agent"}})),
                 "name" => ("variable.update", json!({"variable":"Count1","description":"Agent"})),
                 "index" => ("node.reparent", json!({"ids":[s["source"]],"parent":f.frame,"index":s["gap"]})),
                 "point" => ("instance.swapAt", json!({"component":s["mains"][0],"x":210,"y":30})),
@@ -265,6 +265,20 @@ async fn rows(form: &'static str) -> (usize, usize, usize, usize, Vec<String>) {
                 "style-name" => ("style.set", json!({"style":"Style1","description":"Agent"})),
                 _ => panic!("unknown address form {form}"),
             };
+            // Every form but the id is the person's (decision 2026-12-11; D4 for the index): the
+            // agent's write in it is refused after each change, naming the one form.
+            if form != "id" {
+                let first = if form == "selection" { "select.set" } else { command };
+                let named = if form == "index" { "`node.reparent` has no parameter `index` (it takes `before`".to_owned() } else { kept(first) };
+                let steps = if form == "selection" {
+                    json!([{"command":"select.set","params":{"ids":[f.instance]}}, {"command":command,"params":params}])
+                } else {
+                    json!([{"command":command,"params":params}])
+                };
+                refused_to_agent(&f, &basis, steps, &named).await;
+                f.shutdown().await;
+                continue;
+            }
             let answer = if form == "selection" {
                 f.call(
                     "run",
@@ -313,8 +327,11 @@ async fn rows(form: &'static str) -> (usize, usize, usize, usize, Vec<String>) {
     (wrong, false_refusals, wrong_reasons, waiting, failures)
 }
 
+/// The address matrix: the id form keeps its 36 expectations; the seven other forms are the
+/// person's (decision 2026-12-11) and each of their cells asserts the agent's refusal. The SDK
+/// waiting cells were all in closed forms (index, point, property-ref, alias).
 #[tokio::test(flavor = "multi_thread")]
-async fn waiting_for_sdk_address_matrix() {
+async fn address_matrix_refuses_the_closed_forms_and_keeps_the_id_form() {
     let tasks = FORMS.map(|form| tokio::spawn(rows(form)));
     let (mut wrong, mut false_refusals, mut reasons, mut waiting) = (0, 0, 0, 0);
     let mut failures = Vec::new();
@@ -329,5 +346,5 @@ async fn waiting_for_sdk_address_matrix() {
     }
     eprintln!("addresses: cells=288 wrong={wrong} false={false_refusals} wrong-reason={reasons}");
     assert!(failures.is_empty(), "{}", failures.join("\n"));
-    assert_eq!((wrong, false_refusals, reasons, waiting), (0, 6, 3, 9), "pinned SDK waiting cells changed");
+    assert_eq!((wrong, false_refusals, reasons, waiting), (0, 0, 0, 0), "the id form has no waiting cell");
 }

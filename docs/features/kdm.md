@@ -139,7 +139,9 @@ The implementation reads below cover handlers and their shared mutators, not all
 of all commands. `Yes` does not certify that every dependency is declared. Tests in
 `bindings/headless/tests/outside/review.rs` use a second document instance to rewrite the actual
 file between observation and the agent's write; each repaired scenario includes an unrelated
-writer control. `outside.rs::fixed_seed_mixed_table` adds 200 independent writes.
+writer control. `outside.rs::fixed_seed_mixed_table_refuses_the_closed_forms_and_keeps_the_others_exact`
+adds 200 independent writes (the name and point forms are the person's since 2026-12-11 and are
+refused to an agent in every cell).
 
 | Family | Implementation read | Holds / finding |
 |---|---|---|
@@ -166,22 +168,21 @@ writer control. `outside.rs::fixed_seed_mixed_table` adds 200 independent writes
 | Widgets, plugins and network | Widgets: yes (`extensions/widgets`); plugins: `DENIED`, `refusal`, `EngineHost`, `run`, `call_plugin`, `event`; sharing/plugin directory: ids only | widget writes hold the widget subtree and every stored root field (plugin code may read and write any part of the file within its manifest). `plugin.*`, `plugins.*`, `collab.*`, `online.*`, `invite.*` are not offered to the agent (`EXCLUDED_PREFIXES`); their handlers are not audited. |
 | Editor tools, view, fonts and saved defaults | No complete family audit | View/preference/tool-state commands do not write the file. Tool-driven pointer mutation beyond `tool.place` and the board tools, and saved-default dependencies, are not audited. |
 
-Propagation: `guarded_writes.rs::propagated_writes_hold_sources_and_report_targets`
-checks five propagating writes (`style.set` to users, `variable.set` to bound layers, a
+Propagation: `guarded_writes.rs::propagated_writes_hold_sources_and_report_targets_and_resource_setters_are_refused`
+checks three propagating writes an agent makes (a
 main's layer to instance copies, an auto layout child's width to siblings, a frame's width to a
-`scale`-constrained child). A colleague's change of the source (the style/variable value, the
+`scale`-constrained child); `style.set` and `variable.set` are the person's since 2026-12-11
+and are refused to an agent. A colleague's change of the source (the
 main's layer, the parent's spacing, the child's constraints) refuses; a colleague's edit of a
 propagation target and an unrelated edit apply, and the receipt's `changed` names every
 propagated layer. The reference-place `under` names the definitions it reaches as objects,
 matching `covered_references`, so an unrelated layer's rename does not refuse
 `variable.*`/`proto.*` writes.
 
-External library bytes: at the pinned SDK the guard weighs only change sets of
-the open file. A change of a linked library file alone produces none, so a library-consuming
-write after it applies with the current bytes (`guarded_writes.rs::pinned_sdk_library_only_change_is_invisible_to_the_guard`:
-the agent observed no updates, `library.acceptUpdates` then applied version 2). A kit-side
-`unknown` is not expressible without an SDK hook for external inputs; the guide says so and
-tells agents to read updates in the same run. This is a known silent-write gap.
+External library bytes: the guard weighs only change sets of the open file. A change of a
+linked library file alone produces none. The library-consuming writes (`library.acceptUpdates`,
+`library.swap`, `library.remove`, `library.place`) are the person's since 2026-12-11, so an agent
+cannot make such a write (`guarded_writes.rs::accepting_updates_after_a_library_only_change_is_refused_to_an_agent`).
 
 All **63 allow-list entries** in `bindings/wasm/tests/object_params.rs` are checked against
 their handlers. None of the 46 unused `id` members is consumed as an id by its handler.

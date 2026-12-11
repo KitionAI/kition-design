@@ -1,7 +1,7 @@
 format: 1
 id: regressions/issue-design-propagated-writes
 feature: design.agent.ids
-intent: Propagating writes (style, variable, component copy, auto layout, constraints) refuse a colleague change of their sources, apply after an edit of a propagation target or an unrelated edit, and name every propagated layer in the receipt.
+intent: Propagating writes (component copy, auto layout, constraints) refuse a colleague change of their sources, apply after an edit of a propagation target or an unrelated edit, and name every propagated layer in the receipt; setting a style's or a variable's value is the person's (decision 2026-12-11) and an agent's call is refused naming the kept way.
 layer: gate
 dimension: collab
 source: { kind: synthetic, from: Kition Design code review, license: Apache-2.0 }

@@ -25,8 +25,9 @@ async fn review_grouping_holds_the_kind_used_to_reject_sections() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn review_board_commands_hold_the_file_kind_they_require() {
-    let mut failures = Vec::new();
+async fn review_board_commands_are_refused_to_an_agent_after_the_file_kind_changed() {
+    // Board items and the tools are the person's (decision 2026-12-11): the agent's run is
+    // refused at its first step, naming the kept way.
     for command in ["board.label", "tool.stamp"] {
         let f = Fixture::new(Guard::Premise);
         let mut file = kition_design_format::load_with_replica(&f.bytes()).unwrap();
@@ -38,39 +39,31 @@ async fn review_board_commands_hold_the_file_kind_they_require() {
         let mut file = kition_design_format::load_with_replica(&f.bytes()).unwrap();
         file.doc.kind = kition_design_doc::FileKind::Design;
         std::fs::write(f.workspace.path().join(FILE), kition_design_format::save_edited(&file).unwrap()).unwrap();
-        let before = f.bytes();
-        let steps = if command == "board.label" {
-            json!([{"command":command,"params":{"id":made["id"],"text":"Agent"}}])
+        let (steps, first) = if command == "board.label" {
+            (json!([{"command":command,"params":{"id":made["id"],"text":"Agent"}}]), command)
         } else {
-            json!([{"command":"vector.edit.begin","params":{"id":f.a}}, {"command":command,"params":{}}])
+            (json!([{"command":"vector.edit.begin","params":{"id":f.a}}, {"command":command,"params":{}}]), "vector.edit.begin")
         };
-        let answer = f.call("run", json!({"basis":basis,"steps":steps})).await;
-        if answer["error"]["code"] != "conflict" {
-            failures.push(format!("{command}: {}", answer["error"]));
-        }
-        assert_eq!(f.bytes(), before);
+        refused_to_agent(&f, &basis, steps, &kept(first)).await;
         f.shutdown().await;
     }
-    assert!(failures.is_empty(), "{}", failures.join("\n"));
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn review_publication_holds_the_document_name_its_snapshot_uses() {
+async fn review_publication_is_refused_to_an_agent_after_a_file_rename() {
+    // Publishing a library is the person's (decision 2026-12-11).
     for explicit in [true, false] {
         let f = Fixture::new(Guard::Premise);
         let basis = f.basis().await;
         f.colleague(&[("file.rename", json!({"name":"Colleague library"}))]);
-        let before = f.bytes();
         let params = if explicit { json!({"include":[f.component]}) } else { json!({}) };
-        let answer = f.write(&basis, "library.publish", params).await;
-        assert_eq!(answer["error"]["code"], "conflict", "publication copies the file name: {}", answer["error"]);
-        assert_eq!(f.bytes(), before);
+        refused_to_agent(&f, &basis, json!([{"command":"library.publish","params":params}]), &kept("library.publish")).await;
         f.shutdown().await;
     }
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn review_a_new_image_preset_holds_the_capacity_it_checks() {
+async fn review_a_new_image_preset_is_refused_to_an_agent_at_capacity_or_not() {
     for adding in [true, false] {
         let f = Fixture::new(Guard::Premise);
         // The reader can append Mine. A second writer either fills the final slot or
@@ -82,18 +75,12 @@ async fn review_a_new_image_preset_holds_the_capacity_it_checks() {
         let basis = f.basis().await;
         let name = if adding { "Final slot" } else { "Other 0" };
         f.colleague(&[("image.savePreset", json!({"name":name,"filters":{"exposure":0.5}}))]);
-        let before = f.bytes();
-        let answer = f.write(&basis, "image.savePreset", json!({"name":"Mine","filters":{"exposure":0.2}})).await;
-        if adding {
-            assert_eq!(answer["error"]["code"], "conflict", "capacity changed: {answer}");
-            assert_eq!(f.bytes(), before, "refusal must leave the independent writer's file intact");
-        } else {
-            applied(&answer);
-            let file = kition_design_format::load_with_replica(&f.bytes()).unwrap();
-            assert_eq!(file.doc.image_presets.len(), 500);
-            assert_eq!(file.doc.image_presets.iter().find(|p| p.name == "Other 0").unwrap().filters.exposure, 0.5);
-            assert_eq!(file.doc.image_presets.iter().find(|p| p.name == "Mine").unwrap().filters.exposure, 0.2);
-        }
+        // Saving a preset is the person's (decision 2026-12-11); what a save does to the list:
+        // paint_tests.rs `saved_image_presets`.
+        let steps = json!([{"command":"image.savePreset","params":{"name":"Mine","filters":{"exposure":0.2}}}]);
+        refused_to_agent(&f, &basis, steps, &kept("image.savePreset")).await;
+        let file = kition_design_format::load_with_replica(&f.bytes()).unwrap();
+        assert_eq!(file.doc.image_presets.len(), if adding { 500 } else { 499 }, "the colleague's presets, and no Mine");
         f.shutdown().await;
     }
 }
@@ -122,7 +109,7 @@ async fn review_an_id_addressed_swap_reads_the_instances_variable_mode() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn review_column_removal_keeps_the_original_text_edit_control() {
+async fn review_column_removal_is_refused_to_an_agent_after_a_cell_edit() {
     let f = Fixture::new(Guard::Premise);
     let mut file = kition_design_format::load_with_replica(&f.bytes()).unwrap();
     file.doc.kind = kition_design_doc::FileKind::Board;
@@ -133,9 +120,11 @@ async fn review_column_removal_keeps_the_original_text_edit_control() {
     // The previous executor replaced this exact kind of interference with removal of
     // column zero. Retain it as a negative control: deletion never consumes its text.
     f.colleague(&[("node.set", json!({"id":text,"props":{"characters":"typed"}}))]);
-    let answer = f.write(&basis, "board.tableEdit", json!({"id":table["id"],"action":"removeColumn","index":1})).await;
-    applied(&answer);
+    // Board tables are the person's (decision 2026-12-11); a column's removal with its text:
+    // board_tables_tests.rs `table_edits_add_and_remove_rows_and_columns_keeping_text`.
+    let steps = json!([{"command":"board.tableEdit","params":{"id":table["id"],"action":"removeColumn","index":1}}]);
+    refused_to_agent(&f, &basis, steps, &kept("board.tableEdit")).await;
     let file = kition_design_format::load_with_replica(&f.bytes()).unwrap();
-    assert!(!file.doc.contains(kition_design_doc::NodeId(text.as_u64().unwrap())));
+    assert!(file.doc.contains(kition_design_doc::NodeId(text.as_u64().unwrap())), "the colleague's cell stays");
     f.shutdown().await;
 }

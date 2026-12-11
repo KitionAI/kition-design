@@ -2,7 +2,7 @@ format: 1
 id: design.agent.context/create-then-act
 feature: design.agent.context
 intent: >-
-  In one run an agent creates a layer on the step's page and the next step acts on it through the selection.
+  In one run an agent creates a layer on the step's page and the next step acts on it by the id the first answered (what a design_run's `as` names); what it made is also the selection on that page.
 layer: gate
 source:
   kind: synthetic

@@ -33,16 +33,20 @@ async fn constraint_rows(horizontal: &'static str) -> (usize, usize, usize, usiz
                         f.colleague(&[("layout.add", json!({"ids":[parent],"direction":"horizontal"}))]);
                     }
                     let bytes = f.bytes();
-                    let answer = match form {
-                        "set-id" => f.write(&basis, "node.set", json!({"id":f.a,"props":{"width":60,"height":60}})).await,
-                        "set-on" => {
-                            f.call(
-                                "run",
-                                json!({"basis":basis,"steps":[{"command":"node.set","on":[f.a],"params":{"props":{"width":60,"height":60}}}]}),
-                            )
-                            .await
-                        }
-                        _ => f.write(&basis, "transform.resize", json!({"ids":[f.a],"width":60,"height":60})).await,
+                    // transform.resize is the person's (decision 2026-12-11): the agent's write in
+                    // it is refused in every cell, naming the one form (node.set's `frame`).
+                    if form == "resize" {
+                        let steps = json!([{"command":"transform.resize","params":{"ids":[f.a],"width":60,"height":60}}]);
+                        refused_to_agent(&f, &basis, steps, &kept("transform.resize")).await;
+                        cells += 1;
+                        f.shutdown().await;
+                        continue;
+                    }
+                    let size = json!({"frame":{"width":60,"height":60}});
+                    let answer = if form == "set-on" {
+                        f.call("run", json!({"basis":basis,"steps":[{"command":"node.set","on":[f.a],"params":{"props":size}}]})).await
+                    } else {
+                        f.write(&basis, "node.set", json!({"ids":[shape(f.a)],"props":size})).await
                     };
                     cells += 1;
                     let refused = answer["error"]["code"] == "conflict";
@@ -80,8 +84,10 @@ async fn constraint_rows(horizontal: &'static str) -> (usize, usize, usize, usiz
     (cells, wrong, false_refusals, wrong_reasons, waiting, failures)
 }
 
+/// The constraint matrix: the writes by id and by `on` keep their 200 expectations (with the size
+/// in node.set's `frame`); transform.resize (100 cells) asserts the agent's refusal.
 #[tokio::test(flavor = "multi_thread")]
-async fn waiting_for_sdk_normalisation_constraint_matrix() {
+async fn normalisation_constraint_matrix_refuses_the_closed_forms_and_keeps_the_id_form() {
     let tasks = HORIZONTAL.map(|horizontal| tokio::spawn(constraint_rows(horizontal)));
     let (mut cells, mut wrong, mut false_refusals, mut wrong_reasons, mut waiting) = (0, 0, 0, 0, 0);
     let mut failures = Vec::new();

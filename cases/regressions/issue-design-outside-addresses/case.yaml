@@ -1,13 +1,13 @@
 format: 1
 id: regressions/issue-design-outside-addresses
 feature: design.agent.ids
-intent: Enumerate eight address forms against twelve colleague changes on the target and preceding/following siblings, retaining exact pinned-SDK deviations separately from the semantic expectations.
+intent: Enumerate eight address forms against twelve colleague changes on the target and preceding/following siblings; the id form meets every semantic expectation, and the seven forms that are the person's (name, index, point, selection, property reference, alias, style name; decision 2026-12-11) are refused to an agent in every cell, naming the one form.
 layer: gate
 dimension: collab
 source: { kind: synthetic, from: Kition Design code review, license: Apache-2.0 }
 input: []
 steps:
-  - cargo-test: { package: kition-design, test: outside, filter: waiting_for_sdk_address_matrix }
+  - cargo-test: { package: kition-design, test: outside, filter: address_matrix_refuses_the_closed_forms_and_keeps_the_id_form }
 expected:
   - { actual: exit, compare: exit, value: 0 }
 timeout_s: 60

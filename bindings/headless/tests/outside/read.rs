@@ -61,6 +61,28 @@ pub(super) async fn case(
     failures
 }
 
+/// A case whose write an agent can no longer make (decision 2026-12-11): the same setup and the
+/// same two changes of the colleague; after either, the agent's write is refused naming `kept`
+/// and the file is as the colleague left it. What the command rests on is asserted on the
+/// editor's path by declarations_independent.rs `every_write_rests_on_what_its_handler_reads`.
+pub(super) async fn closed(
+    setup: impl Fn(&Fixture) -> Value,
+    write: impl Fn(&Fixture, &Value) -> (&'static str, Value),
+    related: impl Fn(&Fixture, &Value) -> Vec<(&'static str, Value)>,
+    unrelated: impl Fn(&Fixture, &Value) -> Vec<(&'static str, Value)>,
+    kept: &str,
+) {
+    for necessary in [true, false] {
+        let f = Fixture::new(Guard::Premise);
+        let made = setup(&f);
+        let basis = f.basis().await;
+        f.colleague(&if necessary { related(&f, &made) } else { unrelated(&f, &made) });
+        let (command, params) = write(&f, &made);
+        refused_to_agent(&f, &basis, json!([{"command":command,"params":params}]), kept).await;
+        f.shutdown().await;
+    }
+}
+
 /// A read that is not held, another object: deleting a layer from an auto layout frame re-flows
 /// its siblings from their sizes.
 #[tokio::test(flavor = "multi_thread")]
@@ -91,53 +113,52 @@ async fn a_duplicate_in_auto_layout_rests_on_the_frames_layout() {
     assert!(failures.is_empty(), "{failures:?}");
 }
 
-/// A default taken from elsewhere: a preset frame given no place lands right of the page's
-/// top-level layers.
+/// A default taken from elsewhere: a preset frame given no place landed right of the page's
+/// top-level layers. frame.add is the person's (decision 2026-12-11; an agent makes a frame with
+/// node.add at a `frame` it gives): refused after either change.
 #[tokio::test(flavor = "multi_thread")]
-async fn a_preset_frame_rests_on_where_the_pages_layers_are() {
-    let failures = case(
-        "frame.add preset",
+async fn a_preset_frame_without_a_place_is_refused_to_an_agent() {
+    closed(
         |_| Value::Null,
         |_, _| ("frame.add", json!({"preset":"iPhone 16"})),
         |f, _| vec![("transform.move", json!({"ids":[f.destination],"dx":2000,"dy":0}))],
         |f, _| vec![("object.rename", json!({"ids":[f.destination],"name":"Colleague"}))],
+        &kept("frame.add"),
     )
     .await;
-    assert!(failures.is_empty(), "{failures:?}");
 }
 
-/// A place not held: a new layer at an index of a parent's children.
+/// A place by index is the person's (D4, decision 2026-12-11): an agent's node.add with `index` is
+/// refused naming its members (a new layer goes on top of its parent's layers), after either change.
 #[tokio::test(flavor = "multi_thread")]
-async fn a_new_layer_at_an_index_rests_on_what_is_there() {
-    let failures = case(
-        "node.add at an index",
+async fn a_new_layer_at_an_index_is_refused_to_an_agent() {
+    closed(
         |_| Value::Null,
-        |f, _| ("node.add", json!({"kind":"ellipse","parent":f.destination,"index":0,"width":5,"height":5})),
+        |f, _| ("node.add", json!({"kind":"ellipse","parent":f.destination,"index":0,"frame":{"x":0,"y":0,"width":5,"height":5}})),
         |f, _| vec![("node.add", json!({"kind":"rectangle","parent":f.destination,"index":0,"width":5,"height":5}))],
         |f, _| vec![("node.add", json!({"kind":"rectangle","parent":f.frame,"width":5,"height":5}))],
+        "`node.add` has no parameter `index` (it takes",
     )
     .await;
-    assert!(failures.is_empty(), "{failures:?}");
 }
 
-/// A value naming another object: a batch's steps name the layers they act on.
+/// A value naming another object: a batch's steps named the layers they act on. command.batch is
+/// the person's (decision 2026-12-11): an agent's batch is refused naming design_run steps.
 #[tokio::test(flavor = "multi_thread")]
-async fn a_batch_rests_on_the_layers_its_steps_name() {
-    let failures = case(
-        "command.batch",
+async fn a_batch_is_refused_to_an_agent_naming_design_run_steps() {
+    closed(
         |_| Value::Null,
         |f, _| ("command.batch", json!({"commands":[{"command":"object.rename","params":{"ids":[f.a],"name":"Agent"}}]})),
         |f, _| vec![("object.rename", json!({"ids":[f.a],"name":"Colleague"}))],
         |f, _| vec![("object.rename", json!({"ids":[f.b],"name":"Colleague"}))],
+        &kept("command.batch"),
     )
     .await;
-    assert!(failures.is_empty(), "{failures:?}");
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn a_nested_batch_rests_on_the_layers_its_steps_name() {
-    let failures = case(
-        "nested command.batch",
+async fn a_nested_batch_is_refused_to_an_agent() {
+    closed(
         |_| Value::Null,
         |f, _| {
             (
@@ -149,15 +170,14 @@ async fn a_nested_batch_rests_on_the_layers_its_steps_name() {
         },
         |f, _| vec![("object.rename", json!({"ids":[f.a],"name":"Colleague"}))],
         |f, _| vec![("object.rename", json!({"ids":[f.b],"name":"Colleague"}))],
+        &kept("command.batch"),
     )
     .await;
-    assert!(failures.is_empty(), "{failures:?}");
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn a_batch_selection_prefix_names_the_later_writes_target() {
-    let failures = case(
-        "command.batch selection prefix",
+async fn a_batch_with_a_selection_prefix_is_refused_to_an_agent() {
+    closed(
         |_| Value::Null,
         |f, _| {
             (
@@ -170,15 +190,14 @@ async fn a_batch_selection_prefix_names_the_later_writes_target() {
         },
         |f, _| vec![("object.rename", json!({"ids":[f.a],"name":"Colleague"}))],
         |f, _| vec![("object.rename", json!({"ids":[f.b],"name":"Colleague"}))],
+        &kept("command.batch"),
     )
     .await;
-    assert!(failures.is_empty(), "{failures:?}");
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn a_batch_holds_the_read_result_a_later_write_uses() {
-    let failures = case(
-        "command.batch read result",
+async fn a_batch_feeding_a_read_result_to_a_write_is_refused_to_an_agent() {
+    closed(
         |_| Value::Null,
         |f, _| {
             (
@@ -191,14 +210,15 @@ async fn a_batch_holds_the_read_result_a_later_write_uses() {
         },
         |f, _| vec![("node.set", json!({"id":f.a,"props":{"width":80}}))],
         |f, _| vec![("node.set", json!({"id":f.a,"props":{"opacity":0.5}}))],
+        &kept("command.batch"),
     )
     .await;
-    assert!(failures.is_empty(), "{failures:?}");
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn empty_vector_cleanup_reads_the_network_and_not_appearance() {
-    let mut failures = Vec::new();
+async fn leaving_a_vector_edit_session_is_refused_to_an_agent() {
+    // The vector edit session and the tools are the person's (decision 2026-12-11): the run is
+    // refused at its first step, naming the kept way (node.set with the whole path), after either change.
     for command in ["vector.edit.end", "tool.rectangle", "tool.set", "edit.pickColor"] {
         for necessary in [true, false] {
             let f = Fixture::new(Guard::Premise);
@@ -210,56 +230,43 @@ async fn empty_vector_cleanup_reads_the_network_and_not_appearance() {
                 f.colleague(&[("node.set", json!({"id":vector,"props":{"opacity":0.5}}))]);
             }
             let params = if command == "tool.set" { json!({"tool":"ellipse"}) } else { json!({}) };
-            let answer = f
-                .call(
-                    "run",
-                    json!({"basis":basis,"steps":[
-                        {"command":"vector.edit.begin","params":{"ids":[vector]}},
-                        {"command":command,"params":params}
-                    ]}),
-                )
-                .await;
-            let conflict = answer["error"]["code"] == "conflict";
-            assert!(conflict || answer.get("error").is_none(), "{answer}");
-            if conflict != necessary {
-                failures.push(format!("{command}: necessary={necessary}: {answer}"));
-            }
+            let steps = json!([
+                {"command":"vector.edit.begin","params":{"ids":[vector]}},
+                {"command":command,"params":params}
+            ]);
+            refused_to_agent(&f, &basis, steps, &kept("vector.edit.begin")).await;
             f.shutdown().await;
         }
     }
-    assert!(failures.is_empty(), "{failures:?}");
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn dev_resources_read_the_list_and_not_sibling_order() {
-    let failures = case(
-        "devResource.edit",
+async fn editing_a_dev_resource_is_refused_to_an_agent() {
+    closed(
         |f| prepare(f, |d| d.execute("devResource.add", json!({"id":f.a,"url":"https://example.com/a","name":"Initial"})).unwrap()),
         |f, _| ("devResource.edit", json!({"id":f.a,"index":0,"name":"Agent"})),
         |f, _| vec![("devResource.edit", json!({"id":f.a,"index":0,"name":"Colleague"}))],
         |f, _| vec![("node.reorder", json!({"id":f.a,"index":1}))],
+        &kept("devResource.edit"),
     )
     .await;
-    assert!(failures.is_empty(), "{failures:?}");
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn global_text_refit_holds_the_text_membership() {
-    let failures = case(
-        "text.refit membership",
+async fn a_document_wide_text_refit_is_refused_to_an_agent() {
+    closed(
         |f| prepare(f, |d| d.execute("text.add", json!({"parent":f.destination,"text":"Body"})).unwrap()["id"].clone()),
         |_, _| ("text.refit", json!({})),
         |_, text| vec![("edit.delete", json!({"ids":[text]}))],
         |f, _| vec![("object.rename", json!({"ids":[f.b],"name":"Unrelated"}))],
+        &kept("text.refit"),
     )
     .await;
-    assert!(failures.is_empty(), "{failures:?}");
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn binding_instance_opacity_holds_the_source_value() {
-    let failures = case(
-        "variable.bind inherited opacity",
+async fn binding_an_instances_opacity_is_refused_to_an_agent() {
+    closed(
         |f| {
             prepare(f, |d| {
                 d.execute("node.set", json!({"id":f.instance,"props":{"opacity":0.3}})).unwrap();
@@ -270,17 +277,17 @@ async fn binding_instance_opacity_holds_the_source_value() {
         |f, variable| ("variable.bind", json!({"ids":[f.instance],"variable":variable,"field":"opacity"})),
         |f, _| vec![("node.set", json!({"id":f.component,"props":{"opacity":0.5}}))],
         |f, _| vec![("object.rename", json!({"ids":[f.component],"name":"Unrelated"}))],
+        &kept("variable.bind"),
     )
     .await;
-    assert!(failures.is_empty(), "{failures:?}");
 }
 
 #[tokio::test(flavor = "multi_thread")]
 async fn moving_a_layer_reads_its_transform_and_not_its_size() {
     let failures = case(
-        "transform.move size precision",
+        "node.transform size precision",
         |_| Value::Null,
-        |f, _| ("transform.move", json!({"ids":[f.a],"dx":10})),
+        |f, _| ("node.transform", json!({"ids":[f.a],"dx":10})),
         |f, _| vec![("transform.move", json!({"ids":[f.a],"dx":20}))],
         |f, _| vec![("node.set", json!({"id":f.a,"props":{"width":80}}))],
     )
@@ -304,9 +311,9 @@ async fn reparenting_reads_transforms_and_not_unused_sizes() {
 #[tokio::test(flavor = "multi_thread")]
 async fn releasing_a_translucent_frame_reads_child_opacity() {
     let failures = case(
-        "removeFrame inherited opacity",
+        "ungrouping a frame: inherited opacity",
         |f| prepare(f, |d| d.execute("node.set", json!({"id":f.frame,"props":{"opacity":0.5}})).unwrap()),
-        |f, _| ("object.removeFrame", json!({"ids":[f.frame]})),
+        |f, _| ("arrange.ungroup", json!({"ids":[f.frame]})),
         |f, _| vec![("node.set", json!({"id":f.a,"props":{"opacity":0.7}}))],
         |f, _| vec![("node.set", json!({"id":f.a,"props":{"fill":{"rgb": "#123456"}}}))],
     )
@@ -319,7 +326,7 @@ async fn resizing_a_frame_reads_which_children_it_constrains() {
     let failures = case(
         "resize child membership",
         |_| Value::Null,
-        |f, _| ("node.set", json!({"id":f.frame,"props":{"width":1000}})),
+        |f, _| ("node.set", json!({"ids":[f.frame],"props":{"frame":{"width":1000}}})),
         |f, _| {
             vec![(
                 "node.add",
@@ -333,22 +340,20 @@ async fn resizing_a_frame_reads_which_children_it_constrains() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn placing_an_instance_reads_the_parent_geometry_and_not_its_paint() {
-    let failures = case(
-        "instance drop parent",
+async fn placing_an_instance_at_a_drop_point_is_refused_to_an_agent() {
+    closed(
         |_| Value::Null,
         |f, _| ("instance.place", json!({"component":f.component,"x":550,"y":450})),
         |f, _| vec![("transform.move", json!({"ids":[f.destination],"dx":100,"dy":0}))],
         |f, _| vec![("node.set", json!({"id":f.destination,"props":{"fill":{"rgb": "#123456"},"clip":true}}))],
+        &kept("instance.place"),
     )
     .await;
-    assert!(failures.is_empty(), "{}", failures.join("\n"));
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn removing_a_table_row_reads_its_place_and_not_its_text() {
-    let failures = case(
-        "table row removal",
+async fn removing_a_board_table_row_is_refused_to_an_agent() {
+    closed(
         |f| {
             let mut document = kition_design_doc::Document::new("Synthetic board");
             document.kind = kition_design_doc::FileKind::Board;
@@ -365,17 +370,17 @@ async fn removing_a_table_row_reads_its_place_and_not_its_text() {
         |_, made| ("board.tableEdit", json!({"id":made["table"],"action":"removeRow","index":1})),
         |_, made| vec![("node.reorder", json!({"id":made["row"],"index":0}))],
         |_, made| vec![("text.set", json!({"id":made["text"],"characters":"Colleague text"}))],
+        &kept("board.tableEdit"),
     )
     .await;
-    assert!(failures.is_empty(), "{}", failures.join("\n"));
 }
 
 #[tokio::test(flavor = "multi_thread")]
 async fn styling_text_reads_its_size_and_not_its_transform() {
     let failures = case(
-        "format.bold size precision",
+        "text.style size precision",
         |f| prepare(f, |d| d.execute("text.add", json!({"parent":f.destination,"text":"Body"})).unwrap()["id"].clone()),
-        |_, text| ("format.bold", json!({"ids":[text]})),
+        |_, text| ("text.style", json!({"id":text,"fontStyle":"Bold"})),
         |_, text| vec![("text.set", json!({"id":text,"characters":"Colleague"}))],
         |_, text| vec![("transform.move", json!({"ids":[text],"dx":20}))],
     )
@@ -386,7 +391,7 @@ async fn styling_text_reads_its_size_and_not_its_transform() {
 #[tokio::test(flavor = "multi_thread")]
 async fn text_size_changes_read_the_hug_parents_limits() {
     let failures = case(
-        "format.increaseFontSize parent limits",
+        "text.style font size parent limits",
         |f| {
             prepare(f, |d| {
                 let parent = d.execute("frame.add", json!({"parent":f.destination,"width":100,"height":100})).unwrap()["id"].clone();
@@ -397,12 +402,15 @@ async fn text_size_changes_read_the_hug_parents_limits() {
                 let before = width(d);
                 d.execute("format.increaseFontSize", json!({"ids":[text]})).unwrap();
                 let after = width(d);
+                // The size one step up is the size the agent's write gives.
+                let size =
+                    d.session().doc().unwrap().node(kition_design_doc::NodeId(text.as_u64().unwrap())).unwrap().kind.text().unwrap().style.font_size;
                 d.execute("edit.undo", json!({})).unwrap();
                 assert!(after > before, "{before} -> {after}");
-                json!({"parent":parent,"text":text,"limit":(before+after)/2.0})
+                json!({"parent":parent,"text":text,"limit":(before+after)/2.0,"size":size})
             })
         },
-        |_, made| ("format.increaseFontSize", json!({"ids":[made["text"]]})),
+        |_, made| ("text.style", json!({"id":made["text"],"fontSize":made["size"]})),
         |_, made| vec![("node.set", json!({"id":made["parent"],"props":{"maxWidth":made["limit"]}}))],
         |_, made| vec![("node.set", json!({"id":made["parent"],"props":{"opacity":0.5}}))],
     )
@@ -424,9 +432,14 @@ async fn inserted_vectors_and_images_read_the_parents_limits() {
                 let width = d.session().doc().unwrap().node(kition_design_doc::NodeId(parent.as_u64().unwrap())).unwrap().width;
                 json!({"parent":parent,"limit":width+if command == "vector.add" {50.0} else {1.0}})
             }),
-            |_, made| (command, if command == "vector.add" { json!({"parent":made["parent"],"path":"M0 0 L100 100"}) } else {
-                json!({"parent":made["parent"],"data":"iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAFElEQVR4nGP8z8DwnwEJMDGgAQBVBgICyX5rtAAAAABJRU5ErkJggg=="})
-            }),
+            |f, made| if command == "vector.add" {
+                ("node.add", json!({"kind":"vector","parent":made["parent"],"frame":{"x":0,"y":0,"width":100,"height":100},"props":{"d":"M0 0 L100 100"}}))
+            } else {
+                // The picture is a workspace file, as an agent places one.
+                let png = base64::Engine::decode(&base64::engine::general_purpose::STANDARD, "iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAFElEQVR4nGP8z8DwnwEJMDGgAQBVBgICyX5rtAAAAABJRU5ErkJggg==").unwrap();
+                std::fs::write(f.workspace.path().join("pixel.png"), png).unwrap();
+                ("image.place", json!({"path":"pixel.png","parent":made["parent"],"frame":{"x":0,"y":0}}))
+            },
             |_, made| vec![("node.set", json!({"id":made["parent"],"props":{"maxWidth":made["limit"]}}))],
             |_, made| vec![("node.set", json!({"id":made["parent"],"props":{"opacity":0.5}}))],
         ).await);
@@ -445,14 +458,14 @@ async fn a_name_write_does_not_hold_appearance_or_tree_position() {
             "move" => f.colleague(&[("transform.move", json!({"ids":[f.a],"dx":70}))]),
             _ => f.colleague(&[("node.reorder", json!({"id":f.a,"index":1}))]),
         }
-        applied(&f.write(&basis, "object.rename", json!({"ids":[f.a],"name":"Agent"})).await);
+        applied(&f.write(&basis, "node.set", json!({"ids":[f.a],"props":{"name":"Agent"}})).await);
         assert_eq!(f.node(f.a)["name"], "Agent");
         f.shutdown().await;
     }
 }
 
-/// Held-more objects: an explicit paste offset reads the copied layers, not another layer
-/// selected in the editor after the copy.
+/// Held-more objects: a copy of a layer at an offset reads the copied layer, not another layer.
+/// (An agent copies with edit.duplicate; copy and paste are the person's, decision 2026-12-11.)
 #[tokio::test(flavor = "multi_thread")]
 async fn copying_a_layer_does_not_hold_an_unrelated_layer() {
     let f = Fixture::new(Guard::Premise);
@@ -462,8 +475,7 @@ async fn copying_a_layer_does_not_hold_an_unrelated_layer() {
         .call(
             "run",
             json!({"basis":basis,"steps":[
-                {"command":"edit.copy","params":{"ids":[f.a]}},
-                {"command":"edit.paste","params":{"parent":f.destination,"x":500,"y":500}}
+                {"command":"edit.duplicate","params":{"ids":[f.a],"dx":500,"dy":500}}
             ]}),
         )
         .await;
@@ -473,9 +485,8 @@ async fn copying_a_layer_does_not_hold_an_unrelated_layer() {
 
 /// A saved preset is a named record. Replacing another record does not change the result.
 #[tokio::test(flavor = "multi_thread")]
-async fn a_saved_preset_holds_its_record_and_not_other_presets() {
-    let failures = case(
-        "image.savePreset",
+async fn saving_an_image_preset_is_refused_to_an_agent() {
+    closed(
         |f| {
             prepare(f, |d| {
                 d.execute("image.savePreset", json!({"name":"Mine","filters":{"exposure":0.1}})).unwrap();
@@ -486,15 +497,16 @@ async fn a_saved_preset_holds_its_record_and_not_other_presets() {
         |_, _| ("image.savePreset", json!({"name":"Mine","filters":{"exposure":0.3}})),
         |_, _| vec![("image.savePreset", json!({"name":"Mine","filters":{"exposure":0.8}}))],
         |_, _| vec![("image.savePreset", json!({"name":"Other","filters":{"exposure":0.8}}))],
+        &kept("image.savePreset"),
     )
     .await;
-    assert!(failures.is_empty(), "{failures:?}");
 }
 
-/// Vertex edits address the network, so changing that network interferes while appearance
-/// changes on the same vector survive.
+/// Vertex edits in a vector edit session are the person's (decision 2026-12-11): after a change
+/// of the network or of the appearance, an agent's session is refused naming the kept way (the
+/// whole path in node.set).
 #[tokio::test(flavor = "multi_thread")]
-async fn a_vector_network_edit_does_not_hold_unread_appearance() {
+async fn a_vertex_edit_in_a_vector_session_is_refused_to_an_agent() {
     for necessary in [true, false] {
         let f = Fixture::new(Guard::Premise);
         let vector = prepare(&f, |d| id(&d.execute("vector.add", json!({"path":"M0 0 L40 0 L40 40","parent":f.destination})).unwrap()));
@@ -504,19 +516,11 @@ async fn a_vector_network_edit_does_not_hold_unread_appearance() {
         } else {
             f.colleague(&[("node.set", json!({"id":vector,"props":{"opacity":0.4}}))]);
         }
-        let answer = f
-            .call(
-                "run",
-                json!({"basis":basis,"steps":[
-                    {"command":"vector.edit.begin","params":{"ids":[vector]}},
-                    {"command":"vector.edit.moveVertices","params":{"vertices":[0],"dx":1,"dy":0}}
-                ]}),
-            )
-            .await;
-        assert_eq!(answer["error"]["code"] == "conflict", necessary, "{answer}");
-        if !necessary {
-            applied(&answer);
-        }
+        let steps = json!([
+            {"command":"vector.edit.begin","params":{"ids":[vector]}},
+            {"command":"vector.edit.moveVertices","params":{"vertices":[0],"dx":1,"dy":0}}
+        ]);
+        refused_to_agent(&f, &basis, steps, &kept("vector.edit.begin")).await;
         f.shutdown().await;
     }
 }

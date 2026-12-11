@@ -1,7 +1,7 @@
 format: 1
 id: regressions/issue-design-audited-families
 feature: design.agent.ids
-intent: Data fill, variable import, dev marks and resolution, code links, table edits, votes and shape builder refuse a colleague change of what they read while an unrelated change applies; vector edit mode, repeated duplicate and paste declare the objects their session state points at.
+intent: Data fill, variable import, dev marks and resolution, code links, table edits, votes and shape builder are the person's (decision 2026-12-11); after a colleague's change of what they read, or an unrelated change, an agent's call is refused naming the kept way and the file is as the colleague left it; vector edit mode, repeated duplicate and paste declare the objects their session state points at.
 layer: gate
 dimension: collab
 source: { kind: synthetic, from: Kition Design code review, license: Apache-2.0 }

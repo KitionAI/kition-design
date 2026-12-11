@@ -22,8 +22,10 @@ async fn check(f: &Fixture, basis: &Value, command: &str, params: Value, necessa
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn pruning_reads_alias_edges_and_not_unrelated_literal_values() {
-    let mut failures = Vec::new();
+/// Accepting a library's updates is the person's (decision 2026-12-11): after the colleague's
+/// change of an alias or of a literal value, the agent's library.acceptUpdates is refused naming
+/// the kept way, and the file is as the colleague left it.
+async fn accepting_library_updates_is_refused_to_an_agent() {
     for necessary in [true, false] {
         let f = Fixture::new(Guard::Premise);
         let path = "Resource Library.kdesign";
@@ -44,17 +46,16 @@ async fn pruning_reads_alias_edges_and_not_unrelated_literal_values() {
         let basis = f.basis().await;
         let value = if necessary { json!({"alias":made["copied"]}) } else { json!(2) };
         f.colleague(&[("variable.set", json!({"variable":made["plain"],"value":value}))]);
-        if let Some(failure) = check(&f, &basis, "library.acceptUpdates", json!({"ids":[made["link"]]}), necessary).await {
-            failures.push(failure);
-        }
+        let steps = json!([{"command":"library.acceptUpdates","params":{"ids":[made["link"]]}}]);
+        refused_to_agent(&f, &basis, steps, &kept("library.acceptUpdates")).await;
         f.shutdown().await;
     }
-    assert!(failures.is_empty(), "{}", failures.join("\n"));
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn a_literal_mode_action_holds_the_named_mode() {
-    let mut failures = Vec::new();
+/// Prototype interactions are the person's (decision 2026-12-11): after the colleague renamed
+/// the named mode or another, the agent's proto.interaction.add is refused naming the kept way.
+async fn a_mode_action_interaction_is_refused_to_an_agent() {
     for necessary in [true, false] {
         let f = Fixture::new(Guard::Premise);
         prepare(&f, |d| d.execute("variable.addCollection", json!({"name":"Colors","modes":["Light","Dark"]})).unwrap());
@@ -62,12 +63,9 @@ async fn a_literal_mode_action_holds_the_named_mode() {
         let mode = if necessary { "Dark" } else { "Light" };
         f.colleague(&[("variable.renameMode", json!({"collection":"Colors","mode":mode,"name":"Dawn"}))]);
         let params = json!({"id":f.a,"action":{"kind":"setVariableMode","collection":"Colors","mode":"Dark"}});
-        if let Some(failure) = check(&f, &basis, "proto.interaction.add", params, necessary).await {
-            failures.push(failure);
-        }
+        refused_to_agent(&f, &basis, json!([{"command":"proto.interaction.add","params":params}]), &kept("proto.interaction.add")).await;
         f.shutdown().await;
     }
-    assert!(failures.is_empty(), "{}", failures.join("\n"));
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -84,8 +82,9 @@ async fn property_setters_do_not_hold_unrelated_variable_modes() {
             } else {
                 f.colleague(&[("variable.setMode", json!({"ids":[f.a],"collection":"Colors","mode":"Dark"}))]);
             }
-            let value = if property == "opacity" { json!(0.8) } else { json!({"rgb": "#00FF00"}) };
-            if let Some(failure) = check(&f, &basis, "node.set", json!({"id":f.a,"props":{property:value}}), necessary).await {
+            let (member, value) =
+                if property == "opacity" { ("opacity", json!(0.8)) } else { ("fills", json!([{"kind":"solid","color":{"rgb": "#00FF00"}}])) };
+            if let Some(failure) = check(&f, &basis, "node.set", json!({"ids":[f.a],"props":{member:value}}), necessary).await {
                 failures.push(format!("{property}: {failure}"));
             }
             f.shutdown().await;
@@ -95,8 +94,9 @@ async fn property_setters_do_not_hold_unrelated_variable_modes() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn importing_a_new_mode_holds_unimported_default_values() {
-    let mut failures = Vec::new();
+/// Importing variables is the person's (decision 2026-12-11): after each of the colleague's five
+/// changes, the agent's variable.import is refused naming the kept way.
+async fn importing_variables_is_refused_to_an_agent() {
     for change in ["default value", "default mode", "new local variable", "nondefault value", "other collection"] {
         let f = Fixture::new(Guard::Premise);
         let made = prepare(&f, |d| {
@@ -122,11 +122,8 @@ async fn importing_a_new_mode_holds_unimported_default_values() {
             _ => ("variable.set", json!({"variable":made["other"],"value":9})),
         };
         f.colleague(&[edit]);
-        let necessary = !matches!(change, "nondefault value" | "other collection");
-        if let Some(failure) = check(&f, &basis, "variable.import", json!({"variables":made["imported"]}), necessary).await {
-            failures.push(format!("{change}: {failure}"));
-        }
+        let steps = json!([{"command":"variable.import","params":{"variables":made["imported"]}}]);
+        refused_to_agent(&f, &basis, steps, &kept("variable.import")).await;
         f.shutdown().await;
     }
-    assert!(failures.is_empty(), "{}", failures.join("\n"));
 }

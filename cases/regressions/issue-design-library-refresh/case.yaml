@@ -1,7 +1,7 @@
 format: 1
 id: regressions/issue-design-library-refresh
 feature: design.agent.ids
-intent: Library refresh, swap and pruning hold consumed local copies and user membership across independent file writes while unrelated edits apply.
+intent: Library refresh, swap and pruning are the person's (decision 2026-12-11); after an independent file write, related or unrelated, an agent's call is refused naming the kept way and the file is as the other writer saved it.
 layer: gate
 dimension: collab
 source: { kind: synthetic, from: Kition Design code review, license: Apache-2.0 }

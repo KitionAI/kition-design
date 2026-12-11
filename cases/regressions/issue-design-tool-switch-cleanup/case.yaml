@@ -1,14 +1,14 @@
 format: 1
 id: regressions/issue-design-tool-switch-cleanup
 feature: design.agent.ids
-intent: Tool switches that end vector editing declare file writes and hold the edited layers whose geometry decides cleanup.
+intent: Tool switches that end vector editing declare file writes and hold the edited layers whose geometry decides cleanup; for an agent the vector session and the tools are the person's (decision 2026-12-11) and its run is refused naming the kept way.
 layer: gate
 dimension: collab
 source: { kind: synthetic, from: Kition Design code review (session cleanup), license: Apache-2.0 }
 input: []
 steps:
   - cargo-test: { package: kition-design-kit, test: vector_session_writes, filter: tool_switches }
-  - cargo-test: { package: kition-design, test: outside, filter: tool_switch_cleanup }
+  - cargo-test: { package: kition-design, test: outside, filter: a_tool_switch_leaving_a_vector_session_is_refused_to_an_agent }
 expected:
   - { actual: exit, compare: exit, value: 0 }
 since: "2026-11-17"
