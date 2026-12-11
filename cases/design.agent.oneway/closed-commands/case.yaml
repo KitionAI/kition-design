@@ -1,0 +1,19 @@
+format: 1
+id: design.agent.oneway/closed-commands
+feature: design.agent.oneway
+intent: >-
+  Every command and parameter kit.json keeps for the person (agent.editorOnly) is refused to an agent, the refusal names
+  the way an agent does it, and the design is as it was.
+layer: gate
+source:
+  kind: synthetic
+  from: bindings/wasm/tests/closed_to_agents.rs
+  license: Apache-2.0
+input: []
+steps:
+  - cargo-test: { package: kition-design-kit, test: closed_to_agents, filter: every_closed_command_and_parameter_is_refused_naming_the_kept_way }
+expected:
+  - actual: out:cargo-test
+    compare: exit
+    value: 0
+since: "2026-12-11"

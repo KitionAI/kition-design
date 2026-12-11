@@ -1,0 +1,18 @@
+format: 1
+id: design.agent.oneway/persons-commands-keep-their-effect
+feature: design.agent.oneway
+intent: >-
+  The commands closed to agents keep their effect for the person: Round to Pixels acts on exactly the selected layers, selecting a layer and choosing a page navigate, page.inspect lists any page without going there, and page.go answers the page and goes there.
+layer: gate
+source:
+  kind: synthetic
+  from: bindings/wasm/tests/context.rs
+  license: Apache-2.0
+input: []
+steps:
+  - cargo-test: { package: kition-design-kit, test: context, filter: "a_persons_" }
+expected:
+  - actual: out:cargo-test
+    compare: exit
+    value: 0
+since: "2026-12-11"

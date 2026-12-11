@@ -1,0 +1,18 @@
+format: 1
+id: design.agent.oneway/layout-reflow-premises
+feature: design.agent.oneway
+intent: >-
+  An agent's node.set of an auto layout member (layout.gap) rests on the frame's layout and each child's size, so another writer's resize of a child refuses it, and an unrelated change does not; the search write by ids holds the text it replaces.
+layer: gate
+source:
+  kind: synthetic
+  from: bindings/headless/tests/outside/review.rs
+  license: Apache-2.0
+input: []
+steps:
+  - cargo-test: { package: kition-design, test: outside, filter: "review::normalization_search_and_layout_dependencies" }
+expected:
+  - actual: out:cargo-test
+    compare: exit
+    value: 0
+since: "2026-12-11"

@@ -1,0 +1,18 @@
+format: 1
+id: design.agent.oneway/typed-id-premises
+feature: design.agent.oneway
+intent: >-
+  For one kept write of each family, through the tools with a basis: another writer's change of what the write reads on the same object refuses it as a conflict naming that object by its typed id (shape:<n>, page:<n>) with the file unchanged, and a change of an unrelated layer lets it apply with both changes in the file.
+layer: gate
+source:
+  kind: synthetic
+  from: bindings/headless/tests/outside.rs
+  license: Apache-2.0
+input: []
+steps:
+  - cargo-test: { package: kition-design, test: outside, filter: "every_kept_write_family_holds_what_it_reads_by_the_typed_id" }
+expected:
+  - actual: out:cargo-test
+    compare: exit
+    value: 0
+since: "2026-12-11"

@@ -1,0 +1,18 @@
+format: 1
+id: design.agent.oneway/allow-list
+feature: design.agent.oneway
+intent: >-
+  The agent's check is an allow-list: every command of the person's catalogue is either offered to agents (a kept command or one shared as it is) or in kit.json's agent.editorOnly, never both and never neither, and design_commands lists every command offered.
+layer: gate
+source:
+  kind: synthetic
+  from: bindings/wasm/tests/closed_to_agents.rs
+  license: Apache-2.0
+input: []
+steps:
+  - cargo-test: { package: kition-design-kit, test: closed_to_agents, filter: "every_command_is_the_agents_or_the_persons_exactly_once" }
+expected:
+  - actual: out:cargo-test
+    compare: exit
+    value: 0
+since: "2026-12-11"

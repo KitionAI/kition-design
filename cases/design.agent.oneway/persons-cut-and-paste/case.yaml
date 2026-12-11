@@ -1,0 +1,18 @@
+format: 1
+id: design.agent.oneway/persons-cut-and-paste
+feature: design.agent.oneway
+intent: >-
+  A person's cut that names its layers keeps them on the clipboard for the paste that follows; an agent's cut and paste are refused naming edit.duplicate.
+layer: gate
+source:
+  kind: synthetic
+  from: bindings/wasm/tests/read_defects.rs
+  license: Apache-2.0
+input: []
+steps:
+  - cargo-test: { package: kition-design-kit, test: read_defects, filter: "cut_by_id" }
+expected:
+  - actual: out:cargo-test
+    compare: exit
+    value: 0
+since: "2026-12-11"

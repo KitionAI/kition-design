@@ -55,6 +55,16 @@ features:
     requirements: [AX13]
     cases: [design.agent.context/check-context, design.agent.context/create-then-act, design.agent.context/editor-state-hidden, design.agent.context/explicit-parent, design.agent.context/failed-command, design.agent.context/failed-run, design.agent.context/hooks-no-edit, design.agent.context/inspect-by-page-id, design.agent.context/navigation, design.agent.context/on-drives-selection, design.agent.context/page-inspect, design.agent.context/published-commands, design.agent.context/reads-declared, design.agent.context/refused-contexts, design.agent.context/two-pages-one-run, design.agent.context/two-pages-run, regressions/issue-design-call-context, regressions/issue-design-pin-reread]
     since: "2026-11-17"
+  - id: design.agent.oneway
+    title: One way for each thing an agent does, refused otherwise naming that way
+    dimension: [ai]
+    priority: P0
+    status: has
+    commands: [node.add, node.set, text.style, node.transform, node.reparent]
+    paths: [bindings/wasm/src/face/mod.rs, bindings/wasm/src/face/ids.rs, bindings/wasm/src/face/kept.rs, bindings/wasm/src/face/props.rs, agent/guide.md, kit.json]
+    requirements: [AX13]
+    cases: [design.agent.oneway/allow-list, design.agent.oneway/closed-commands, design.agent.oneway/guide-example, design.agent.oneway/layout-reflow-premises, design.agent.oneway/persons-commands-keep-their-effect, design.agent.oneway/persons-cut-and-paste, design.agent.oneway/typed-id-premises]
+    since: "2026-12-11"
   - id: design.agent.preview
     title: The agent's preview is a pure function of the design and an explicit view
     dimension: [ai]

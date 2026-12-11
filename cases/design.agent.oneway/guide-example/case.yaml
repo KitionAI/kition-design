@@ -1,0 +1,19 @@
+format: 1
+id: design.agent.oneway/guide-example
+feature: design.agent.oneway
+intent: >-
+  The agent guide's start section stays within 3,500 characters, and its design_run example runs as written on a new
+  design, with the page id design_inspect lists where the example writes "page:…".
+layer: gate
+source:
+  kind: synthetic
+  from: bindings/headless/tests/guide_example.rs
+  license: Apache-2.0
+input: []
+steps:
+  - cargo-test: { package: kition-design, test: guide_example, filter: the_start_section }
+expected:
+  - actual: out:cargo-test
+    compare: exit
+    value: 0
+since: "2026-12-11"
