@@ -569,7 +569,7 @@ impl KitDocument for DesignDocument {
 
     /// The design as an agent reads it through the person's open editor (`ai/inspect`): what the
     /// headless kit answers its agent ([`serve_agents`]), pages by their ids (`page:<n>`) and
-    /// without the editor's state (`kit.json` `editorState`: the current page, the selection, the
+    /// without the editor's state (`kit.json` `engine.editorState`: the current page, the selection, the
     /// view), whatever this page's own switch says. The editor's own reads stay
     /// [`KitDocument::inspect`].
     fn agent_inspect(&self) -> Result<Value, String> {

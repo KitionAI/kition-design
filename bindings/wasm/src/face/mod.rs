@@ -43,7 +43,7 @@ pub(crate) fn editor_only() -> &'static Map<String, Value> {
     })
 }
 
-/// The editor's state `kit.json` names (`editorState`): the current page, the selection, the
+/// The editor's state `kit.json` names (`engine.editorState`): the current page, the selection, the
 /// view, the edit modes. The headless kit leaves them out of what its agent reads
 /// (`kition_kit::document_content`); the open editor's agent reads ([`crate::DesignDocument`]'s
 /// `agent_inspect`) leave them out the same way.
@@ -52,7 +52,7 @@ pub(crate) fn editor_state() -> &'static [String] {
     KEYS.get_or_init(|| {
         let manifest: Value = serde_json::from_str(include_str!("../../../../kit.json")).unwrap_or(Value::Null);
         manifest
-            .get("editorState")
+            .pointer("/engine/editorState")
             .and_then(Value::as_array)
             .map(|keys| keys.iter().filter_map(Value::as_str).map(str::to_owned).collect())
             .unwrap_or_default()
