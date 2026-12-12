@@ -69,7 +69,7 @@ const ALLOW: &[(&str, &str, &str)] = &[
 #[test]
 fn every_integer_id_parameter_is_marked() {
     let doc = DesignDocument::create("Ids.kdesign", 320, 240).unwrap();
-    let commands = doc.commands();
+    let commands = doc.agent_commands();
     for (command, path, reason) in ALLOW {
         assert!(!reason.is_empty());
         let command = commands.iter().find(|c| c.id == *command).unwrap();

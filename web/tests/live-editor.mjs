@@ -65,7 +65,8 @@ try {
   await run('select.set', { ids: [shape] })
   const durable = async id => designKit(async id => {
     const snapshot = JSON.parse(new TextDecoder().decode(await window.designKit.invoke('snapshot')))
-    return Object.keys(snapshot.objects).find(key => String(snapshot.objects[key]?.key) === String(id))
+    // The object model keys a layer by its id (`shape:<n>`), the engine's number with its prefix.
+    return Object.keys(snapshot.objects).find(key => String(snapshot.objects[key]?.key) === 'shape:' + id)
   }, id)
   const object = await durable(shape)
   assert(object, 'the layer has a durable ID')

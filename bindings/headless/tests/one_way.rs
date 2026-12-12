@@ -167,7 +167,7 @@ async fn each_command_offered_lists_what_it_takes_and_refuses_what_it_does_not()
     let ws = Workspace::new();
     ws.ok("design_create", json!({ "path": "Plan.kdesign" })).await;
     let doc = DesignDocument::create("Plan.kdesign", 400, 300).unwrap();
-    let offered: Vec<String> = doc.commands().into_iter().map(|c| c.id).filter(|id| DesignDocument::offered_to_agents(id)).collect();
+    let offered: Vec<String> = doc.agent_commands().into_iter().map(|c| c.id).filter(|id| DesignDocument::offered_to_agents(id)).collect();
     assert!(offered.len() >= 40, "{offered:?}");
     let before = ws.read("Plan.kdesign");
     for id in &offered {

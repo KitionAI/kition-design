@@ -730,10 +730,10 @@ fn editor_of(row: &Row) -> BTreeSet<String> {
 fn writes() -> BTreeSet<String> {
     let (bytes, roles) = fixture();
     let mut doc = open(bytes);
-    let mut writes: BTreeSet<String> = doc.commands().into_iter().filter(|c| c.mutates).map(|c| c.id).collect();
+    let mut writes: BTreeSet<String> = doc.agent_commands().into_iter().filter(|c| c.mutates).map(|c| c.id).collect();
     let v = roles.iter().find(|(role, _)| *role == "$V").unwrap().1.clone();
     doc.execute("vector.edit.begin", json!({ "id": v })).unwrap();
-    writes.extend(doc.commands().into_iter().filter(|c| c.mutates).map(|c| c.id));
+    writes.extend(doc.agent_commands().into_iter().filter(|c| c.mutates).map(|c| c.id));
     writes
 }
 
@@ -747,7 +747,7 @@ fn only(command: &str) -> bool {
 #[test]
 fn every_write_rests_on_what_its_handler_reads() {
     let (bytes, _) = fixture();
-    let commands = open(bytes).commands();
+    let commands = open(bytes).agent_commands();
     let mut report = Vec::new();
     let mut machine = Vec::new();
     let mut broken = Vec::new();

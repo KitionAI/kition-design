@@ -76,7 +76,7 @@ mod tests {
     #[test]
     fn every_file_parameter_is_declared() {
         let doc = crate::DesignDocument::create("Untitled.kdesign", 64, 64).unwrap_or_else(|error| panic!("{error}"));
-        let problems = kition_kit::files::check(&doc.commands(), FILES, NOT_FILES);
+        let problems = kition_kit::files::check(&doc.agent_commands(), FILES, NOT_FILES);
         assert!(problems.is_empty(), "{problems:#?}");
     }
 }

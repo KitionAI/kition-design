@@ -44,7 +44,9 @@ try {
     const result = await page.evaluate(async ({ title, frame, pageId }) => {
       const { ai, model } = window.devHost.connection()
       const seen = await ai.inspect({})
-      const read = await ai.run([{ command: 'page.inspect', params: { id: pageId } }, { command: 'node.get', params: { id: title } }], false)
+      // The page's and the layer's reads are the editor's (page.inspect is closed to agents): the
+      // host reads them, as the viewer's editor does; page.inspect names the page by its id.
+      const read = await ai.run([{ command: 'page.inspect', params: { id: 'page:' + pageId } }, { command: 'node.get', params: { id: title } }], false, { origin: 'system' })
       const edit = { command: 'object.rename', params: { ids: [frame], name: 'Edited' } }
       const refused = []
       for (const call of [() => ai.run([edit], false), () => ai.run([edit], false, { draft: true }), () => model.batch({ ops: [{ op: 'command', id: edit.command, params: edit.params }] })]) {
@@ -63,7 +65,9 @@ try {
       ['text.edit.preedit', { text: 'Changed' }],
       ['text.preview', { command: 'text.style', params: { id: title, fontSize: 99 } }],
     ]) {
-      await assert.rejects(page.evaluate(step => window.devHost.connection().ai.run([step], false), { command, params }), /read.only/i, command)
+      // The person's steps (a comment's reader, `author` of comment.markRead, is the editor's, closed
+      // to agents): the host sends them, and the viewer refuses every one.
+      await assert.rejects(page.evaluate(step => window.devHost.connection().ai.run([step], false, { origin: 'system' }), { command, params }), /read.only/i, command)
     }
   }
 

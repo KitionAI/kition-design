@@ -19,7 +19,7 @@ const SERVER_LIBRARY: &[&str] = &["library.publishToServer", "library.usage"];
 #[test]
 fn no_offered_command_reaches_the_network() {
     let doc = DesignDocument::create("Design.kdesign", 400, 300).unwrap();
-    let offered: Vec<String> = doc.commands().into_iter().map(|c| c.id).collect();
+    let offered: Vec<String> = doc.agent_commands().into_iter().map(|c| c.id).collect();
     for id in &offered {
         assert!(!ONLINE.iter().any(|prefix| id.starts_with(prefix)), "{id} is offered");
         assert!(!SERVER_LIBRARY.contains(&id.as_str()), "{id} is offered");
