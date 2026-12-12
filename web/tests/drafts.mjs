@@ -77,7 +77,9 @@ try {
   // a. The person's edit, then the agent's draft of another.
   step('a: the person draws, the agent drafts')
   await draw('Person A', -3000)
-  await agent('shape.rectangle', { x: -2900, y: -3000, width: 40, height: 40, props: { name: 'From the draft' } }, true)
+  // The agent's one way to make a layer (shape.rectangle is the editor's): node.add on the first page.
+  const firstPage = 'page:' + (await designKit(() => window.designKit.inspect.pages[0].id))
+  await agent('node.add', { kind: 'rectangle', parent: firstPage, frame: { x: -2900, y: -3000, width: 40, height: 40 }, props: { name: 'From the draft' } }, true)
   const drafted = JSON.stringify(await page.evaluate(() => window.devHost.connection().ai.inspect({ draft: true })))
   assert.ok((await page.evaluate(() => window.devHost.connection().draft.state())).state !== 'none', 'the draft is open')
   const before = await layers()

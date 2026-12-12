@@ -41,8 +41,10 @@ fn workspace(name: &str) -> PathBuf {
     std::fs::canonicalize(dir).unwrap()
 }
 
-/// The kit with the files of `root` served by a host folder.
+/// The kit with the files of `root` served by a host folder, as `kition-design` serves it to
+/// Kition's agent (its `main` turns the agent face on, `serve_agents`).
 fn kit(root: &Path) -> (Headless<DesignDocument>, HostFolder) {
+    kition_design_kit::serve_agents();
     let info = KitInfo::from_manifest(MANIFEST, kition_design_kit::SANDBOXED, kition_design_kit::EDITOR_STATE).unwrap();
     let mut kit = Headless::<DesignDocument>::new(info);
     let folder = HostFolder::new(root).unwrap();
