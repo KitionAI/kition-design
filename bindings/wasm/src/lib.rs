@@ -259,6 +259,71 @@ impl DesignDocument {
         SERVES_AGENTS.load(std::sync::atomic::Ordering::Relaxed) || self.is_agent()
     }
 
+    /// [`KitDocument::inspect`]'s reads, for an agent (`for_agent`: pages by their ids) or for the
+    /// person's editor (the engine's numbers).
+    pub(crate) fn inspected(&self, for_agent: bool) -> Result<Value, String> {
+        let ds = self.ds()?;
+        let doc = &ds.doc;
+        let area = self.area();
+        let (undo, redo) = self.session.undo_depth();
+        let pages: Vec<Value> = doc
+            .pages
+            .iter()
+            .enumerate()
+            .filter_map(|(index, id)| {
+                doc.node(*id).map(|page| {
+                    if for_agent {
+                        json!({ "id": face::ids::typed(doc, *id), "name": page.name, "layers": page.children.len() })
+                    } else {
+                        json!({ "id": id, "index": index, "name": page.name, "layers": page.children.len() })
+                    }
+                })
+            })
+            .collect();
+        // A weak reference distinguishes successive allocations even across undo and preview.
+        // It observes in-place edits through Arc::make_mut without retaining a document snapshot.
+        let mut content = self.inspected_content.borrow_mut();
+        let current = Arc::downgrade(doc);
+        if !content.0.ptr_eq(&current) {
+            content.0 = current;
+            content.1 += 1;
+        }
+        let selection_bounds = doc.bounds_of(&ds.selection).map(|b| area.rect_json(b));
+        let first_frame = doc
+            .node(ds.page)
+            .and_then(|page| page.children.iter().find_map(|c| doc.node(*c).filter(|n| n.kind.is_frame_like() && n.visible).map(|n| n.id)))
+            .and_then(|id| doc.world_bounds(id));
+        Ok(json!({
+            "canUndo": undo > 0,
+            "removedEdits": self.removed_edits,
+            "contentRevision": content.1,
+            "canRedo": redo > 0,
+            "name": doc.name,
+            "kind": doc.kind.id(),
+            "area": area.to_json(),
+            "page": ds.page,
+            "pages": pages,
+            "background": query::page_background(doc, ds.page).to_css_hex(),
+            "selection": ds.selection,
+            "selectionArea": selection_bounds,
+            "layers": doc.nodes().filter(|n| !n.is_page()).count(),
+            // The current page's layers as the Layers panel lists them (at most 500).
+            "tree": kition_design_engine::inspect::layer_tree(doc, ds.page, 500).0,
+            "tool": self.session.tool.tool.id(),
+            // A pointer gesture runs (a drag, a resize, a marquee): the editor holds its panels until it ends.
+            "gesture": self.session.tool.busy(),
+            "editing": if ds.text_edit.is_some() { "text" } else if ds.vector_edit.is_some() { "vector" } else { "none" },
+            "textEdit": ds.text_edit.as_ref().map(|te| json!({ "id": te.id, "caret": te.caret, "anchor": te.anchor })),
+            "vectorEdit": ds.vector_edit.as_ref().map(|ve| json!({ "id": ve.id, "tool": ve.tool.id() })),
+            "initialArea": first_frame.or_else(|| doc.page_content_bounds(ds.page)).map(|b| area.rect_json(b)),
+            "colorProfile": doc.color_profile.id(),
+            "undo": self.session.undo_labels(1).first(),
+            "interaction": self.interaction_label(),
+            "hover": ds.hover,
+            "contentArea": doc.page_content_bounds(ds.page).map(|b| area.rect_json(b)),
+        }))
+    }
+
     pub(crate) fn ds(&self) -> Result<&kition_design_engine::DocState, String> {
         self.session.ds().map_err(engine_error)
     }
@@ -499,73 +564,38 @@ impl KitDocument for DesignDocument {
     /// by the canvas and the layers panel, see [`DesignDocument::set_hover`]) and the page's content
     /// (`contentArea`: the area the top-level layers cover in document pixels, null on an empty page).
     fn inspect(&self) -> Result<Value, String> {
-        let ds = self.ds()?;
-        let doc = &ds.doc;
-        let area = self.area();
-        let (undo, redo) = self.session.undo_depth();
-        let for_agent = self.reads_for_agent();
-        let pages: Vec<Value> = doc
-            .pages
-            .iter()
-            .enumerate()
-            .filter_map(|(index, id)| {
-                doc.node(*id).map(|page| {
-                    if for_agent {
-                        json!({ "id": face::ids::typed(doc, *id), "name": page.name, "layers": page.children.len() })
-                    } else {
-                        json!({ "id": id, "index": index, "name": page.name, "layers": page.children.len() })
-                    }
-                })
-            })
-            .collect();
-        // A weak reference distinguishes successive allocations even across undo and preview.
-        // It observes in-place edits through Arc::make_mut without retaining a document snapshot.
-        let mut content = self.inspected_content.borrow_mut();
-        let current = Arc::downgrade(doc);
-        if !content.0.ptr_eq(&current) {
-            content.0 = current;
-            content.1 += 1;
-        }
-        let selection_bounds = doc.bounds_of(&ds.selection).map(|b| area.rect_json(b));
-        let first_frame = doc
-            .node(ds.page)
-            .and_then(|page| page.children.iter().find_map(|c| doc.node(*c).filter(|n| n.kind.is_frame_like() && n.visible).map(|n| n.id)))
-            .and_then(|id| doc.world_bounds(id));
-        Ok(json!({
-            "canUndo": undo > 0,
-            "removedEdits": self.removed_edits,
-            "contentRevision": content.1,
-            "canRedo": redo > 0,
-            "name": doc.name,
-            "kind": doc.kind.id(),
-            "area": area.to_json(),
-            "page": ds.page,
-            "pages": pages,
-            "background": query::page_background(doc, ds.page).to_css_hex(),
-            "selection": ds.selection,
-            "selectionArea": selection_bounds,
-            "layers": doc.nodes().filter(|n| !n.is_page()).count(),
-            // The current page's layers as the Layers panel lists them (at most 500).
-            "tree": kition_design_engine::inspect::layer_tree(doc, ds.page, 500).0,
-            "tool": self.session.tool.tool.id(),
-            // A pointer gesture runs (a drag, a resize, a marquee): the editor holds its panels until it ends.
-            "gesture": self.session.tool.busy(),
-            "editing": if ds.text_edit.is_some() { "text" } else if ds.vector_edit.is_some() { "vector" } else { "none" },
-            "textEdit": ds.text_edit.as_ref().map(|te| json!({ "id": te.id, "caret": te.caret, "anchor": te.anchor })),
-            "vectorEdit": ds.vector_edit.as_ref().map(|ve| json!({ "id": ve.id, "tool": ve.tool.id() })),
-            "initialArea": first_frame.or_else(|| doc.page_content_bounds(ds.page)).map(|b| area.rect_json(b)),
-            "colorProfile": doc.color_profile.id(),
-            "undo": self.session.undo_labels(1).first(),
-            "interaction": self.interaction_label(),
-            "hover": ds.hover,
-            "contentArea": doc.page_content_bounds(ds.page).map(|b| area.rect_json(b)),
-        }))
+        self.inspected(self.reads_for_agent())
     }
 
-    /// The engine's commands with the upstream menus' titles, paths and shortcuts. Board-only
-    /// commands (`board.*`, the board tools) stay listed for board files and are disabled on
-    /// designs ([`commands`]).
+    /// The design as an agent reads it through the person's open editor (`ai/inspect`): what the
+    /// headless kit answers its agent ([`serve_agents`]), pages by their ids (`page:<n>`) and
+    /// without the editor's state (`kit.json` `editorState`: the current page, the selection, the
+    /// view), whatever this page's own switch says. The editor's own reads stay
+    /// [`KitDocument::inspect`].
+    fn agent_inspect(&self) -> Result<Value, String> {
+        let mut read = self.inspected(true)?;
+        if let Value::Object(map) = &mut read {
+            for key in face::editor_state() {
+                map.remove(key.trim_start_matches('/'));
+            }
+            // The person's last undo step's label, as the headless kit leaves it out too.
+            map.remove("undo");
+        }
+        Ok(read)
+    }
+
+    /// The engine's commands with the upstream menus' titles, paths and shortcuts, as the person's
+    /// editor runs them ([`DesignDocument::editor_commands`]); in the kit executable for agents
+    /// ([`serve_agents`]), the agent's ([`KitDocument::agent_commands`]). Board-only commands
+    /// (`board.*`, the board tools) stay listed for board files and are disabled on designs
+    /// ([`commands`]).
     fn commands(&self) -> Vec<KitCommand> {
+        self.catalogue(self.reads_for_agent())
+    }
+
+    /// The commands an agent is offered, in the kit executable and through the person's open
+    /// editor (`ai/commands`) alike: each command an agent runs in its one form ([`face::kept`]).
+    fn agent_commands(&self) -> Vec<KitCommand> {
         self.catalogue(true)
     }
 
@@ -661,7 +691,7 @@ impl KitDocument for DesignDocument {
 
 impl DesignDocument {
     /// The person's catalogue: every command as the engine and the person's editor take it, with
-    /// its parameters' schema ([`KitDocument::commands`] is the agent's).
+    /// its parameters' schema ([`KitDocument::agent_commands`] is the agent's).
     #[must_use]
     pub fn editor_commands(&self) -> Vec<KitCommand> {
         self.catalogue(false)

@@ -394,7 +394,7 @@ impl kition_kit::session::model::ReplicaPort for DesignDocument {
     }
 
     fn model_commands(&self) -> Vec<kition_kit::KitCommand> {
-        self.commands()
+        self.agent_commands()
     }
 
     /// A shared design with no file yet (a server's headless kit opening a sync room): the

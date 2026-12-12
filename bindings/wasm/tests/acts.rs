@@ -513,7 +513,7 @@ fn derived() -> BTreeMap<String, Reached> {
 fn every_command_declares_the_editor_state_its_code_reads_and_its_target() {
     let derived = derived();
     let doc = DesignDocument::create("Design.kdesign", 400, 300).unwrap();
-    let commands = doc.commands();
+    let commands = doc.agent_commands();
     if std::env::var("ACTS_PRINT").is_ok() {
         for command in &commands {
             if let Some((reads, ids)) = derived.get(&command.id) {
@@ -576,8 +576,10 @@ fn every_command_declares_the_editor_state_its_code_reads_and_its_target() {
 #[test]
 fn the_published_commands_pass_the_sdks_checks() {
     let doc = DesignDocument::create("Design.kdesign", 400, 300).unwrap();
-    let commands = doc.commands();
-    kition_kit::testing::check_commands(&commands, &[]).unwrap_or_else(|problems| panic!("{}", problems.join("\n")));
-    assert!(commands.iter().any(|c| c.targets == Some("ids")), "commands taking `ids` take `on`");
-    assert!(commands.iter().any(|c| c.reads.contains(&kition_kit::EditorState::Selection) && c.targets.is_some()));
+    // Both catalogues: the agent's (`agent_commands`) and the person's editor's (`commands`).
+    for commands in [doc.agent_commands(), doc.commands()] {
+        kition_kit::testing::check_commands(&commands, &[]).unwrap_or_else(|problems| panic!("{}", problems.join("\n")));
+        assert!(commands.iter().any(|c| c.targets == Some("ids")), "commands taking `ids` take `on`");
+        assert!(commands.iter().any(|c| c.reads.contains(&kition_kit::EditorState::Selection) && c.targets.is_some()));
+    }
 }
