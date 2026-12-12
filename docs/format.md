@@ -219,6 +219,8 @@ tool id `` + `key`.
 
 ### `Comment`
 
+tool id `comment:` + `key`.
+
 | Field | Kind | Value | Notes |
 | --- | --- | --- | --- |
 | `author` | string |  |  |
@@ -231,7 +233,7 @@ tool id `` + `key`.
 
 ### `CommentThread`
 
-tool id `` + `key`.
+tool id `thread:` + `key`.
 
 | Field | Kind | Value | Notes |
 | --- | --- | --- | --- |
@@ -317,7 +319,7 @@ tool id `` + `key`.
 | `frame` | json | [`Frame`](#frame) | optional, position, Where the layer is and its size. |
 | `hidden` | boolean |  | optional, "hidden" |
 | `instance` | json | [`InstanceOverrides`](#instanceoverrides) | optional, Instances and component properties. |
-| `key` | integer |  | optional, read-only, The layer's id, the one the kit's tools give it. |
+| `key` | string |  | optional, read-only, The layer's id, the one every tool answers and takes: `page:<n>` for a page, `shape:<n>` for every other layer. |
 | `kind` | json | [`NodeKind`](#nodekind) | What the layer is, and what that kind of layer holds. |
 | `layout` | json | [`AutoLayout`](#autolayout) | optional, A frame's auto layout. |
 | `locked` | boolean |  | optional, "locked" |
@@ -1100,7 +1102,7 @@ Told apart by `kind`:
 - `solid`: `color`: [`kdm.Color`](https://github.com/KitionAI/kition-sdk/blob/main/docs/platform/shared-types.md#kdmcolor)
 - `gradient`: `shape`: one of `linear`, `radial`, `angular`, `diamond`; `stops`: array of [`ColorStop`](#colorstop); `from`: [`UnitPoint`](#unitpoint); `to`: [`UnitPoint`](#unitpoint); `width`: [`UnitPoint`](#unitpoint)
 - `image`: `image`: string; `scaleMode`: one of `fill`, `fit`, `crop`, `tile`; `scale`: number; `rotation`: integer; `crop`: [number, number, number, number, number, number] (optional); `filters`: [`ImageFilters`](#imagefilters)
-- `pattern`: `source`: integer; `tile`: one of `grid`, `horizontalHex`, `verticalHex`; `scale`: number; `spacing`: [number, number]; `align`: one of `start`, `center`, `end`
+- `pattern`: `source`: string; `tile`: one of `grid`, `horizontalHex`, `verticalHex`; `scale`: number; `spacing`: [number, number]; `align`: one of `start`, `center`, `end`
 
 ### `ParaList`
 

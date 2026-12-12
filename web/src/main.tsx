@@ -48,7 +48,7 @@ const alone = window.setTimeout(() => {
 // history (the replica) and relays changes between people editing one design (Kit UI protocol
 // section 7). `checkpoints`: saved versions are the host's checkpoints of that history (section 7m).
 // The SDK announces live-editing after opening the engine against a host that offers it.
-void connectHost({ id: 'kit.design', version: manifest.version, capabilities: ['ai', 'replica', 'checkpoints', 'presence', 'lease', 'history-authors'], brand: manifest.ui?.brand, display: manifest.ui?.display, ui: KIT_UI, exports: manifest.exports, exportData: manifest.agent.export.data }).then(async (host) => {
+void connectHost({ id: 'kit.design', version: manifest.version, capabilities: ['ai', 'replica', 'checkpoints', 'presence', 'lease', 'history-authors'], brand: manifest.ui?.brand, display: manifest.ui?.display, ui: KIT_UI, exports: manifest.exports, exportData: manifest.agent.export.data, agent: manifest.agent }).then(async (host) => {
   window.clearTimeout(alone)
   const show = async (locale: string) => {
     const strings = await loadStrings(locale)
