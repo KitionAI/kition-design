@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.2.3
+
+- Creating a layer with properties through node.add is one undo step. Invalid properties leave the document and undo history unchanged.
+
 ## 0.2.2
 
 - The editor uses Kition SDK 0.2.2. Agents use the same commands and data types in the editor and in headless sessions.
