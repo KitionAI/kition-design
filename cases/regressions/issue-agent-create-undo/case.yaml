@@ -1,0 +1,23 @@
+format: 1
+id: regressions/issue-agent-create-undo
+feature: design.collab.live
+intent: >-
+  A person draws a rectangle and an agent creates a named text layer with node.add.
+  The person's Undo keeps the agent's text. One agent Undo then removes the entire
+  layer and Redo restores it with its properties. Invalid properties leave the
+  document and the agent's undo history unchanged.
+layer: gate
+dimension: collab
+source:
+  kind: issue
+  from: Kition Desktop design-open-editor with the published Design engine
+  license: owned
+input: []
+steps:
+  - cargo-test: { package: kition-design-kit, test: collab, filter: one_agent_undo_removes_the_text_layer_and_its_properties }
+  - cargo-test: { package: kition-design-kit, test: collab, filter: rejected_node_properties_leave_no_layer_or_undo_step }
+expected:
+  - actual: out:exit
+    compare: exit
+    value: 0
+since: "2026-12-12"

@@ -126,6 +126,42 @@ fn undo_and_redo_are_the_persons() {
     assert!(doc.can_undo(), "the person's rectangle is still theirs to undo");
 }
 
+#[test]
+fn one_agent_undo_removes_the_text_layer_and_its_properties() {
+    let mut doc = DesignDocument::open("Design.kdesign", &fixture()).unwrap();
+    let before = layers(&doc);
+    let agent = Origin::agent("agent:test");
+    let page = format!("page:{}", doc.inspect().unwrap()["pages"][0]["id"]);
+    rect(&mut doc, 300.0);
+    let params = json!({
+        "kind": "text", "parent": page, "frame": { "x": 500, "y": 100 },
+        "props": { "name": "Agent note", "text": "Agent note" }
+    });
+    doc.execute_as("node.add", params, &agent).unwrap();
+    assert_eq!(layers(&doc), before + 2);
+    assert!(doc.undo().unwrap().0);
+    assert_eq!(layers(&doc), before + 1);
+    assert!(doc.inspect().unwrap()["tree"].as_array().unwrap().iter().any(|node| node["name"] == "Agent note"));
+    doc.execute_as("edit.undo", json!({ "scope": "agent" }), &agent).unwrap();
+    assert_eq!(layers(&doc), before);
+    doc.execute_as("edit.redo", json!({ "scope": "agent" }), &agent).unwrap();
+    assert_eq!(layers(&doc), before + 1);
+    assert!(doc.inspect().unwrap()["tree"].as_array().unwrap().iter().any(|node| node["name"] == "Agent note"));
+}
+
+#[test]
+fn rejected_node_properties_leave_no_layer_or_undo_step() {
+    let mut doc = DesignDocument::open("Design.kdesign", &fixture()).unwrap();
+    let before = layers(&doc);
+    let version = doc.version().unwrap();
+    let page = format!("page:{}", doc.inspect().unwrap()["pages"][0]["id"]);
+    let params = json!({ "kind": "text", "parent": page, "frame": { "x": 10, "y": 20 }, "props": { "misspelled": true } });
+    assert!(doc.execute_as("node.add", params, &Origin::agent("agent:test")).is_err());
+    assert_eq!(layers(&doc), before);
+    assert_eq!(doc.version().unwrap(), version);
+    assert_eq!(doc.query("history", &json!({ "scope": "agent" })).unwrap()["undo"], json!([]));
+}
+
 /// Changes carry no blobs: the bundles are empty, and a bundle with bytes is refused.
 #[test]
 fn the_blob_bundles_are_empty_and_bytes_are_refused() {

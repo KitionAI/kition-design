@@ -638,9 +638,6 @@ fn node_add(doc: &mut DesignDocument, d: &Document, given: &Map<String, Value>) 
     if let Some(h) = frame.height {
         params["height"] = json!(h);
     }
-    let answer = engine(doc, &shape_command(kind), params)?;
-    let made = new_id(doc, d, &answer)?;
-    let id = ids::engine_id(&doc.ds()?.doc, &made["id"], "id", Names::Layer)?;
     let turned = frame.rotation.is_some() || frame.flip_h == Some(true) || frame.flip_v == Some(true);
     let mut look = given.get("props").and_then(Value::as_object).cloned().unwrap_or_default();
     if given.get("props").is_some_and(|p| !p.is_object() && !p.is_null()) {
@@ -652,15 +649,33 @@ fn node_add(doc: &mut DesignDocument, d: &Document, given: &Map<String, Value>) 
     if turned {
         look.insert("frame".into(), given["frame"].clone());
     }
-    if !look.is_empty() {
-        let typed_id = made["id"].clone();
-        if let Err(error) = set_one(doc, id, &look) {
-            // The layer is not kept half made: the call fails as a whole (R11).
-            let _ = engine(doc, "edit.delete", json!({ "ids": [id.0] }));
-            return Err(error.replace("node.set:", &format!("node.add (props, on the new layer {typed_id}):")));
-        }
+    let command = shape_command(kind);
+    if look.is_empty() {
+        let answer = engine(doc, &command, params)?;
+        return new_id(doc, d, &answer);
     }
-    Ok(made)
+
+    // Creating the layer and applying its properties are one agent edit. The person's
+    // gesture, if any, has been set aside by execute_as. Cancel the entire edit on error
+    // so undo cannot bring back a partially created layer.
+    let label = kition_design_engine::find_command(&command).map_or("Create layer", |spec| spec.label);
+    if !doc.begin_interaction(label)? {
+        return Err("busy: node.add needs its own undo step".into());
+    }
+    let result = (|| {
+        let answer = engine(doc, &command, params)?;
+        let made = new_id(doc, d, &answer)?;
+        let typed_id = &made["id"];
+        let id = ids::engine_id(&doc.ds()?.doc, typed_id, "id", Names::Layer)?;
+        set_one(doc, id, &look).map_err(|error| error.replace("node.set:", &format!("node.add (props, on the new layer {typed_id}):")))?;
+        Ok(made)
+    })();
+    if result.is_ok() {
+        doc.commit_interaction()?;
+    } else {
+        doc.cancel_interaction()?;
+    }
+    result
 }
 
 /// A place named by a neighbour (`before`) rests on the order of the siblings it goes among: where
