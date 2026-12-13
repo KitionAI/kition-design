@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The manifest declares KHP 202612. The document format is unchanged.
+
 ## 0.2.3
 
 - Creating a layer with properties through node.add is one undo step. Invalid properties leave the document and undo history unchanged.
