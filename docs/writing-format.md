@@ -21,8 +21,7 @@ design_run { "path": "<file>", "steps": [{ "command": "<command id>", "params": 
 A run is one step in the document's history. `design_commands` finds commands by words; the
 lists below are the whole catalogue. A parameter marked required must be given; a parameter left out
 takes the engine's default (listed where the engine states one). Commands marked (reads) answer
-without changing the document. Every time and duration is a number of seconds (`1.5`), as the
-parameters marked seconds below say; Kition converts it to the kit's own ticks.
+without changing the document.
 
 ## Value lists
 
@@ -109,7 +108,7 @@ No schema states a default; the parameter descriptions name the defaults that ex
   - `before` string, The neighbour the moved or new object goes before, by its id.
   - `ids` string[], required, The layers, by their ids (`["shape:12"]`), as design_inspect lists them.
   - `parent` string, required, Where the layer goes: a page's id (`page:<n>`) or a frame's, group's, section's or component's (`shape:<n>`).
-- `file.properties` (writes): Answers the file's facts (pages, frames, layers, components, styles, variables, images, comments, colour profile) and its metadata (its name); with set, changes the metadata.
+- `file.properties` (reads, writes with `set`): Answers the file's facts (pages, frames, layers, components, styles, variables, images, comments, colour profile) and its metadata (its name); with set, changes the metadata.
   - `set` object, The metadata to change.
 - `page.add` (writes): Adds an empty page; answers its id.
   - `before` string, The neighbour the moved or new object goes before, by its id.
