@@ -508,10 +508,17 @@ fn video_fill_keeps_its_clock_on_reopen() {
     assert!(!held.is_empty());
     let saved = doc.save_file(None).unwrap();
     let mut doc = DesignDocument::open("Proto.kdesign", &saved).unwrap();
+    assert!(!doc.dirty());
     assert_eq!(doc.wanted_assets(), [reference]);
     assert!(doc.add_asset(reference, b"wrong clip").is_err());
     assert!(doc.add_asset(reference, &held).unwrap());
     assert!(doc.wanted_assets().is_empty());
+    assert!(!doc.dirty(), "restoring an asset is not an edit");
+    let mut edited = DesignDocument::open("Proto.kdesign", &saved).unwrap();
+    edited.execute("frame.add", json!({"width":100,"height":50,"x":1100,"y":0})).unwrap();
+    assert!(edited.dirty());
+    assert!(edited.add_asset(reference, &held).unwrap());
+    assert!(edited.dirty(), "an asset arriving after an edit must not mark that edit saved");
     let answer = start(&mut doc, &a);
     assert_eq!(answer["state"]["nextDue"], 0.5);
     let first = rgba_at(&mut doc, json!({}), 60, 55);

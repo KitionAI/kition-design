@@ -555,7 +555,15 @@ impl Session {
     /// Answers whether the design now shows them.
     pub fn add_blobs(&mut self, blobs: &MemoryBlobs) -> Result<bool> {
         if self.active_kdm()?.add_blobs(blobs).map_err(kdm_error)? {
-            self.ds_mut()?.follow_kdm();
+            let ds = self.ds_mut()?;
+            // Materializing missing bytes replaces the view, while the saved
+            // replica and its history do not change. Preserve a clean baseline
+            // only when the replaced view was itself the saved document.
+            let was_saved = Arc::ptr_eq(&ds.doc, &ds.saved_doc);
+            ds.follow_kdm();
+            if was_saved {
+                ds.saved_doc = ds.doc.clone();
+            }
             return Ok(true);
         }
         Ok(false)
