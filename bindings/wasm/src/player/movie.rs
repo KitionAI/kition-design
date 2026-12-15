@@ -2,14 +2,14 @@
 use std::io::Cursor;
 
 use kition_design_doc::NodeKind;
-use kition_media_assembly::{MovieWriter, RawFrames};
+use kition_media_assembly::{AudioCue, MovieWriter, RawFrames, Soundtrack};
 use serde_json::Value;
 
 use super::{DesignDocument, Player, paint};
 
 pub(crate) fn reject_timing(params: &Value) -> Result<(), String> {
-    if params.get("fps").is_some() || params.get("duration").is_some() {
-        return Err("invalid-params: duration and fps apply only to mp4".into());
+    if ["fps", "duration", "sourceAudio", "audio"].iter().any(|k| params.get(k).is_some()) {
+        return Err("invalid-params: duration, fps, sourceAudio and audio apply only to mp4".into());
     }
     Ok(())
 }
@@ -23,7 +23,80 @@ fn integer(options: &Value, key: &str, default: u32, max: u32) -> Result<u32, St
         .ok_or_else(|| format!("invalid-params: {key} must be an integer from 1 to {max}"))
 }
 
+// Revisit only the instants when an automatic action may change a screen.
+// Under an overlay, the base frame keeps its own clock. Repeated fills of
+// the same asset on the same screen share a single recording.
+#[derive(Default)]
+struct Recordings {
+    clips: std::collections::HashMap<String, std::sync::Arc<[u8]>>,
+    bytes: usize,
+}
+
+fn add_sounds(recordings: &mut Recordings, track: &mut Soundtrack, screen: &super::Screen, at: f64, duration: f64) -> Result<(), String> {
+    use kition_design_color::PaintKind;
+    use kition_media_playback::{Container, probe};
+
+    let doc = &screen.disp;
+    let visible = |id| doc.node(id).is_some_and(|node| node.visible && node.opacity > 0.);
+    for (root, elapsed) in std::iter::once((screen.current, screen.elapsed)).chain(screen.overlays.iter().map(|o| (o.id, o.elapsed))) {
+        let mut heard = std::collections::HashSet::new();
+        for id in doc.subtree(root) {
+            let Some(node) = doc.node(id) else { continue };
+            if !visible(id) || !doc.ancestors(id).into_iter().take_while(|id| *id != root).all(visible) {
+                continue;
+            }
+            for paint in node.fills.iter().chain(&node.strokes).filter(|p| p.visible && p.opacity > 0.) {
+                let PaintKind::Image(image) = &paint.kind else { continue };
+                let Some(data) = doc.images.get(&image.image) else { continue };
+                if !matches!(Container::sniff(&data.bytes), Container::Mp4 | Container::Matroska) || !heard.insert(&image.image) {
+                    continue;
+                }
+                if data.bytes.len() > 64 << 20 {
+                    return Err("Expected a clip up to 64 MiB".into());
+                }
+                let info = probe(&data.bytes).map_err(|e| e.to_string())?;
+                if info.audio.is_some() {
+                    let offset = if info.duration() > 0. { elapsed.rem_euclid(info.duration()) } else { elapsed };
+                    let cue = AudioCue { at, offset, duration: Some(duration), ..Default::default() };
+                    let bytes = match recordings.clips.get(&image.image) {
+                        Some(cached) => cached.clone(),
+                        None => {
+                            recordings.bytes += data.bytes.len();
+                            if recordings.bytes > 128 << 20 {
+                                return Err("Use at most 128 MiB of audible clips".into());
+                            }
+                            let bytes = std::sync::Arc::<[u8]>::from(data.bytes.as_slice());
+                            recordings.clips.insert(image.image.clone(), bytes.clone());
+                            bytes
+                        }
+                    };
+                    track.add("fill", bytes, cue, true).map_err(|e| e.to_string())?;
+                }
+            }
+        }
+    }
+    Ok(())
+}
+
 impl Player {
+    fn movie_sounds(&mut self, track: &mut Soundtrack, end: f64) -> Result<(), String> {
+        let mut recordings = Recordings::default();
+        for _ in 0..=256 {
+            let screen = self.screen().ok_or("the active frame draws nothing")?;
+            let next = self.next_delay(&screen.disp, screen.active().0).map_or(end, |(_, delay)| (self.clock + delay).min(end));
+            if next <= self.clock {
+                return Err("prototype timeline did not advance".into());
+            }
+            add_sounds(&mut recordings, track, &screen, self.clock, next - self.clock)?;
+            if next >= end {
+                return Ok(());
+            }
+            self.set_time(Some(next));
+            self.tick();
+        }
+        Err("too many automatic actions for a movie soundtrack".into())
+    }
+
     // A delay may fall between two output pictures. Fire it at its own deadline
     // so the next transition has the right progress even at a low frame rate.
     fn advance_movie(&mut self, target: f64) -> Result<(), String> {
@@ -46,7 +119,7 @@ impl Player {
 impl DesignDocument {
     pub(crate) fn prototype_movie(&self, params: &Value) -> Result<Vec<u8>, String> {
         let fields = params.as_object().ok_or("invalid-params: expected movie options")?;
-        if let Some(name) = fields.keys().find(|key| !matches!(key.as_str(), "format" | "duration" | "fps" | "ids")) {
+        if let Some(name) = fields.keys().find(|key| !matches!(key.as_str(), "format" | "duration" | "fps" | "ids" | "sourceAudio" | "audio")) {
             return Err(format!("invalid-params: {name} does not apply to mp4"));
         }
         let duration = integer(params, "duration", 3000, 60000)?;
@@ -82,7 +155,21 @@ impl DesignDocument {
         }
         let spec = RawFrames { size, fps, count, rgba: true, quality: 18 };
         let mut output = Cursor::new(Vec::new());
-        let mut writer = MovieWriter::new(&mut output, &spec, None).map_err(|e| e.to_string())?;
+        let mut track = Soundtrack::new(count, fps, params).map_err(|e| format!("invalid-params: {e}"))?;
+        if track.source_audio()
+            && ds.doc.images.values().any(|asset| {
+                matches!(
+                    kition_media_playback::Container::sniff(&asset.bytes),
+                    kition_media_playback::Container::Mp4 | kition_media_playback::Container::Matroska
+                )
+            })
+        {
+            let mut clock = Player::new(ds.doc.clone(), start, None, 0.);
+            clock.tick();
+            clock.movie_sounds(&mut track, f64::from(count) / f64::from(fps))?;
+        }
+        let sound = track.finish().map_err(|e| format!("invalid-params: {e}"))?;
+        let mut writer = MovieWriter::new(&mut output, &spec, sound).map_err(|e| e.to_string())?;
         let mut canvas = vec![0; pixels as usize * 4];
         for index in 0..count {
             if index > 0 {

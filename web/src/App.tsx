@@ -354,7 +354,7 @@ function FindRowEscape() {
 }
 
 const EXPORT_LABELS: Record<string, string> = {
-  duration: 'export.duration', fps: 'export.fps',
+  duration: 'export.duration', fps: 'export.fps', sourceAudio: 'export.sourceAudio',
   contentsOnly: 'Contents only', includeBoundingBox: 'Include bounding box',
   svgOutlineText: 'Outline text', svgSimplifyStroke: 'Simplify stroke', svgIdAttribute: 'Include id attribute',
   vdCompat: 'Compatibility', cropMarks: 'Crop marks', bleedMarks: 'Bleed marks', cmyk: 'CMYK colour',

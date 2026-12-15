@@ -1619,7 +1619,7 @@
   }
  },
  "file.export": {
-  "description": "Exports layers, frames by number or the whole file in one format (png, jpg, webp, svg, pdf, xml, fig), as one file or one per layer (perObject, optionally by each layer's export settings); answers the data. MP4 plays a prototype from its first flow or one given frame, including timers, transitions and video fills, without sound.",
+  "description": "Exports layers, frames by number or the whole file in one format (png, jpg, webp, svg, pdf, xml, fig), as one file or one per layer (perObject, optionally by each layer's export settings); answers the data. MP4 plays a prototype from its first flow or one given frame, including timers, transitions, audible video fills and optional sound cues.",
   "output": {
    "additionalProperties": true,
    "properties": {
@@ -1704,7 +1704,21 @@
      "mp4"
     ],
     "type": "string",
-    "description": "The format: png, jpg, webp, svg, pdf, xml (an Android Vector Drawable) fig (the whole file, experimental) or mp4 (a silent prototype movie). Without it the path's extension decides. With exportSettings or assets each setting names its own."
+    "description": "The format: png, jpg, webp, svg, pdf, xml (an Android Vector Drawable) fig (the whole file, experimental) or mp4 (a prototype movie with sound). Without it the path's extension decides. With exportSettings or assets each setting names its own."
+   },
+   "sourceAudio": {
+    "type": "boolean",
+    "title": "Include original sound",
+    "default": true,
+    "description": "Formats: mp4. Include the original sound from the document."
+   },
+   "audio": {
+    "type": "array",
+    "items": {
+     "type": "object",
+     "additionalProperties": true
+    },
+    "description": "Formats: mp4. Sound cues with base64 data and optional name, at, offset, duration, gain, loop, fadeIn and fadeOut. Times in seconds. Export tools accept a workspace path in place of data."
    },
    "duration": {
     "type": "integer",

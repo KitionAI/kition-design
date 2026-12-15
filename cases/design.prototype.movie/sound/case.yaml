@@ -1,0 +1,13 @@
+format: 1
+id: design.prototype.movie/sound
+feature: design.prototype.movie
+intent: Loop sound on the visible screen, stop at navigation and allow replacement recordings.
+layer: gate
+dimension: conversion
+source: { kind: synthetic, from: Generated prototype and sine wave, license: owned }
+input: []
+steps:
+  - cargo-test: { package: kition-design-kit, test: player, filter: prototype_sound }
+expected:
+  - { actual: exit, compare: exit, value: 0 }
+since: "2026-12-14"

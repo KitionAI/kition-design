@@ -592,3 +592,45 @@ fn prototype_movie_replays_a_timer_without_moving_the_live_player() {
     }
     assert!(doc.execute("file.export", json!({"format":"png","fps":4})).is_err());
 }
+
+fn tone() -> Vec<u8> {
+    use kition_media_assembly::{Wave, wave};
+    let pcm: Vec<u8> = (0..12000).flat_map(|i| (0.36 * (i as f64 * 0.12).sin()).to_le_bytes()).collect();
+    let mut out = Vec::new();
+    wave(pcm.as_slice(), &mut out, Wave { channels: 1, sample_rate: 48000, bits: 16 }).unwrap();
+    out
+}
+
+#[test]
+fn prototype_sound_stops_at_navigation_and_can_be_replaced() {
+    use base64::{Engine as _, engine::general_purpose::STANDARD};
+    use kition_media_assembly::{Format, Mix, MovieWriter, RawFrames, SampleOptions, samples};
+    let mut file = std::io::Cursor::new(Vec::new());
+    let spec = RawFrames { size: [32, 24], fps: 8, count: 2, rgba: false, quality: 12 };
+    let mut writer = MovieWriter::new(&mut file, &spec, Some(Mix::Wav { wav: tone().into(), bitrate: None })).unwrap();
+    for value in [24, 220] {
+        writer.push(&[value; 32 * 24 * 3]).unwrap();
+    }
+    writer.finish().unwrap();
+    let (mut doc, a, button, b) = design();
+    doc.execute("image.place", json!({"target":button,"data":STANDARD.encode(file.into_inner())})).unwrap();
+    doc.execute("proto.interaction.add", json!({"id":a,"trigger":{"kind":"afterDelay","delay":500},"action":{"kind":"navigate","dest":b}})).unwrap();
+    let mut options = json!({"ids":[a],"duration":1000,"fps":4});
+    let movie = doc.export("mp4", &options).unwrap();
+    let mut pcm = Vec::new();
+    let report = samples(movie, SampleOptions { format: Format::F32le, ..Default::default() }, &mut pcm).unwrap();
+    assert_eq!((report.track_count, report.frames), (2, 48000));
+    let audio = pcm.as_chunks::<4>().0.iter().copied().map(f32::from_le_bytes).collect::<Vec<_>>();
+    let peak = |s: &[f32]| s.iter().map(|v| v.abs()).fold(0f32, f32::max);
+    assert!(peak(&audio[2000..20000]) > 0.1);
+    assert!(peak(&audio[28000..45000]) > 0.1);
+    assert!(peak(&audio[54000..]) < 0.005);
+    options["sourceAudio"] = json!(false);
+    let silent = doc.export("mp4", &options).unwrap();
+    assert_eq!(samples(silent, SampleOptions::default(), std::io::sink()).unwrap().track_count, 1);
+    options["audio"] = json!([{"data":STANDARD.encode(tone()),"loop":true}]);
+    let music = doc.export("mp4", &options).unwrap();
+    let mixed = samples(music, SampleOptions { format: Format::F32le, ..Default::default() }, std::io::sink()).unwrap();
+    assert!(mixed.true_peak_dbtp.unwrap() > -20.);
+    assert!(doc.export("png", &json!({"audio":[]})).is_err());
+}

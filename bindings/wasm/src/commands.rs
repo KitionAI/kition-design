@@ -228,7 +228,7 @@ pub fn list(session: &Session) -> Vec<KitCommand> {
                 params: match spec.id {
                     "file.export" => Some(spec.params.replacen("|fig ", "|fig|mp4 ", 1).replacen(
                         "{format:",
-                        "{duration? (mp4: milliseconds), fps? (mp4: frames per second), format:",
+                        "{duration? (mp4: milliseconds), fps? (mp4: frames per second), sourceAudio? (mp4: boolean), audio? (mp4: sound cues), format:",
                         1,
                     )),
                     _ => (!spec.params.is_empty()).then(|| spec.params.to_owned()),

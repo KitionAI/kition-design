@@ -411,7 +411,7 @@ features:
     status: has
     commands: [file.export]
     paths: [bindings/wasm/src/player/movie.rs, bindings/wasm/src/lib.rs, web/src/App.tsx]
-    cases: [design.prototype.movie/recording]
+    cases: [design.prototype.movie/recording, design.prototype.movie/sound]
     since: "2026-12-14"
   - id: design.prototype.video
     title: Play embedded video fills on the prototype clock
