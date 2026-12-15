@@ -486,3 +486,33 @@ fn a_cancelled_press_fires_nothing_and_reverts_while_pressing() {
     let moved = event(&mut doc, json!({ "kind": "pointerMove", "x": 200, "y": 0 }));
     assert_eq!(moved["state"]["scroll"], json!([0.0, 100.0]), "moving after the cancel drags nothing");
 }
+
+#[test]
+fn video_fill_keeps_its_clock_on_reopen() {
+    use base64::{Engine as _, engine::general_purpose::STANDARD};
+    use kition_media_assembly::{MovieWriter, RawFrames};
+    use std::io::Cursor;
+    let mut file = Cursor::new(Vec::new());
+    let spec = RawFrames { size: [32, 24], fps: 2, count: 2, rgba: false, quality: 12 };
+    let mut writer = MovieWriter::new(&mut file, &spec, None).unwrap();
+    for value in [24, 220] {
+        writer.push(&vec![value; 32 * 24 * 3]).unwrap();
+    }
+    writer.finish().unwrap();
+    let (mut doc, a, button, _) = design();
+    doc.execute("image.place", json!({"target":button,"data":STANDARD.encode(file.into_inner())})).unwrap();
+    let saved = doc.save_file(None).unwrap();
+    let mut doc = DesignDocument::open("Proto.kdesign", &saved).unwrap();
+    let answer = start(&mut doc, &a);
+    assert_eq!(answer["state"]["nextDue"], 0.5);
+    let first = rgba_at(&mut doc, json!({}), 60, 55);
+    assert!(first[0].abs_diff(24) <= 3 && first[3] == 255, "poster {first:?}");
+    let advance = doc.player("tick", &json!({"time":0.625})).unwrap();
+    assert_eq!(advance["changed"], true);
+    assert_eq!(advance["state"]["nextDue"], 0.375);
+    let second = rgba_at(&mut doc, json!({}), 60, 55);
+    assert!(second[0].abs_diff(220) <= 3 && second[3] == 255, "second picture {second:?}");
+    doc.player("tick", &json!({"time":1.1})).unwrap();
+    assert_eq!(rgba_at(&mut doc, json!({}), 60, 55), first);
+    assert!(!doc.dirty());
+}

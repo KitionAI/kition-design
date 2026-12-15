@@ -165,15 +165,23 @@ impl Place {
 /// An overlay placed on the screen.
 #[derive(Clone, Debug)]
 pub(crate) struct PlacedOverlay {
+    elapsed: f64,
     id: NodeId,
     place: Place,
     rect: Rect,
     background: Option<Color>,
 }
 
+#[derive(Clone, Copy)]
+struct Timing {
+    clock: f64,
+    arrived: f64,
+}
+
 /// The screen as it shows: the display document (scrolled, sized to the device), its size, where
 /// the presented frame and the overlays sit.
 pub(crate) struct Screen {
+    elapsed: f64,
     disp: Document,
     current: NodeId,
     size: (f64, f64),
@@ -184,6 +192,13 @@ pub(crate) struct Screen {
 }
 
 impl Screen {
+    fn next_frame(&self) -> Option<f64> {
+        std::iter::once((self.current, self.elapsed))
+            .chain(self.overlays.iter().map(|o| (o.id, o.elapsed)))
+            .filter_map(|(id, t)| kition_design_render::images::animation_clock(&self.disp, id, t).map(|(_, wait)| wait))
+            .reduce(f64::min)
+    }
+
     /// The active layer (the top overlay, else the presented frame) and where it sits.
     fn active(&self) -> (NodeId, Place) {
         self.overlays.last().map_or((self.current, self.frame), |o| (o.id, o.place))
@@ -207,7 +222,7 @@ impl Screen {
 }
 
 /// Lays out `doc` (the player's document, unscrolled) for the screen.
-fn screen_of(doc: &Document, scroll: &HashMap<NodeId, (f64, f64)>, current: NodeId, overlays: &[OverlayState]) -> Option<Screen> {
+fn screen_of(doc: &Document, scroll: &HashMap<NodeId, (f64, f64)>, current: NodeId, overlays: &[OverlayState], timing: Timing) -> Option<Screen> {
     let mut disp = apply_scroll(doc, scroll);
     if let Some(vp) = viewport(doc, current) {
         fit_viewport(&mut disp, current, vp);
@@ -225,10 +240,25 @@ fn screen_of(doc: &Document, scroll: &HashMap<NodeId, (f64, f64)>, current: Node
         .filter_map(|o| {
             let ob = disp.world_bounds(o.id)?;
             let r = anchored_overlay_rect(o.position, o.anchor_to, base, (ob.width(), ob.height()), o.anchor.map(|a| frame.rect(a)), o.offset);
-            Some(PlacedOverlay { id: o.id, place: Place { page_min: (ob.x0, ob.y0), origin: (r.x0, r.y0) }, rect: r, background: o.background })
+            Some(PlacedOverlay {
+                elapsed: (timing.clock - o.opened).max(0.),
+                id: o.id,
+                place: Place { page_min: (ob.x0, ob.y0), origin: (r.x0, r.y0) },
+                rect: r,
+                background: o.background,
+            })
         })
         .collect();
-    Some(Screen { current, size, frame, frame_size: (fb.width(), fb.height()), background: settings.background, overlays: placed, disp })
+    Some(Screen {
+        elapsed: (timing.clock - timing.arrived).max(0.),
+        current,
+        size,
+        frame,
+        frame_size: (fb.width(), fb.height()),
+        background: settings.background,
+        overlays: placed,
+        disp,
+    })
 }
 
 /// A screen in the history (what Back returns to, and how).
@@ -290,6 +320,7 @@ struct Temp {
 /// What showed before a transition (the player's laid-out document, unscrolled).
 #[derive(Clone)]
 struct View {
+    timing: Timing,
     doc: Document,
     scroll: HashMap<NodeId, (f64, f64)>,
     current: NodeId,
@@ -497,8 +528,12 @@ impl Player {
         !self.original.contains(self.start)
     }
 
+    fn timing(&self) -> Timing {
+        Timing { clock: self.clock, arrived: self.arrived }
+    }
+
     fn screen(&self) -> Option<Screen> {
-        screen_of(&self.doc, &self.scroll, self.current, &self.overlays)
+        screen_of(&self.doc, &self.scroll, self.current, &self.overlays, self.timing())
     }
 
     /// How far `frame` scrolls: the presented frame within the device's screen, others within themselves.
@@ -508,7 +543,7 @@ impl Player {
     }
 
     fn view(&self) -> View {
-        View { doc: self.doc.clone(), scroll: self.scroll.clone(), current: self.current, overlays: self.overlays.clone() }
+        View { timing: self.timing(), doc: self.doc.clone(), scroll: self.scroll.clone(), current: self.current, overlays: self.overlays.clone() }
     }
 
     /// Records a transition from the state as it is now; call before changing the state.
@@ -903,7 +938,7 @@ impl Player {
     fn next_due(&self, screen: Option<&Screen>) -> Option<f64> {
         let delay = screen.and_then(|s| self.next_delay(&s.disp, s.active().0)).map(|(_, d)| d);
         let waiting = self.waiting.iter().map(|w| w.due - self.clock).reduce(f64::min);
-        [delay, waiting].into_iter().flatten().reduce(f64::min).map(|d| d.max(0.0))
+        [delay, waiting, screen.and_then(Screen::next_frame)].into_iter().flatten().reduce(f64::min).map(|d| d.max(0.0))
     }
 
     /// Scrolling frames of the active screen under `q`, innermost first.
@@ -1384,7 +1419,7 @@ impl Player {
         };
         let current = self.screen().ok_or("the frame playing draws nothing")?;
         let pending = self.pending.as_ref();
-        let from_screen = |p: &Pending| screen_of(&p.from.doc, &p.from.scroll, p.from.current, &p.from.overlays);
+        let from_screen = |p: &Pending| screen_of(&p.from.doc, &p.from.scroll, p.from.current, &p.from.overlays, p.from.timing);
         let mut pix = match (pending, from, progress) {
             (Some(p), true, _) => paint::compose(&from_screen(p).ok_or("what showed before draws nothing")?, scale, None)?,
             (None, true, _) => return Err("no transition: nothing showed before".into()),
@@ -1411,7 +1446,10 @@ impl Player {
     /// The last transition `p` at linear progress `t`.
     fn render_transition(&self, p: &Pending, current: &Screen, scale: f64, t: f64) -> Result<kition_design_render::Pixmap, String> {
         let e = p.easing.eval(t);
-        let from = || screen_of(&p.from.doc, &p.from.scroll, p.from.current, &p.from.overlays).ok_or("what showed before draws nothing".to_owned());
+        let from = || {
+            screen_of(&p.from.doc, &p.from.scroll, p.from.current, &p.from.overlays, p.from.timing)
+                .ok_or("what showed before draws nothing".to_owned())
+        };
         let moved = |screen: &Screen, at: f64| {
             let pl = smart::transition_frames(p.transition, at);
             screen.overlays.len().checked_sub(1).and_then(|i| screen.overlays.get(i).map(|o| (i, o))).map(|(i, o)| paint::Moved {
@@ -1432,7 +1470,7 @@ impl Player {
                 for (f, a, b) in &p.scrolls {
                     scroll.insert(*f, (smart::lerp(a.0, b.0, e), smart::lerp(a.1, b.1, e)));
                 }
-                let s = screen_of(&self.doc, &scroll, self.current, &self.overlays).ok_or("the frame playing draws nothing")?;
+                let s = screen_of(&self.doc, &scroll, self.current, &self.overlays, self.timing()).ok_or("the frame playing draws nothing")?;
                 paint::compose(&s, scale, None)
             }
             _ if matches!(p.transition, Transition::Instant) || p.dur <= 0.0 => paint::compose(current, scale, None),
@@ -1440,6 +1478,7 @@ impl Player {
                 let f = from()?;
                 let disp = smart::smart_interpolate(&f.disp, f.current, &current.disp, current.current, e);
                 let tween = Screen {
+                    elapsed: current.elapsed,
                     disp,
                     current: current.current,
                     size: current.size,
@@ -1554,6 +1593,9 @@ impl DesignDocument {
             "state" => (false, false),
             "tick" => {
                 p.tick();
+                if !p.changed && p.screen().as_ref().and_then(Screen::next_frame).is_some() {
+                    p.touch();
+                }
                 (false, false)
             }
             "event" => p.event(&params)?,

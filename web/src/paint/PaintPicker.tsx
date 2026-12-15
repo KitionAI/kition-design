@@ -20,7 +20,7 @@ import { keepPlacedImage } from '../kit/hostAssets'
 import { closePicker, type PickerTarget, rememberRecent, setEyedropper, setStop, usePaintState } from './store'
 
 /** The images Choose image takes (the host's picker offers these). */
-const IMAGE_FILES = ['png', 'jpg', 'jpeg', 'webp', 'gif', 'tif', 'tiff']
+const IMAGE_FILES = ['mp4', 'mov', 'webm', 'png', 'jpg', 'jpeg', 'webp', 'gif', 'tif', 'tiff']
 
 type Variables = { variables: Array<{ id: string; name: string; resolvedType: string; values: Record<string, { kind: string; color?: unknown }> }> }
 type Styles = Array<{ id: string; name: string; kind?: string; value?: unknown; paints?: unknown }> | { styles?: unknown }

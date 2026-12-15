@@ -91,13 +91,24 @@ pub fn image_hash(bytes: &[u8]) -> String {
 
 /// Register encoded image bytes with the document; returns the hash and pixel size.
 pub fn add_image(doc: &mut Document, bytes: Vec<u8>) -> Result<(String, u32, u32), FormatError> {
-    let (w, h) = image::ImageReader::new(std::io::Cursor::new(&bytes))
-        .with_guessed_format()
-        .map_err(|e| FormatError::Corrupt(e.to_string()))?
-        .into_dimensions()
-        .map_err(|e| FormatError::Corrupt(format!("unsupported image: {e}")))?;
+    use kition_media_playback::{Container, VideoClock};
+    let bytes = Arc::new(bytes);
+    let (w, h) = if matches!(Container::sniff(&bytes), Container::Mp4 | Container::Matroska) {
+        if bytes.len() > 64 << 20 {
+            return Err(FormatError::Corrupt("video fill exceeds 64 MiB".into()));
+        }
+        let mut video = VideoClock::open(bytes.clone()).map_err(|e| FormatError::Corrupt(e.to_string()))?;
+        let frame = video.at(0.).map_err(|e| FormatError::Corrupt(e.to_string()))?;
+        (frame.width, frame.height)
+    } else {
+        image::ImageReader::new(std::io::Cursor::new(bytes.as_slice()))
+            .with_guessed_format()
+            .map_err(|e| FormatError::Corrupt(e.to_string()))?
+            .into_dimensions()
+            .map_err(|e| FormatError::Corrupt(format!("unsupported image: {e}")))?
+    };
     let hash = image_hash(&bytes);
-    doc.images.insert(hash.clone(), ImageData { bytes: Arc::new(bytes), pixel_width: w, pixel_height: h });
+    doc.images.insert(hash.clone(), ImageData { bytes, pixel_width: w, pixel_height: h });
     Ok((hash, w, h))
 }
 

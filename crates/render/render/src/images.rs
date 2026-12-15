@@ -142,12 +142,15 @@ pub fn profile_name(hash: &str, data: Option<&ImageData>) -> Option<String> {
 
 /// Straight RGBA → a premultiplied pixmap (max 16k per side).
 fn premultiplied(rgba: &image::RgbaImage) -> Option<Pixmap> {
-    let (w, h) = rgba.dimensions();
+    from_rgba(rgba.width(), rgba.height(), rgba.as_raw())
+}
+
+fn from_rgba(w: u32, h: u32, pixels: &[u8]) -> Option<Pixmap> {
     if w == 0 || h == 0 || w > MAX_SIDE || h > MAX_SIDE {
         return None;
     }
     let mut p = Pixmap::new(w, h)?;
-    for (dst, src) in p.data_mut().as_chunks_mut::<4>().0.iter_mut().zip(rgba.as_raw().chunks_exact(4)) {
+    for (dst, src) in p.data_mut().as_chunks_mut::<4>().0.iter_mut().zip(pixels.chunks_exact(4)) {
         let a = u32::from(src.get(3).copied().unwrap_or(255));
         let pm = |c: u8| ((u32::from(c) * a + 127) / 255) as u8;
         dst.copy_from_slice(&[
@@ -166,7 +169,7 @@ pub fn get(hash: &str, data: Option<&ImageData>, filters: &ImageFilters, profile
     if let Some(p) = cache().lock().unwrap_or_else(std::sync::PoisonError::into_inner).get(&key) {
         return Some(p);
     }
-    let (mut p, srgb) = decode_in(&data?.bytes, profile)?;
+    let (mut p, srgb) = if is_video(data?) { (video_pixmap(hash, data?, 0.)?, true) } else { decode_in(&data?.bytes, profile)? };
     // Images with their own profile are in `profile` already (sRGB → sRGB is the identity).
     finish(&mut p, filters, if srgb { profile } else { ColorProfile::Srgb });
     let p = Arc::new(p);
@@ -288,11 +291,65 @@ pub fn animation(hash: &str, data: Option<&ImageData>, filters: &ImageFilters, p
     a
 }
 
-/// The frame an animated GIF shows `t` seconds in, when that isn't its first frame (the still
+fn is_video(data: &ImageData) -> bool {
+    use kition_media_playback::Container;
+    matches!(Container::sniff(&data.bytes), Container::Mp4 | Container::Matroska)
+}
+
+// Per rendering thread, keep two recently used decoders. A movie never enters
+// the all-frames GIF cache. Reuse the clock between a timer query and a draw.
+fn with_video<T>(hash: &str, data: &ImageData, t: f64, read: impl FnOnce(&mut kition_media_playback::VideoClock, f64) -> Option<T>) -> Option<T> {
+    use kition_media_playback::VideoClock;
+    thread_local! {
+        static READERS: std::cell::RefCell<Vec<(String, VideoClock)>> = const { std::cell::RefCell::new(Vec::new()) };
+    }
+    if data.bytes.len() > 64 << 20 {
+        return None;
+    }
+    READERS.with(|cache| {
+        let mut cache = cache.borrow_mut();
+        let entry = if let Some(pos) = cache.iter().position(|(key, _)| key == hash) {
+            cache.remove(pos)
+        } else {
+            cache.truncate(1);
+            (hash.to_owned(), VideoClock::open(data.bytes.clone()).ok()?)
+        };
+        cache.insert(0, entry);
+        let clock = &mut cache.first_mut()?.1;
+        let time = if clock.duration() > 0.0 { t.rem_euclid(clock.duration()) } else { t };
+        read(clock, time)
+    })
+}
+
+fn video_pixmap(hash: &str, data: &ImageData, t: f64) -> Option<Pixmap> {
+    with_video(hash, data, t, |clock, time| {
+        let frame = clock.at(time).ok()?;
+        from_rgba(frame.width, frame.height, &frame.rgba)
+    })
+}
+
+fn moving_clock(hash: &str, data: &ImageData, filters: &ImageFilters, profile: ColorProfile, t: f64) -> Option<(u64, f64)> {
+    if !is_video(data) {
+        let (index, next) = animation(hash, Some(data), filters, profile)?.at(t);
+        return Some((index as u64, next));
+    }
+    with_video(hash, data, t, |clock, time| {
+        let stamp = clock.at(time).ok()?.time;
+        let next = clock.next_time().unwrap_or_else(|| clock.duration());
+        (next > time).then_some((stamp.to_bits(), next - time))
+    })
+}
+
+/// The frame a moving fill shows `t` seconds in, when that isn't its first frame (the still
 /// image every other path draws).
 pub fn frame_at(hash: &str, data: Option<&ImageData>, filters: &ImageFilters, profile: ColorProfile, t: f64) -> Option<Arc<Pixmap>> {
     if t.is_nan() || t <= 0.0 {
         return None;
+    }
+    if is_video(data?) {
+        let mut p = video_pixmap(hash, data?, t)?;
+        finish(&mut p, filters, profile);
+        return Some(Arc::new(p));
     }
     let a = animation(hash, data, filters, profile)?;
     match a.at(t).0 {
@@ -301,7 +358,7 @@ pub fn frame_at(hash: &str, data: Option<&ImageData>, filters: &ImageFilters, pr
     }
 }
 
-/// Where the animated GIFs in `root`'s visible fills and strokes are `t` seconds in: a number for
+/// Where the moving images in `root`'s visible fills and strokes are `t` seconds in: a number for
 /// the frames they show (a cache key) and the seconds until one of them changes. `None` when
 /// nothing there moves.
 /// shortcut: text runs with their own image fills aren't looked at; add them if anyone animates text.
@@ -310,11 +367,11 @@ pub fn animation_clock(doc: &Document, root: NodeId, t: f64) -> Option<(u64, f64
     for n in doc.subtree(root).into_iter().filter_map(|id| doc.node(id)).filter(|n| n.visible) {
         for p in n.fills.iter().chain(&n.strokes).filter(|p| p.visible) {
             if let PaintKind::Image(img) = &p.kind
-                && let Some(a) = animation(&img.image, doc.images.get(&img.image), &img.filters, doc.color_profile)
+                && let Some(data) = doc.images.get(&img.image)
+                && let Some((i, next)) = moving_clock(&img.image, data, &img.filters, doc.color_profile, t)
             {
-                let (i, next) = a.at(t);
                 let (key, soonest) = clock.unwrap_or((0, f64::INFINITY));
-                clock = Some((key.wrapping_mul(31).wrapping_add(i as u64 + 1), soonest.min(next)));
+                clock = Some((key.wrapping_mul(31).wrapping_add(i.wrapping_add(1)), soonest.min(next)));
             }
         }
     }

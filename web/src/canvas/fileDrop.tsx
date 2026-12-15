@@ -14,7 +14,7 @@ import { importSvg, placeImage } from '../menus/clipboard'
 import { refusedInDevMode } from '../menus/invoke'
 import { own } from '../menus/strings'
 
-const IMAGES = ['png', 'jpg', 'jpeg', 'gif', 'webp', 'tif', 'tiff']
+const IMAGES = ['mp4', 'mov', 'webm', 'png', 'jpg', 'jpeg', 'gif', 'webp', 'tif', 'tiff']
 const DOCUMENTS = ['kdesign', 'fig', 'sketch', 'json', 'penpot', 'jam']
 
 type Hint = 'import' | 'open' | null

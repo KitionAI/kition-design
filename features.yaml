@@ -404,6 +404,15 @@ features:
     target: "Figma"
     gap: "The engine has these commands; no case yet shows the area working end to end in the editor and surviving save and reopen."
     since: "2026-11-17"
+  - id: design.prototype.video
+    title: Play embedded video fills on the prototype clock
+    dimension: [function]
+    priority: P1
+    status: has
+    commands: [image.place]
+    paths: [crates/formats/format/src/lib.rs, crates/render/render/src/images.rs, bindings/wasm/src/player.rs, web/src/prototype/Player.tsx]
+    cases: [design.prototype.video/loop]
+    since: "2026-12-14"
   - id: design.image.adjust
     title: "Place and adjust images; image presets"
     dimension: [function]

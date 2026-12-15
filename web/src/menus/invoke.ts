@@ -283,7 +283,7 @@ export function fileName(name: string, extension: string) {
 }
 
 const IMPORT_TYPES = ['kdesign', 'fig', 'json', 'svg', 'sketch', 'png', 'jpg', 'jpeg', 'gif', 'webp']
-const IMAGE_TYPES = ['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg']
+const IMAGE_TYPES = ['mp4', 'mov', 'webm', 'png', 'jpg', 'jpeg', 'gif', 'webp', 'svg']
 
 /**
  * A file the person picks through the host (its picker, then `host/read`): its name and bytes, or

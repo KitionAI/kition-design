@@ -46,6 +46,8 @@ export class ImagesUnavailable extends Error {
 /** The image types the editor names by their first bytes. */
 export function imageMime(bytes: Uint8Array): string {
   const starts = (...head: number[]) => head.every((byte, i) => bytes[i] === byte)
+  if (starts(0x1a, 0x45, 0xdf, 0xa3)) return 'video/webm'
+  if (String.fromCharCode(...bytes.subarray(4, 8)) === 'ftyp') return String.fromCharCode(...bytes.subarray(8, 12)) === 'qt  ' ? 'video/quicktime' : 'video/mp4'
   if (starts(0x89, 0x50, 0x4e, 0x47)) return 'image/png'
   if (starts(0xff, 0xd8)) return 'image/jpeg'
   if (starts(0x47, 0x49, 0x46, 0x38)) return 'image/gif'

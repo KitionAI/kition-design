@@ -2231,7 +2231,7 @@
   "description": "Deletes a saved image adjustment preset from the file."
  },
  "image.place": {
-  "description": "Places an image from base64 or a path as a new image layer, or adds it as a fill on an existing layer.",
+  "description": "Places an image or a looping MP4, MOV or WebM video fill from base64 or a path as a new image layer, or adds it as a fill on an existing layer.",
   "params": {
    "parent": {
     "description": "an id (a number, or its digits as text)",

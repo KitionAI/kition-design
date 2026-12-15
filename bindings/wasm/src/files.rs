@@ -10,7 +10,7 @@ pub const FILES: &[FileParam] = &[
     // A `.kdesign` published as a library; a share link is not a file and goes through the host.
     FileParam::read("library.add", "path", &["kdesign"]),
     // A picture of the workspace an agent places (`face::kept`), read through the host.
-    FileParam::read("image.place", "path", &["png", "jpg", "jpeg", "gif", "webp", "bmp"]),
+    FileParam::read("image.place", "path", &["png", "jpg", "jpeg", "gif", "webp", "bmp", "mp4", "mov", "webm"]),
 ];
 
 /// What a path outside the workspace answers, whatever its form and whether or not a file is

@@ -515,7 +515,7 @@ export function Player({ start, width, height, hotspotHints, deviceFrame, scaleM
       if (timer.current != null) window.clearTimeout(timer.current)
       timer.current = null
       if (s.nextDue == null) return
-      const wait = Math.max(0, (s.nextDue - s.clock) * 1000) + 4
+      const wait = Math.max(0, s.nextDue * 1000) + 4
       timer.current = window.setTimeout(() => {
         timer.current = null
         void send('tick')

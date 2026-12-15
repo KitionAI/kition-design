@@ -1,0 +1,13 @@
+format: 1
+id: design.prototype.video/loop
+feature: design.prototype.video
+intent: Keep a placed video in the saved file, advance its pictures and loop without editing the design.
+layer: gate
+dimension: function
+source: { kind: synthetic, from: Two generated pictures in a video fill, license: owned }
+input: []
+steps:
+  - cargo-test: { package: kition-design-kit, test: player, filter: video_fill_keeps_its_clock_on_reopen }
+expected:
+  - { actual: exit, compare: exit, value: 0 }
+since: "2026-12-14"

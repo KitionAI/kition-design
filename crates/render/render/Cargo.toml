@@ -17,6 +17,7 @@ kition-design-text = { workspace = true }
 kition-design-pathops = { workspace = true }
 tiny-skia = { workspace = true }
 image = { workspace = true }
+kition-media-playback = { workspace = true }
 moxcms = { workspace = true }
 png = { workspace = true }
 crc32fast = { workspace = true }

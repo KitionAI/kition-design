@@ -125,7 +125,7 @@ pub fn compose(screen: &Screen, scale: f64, moved: Option<Moved>) -> Result<Pixm
         f.page_min.0 - f.origin.0 + screen.size.0,
         f.page_min.1 - f.origin.1 + screen.size.1,
     );
-    if let Some(frame) = kition_design_render::render_area(&screen.disp, &[screen.current], area, scale) {
+    if let Some(frame) = kition_design_render::area_at(&screen.disp, &[screen.current], area, scale, screen.elapsed) {
         blit(&mut pix, &frame, 0, 0, 1.0);
     }
     for (i, o) in screen.overlays.iter().enumerate() {
@@ -135,7 +135,7 @@ pub fn compose(screen: &Screen, scale: f64, moved: Option<Moved>) -> Result<Pixm
             fill(&mut pix, bg, alpha);
         }
         let ob = Rect::new(o.place.page_min.0, o.place.page_min.1, o.place.page_min.0 + o.rect.width(), o.place.page_min.1 + o.rect.height());
-        if let Some(over) = kition_design_render::render_area(&screen.disp, &[o.id], ob, scale) {
+        if let Some(over) = kition_design_render::area_at(&screen.disp, &[o.id], ob, scale, o.elapsed) {
             blit(&mut pix, &over, ((o.rect.x0 + dx) * scale).round() as i64, ((o.rect.y0 + dy) * scale).round() as i64, alpha);
         }
     }

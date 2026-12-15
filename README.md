@@ -189,7 +189,7 @@ Version 0.2.3 · KHP 202612, conformance level `agent-ready`.
 | Frames, shapes and text | Prototyping: interactions and flows | Live sharing from the editor (the Share button is off; co-editing goes through Kition) |
 | Auto layout that hugs its content | Dev Mode: inspect, code and measurements | Plug-ins and widgets |
 | Components and instances | Comments and version history | Spell check |
-| Fills, strokes, shadows and paint styles | Vector editing and boolean operations | Video fills |
+| Fills, strokes, shadows, paint styles and looping video fills | Vector editing and boolean operations | Sound in prototypes |
 | Variables bound to properties | `.fig` and `.sketch` import | Checks against real-world `.fig` files |
 
 Known gaps: [docs/gaps.md](docs/gaps.md). What's next: [docs/roadmap.md](docs/roadmap.md).

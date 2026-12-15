@@ -97,7 +97,7 @@ tool; opt-in), **silent** (the documentation doesn't say; the case pins the curr
 | Opening a link in place | missing | |
 | Controllers in the editor's player | missing | nothing in `web/` reads the browser's Gamepad API yet |
 | Prototype in a separate window; mirror to a phone | missing | see [hardware-parity](hardware-parity.md) |
-| Video in prototypes | missing | needs video fills |
+| Video in prototypes | partial | Video fills play and loop on the screen or overlay clock. No audio or playback controls. |
 | Share a prototype link | missing | needs multiplayer/sharing |
 
 ## Revision history

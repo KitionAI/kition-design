@@ -251,6 +251,10 @@ fn image_format(bytes: &[u8]) -> &'static str {
         "bmp"
     } else if bytes.starts_with(b"II*\0") || bytes.starts_with(b"MM\0*") {
         "tiff"
+    } else if bytes.starts_with(&[0x1a, 0x45, 0xdf, 0xa3]) {
+        "webm"
+    } else if bytes.get(4..8) == Some(b"ftyp") {
+        if bytes.get(8..12) == Some(b"qt  ") { "mov" } else { "mp4" }
     } else {
         "unknown"
     }
@@ -258,7 +262,7 @@ fn image_format(bytes: &[u8]) -> &'static str {
 
 /// `image.info { hash }`: one image the file holds (an image paint's `image`), for the colour
 /// picker's image settings: `{ hash, pixelWidth, pixelHeight, bytes, format, profile, uses }` with `format`
-/// `png`, `jpeg`, `gif`, `webp`, `bmp`, `tiff` or `unknown`, `profile` the embedded colour profile's
+/// `png`, `jpeg`, `gif`, `webp`, `bmp`, `tiff`, `mp4`, `mov`, `webm` or `unknown`, `profile` the embedded colour profile's
 /// name (upstream's "Color profile" line; null: taken as sRGB), and `uses` how many paints of the
 /// file show it.
 pub fn image_info(doc: &DesignDocument, params: &Value) -> Result<Value, String> {
