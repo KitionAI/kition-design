@@ -1291,10 +1291,22 @@
      "type": "string"
     },
     "cornerRadius": {
-     "items": {
-      "type": "number"
+     "additionalProperties": false,
+     "properties": {
+      "bottomLeft": {
+       "type": "number"
+      },
+      "bottomRight": {
+       "type": "number"
+      },
+      "topLeft": {
+       "type": "number"
+      },
+      "topRight": {
+       "type": "number"
+      }
      },
-     "type": "array"
+     "type": "object"
     },
     "cornerSmoothing": {
      "type": "number"
