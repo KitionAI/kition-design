@@ -91,6 +91,25 @@ try {
   await part('export').click()
   await kit.getByTestId('design-export-dialog').waitFor({ state: 'hidden' })
   assert.deepEqual(await page.evaluate(start => window.devHost.exportNames.slice(start), before + written.length), ['Vector proof.svg'])
+  // The prototype uses its own clock even after a still export with per-layer options.
+  await openExport()
+  await part('format').selectOption('mp4')
+  await part('scope-prototype').click()
+  assert.equal(await part('field-perObject').count(), 0)
+  for (const [key, value] of [['duration', '250'], ['fps', '4']]) {
+    const input = part(`field-${key}-input`)
+    await input.fill(value)
+    await input.press('Tab')
+    assert.equal(await input.inputValue(), value)
+  }
+  await part('file-name').fill('Flow proof')
+  await part('export').click()
+  await kit.getByTestId('design-export-dialog').waitFor({ state: 'hidden', timeout: 30000 })
+  assert.equal(await page.evaluate(() => {
+    const movie = [...window.devHost.files].find(([path]) => path.split('/').pop() === 'Flow proof.mp4')
+    const bytes = new Uint8Array(movie?.[1].bytes ?? [])
+    return new TextDecoder().decode(bytes.slice(4, 8))
+  }), 'ftyp')
   if (errors.length) failures += 1
   console.log(`${errors.length ? 'FAIL' : 'PASS'} no page errors${errors.length ? ` - ${errors.join(' | ')}` : ''}`)
 } finally {

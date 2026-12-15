@@ -51,7 +51,7 @@ import { documentBase, runExport } from './design/exportFiles'
 /** The hand is the host's (kit-editor's pan); every other tool runs in the engine. */
 const HOST_TOOLS = { hand: HAND_TOOL }
 
-/** The formats that draw layers (every format but `.fig`, which is always the whole file). */
+/** The formats that draw layers. A movie plays a prototype and .fig writes the whole file. */
 const PICTURES = ['png', 'jpg', 'webp', 'svg', 'pdf', 'xml'] as const
 
 /** The pencil's stroke keeps every sample: none gives way to the next while the engine answers. */
@@ -354,6 +354,7 @@ function FindRowEscape() {
 }
 
 const EXPORT_LABELS: Record<string, string> = {
+  duration: 'export.duration', fps: 'export.fps',
   contentsOnly: 'Contents only', includeBoundingBox: 'Include bounding box',
   svgOutlineText: 'Outline text', svgSimplifyStroke: 'Simplify stroke', svgIdAttribute: 'Include id attribute',
   vdCompat: 'Compatibility', cropMarks: 'Crop marks', bleedMarks: 'Bleed marks', cmyk: 'CMYK colour',
@@ -381,12 +382,15 @@ function useExportOptions(): ExportOptions {
     return () => { active = false }
   }, [doc, query])
   const selected = designKit.inspect.selection.length > 0
+  const single = designKit.inspect.selection.length === 1
   return useMemo<ExportOptions>(
     () => ({
       scopes: [
         { id: 'selection', label: t('Selection'), formats: PICTURES, disabled: !selected, params: () => ({ ids: latest.current.inspect.selection.map(String) }) },
         { id: 'page', label: t('This page'), formats: PICTURES, params: () => ({ ids: [String(latest.current.inspect.page)] }) },
         { id: 'frames', label: t('Frames'), formats: PICTURES, range: true },
+        { id: 'prototype', label: t('export.prototype'), formats: ['mp4'] },
+        { id: 'selectedFrame', label: t('export.selectedFrame'), formats: ['mp4'], disabled: !single, params: () => ({ ids: latest.current.inspect.selection.map(String) }) },
       ],
       defaultScope: () => latest.current.inspect.selection.length ? 'selection' : 'page',
       sizePresets,
@@ -410,9 +414,9 @@ function useExportOptions(): ExportOptions {
           return label ? { ...field, label: t(label) } : field
         }), bleed]
       },
-      formatLabels: { webp: 'WebP', xml: t('export.xml'), fig: t('export.fig') },
+      formatLabels: { webp: 'WebP', xml: t('export.xml'), fig: t('export.fig'), mp4: t('export.mp4') },
       run: (params, { editor }) => runExport(editor, params, documentBase(editor)),
     }),
-    [selected, sizePresets, t],
+    [selected, single, sizePresets, t],
   )
 }

@@ -223,7 +223,16 @@ pub fn list(session: &Session) -> Vec<KitCommand> {
                 title: title.trim_end_matches('…').trim_end_matches("...").to_owned(),
                 menu: menu.map(|(path, _)| path),
                 shortcut: shortcut_of(spec),
-                params: (!spec.params.is_empty()).then(|| spec.params.to_owned()),
+                // Prototype playback lives in the binding. Extend the still export notation
+                // here so the editor and the host describe the same player options.
+                params: match spec.id {
+                    "file.export" => Some(spec.params.replacen("|fig ", "|fig|mp4 ", 1).replacen(
+                        "{format:",
+                        "{duration? (mp4: milliseconds), fps? (mp4: frames per second), format:",
+                        1,
+                    )),
+                    _ => (!spec.params.is_empty()).then(|| spec.params.to_owned()),
+                },
                 mutates: mutates(session, spec),
                 enabled: enabled(session, spec.id),
                 schema: own_schema(spec.id),

@@ -528,7 +528,67 @@ fn video_fill_keeps_its_clock_on_reopen() {
     assert_eq!(advance["state"]["nextDue"], 0.375);
     let second = rgba_at(&mut doc, json!({}), 60, 55);
     assert!(second[0].abs_diff(220) <= 3 && second[3] == 255, "second picture {second:?}");
+    // Export starts at zero, while the live preview remains on the second picture.
+    use kition_media_assembly::{Format, SampleOptions, samples};
+    let written = doc.execute("file.export", json!({"format":"mp4","ids":[a],"duration":1500,"fps":2})).unwrap();
+    let mut frames = Vec::new();
+    let movie = STANDARD.decode(written["data"].as_str().unwrap()).unwrap();
+    let report = samples(movie, SampleOptions { format: Format::Rgba, ..Default::default() }, &mut frames).unwrap();
+    assert_eq!((report.frames, report.size), (3, Some([400, 300])));
+    assert_eq!(frames.len(), 3 * 400 * 300 * 4);
+    for (frame, expected) in frames.chunks_exact(400 * 300 * 4).zip([24, 220, 24]) {
+        let level = frame[4 * (55 * 400 + 60)];
+        assert!(level.abs_diff(expected) <= 10, "movie sample {level}, expected {expected}");
+    }
+    assert_eq!(rgba_at(&mut doc, json!({}), 60, 55), second);
     doc.player("tick", &json!({"time":1.1})).unwrap();
     assert_eq!(rgba_at(&mut doc, json!({}), 60, 55), first);
     assert!(!doc.dirty());
+}
+
+#[test]
+fn prototype_movie_replays_a_timer_without_moving_the_live_player() {
+    use kition_media_assembly::{Format, SampleOptions, samples};
+    let (mut doc, a, _, b) = design();
+    doc.execute(
+        "proto.interaction.add",
+        json!({
+            "id":a, "trigger":{"kind":"afterDelay","delay":125}, "action":{"kind":"navigate","dest":b},
+            "transition":{"kind":"dissolve"}, "duration":750, "easing":"linear"
+        }),
+    )
+    .unwrap();
+    start(&mut doc, &b);
+    let live = rgba_at(&mut doc, json!({}), 50, 50);
+    let before = doc.save_file(None).unwrap();
+    let revision = doc.revision();
+    let bytes = doc.export("mp4", &json!({"ids":[a], "duration":1250,"fps":4})).unwrap();
+    let mut pixels = Vec::new();
+    let decoded = samples(bytes, SampleOptions { format: Format::Rgba, ..Default::default() }, &mut pixels).unwrap();
+    assert_eq!((decoded.size, decoded.frames, decoded.duration), (Some([400, 300]), 5, 1.25));
+    assert_eq!(pixels.len(), 5 * 400 * 300 * 4);
+    let at = |frame: usize| {
+        let offset = 4 * (frame * 400 * 300 + 50 * 400 + 50);
+        pixels.get(offset..offset + 4).unwrap()
+    };
+    let [red, mid, blue] = [at(0), at(2), at(4)];
+    assert!(red[0] > 200 && red[2] < 50, "{red:?}");
+    assert!(mid[0] > 95 && mid[2] > 95, "{mid:?}");
+    assert!(blue[2] > 200 && blue[0] < 50, "{blue:?}");
+    assert_eq!(live, [0, 0, 255, 255]);
+    assert_eq!(rgba_at(&mut doc, json!({}), 50, 50), live);
+    assert_eq!(doc.revision(), revision);
+    assert_eq!(doc.save_file(None).unwrap(), before);
+    for invalid in [
+        json!({"ids":[a,b]}),
+        json!({"duration":0}),
+        json!({"duration":60001}),
+        json!({"fps":1.5}),
+        json!({"fps":61}),
+        json!({"path":"out.mp4"}),
+        json!({"perObject":true}),
+    ] {
+        assert!(doc.export("mp4", &invalid).is_err(), "{invalid}");
+    }
+    assert!(doc.execute("file.export", json!({"format":"png","fps":4})).is_err());
 }

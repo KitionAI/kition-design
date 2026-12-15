@@ -11,7 +11,7 @@ import { fromBase64 } from '../menus/invoke'
 /** What `file.export` answers: one file's `data`, or `files` (one per layer), each with its `data`. */
 type Answer = { format?: string; data?: string; files?: Array<{ name?: string; data?: string }> }
 
-const MIME: Record<string, string> = { png: 'image/png', jpg: 'image/jpeg', webp: 'image/webp', svg: 'image/svg+xml', pdf: 'application/pdf', xml: 'application/xml' }
+const MIME: Record<string, string> = { png: 'image/png', jpg: 'image/jpeg', webp: 'image/webp', svg: 'image/svg+xml', pdf: 'application/pdf', xml: 'application/xml', mp4: 'video/mp4' }
 
 /** A file name without folders (a layer named `a/b` exports as `b`). */
 const leaf = (name: string) => name.split('/').pop() || name

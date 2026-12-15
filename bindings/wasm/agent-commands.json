@@ -1619,7 +1619,7 @@
   }
  },
  "file.export": {
-  "description": "Exports layers, frames by number or the whole file in one format (png, jpg, webp, svg, pdf, xml, fig), as one file or one per layer (perObject, optionally by each layer's export settings); answers the data.",
+  "description": "Exports layers, frames by number or the whole file in one format (png, jpg, webp, svg, pdf, xml, fig), as one file or one per layer (perObject, optionally by each layer's export settings); answers the data. MP4 plays a prototype from its first flow or one given frame, including timers, transitions and video fills, without sound.",
   "output": {
    "additionalProperties": true,
    "properties": {
@@ -1700,10 +1700,25 @@
      "svg",
      "pdf",
      "xml",
-     "fig"
+     "fig",
+     "mp4"
     ],
     "type": "string",
-    "description": "The format: png, jpg, webp, svg, pdf, xml (an Android Vector Drawable) or fig (the whole file, experimental). Without it the path's extension decides. With exportSettings or assets each setting names its own."
+    "description": "The format: png, jpg, webp, svg, pdf, xml (an Android Vector Drawable) fig (the whole file, experimental) or mp4 (a silent prototype movie). Without it the path's extension decides. With exportSettings or assets each setting names its own."
+   },
+   "duration": {
+    "type": "integer",
+    "minimum": 1,
+    "maximum": 60000,
+    "default": 3000,
+    "description": "Formats: mp4. Movie duration in milliseconds."
+   },
+   "fps": {
+    "type": "integer",
+    "minimum": 1,
+    "maximum": 60,
+    "default": 24,
+    "description": "Formats: mp4. Pictures per second."
    },
    "width": {
     "type": "integer",
@@ -1730,7 +1745,7 @@
      ]
     },
     "type": "array",
-    "description": "Formats: png, jpg, webp, svg, pdf, xml. Only these layers; the selection by default, else the page."
+    "description": "Formats: png, jpg, webp, svg, pdf, xml, mp4. For a movie, one starting frame or a layer in it. For stills, only these layers, defaulting to the selection or the page."
    },
    "includeBoundingBox": {
     "type": "boolean",

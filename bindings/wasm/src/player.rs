@@ -115,6 +115,8 @@
 //! (plug-ins do not run in the kit), comments.
 
 mod geometry;
+mod movie;
+pub(crate) use movie::reject_timing;
 mod paint;
 mod smart;
 
@@ -1418,17 +1420,7 @@ impl Player {
             Some(v) => Some(finite(v.as_f64()).ok_or("invalid-params: `progress` must be a number from 0 to 1")?.clamp(0.0, 1.0)),
         };
         let current = self.screen().ok_or("the frame playing draws nothing")?;
-        let pending = self.pending.as_ref();
-        let from_screen = |p: &Pending| screen_of(&p.from.doc, &p.from.scroll, p.from.current, &p.from.overlays, p.from.timing);
-        let mut pix = match (pending, from, progress) {
-            (Some(p), true, _) => paint::compose(&from_screen(p).ok_or("what showed before draws nothing")?, scale, None)?,
-            (None, true, _) => return Err("no transition: nothing showed before".into()),
-            (Some(p), false, Some(t)) if t < 1.0 => {
-                self.render_transition(p, &current, paint::fit_scale(current.size, scale, paint::MAX_TRANSITION_PIXELS), t)?
-            }
-            _ => paint::compose(&current, scale, None)?,
-        };
-        kition_design_render::to_srgb(&mut pix, current.disp.color_profile);
+        let pix = self.picture(&current, scale, from, progress)?;
         if !rgba {
             return kition_design_render::encode_png(&pix);
         }
@@ -1441,6 +1433,22 @@ impl Player {
         out.extend_from_slice(&height.to_le_bytes());
         out.extend_from_slice(&pixels);
         Ok(out)
+    }
+
+    /// Draw one sRGB picture, shared by the live player and the private export clock.
+    fn picture(&self, current: &Screen, scale: f64, from: bool, progress: Option<f64>) -> Result<kition_design_render::Pixmap, String> {
+        let pending = self.pending.as_ref();
+        let from_screen = |p: &Pending| screen_of(&p.from.doc, &p.from.scroll, p.from.current, &p.from.overlays, p.from.timing);
+        let mut pix = match (pending, from, progress) {
+            (Some(p), true, _) => paint::compose(&from_screen(p).ok_or("what showed before draws nothing")?, scale, None)?,
+            (None, true, _) => return Err("no transition: nothing showed before".into()),
+            (Some(p), false, Some(t)) if t < 1.0 => {
+                self.render_transition(p, current, paint::fit_scale(current.size, scale, paint::MAX_TRANSITION_PIXELS), t)?
+            }
+            _ => paint::compose(current, scale, None)?,
+        };
+        kition_design_render::to_srgb(&mut pix, current.disp.color_profile);
+        Ok(pix)
     }
 
     /// The last transition `p` at linear progress `t`.

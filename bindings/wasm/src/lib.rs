@@ -676,6 +676,30 @@ impl KitDocument for DesignDocument {
         kition_design_engine::cmd::file::file_bytes(ds).map_err(engine_error)
     }
 
+    fn exports() -> Vec<&'static str> {
+        let mut formats = kition_design_engine::cmd::file::EXPORT_FORMATS.to_vec();
+        formats.push("mp4");
+        formats
+    }
+
+    fn export(&self, format: &str, options: &Value) -> Result<Vec<u8>, String> {
+        use base64::{Engine as _, engine::general_purpose::STANDARD};
+        if !Self::exports().contains(&format) {
+            return Err(format!("unsupported export format {format}"));
+        }
+        let mut params = if options.is_null() { json!({}) } else { options.clone() };
+        let fields = params.as_object_mut().ok_or("export options must be an object")?;
+        fields.insert("format".into(), json!(format));
+        self.refuse_unknown("file.export", &params)?;
+        if format == "mp4" {
+            return self.prototype_movie(&params);
+        }
+        player::reject_timing(&params)?;
+        let answer = query::read(self, "file.export", &params)?;
+        let data = answer.get("data").and_then(Value::as_str).ok_or("export requires a single file")?;
+        STANDARD.decode(data).map_err(|e| e.to_string())
+    }
+
     fn mark_saved(&mut self) {
         if let Ok(ds) = self.session.ds_mut() {
             ds.mark_saved();
@@ -794,6 +818,14 @@ impl DesignDocument {
         }
         if command == "command.batch" {
             agent::screen_batch(&params)?;
+        }
+        if command == "file.export" {
+            if params.get("format").and_then(Value::as_str).is_some_and(|format| format.trim().eq_ignore_ascii_case("mp4")) {
+                use base64::{Engine as _, engine::general_purpose::STANDARD};
+                let bytes = self.prototype_movie(&params)?;
+                return Ok(json!({"format":"mp4", "data":STANDARD.encode(bytes)}));
+            }
+            player::reject_timing(&params)?;
         }
         let result = match command {
             "edit.undo" | "edit.redo" => {

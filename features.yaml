@@ -1,6 +1,6 @@
 format: 1
 kit: design
-updated: "2026-12-02"
+updated: "2026-12-14"
 gate_budget_s: 600
 protected: []
 features:
@@ -404,6 +404,15 @@ features:
     target: "Figma"
     gap: "The engine has these commands; no case yet shows the area working end to end in the editor and surviving save and reopen."
     since: "2026-11-17"
+  - id: design.prototype.movie
+    title: Record an automatic prototype run without changing the live player
+    dimension: [function, conversion]
+    priority: P1
+    status: has
+    commands: [file.export]
+    paths: [bindings/wasm/src/player/movie.rs, bindings/wasm/src/lib.rs, web/src/App.tsx]
+    cases: [design.prototype.movie/recording]
+    since: "2026-12-14"
   - id: design.prototype.video
     title: Play embedded video fills on the prototype clock
     dimension: [function]

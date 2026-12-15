@@ -2,7 +2,8 @@
 //! saves, reopens, and checks clean, and every `exports` entry's command, given only its format,
 //! answers a file a reader reads back at the page's size (PNG, JPEG and WebP through the `image`
 //! decoders, SVG through `usvg`, PDF by its structure and, where poppler is installed, `pdfinfo`,
-//! the Android Vector Drawable by its viewport, the .fig file by opening it again); exporting never
+//! the Android Vector Drawable by its viewport, the .fig file by opening it again and MP4 by
+//! decoding the pictures through the SDK). Exporting never
 //! changes the design.
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::indexing_slicing, clippy::panic)]
 
@@ -69,7 +70,8 @@ fn every_exports_entry_writes_a_file_a_reader_reads_back() {
     let manifest = manifest();
     let exports = manifest["exports"].as_array().unwrap();
     let extensions: Vec<&str> = exports.iter().map(|entry| entry["extension"].as_str().unwrap()).collect();
-    assert_eq!(extensions, ["png", "jpg", "webp", "svg", "pdf", "xml", "fig"]);
+    assert_eq!(extensions, ["png", "jpg", "webp", "svg", "pdf", "xml", "fig", "mp4"]);
+    assert_eq!(DesignDocument::exports(), extensions);
     let mut doc = basic();
     let (revision, saved) = (doc.revision(), doc.save_file(None).unwrap());
     for entry in exports {
@@ -103,6 +105,14 @@ fn every_exports_entry_writes_a_file_a_reader_reads_back() {
             "fig" => {
                 let reopened = DesignDocument::open("export.fig", &bytes).unwrap();
                 assert!(reopened.inspect().unwrap()["layers"].as_u64().unwrap() > 0, "the .fig opens with its layers");
+            }
+            "mp4" => {
+                use kition_media_assembly::{Format, SampleOptions, samples};
+                assert_eq!(entry["mime"], "video/mp4");
+                let mut pixels = Vec::new();
+                let decoded = samples(bytes, SampleOptions { format: Format::Rgba, ..Default::default() }, &mut pixels).unwrap();
+                assert_eq!((decoded.size, decoded.frames, decoded.duration), (Some([400, 300]), 72, 3.0));
+                assert_eq!(pixels.len(), 400 * 300 * 4 * 72);
             }
             other => panic!("no reader for {other}"),
         }
