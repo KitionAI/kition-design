@@ -92,7 +92,7 @@ try {
   await designKit(() => window.designKit.run('select.set', { ids: [79] }))
   await designKit(() => window.designKit.viewTo('view.zoomSelection'))
   await page.waitForTimeout(600)
-  const padding = async () => (await designKit(() => window.designKit.query('node', { id: 79 }))).layout.padding[3]
+  const padding = async () => (await designKit(() => window.designKit.query('node', { id: 79 }))).layout.padding.left
   const zone = kit.getByTestId('design-al-padding-3')
   await until(async () => (await zone.count()) === 1)
   const box = await zone.boundingBox()

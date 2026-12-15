@@ -66,7 +66,7 @@ pub(super) fn build(k: &mut Kit) -> Result<()> {
 }
 
 fn sidebar(k: &mut Kit, root: NodeId) -> Result<()> {
-    let props = json!({"fill": CARD, "stroke": BORDER, "strokeSides": RIGHT_EDGE, "sizingH": "fixed", "width": 248, "sizingV": "fill", "mainAlign": "spaceBetween"});
+    let props = json!({"fill": CARD, "stroke": BORDER, "strokeSides": right_edge(), "sizingH": "fixed", "width": 248, "sizingV": "fill", "mainAlign": "spaceBetween"});
     let bar = k.stack(root, "Sidebar", V, 32.0, json!([28, 16, 20, 16]), props)?;
     let top = k.stack(bar, "Top", V, 28.0, json!(0), json!({"sizingH": "fill"}))?;
     let logo = k.stack(top, "Logo", H, 8.0, json!([0, 12, 0, 12]), json!({"crossAlign": "center"}))?;
@@ -203,7 +203,7 @@ fn bookings(k: &mut Kit, grid: NodeId) -> Result<()> {
     let table = k.stack(card, "Table", V, 0.0, json!(0), json!({"sizingH": "fill"}))?;
     let header = ["Walk", "Guide", "Date", "Status", "Amount"];
     for (i, cells) in std::iter::once(header).chain(BOOKINGS).enumerate() {
-        let edge = if i < BOOKINGS.len() { json!({"stroke": BORDER, "strokeSides": BOTTOM_EDGE}) } else { json!({}) };
+        let edge = if i < BOOKINGS.len() { json!({"stroke": BORDER, "strokeSides": bottom_edge()}) } else { json!({}) };
         let row = k.stack(
             table,
             if i == 0 { "Header" } else { "Row" },

@@ -574,7 +574,7 @@ try {
     await quiet(() => select([P]))
     await press(kit.getByTestId('design-effect-add'))
     const e = (await node(P)).effects?.[0]
-    check('a drop shadow X 0 Y 4 blur 4 black 25 %', e?.kind === 'dropShadow' && JSON.stringify(e.offset) === '[0,4]' && e.radius === 4 && JSON.stringify(e.color) === '{"alpha":0.25,"rgb":"#000000"}', JSON.stringify(e))
+    check('a drop shadow X 0 Y 4 blur 4 black 25 %', e?.kind === 'dropShadow' && JSON.stringify(e.offset) === '{"x":0,"y":4}' && e.radius === 4 && JSON.stringify(e.color) === '{"alpha":0.25,"rgb":"#000000"}', JSON.stringify(e))
   })
 
   // 20–23 on three rectangles in a frame.
@@ -746,9 +746,9 @@ try {
     await until(async () => (await zone.count()) === 1, 40)
     const z = await zone.boundingBox()
     const at = { x: z.x + z.width / 2, y: z.y + z.height / 2 }
-    const before = (await node(AL)).layout?.padding?.[3] ?? 0
+    const before = (await node(AL)).layout?.padding?.left ?? 0
     await dragPx(at, { x: at.x + 12, y: at.y }, { steps: 8 })
-    const after = (await node(AL)).layout?.padding?.[3] ?? 0
+    const after = (await node(AL)).layout?.padding?.left ?? 0
     check('dragging the left padding band sets it', near(after, before + 12, 0.5), `${before} -> ${after}`)
     await quiet(() => field('design-design-gap', '24'))
     check('the gap field sets the gap', (await node(AL)).layout?.gap === 24, JSON.stringify((await node(AL)).layout))
@@ -950,7 +950,7 @@ try {
       await until(async () => (await inspect()).editing === 'vector', 30)
     })
     const net = (await query('vectorEdit'))?.state?.network
-    const curved = (net?.segments ?? []).some((s) => Math.hypot(...s.ta) + Math.hypot(...s.tb) > 1)
+    const curved = (net?.segments ?? []).some((s) => Math.hypot(s.ta.x, s.ta.y) + Math.hypot(s.tb.x, s.tb.y) > 1)
     check('three points, three segments, one of them curved', net?.vertices.length === 3 && net?.segments.length === 3 && curved, JSON.stringify(net && [net.vertices.length, net.segments.length, curved]))
     await quiet(async () => {
       await page.keyboard.press('Escape')

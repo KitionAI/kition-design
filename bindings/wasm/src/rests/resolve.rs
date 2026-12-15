@@ -1492,7 +1492,7 @@ pub(crate) fn covered(
             return Ok(None);
         };
         let transform = ask.before.get("frame").and_then(|f| f.get("transform")).cloned();
-        let Some(local) = transform.and_then(|v| serde_json::from_value::<kition_design_geom::Affine>(v).ok()) else {
+        let Some(local) = transform.and_then(|v| kition_design_doc::affine_form::deserialize(v).ok()) else {
             return Ok(None);
         };
         let rect = kition_design_geom::Rect::new(coordinates[0], coordinates[1], coordinates[0] + coordinates[2], coordinates[1] + coordinates[3]);
@@ -1646,7 +1646,10 @@ pub(crate) fn derived(design: &DesignDocument, ids: &[Value], names: &[String]) 
                 values.insert("height".into(), json!(n.height));
             }
             if names.is_empty() || names.iter().any(|s| s == "transform") {
-                values.insert("transform".into(), json!(n.transform));
+                values.insert(
+                    "transform".into(),
+                    kition_design_doc::affine_form::serialize(&n.transform, serde_json::value::Serializer).unwrap_or(Value::Null),
+                );
             }
             if names.is_empty() || names.iter().any(|s| s == "hierarchy") {
                 values

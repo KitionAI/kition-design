@@ -89,7 +89,7 @@ fn outline_keeps_stroke_holes_and_alignment() {
         json!({"strokeAlign": "inside"}),
         json!({"strokeAlign": "outside"}),
         json!({"strokeAlign": "center"}),
-        json!({"strokeSides": [2, 4, 8, 16]}),
+        json!({"strokeSides": {"top": 2, "right": 4, "bottom": 8, "left": 16}}),
         json!({"strokeAlign": "center", "dashes": [8, 4]}),
     ] {
         for filled in [false, true] {

@@ -66,7 +66,10 @@ fn paint_serde_shape() {
     assert_eq!(j["kind"], "solid");
     let back: Paint = serde_json::from_value(j).unwrap();
     assert_eq!(back, p);
-    let g: Paint = serde_json::from_str(r#"{"kind":"gradient","shape":"radial","stops":[],"from":[0.5,0.5],"to":[1,0.5],"width":[0.5,1]}"#).unwrap();
+    let g: Paint = serde_json::from_str(
+        r#"{"kind":"gradient","shape":"radial","stops":[],"from":{"x":0.5,"y":0.5},"to":{"x":1,"y":0.5},"width":{"x":0.5,"y":1}}"#,
+    )
+    .unwrap();
     assert!(matches!(g.kind, PaintKind::Gradient(_)));
 }
 

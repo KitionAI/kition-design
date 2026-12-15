@@ -190,12 +190,12 @@ function EffectSettings({ data, index, effect }: { data: SelectionData; index: n
   switch (effect.kind) {
     case 'dropShadow':
     case 'innerShadow': {
-      const offset = (Array.isArray(effect.offset) ? effect.offset : [0, 4]) as number[]
+      const offset = (effect.offset && typeof effect.offset === 'object' ? effect.offset : { x: 0, y: 4 }) as { x?: number; y?: number }
       return (
         <div className="design-effect-settings" data-testid={`design-effect-${index}-panel`}>
           <Row>
-            {field('offsetX', 'X', offset[0] ?? 0, (v) => with_({ offset: [v, offset[1] ?? 0] }))}
-            {field('offsetY', 'Y', offset[1] ?? 0, (v) => with_({ offset: [offset[0] ?? 0, v] }))}
+            {field('offsetX', 'X', offset.x ?? 0, (v) => with_({ offset: { x: v, y: offset.y ?? 0 } }))}
+            {field('offsetY', 'Y', offset.y ?? 0, (v) => with_({ offset: { x: offset.x ?? 0, y: v } }))}
           </Row>
           <Row>
             {field('radius', t('Blur'), n('radius', 4), (v) => with_({ radius: Math.max(0, v) }))}

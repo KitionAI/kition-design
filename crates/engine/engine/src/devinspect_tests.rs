@@ -44,7 +44,11 @@ fn properties_group_layout_auto_layout_paints_and_tokens() {
 
     // Auto layout: direction, gap, padding shorthand, alignment.
     s.execute("layout.add", &json!({"ids": [f]})).unwrap();
-    s.execute("node.set", &json!({"id": f, "props": {"layoutMode": "vertical", "gap": 12, "padding": [8, 16, 8, 16]}})).unwrap();
+    s.execute(
+        "node.set",
+        &json!({"id": f, "props": {"layoutMode": "vertical", "gap": 12, "padding": {"top": 8, "right": 16, "bottom": 8, "left": 16}}}),
+    )
+    .unwrap();
     let p = properties(s.doc().unwrap(), f);
     assert_eq!(row(&p, "Auto layout", "Direction").value, "Vertical");
     assert_eq!(row(&p, "Auto layout", "Gap").value, "12");

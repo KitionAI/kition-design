@@ -87,7 +87,7 @@ fn button(k: &mut Kit, parent: NodeId, label: &str, primary: bool) -> Result<Nod
 }
 
 fn nav(k: &mut Kit, root: NodeId, l: &Layout) -> Result<()> {
-    let bar = section(k, root, "Navigation", l, H, [20.0, 20.0, 24.0], json!({"stroke": BORDER, "strokeSides": BOTTOM_EDGE}))?;
+    let bar = section(k, root, "Navigation", l, H, [20.0, 20.0, 24.0], json!({"stroke": BORDER, "strokeSides": bottom_edge()}))?;
     k.set(bar, json!({"mainAlign": "spaceBetween", "crossAlign": "center"}))?;
     logo(k, bar)?;
     if l.narrow {
@@ -184,7 +184,7 @@ fn call_to_action(k: &mut Kit, root: NodeId, l: &Layout) -> Result<()> {
 }
 
 fn footer(k: &mut Kit, root: NodeId, l: &Layout) -> Result<()> {
-    let footer = section(k, root, "Footer", l, l.row(), [32.0, 32.0, 12.0], json!({"stroke": BORDER, "strokeSides": TOP_EDGE}))?;
+    let footer = section(k, root, "Footer", l, l.row(), [32.0, 32.0, 12.0], json!({"stroke": BORDER, "strokeSides": top_edge()}))?;
     k.set(footer, json!({"mainAlign": "spaceBetween", "crossAlign": l.cross()}))?;
     logo(k, footer)?;
     k.text(footer, "© 2026 Ridgeline Studio, an invented company", "Body/S", MUTED).map(drop)

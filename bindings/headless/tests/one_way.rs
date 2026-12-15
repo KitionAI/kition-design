@@ -212,11 +212,12 @@ async fn each_command_offered_lists_what_it_takes_and_refuses_what_it_does_not()
     let (frame, item, polygon, text, vector) = (id(0), id(1), id(2), id(3), id(4));
     let mut written = BTreeSet::new();
     let gradient = json!({ "kind": "gradient", "shape": "linear", "stops": [{ "position": 0, "color": red() }, { "position": 1, "color": { "rgb": "#0000FF" } }] });
-    let pattern = json!({ "kind": "pattern", "source": polygon, "tile": "horizontalHex", "scale": 0.5, "spacing": [2, 4], "align": "center" });
+    let pattern =
+        json!({ "kind": "pattern", "source": polygon, "tile": "horizontalHex", "scale": 0.5, "spacing": {"x": 2, "y": 4}, "align": "center" });
     for (target, props) in [
         (
             &frame,
-            json!({ "name": "Box", "hidden": false, "locked": false, "opacity": 0.8, "fills": [{ "kind": "solid", "color": red() }, gradient], "strokes": [pattern], "stroke": { "weight": 2, "align": "inside", "dashes": [4, 2] }, "effects": [{ "kind": "dropShadow", "color": { "rgb": "#000000", "alpha": 0.25 }, "offset": [0, 2], "radius": 4, "spread": 0 }], "corners": { "radii": [8, 8, 0, 0], "smoothing": 0.6 }, "layout": { "mode": "horizontal", "gap": 8, "padding": [4, 4, 4, 4] }, "props": { "blend": "multiply" } }),
+            json!({ "name": "Box", "hidden": false, "locked": false, "opacity": 0.8, "fills": [{ "kind": "solid", "color": red() }, gradient], "strokes": [pattern], "stroke": { "weight": 2, "align": "inside", "dashes": [4, 2] }, "effects": [{ "kind": "dropShadow", "color": { "rgb": "#000000", "alpha": 0.25 }, "offset": {"x": 0, "y": 2}, "radius": 4, "spread": 0 }], "corners": { "radii": {"topLeft": 8, "topRight": 8, "bottomRight": 0, "bottomLeft": 0}, "smoothing": 0.6 }, "layout": { "mode": "horizontal", "gap": 8, "padding": {"top": 4, "right": 4, "bottom": 4, "left": 4} }, "props": { "blend": "multiply" } }),
         ),
         (&item, json!({ "childLayout": { "sizingH": "fill" }, "constraints": { "horizontal": "center", "vertical": "top" } })),
         (&polygon, json!({ "kind": { "count": 6 }, "frame": { "x": 400, "y": 0, "width": 60, "height": 60 } })),
@@ -275,8 +276,8 @@ async fn each_layer_read_and_written_back_reads_the_same() {
                 { "command": "node.add", "as": "card", "params": { "kind": "frame", "parent": page, "frame": { "x": 20, "y": 20, "width": 320, "height": 200 },
                   "props": { "name": "Card", "fills": [{ "kind": "solid", "color": { "rgb": "#FFFFFF" } }, gradient], "corners": 12, "opacity": 0.9,
                     "stroke": { "weight": 2, "align": "outside" }, "strokes": [{ "kind": "solid", "color": red() }],
-                    "effects": [{ "kind": "dropShadow", "color": { "rgb": "#000000", "alpha": 0.2 }, "offset": [0, 4], "radius": 8, "spread": 0 }, { "kind": "layerBlur", "radius": 2 }],
-                    "layout": { "mode": "vertical", "gap": 12, "padding": [16, 12, 16, 12] } } } },
+                    "effects": [{ "kind": "dropShadow", "color": { "rgb": "#000000", "alpha": 0.2 }, "offset": {"x": 0, "y": 4}, "radius": 8, "spread": 0 }, { "kind": "layerBlur", "radius": 2 }],
+                    "layout": { "mode": "vertical", "gap": 12, "padding": {"top": 16, "right": 12, "bottom": 16, "left": 12} } } } },
                 { "command": "node.add", "as": "title", "params": { "kind": "text", "parent": "$card", "frame": { "x": 0, "y": 0 }, "props": { "text": "Weekly report" } } },
                 { "command": "text.style", "params": { "id": "$title", "fontSize": 24, "fontStyle": "Bold" } },
                 { "command": "node.add", "as": "bar", "params": { "kind": "rectangle", "parent": "$card", "frame": { "x": 0, "y": 0, "width": 200, "height": 8 },
@@ -292,7 +293,7 @@ async fn each_layer_read_and_written_back_reads_the_same() {
     let tile = made["completed"][5]["result"]["id"].as_str().unwrap().to_owned();
     let style = made["completed"][6]["result"]["id"].as_str().unwrap().to_owned();
     assert!(style.starts_with("S:"), "a style's id is its key, as the object model names it: {made}");
-    ws.step("Plan.kdesign", "node.set", json!({ "ids": [tile], "props": { "fills": [{ "kind": "pattern", "source": star, "tile": "grid", "scale": 0.5, "spacing": [4, 4], "align": "start" }] } })).await;
+    ws.step("Plan.kdesign", "node.set", json!({ "ids": [tile], "props": { "fills": [{ "kind": "pattern", "source": star, "tile": "grid", "scale": 0.5, "spacing": {"x": 4, "y": 4}, "align": "start" }] } })).await;
     // The style an answer named is the style design_query lists.
     let root = ws.ok("design_query", json!({ "path": "Plan.kdesign", "objects": ["root"], "fields": ["styles"] })).await;
     assert_eq!(root["objects"][0]["fields"]["styles"], json!([style]), "{root}");

@@ -175,9 +175,9 @@ function Settings({ settings }: { settings: PrototypeSettings | null }) {
         <>
           <SubLabels labels={[t('Size')]} />
           <Row>
-            <NumberField {...fieldProps(custom[0], { precision: 0 })} label="W" width={col} min={1} max={10000} onChange={committed((width) => set({ width }))} testId="design-proto-custom-w" />
-            <NumberField {...fieldProps(custom[1], { precision: 0 })} label="H" width={col} min={1} max={10000} onChange={committed((height) => set({ height }))} testId="design-proto-custom-h" />
-            <IconButton size="2xs" icon={RotateCwIcon} label={t('Swap width and height')} data-tip={t('Swap width and height')} onClick={() => (custom[0] !== custom[1] ? set({ width: custom[1], height: custom[0] }) : undefined)} data-testid="design-proto-custom-swap" tooltip="none" />
+            <NumberField {...fieldProps(custom.width, { precision: 0 })} label="W" width={col} min={1} max={10000} onChange={committed((width) => set({ width }))} testId="design-proto-custom-w" />
+            <NumberField {...fieldProps(custom.height, { precision: 0 })} label="H" width={col} min={1} max={10000} onChange={committed((height) => set({ height }))} testId="design-proto-custom-h" />
+            <IconButton size="2xs" icon={RotateCwIcon} label={t('Swap width and height')} data-tip={t('Swap width and height')} onClick={() => (custom.width !== custom.height ? set({ width: custom.height, height: custom.width }) : undefined)} data-testid="design-proto-custom-swap" tooltip="none" />
           </Row>
         </>
       ) : null}

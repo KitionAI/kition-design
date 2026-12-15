@@ -43,11 +43,14 @@ export const lit = (kind: string, value: unknown): VariableValue => (kind === 'a
 export type OverlayPosition = 'center' | 'topLeft' | 'topCenter' | 'topRight' | 'bottomLeft' | 'bottomCenter' | 'bottomRight' | 'manual'
 export type OverlayAnchor = 'screen' | 'triggerInside' | 'triggerOutside'
 
+/** An offset in px as stored: `x` across, `y` down. */
+export type Offset = { x: number; y: number }
+
 export type Action =
   | { kind: 'navigate'; dest: number; preserveScroll?: boolean }
   | { kind: 'back' }
-  | { kind: 'scrollTo'; dest: number; offset?: [number, number] }
-  | { kind: 'openOverlay'; dest: number; position?: OverlayPosition; closeOnOutside?: boolean; background?: Color | null; offset?: [number, number]; anchor?: OverlayAnchor }
+  | { kind: 'scrollTo'; dest: number; offset?: Offset }
+  | { kind: 'openOverlay'; dest: number; position?: OverlayPosition; closeOnOutside?: boolean; background?: Color | null; offset?: Offset; anchor?: OverlayAnchor }
   | { kind: 'swapOverlay'; dest: number }
   | { kind: 'closeOverlay' }
   | { kind: 'openUrl'; url: string }
@@ -72,7 +75,7 @@ export type PrototypeSettings = {
   background: Color
   rotation: 'portrait' | 'landscape'
   finish?: string
-  customSize?: [number, number]
+  customSize?: { width: number; height: number }
   responsive?: boolean
 }
 
@@ -462,7 +465,7 @@ export function easingCss(e: Easing): string {
 export type Device = { name: string; width: number; height: number; rotates: boolean; finishes: Array<{ name: string; hex: string }> }
 
 export const CUSTOM_DEVICE = 'Custom size'
-export const CUSTOM_DEFAULT: [number, number] = [1280, 720]
+export const CUSTOM_DEFAULT = { width: 1280, height: 720 }
 
 export const DEVICES: Device[] = [
   { name: 'iPhone 17', width: 402, height: 874, rotates: true, finishes: [{ name: 'Black', hex: '#38393D' }, { name: 'White', hex: '#E9E9E5' }] },
@@ -490,7 +493,7 @@ export const DEVICES: Device[] = [
 export function deviceModel(s: PrototypeSettings | null): Device | null {
   if (!s) return null
   if (s.device === CUSTOM_DEVICE) {
-    const [w, h] = s.customSize ?? CUSTOM_DEFAULT
+    const { width: w, height: h } = s.customSize ?? CUSTOM_DEFAULT
     return { name: CUSTOM_DEVICE, width: w, height: h, rotates: false, finishes: [] }
   }
   return DEVICES.find((d) => d.name === s.device) ?? null

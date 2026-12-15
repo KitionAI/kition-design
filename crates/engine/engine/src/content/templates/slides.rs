@@ -39,7 +39,7 @@ pub(super) fn build(k: &mut Kit) -> Result<()> {
 
 /// The footer of the inner slides, with the page number as a text property.
 fn footer(k: &mut Kit, page: NodeId) -> Result<NodeId> {
-    let props = json!({"sizingH": "fixed", "width": W - 240.0, "mainAlign": "spaceBetween", "crossAlign": "center", "stroke": BORDER, "strokeSides": TOP_EDGE});
+    let props = json!({"sizingH": "fixed", "width": W - 240.0, "mainAlign": "spaceBetween", "crossAlign": "center", "stroke": BORDER, "strokeSides": top_edge()});
     let c = k.stack_of("component", page, "Footer", H, 16.0, json!([28, 0, 0, 0]), props)?;
     let logo = k.stack(c, "Logo", H, 12.0, json!(0), json!({"crossAlign": "center"}))?;
     k.icon(logo, &glyphs::MOUNTAIN, 32.0, PRIMARY)?;
@@ -82,7 +82,7 @@ fn agenda(k: &mut Kit, page: NodeId, footer: NodeId) -> Result<()> {
     k.text(content, "Today", "Slide/Heading", INK)?;
     let list = k.stack(content, "List", V, 0.0, json!(0), json!({"sizingH": "fill"}))?;
     for (i, item) in AGENDA.into_iter().enumerate() {
-        let row = json!({"sizingH": "fill", "crossAlign": "center", "stroke": BORDER, "strokeSides": BOTTOM_EDGE});
+        let row = json!({"sizingH": "fill", "crossAlign": "center", "stroke": BORDER, "strokeSides": bottom_edge()});
         let row = k.stack(list, item, H, 48.0, json!([28, 0, 28, 0]), row)?;
         k.text(row, &format!("{:02}", i + 1), "Slide/Body", PRIMARY)?;
         k.text_with(row, item, "Slide/Body", INK, json!({"sizingH": "fill"}))?;

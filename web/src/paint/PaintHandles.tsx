@@ -51,10 +51,10 @@ function squareWidth(from: Point, to: Point, [w0, h0]: [number, number]): Point 
 }
 
 /** `crop_from_rect`: the crop transform placing the image at (x0, y0)–(x1, y1) of the unit box. */
-function cropFromRect(x0: number, y0: number, x1: number, y1: number): number[] {
+function cropFromRect(x0: number, y0: number, x1: number, y1: number): { a: number; b: number; c: number; d: number; e: number; f: number } {
   const a = 1 / Math.max(Math.abs(x1 - x0), 1e-6)
   const d = 1 / Math.max(Math.abs(y1 - y0), 1e-6)
-  return [a, 0, 0, d, -Math.min(x0, x1) * a, -Math.min(y0, y1) * d]
+  return { a, b: 0, c: 0, d, e: -Math.min(x0, x1) * a, f: -Math.min(y0, y1) * d }
 }
 
 /** Starts a drag on `event`: `move(doc point, shift)` while the pointer moves, `end()` on release. */
@@ -294,7 +294,8 @@ export function BlurHandles({ id, index, effect, onChange }: { id: number; index
         event,
         toDoc,
         (p) => {
-          next = { ...latest.current.effect, [key]: toUnit(answer.unit, p) }
+          const [x, y] = toUnit(answer.unit, p)
+          next = { ...latest.current.effect, [key]: { x, y } }
           latest.current.onChange(next, 'live')
         },
         () => next && latest.current.onChange(next, 'done'),

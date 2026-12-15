@@ -62,7 +62,11 @@ fn utilities_replace_the_stylesheet_and_variables_become_theme_utilities() {
 fn per_side_strokes_are_borders_on_those_sides() {
     let mut s = Session::new();
     let f = idv(&ex(&mut s, "frame.add", json!({"x": 0, "y": 0, "width": 300, "height": 60, "name": "Nav"})));
-    ex(&mut s, "node.set", json!({"id": f, "props": {"strokes": [{"rgb": "#262A31"}], "strokeWeight": 1, "strokeSides": [0, 0, 1, 0]}}));
+    ex(
+        &mut s,
+        "node.set",
+        json!({"id": f, "props": {"strokes": [{"rgb": "#262A31"}], "strokeWeight": 1, "strokeSides": {"top": 0, "right": 0, "bottom": 1, "left": 0}}}),
+    );
     let css = ex(&mut s, "inspect.code", json!({"id": f, "language": "css"}))["code"].as_str().unwrap_or_default().to_string();
     assert!(css.contains("border-bottom: 1px solid") && !css.contains("border:"), "{css}");
     let tw = code(&mut s, f, json!({}));

@@ -13,9 +13,9 @@ pub const STROKE_SIDES: [&str; 4] = ["strokeTopWeight", "strokeRightWeight", "st
 
 /// Keys `node.set` understands (documented for agents).
 pub const KEYS: &str = "name, hidden, locked, opacity (0-1), blend, x, y (relative to the parent frame; groups don't count), width, height, rotation (degrees, clockwise), \
-fills (paints or colours; gradients as {kind: linearGradient|radialGradient|angularGradient|diamondGradient, stops: [colour, ...], from?, to?} too), fill (colour, or \"none\"/null: no fill), strokes, stroke (colour, or \"none\"/null: no stroke), strokeWeight, strokeAlign (inside|center|outside), strokeSides [t,r,b,l], strokeTopWeight / strokeRightWeight / strokeBottomWeight / strokeLeftWeight (one side; turns on individual strokes), \
-strokeCap / startCap / endCap, strokeJoin, miterAngle (degrees: sharper joins bevel; or miterLimit as a ratio), dashes [..], widthProfile (preset uniform|wedge|taper|eye|rounded|pinch, [[t, scale], ...] or null), brush (preset id, {preset, spacing, sizeJitter, rotationJitter, scatter, seed} or null), cornerRadius (n or [tl,tr,br,bl]), cornerSmoothing (0-1), effects, \
-clip, isMask, layout (null|horizontal|vertical|grid|{...}), gap, crossGap, padding (n or [t,r,b,l]), paddingTop/Right/Bottom/Left, \
+fills (paints or colours; gradients as {kind: linearGradient|radialGradient|angularGradient|diamondGradient, stops: [colour, ...], from?, to?} too), fill (colour, or \"none\"/null: no fill), strokes, stroke (colour, or \"none\"/null: no stroke), strokeWeight, strokeAlign (inside|center|outside), strokeSides (n or {top, right, bottom, left}), strokeTopWeight / strokeRightWeight / strokeBottomWeight / strokeLeftWeight (one side; turns on individual strokes), \
+strokeCap / startCap / endCap, strokeJoin, miterAngle (degrees: sharper joins bevel; or miterLimit as a ratio), dashes [..], widthProfile (preset uniform|wedge|taper|eye|rounded|pinch, [[t, scale], ...] or null), brush (preset id, {preset, spacing, sizeJitter, rotationJitter, scatter, seed} or null), cornerRadius (n or {topLeft, topRight, bottomRight, bottomLeft}), cornerSmoothing (0-1), effects, \
+clip, isMask, layout (null|horizontal|vertical|grid|{...}), gap, crossGap, padding (n or {top, right, bottom, left}), paddingTop/Right/Bottom/Left, \
 mainAlign (min|center|max, or the auto gaps spaceBetween|spaceAround|spaceEvenly), crossAlign (min|center|max|baseline: first text baselines, horizontal layouts), contentAlign (wrapped lines: auto = packed where crossAlign says | spaceBetween), wrap (rows of a horizontal layout, columns of a vertical one), strokesIncluded (the frame's inside stroke takes up space), reverseZ (canvas stacking: true = first on top), \
 columnGap / rowGap (aliases of gap / crossGap), gridColumns, gridRows, columnTracks / rowTracks ([120 | \"1fr\" | \"auto\" | {kind, value}]), \
 gridColumn / gridRow (0-based cell anchor, null = auto), gridColumnSpan, gridRowSpan, gridAlignH / gridAlignV (a grid child's alignment in its cell: min|center|max, auto/null = the frame's), sizingH / sizingV (fixed|hug|fill), \
@@ -136,16 +136,23 @@ pub(crate) fn letter_spacing(v: &Value) -> Option<LetterSpacing> {
     }
 }
 
-fn four(v: &Value) -> Option<[f64; 4]> {
+/// The four sides of a stored `{top, right, bottom, left}`, in that order.
+const SIDE_NAMES: [&str; 4] = ["top", "right", "bottom", "left"];
+/// The four corners of a stored `{topLeft, topRight, bottomRight, bottomLeft}`, in that order.
+const CORNER_NAMES: [&str; 4] = ["topLeft", "topRight", "bottomRight", "bottomLeft"];
+
+/// One number for all four, or an object naming each of `names` (the stored form).
+fn four(v: &Value, names: [&str; 4]) -> Option<[f64; 4]> {
     match v {
-        Value::Array(a) => {
-            let f: Vec<f64> = a.iter().filter_map(f64_of).collect();
-            match f.as_slice() {
-                [x] => Some([*x; 4]),
-                [a, b] => Some([*a, *b, *a, *b]),
-                [a, b, c, d] => Some([*a, *b, *c, *d]),
-                _ => None,
+        Value::Object(o) => {
+            if o.len() != 4 {
+                return None;
             }
+            let mut out = [0.0; 4];
+            for (slot, name) in out.iter_mut().zip(names) {
+                *slot = o.get(name).and_then(f64_of)?;
+            }
+            Some(out)
         }
         other => f64_of(other).map(|x| [x; 4]),
     }
@@ -488,7 +495,11 @@ pub fn apply(cmd: &str, doc: &mut Document, id: NodeId, props: &Map<String, Valu
             "strokeWeight" => doc.get_mut(id)?.stroke.weight = f64_of(v).ok_or_else(|| bad(cmd, "`strokeWeight` must be a number"))?.max(0.0),
             "strokeAlign" => doc.get_mut(id)?.stroke.align = enum_of(v).ok_or_else(|| bad(cmd, "strokeAlign: inside|center|outside"))?,
             "strokeSides" => {
-                doc.get_mut(id)?.stroke.sides = if v.is_null() { None } else { Some(four(v).ok_or_else(|| bad(cmd, "strokeSides: [t,r,b,l]"))?) }
+                doc.get_mut(id)?.stroke.sides = if v.is_null() {
+                    None
+                } else {
+                    Some(four(v, SIDE_NAMES).ok_or_else(|| bad(cmd, "strokeSides: n or {top, right, bottom, left}"))?)
+                }
             }
             "strokeTopWeight" | "strokeRightWeight" | "strokeBottomWeight" | "strokeLeftWeight" => {
                 let i = STROKE_SIDES.iter().position(|x| *x == k).unwrap_or(0);
@@ -522,7 +533,9 @@ pub fn apply(cmd: &str, doc: &mut Document, id: NodeId, props: &Map<String, Valu
             "widthProfile" => doc.get_mut(id)?.stroke.width_profile = width_profile_of(v).ok_or_else(|| bad(cmd, WIDTH_PROFILE_HELP))?,
             "brush" | "strokeBrush" => doc.get_mut(id)?.stroke.brush = brush_of(v).ok_or_else(|| bad(cmd, BRUSH_HELP))?,
             "cornerRadius" => {
-                let r = four(v).ok_or_else(|| bad(cmd, "cornerRadius: n or [tl,tr,br,bl]"))?.map(|x| x.max(0.0));
+                let r = four(v, CORNER_NAMES)
+                    .ok_or_else(|| bad(cmd, "cornerRadius: n or {topLeft, topRight, bottomRight, bottomLeft}"))?
+                    .map(|x| x.max(0.0));
                 let n = doc.get_mut(id)?;
                 n.corners.radii = r;
                 // A vector's corner radius rounds every point (edit mode then sets them one by one).
@@ -595,7 +608,7 @@ pub fn apply(cmd: &str, doc: &mut Document, id: NodeId, props: &Map<String, Valu
                 layout_mut(cmd, k, doc.get_mut(id)?)?.cross_gap = f64_of(v).ok_or_else(|| bad(cmd, format!("`{k}` must be a number")))?
             }
             "padding" => {
-                let p = four(v).ok_or_else(|| bad(cmd, "padding: n or [t,r,b,l]"))?;
+                let p = four(v, SIDE_NAMES).ok_or_else(|| bad(cmd, "padding: n or {top, right, bottom, left}"))?;
                 layout_mut(cmd, k, doc.get_mut(id)?)?.padding = p.map(|x| x.max(0.0));
             }
             "paddingTop" | "paddingRight" | "paddingBottom" | "paddingLeft" => {

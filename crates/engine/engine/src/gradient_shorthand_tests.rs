@@ -11,7 +11,7 @@ use crate::params::{id_of, paint_of};
 
 /// The red→blue left-to-right gradient as written in the docs.
 fn short() -> Value {
-    json!({"kind": "linearGradient", "stops": [{"rgb": "#FF0000"}, {"rgb": "#0000FF"}], "from": [0, 0.5], "to": [1, 0.5]})
+    json!({"kind": "linearGradient", "stops": [{"rgb": "#FF0000"}, {"rgb": "#0000FF"}], "from": {"x": 0, "y": 0.5}, "to": {"x": 1, "y": 0.5}})
 }
 
 /// The same gradient in the engine's own form.
@@ -19,7 +19,7 @@ fn long() -> Value {
     json!({"kind": "gradient", "shape": "linear",
         "stops": [{"position": 0, "color": {"rgb": "#FF0000"}},
                   {"position": 1, "color": {"rgb": "#0000FF"}}],
-        "from": [0, 0.5], "to": [1, 0.5], "width": [0, 1.5]})
+        "from": {"x": 0, "y": 0.5}, "to": {"x": 1, "y": 0.5}, "width": {"x": 0, "y": 1.5}})
 }
 
 fn rect(s: &mut Session) -> NodeId {
@@ -67,7 +67,7 @@ fn shorthand_defaults_match_the_mcp_server() {
     let v = serde_json::to_value(&p).unwrap();
     assert_eq!(
         (v["shape"].clone(), v["from"].clone(), v["to"].clone(), v["width"].clone()),
-        (json!("linear"), json!([0.5, 0.0]), json!([0.5, 1.0]), json!([-0.5, 0.0]))
+        (json!("linear"), json!({"x": 0.5, "y": 0.0}), json!({"x": 0.5, "y": 1.0}), json!({"x": -0.5, "y": 0.0}))
     );
     // Plain colour stops are spread evenly.
     let p = paint_of(&json!({"kind": "radialGradient", "stops": [{"rgb": "#000000"}, {"rgb": "#808080"}, {"rgb": "#FFFFFF"}]})).unwrap();
@@ -81,7 +81,7 @@ fn shorthand_defaults_match_the_mcp_server() {
     }
     // A CSS colour inside a solid paint or a positioned stop is read too.
     assert_eq!(paint_of(&json!({"kind": "solid", "color": {"rgb": "#00FF00"}})), paint_of(&json!({"rgb": "#00FF00"})));
-    let p = paint_of(&json!({"kind": "gradient", "stops": [{"position": 0, "color": {"rgb": "#FF0000"}}, {"position": 1, "color": {"rgb": "#0000FF"}}], "from": [0, 0.5], "to": [1, 0.5]})).unwrap();
+    let p = paint_of(&json!({"kind": "gradient", "stops": [{"position": 0, "color": {"rgb": "#FF0000"}}, {"position": 1, "color": {"rgb": "#0000FF"}}], "from": {"x": 0, "y": 0.5}, "to": {"x": 1, "y": 0.5}})).unwrap();
     assert_eq!(p, paint_of(&long()).unwrap());
 }
 

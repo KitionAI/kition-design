@@ -9,6 +9,7 @@
 use serde::{Deserialize, Serialize};
 
 mod blend;
+pub mod forms;
 mod hsx;
 mod icc;
 mod lch;
@@ -423,8 +424,11 @@ pub struct Gradient {
     #[serde(rename = "shape")]
     pub kind: GradientKind,
     pub stops: Vec<ColorStop>,
+    #[serde(with = "forms::xy")]
     pub from: (f64, f64),
+    #[serde(with = "forms::xy")]
     pub to: (f64, f64),
+    #[serde(with = "forms::xy")]
     pub width: (f64, f64),
 }
 
@@ -576,7 +580,7 @@ pub struct ImagePaint {
     #[serde(default, with = "quarter_turns")]
     pub rotation: i32,
     /// Crop transform (Crop mode): the unit-box → image-uv mapping as a 2×3 matrix.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none", with = "forms::opt_matrix")]
     pub crop: Option<[f64; 6]>,
     #[serde(default)]
     pub filters: ImageFilters,
@@ -682,7 +686,7 @@ pub struct PatternPaint {
     #[serde(default = "one64")]
     pub scale: f64,
     /// Gap between tiles (horizontal, vertical), in document units.
-    #[serde(default)]
+    #[serde(default, with = "forms::xy")]
     pub spacing: (f64, f64),
     #[serde(default)]
     pub align: PatternAlign,

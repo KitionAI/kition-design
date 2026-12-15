@@ -220,7 +220,7 @@ fn css_for_common_layers() {
 fn css_borders_follow_individual_stroke_sides() {
     let mut s = Session::new();
     let r = rect(&mut s, 0.0, 0.0, 100.0, 50.0, None);
-    set(&mut s, &[r], json!({"strokes": [{"rgb": "#000000"}], "strokeWeight": 1, "strokeSides": [0, 0, 2, 0]}));
+    set(&mut s, &[r], json!({"strokes": [{"rgb": "#000000"}], "strokeWeight": 1, "strokeSides": {"top": 0, "right": 0, "bottom": 2, "left": 0}}));
     let c = css(&mut s, r);
     assert!(c.contains("border-bottom: 2px solid #000000;"), "{c}");
     assert!(!c.contains("border:") && !c.contains("border-top") && !c.contains("border-right") && !c.contains("border-left"), "{c}");
@@ -397,7 +397,7 @@ fn gradients_and_text_spacing_read_and_written_back_change_nothing() {
     set(
         &mut s,
         &[r],
-        json!({"fills": [{"kind": "linearGradient", "stops": [{"rgb": "#FF0000"}, {"rgb": "#0000FF"}], "from": [0, 0.5], "to": [1, 0.5]}]}),
+        json!({"fills": [{"kind": "linearGradient", "stops": [{"rgb": "#FF0000"}, {"rgb": "#0000FF"}], "from": {"x": 0, "y": 0.5}, "to": {"x": 1, "y": 0.5}}]}),
     );
     let t = id(&ex(&mut s, "node.add", json!({"kind": "text", "text": "Hello", "x": 0, "y": 100})));
     let spacings = [

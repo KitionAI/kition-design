@@ -46,8 +46,8 @@ pub fn node_json(doc: &Document, id: NodeId, depth: usize) -> Value {
             o.insert("strokes".into(), paints(&n.strokes));
             o.insert("strokeWeight".into(), json!(n.stroke.weight));
             o.insert("strokeAlign".into(), json!(n.stroke.align));
-            if n.stroke.sides.is_some() {
-                o.insert("strokeSides".into(), json!(n.stroke.sides));
+            if let Some([top, right, bottom, left]) = n.stroke.sides {
+                o.insert("strokeSides".into(), json!({"top": top, "right": right, "bottom": bottom, "left": left}));
             }
             if !n.stroke.dashes.is_empty() {
                 o.insert("dashes".into(), json!(n.stroke.dashes));
@@ -73,7 +73,10 @@ pub fn node_json(doc: &Document, id: NodeId, depth: usize) -> Value {
                 "cornerRadius".into(),
                 match n.corners.uniform() {
                     Some(r) => json!(r),
-                    None => json!(n.corners.radii),
+                    None => {
+                        let [top_left, top_right, bottom_right, bottom_left] = n.corners.radii;
+                        json!({"topLeft": top_left, "topRight": top_right, "bottomRight": bottom_right, "bottomLeft": bottom_left})
+                    }
                 },
             );
             if n.corners.smoothing > 0.0 {

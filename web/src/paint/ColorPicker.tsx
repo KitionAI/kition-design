@@ -217,7 +217,7 @@ export function ColorPicker(props: ColorPickerProps) {
         toast.info(t('Add a layer or component to tile first'))
         return
       }
-      return onChange({ ...paint, type: 'pattern', gradient: null, image: null, pattern: { source: source.id, tile: 'grid', scale: 1, spacing: [0, 0], align: 'start' } }, 'done')
+      return onChange({ ...paint, type: 'pattern', gradient: null, image: null, pattern: { source: source.id, tile: 'grid', scale: 1, spacing: { x: 0, y: 0 }, align: 'start' } }, 'done')
     }
     const k = kind as GradientKind
     const fresh = defaultGradient(k, base)
@@ -807,7 +807,7 @@ function PatternControls({ paint, onChange, sources, testId }: { paint: Paint; o
   const set = (next: Record<string, unknown>, phase: ChangePhase = 'done') => onChange({ ...paint, pattern: { ...pt, ...next } }, phase)
   const source = Number(pt.source)
   const name = sources.find((s) => s.id === source)?.name ?? t('Missing layer')
-  const spacing = (Array.isArray(pt.spacing) ? pt.spacing : [0, 0]) as number[]
+  const spacing = (pt.spacing && typeof pt.spacing === 'object' ? pt.spacing : { x: 0, y: 0 }) as { x?: number; y?: number }
   const latest = useRef(paint)
   latest.current = paint
   const scrubFor = (apply: (v: number) => Record<string, unknown>): FieldDrag => {
@@ -866,8 +866,8 @@ function PatternControls({ paint, onChange, sources, testId }: { paint: Paint; o
       </div>
       <div className="design-cp-row">
         <NumberField {...fieldProps(Math.round(Number(pt.scale ?? 1) * 100), { suffix: '%' })} {...iconLead(ScalingIcon, t('Pattern scale'))} width={64} {...fieldActions((e) => e.kind === 'set' && set({ scale: Math.min(100, Math.max(0.01, e.value / 100)) }), scrubFor((v) => ({ scale: Math.min(100, Math.max(0.01, v / 100)) })))} />
-        <NumberField {...fieldProps(spacing[0] ?? 0)} {...iconLead(PaddingHorizontalIcon, t('Horizontal spacing'))} width={64} {...fieldActions((e) => e.kind === 'set' && set({ spacing: [Math.max(0, e.value), spacing[1] ?? 0] }), scrubFor((v) => ({ spacing: [Math.max(0, v), spacing[1] ?? 0] })))} />
-        <NumberField {...fieldProps(spacing[1] ?? 0)} {...iconLead(PaddingVerticalIcon, t('Vertical spacing'))} width={64} {...fieldActions((e) => e.kind === 'set' && set({ spacing: [spacing[0] ?? 0, Math.max(0, e.value)] }), scrubFor((v) => ({ spacing: [spacing[0] ?? 0, Math.max(0, v)] })))} />
+        <NumberField {...fieldProps(spacing.x ?? 0)} {...iconLead(PaddingHorizontalIcon, t('Horizontal spacing'))} width={64} {...fieldActions((e) => e.kind === 'set' && set({ spacing: { x: Math.max(0, e.value), y: spacing.y ?? 0 } }), scrubFor((v) => ({ spacing: { x: Math.max(0, v), y: spacing.y ?? 0 } })))} />
+        <NumberField {...fieldProps(spacing.y ?? 0)} {...iconLead(PaddingVerticalIcon, t('Vertical spacing'))} width={64} {...fieldActions((e) => e.kind === 'set' && set({ spacing: { x: spacing.x ?? 0, y: Math.max(0, e.value) } }), scrubFor((v) => ({ spacing: { x: spacing.x ?? 0, y: Math.max(0, v) } })))} />
       </div>
     </>
   )

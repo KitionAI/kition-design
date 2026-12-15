@@ -291,11 +291,7 @@
         "scrollTo": {
           "members": {
             "dest": { "kind": "integer", "description": "A layer: its `key`." },
-            "offset": {
-              "tuple": [{ "kind": "number", "unit": "px" }, { "kind": "number", "unit": "px" }],
-              "description": "Left out: `[0, 0]`.",
-              "optional": true
-            }
+            "offset": { "type": "Vec2", "description": "Left out: `{\"x\": 0, \"y\": 0}`.", "optional": true }
           }
         },
         "openOverlay": {
@@ -304,11 +300,7 @@
             "position": { "values": ["center", "topLeft", "topCenter", "topRight", "bottomLeft", "bottomCenter", "bottomRight", "manual"] },
             "closeOnOutside": { "kind": "boolean" },
             "background": { "type": "kdm.Color", "optional": true },
-            "offset": {
-              "tuple": [{ "kind": "number", "unit": "px" }, { "kind": "number", "unit": "px" }],
-              "description": "Manual position: the offset from the trigger.",
-              "optional": true
-            },
+            "offset": { "type": "Vec2", "description": "Manual position: the offset from the trigger.", "optional": true },
             "anchor": { "values": ["screen", "triggerInside", "triggerOutside"], "default": "screen" }
           }
         },
@@ -330,6 +322,17 @@
       },
       "description": "What an interaction does, told apart by `kind`."
     },
+    "Affine": {
+      "members": {
+        "a": { "kind": "number" },
+        "b": { "kind": "number" },
+        "c": { "kind": "number" },
+        "d": { "kind": "number" },
+        "e": { "kind": "number", "description": "The move across: px for a layer's transform." },
+        "f": { "kind": "number", "description": "The move down: px for a layer's transform." }
+      },
+      "description": "A 2-D affine transform: a point (x, y) goes to (a·x + c·y + e, b·x + d·y + f)."
+    },
     "Annotation": {
       "members": {
         "label": { "kind": "string", "optional": true },
@@ -345,13 +348,13 @@
         "gap": { "kind": "number", "unit": "px", "description": "Between items along the main axis." },
         "crossGap": { "kind": "number", "unit": "px", "description": "Between wrapped lines." },
         "padding": {
-          "tuple": [
-            { "kind": "number", "unit": "px", "description": "Top." },
-            { "kind": "number", "unit": "px", "description": "Right." },
-            { "kind": "number", "unit": "px", "description": "Bottom." },
-            { "kind": "number", "unit": "px", "description": "Left." }
-          ],
-          "description": "`[top, right, bottom, left]`."
+          "members": {
+            "top": { "kind": "number", "unit": "px" },
+            "right": { "kind": "number", "unit": "px" },
+            "bottom": { "kind": "number", "unit": "px" },
+            "left": { "kind": "number", "unit": "px" }
+          },
+          "description": "Between the frame's edges and its items, each side by name."
         },
         "mainAlign": { "values": ["min", "center", "max", "spaceBetween", "spaceAround", "spaceEvenly"] },
         "crossAlign": { "values": ["min", "center", "max", "baseline"] },
@@ -500,13 +503,13 @@
     "Corners": {
       "members": {
         "radii": {
-          "tuple": [
-            { "kind": "number", "unit": "px", "description": "Top left." },
-            { "kind": "number", "unit": "px", "description": "Top right." },
-            { "kind": "number", "unit": "px", "description": "Bottom right." },
-            { "kind": "number", "unit": "px", "description": "Bottom left." }
-          ],
-          "description": "`[topLeft, topRight, bottomRight, bottomLeft]`."
+          "members": {
+            "topLeft": { "kind": "number", "unit": "px" },
+            "topRight": { "kind": "number", "unit": "px" },
+            "bottomRight": { "kind": "number", "unit": "px" },
+            "bottomLeft": { "kind": "number", "unit": "px" }
+          },
+          "description": "Each corner's radius by name."
         },
         "smoothing": { "kind": "number", "unit": "ratio", "description": "Corner smoothing, 0 to 1." }
       }
@@ -545,7 +548,7 @@
         "rotation": { "values": ["portrait", "landscape"] },
         "finish": { "kind": "string", "description": "The device's finish (the colour of its body), by name.", "optional": true },
         "customSize": {
-          "tuple": [{ "kind": "number", "unit": "px", "description": "Width." }, { "kind": "number", "unit": "px", "description": "Height." }],
+          "members": { "width": { "kind": "number", "unit": "px" }, "height": { "kind": "number", "unit": "px" } },
           "description": "A custom device's screen.",
           "optional": true
         },
@@ -585,10 +588,7 @@
         "dropShadow": {
           "members": {
             "color": { "type": "kdm.Color" },
-            "offset": {
-              "tuple": [{ "kind": "number", "unit": "px", "description": "Across." }, { "kind": "number", "unit": "px", "description": "Down." }],
-              "description": "How far the shadow falls."
-            },
+            "offset": { "type": "Vec2", "description": "How far the shadow falls: `x` across, `y` down." },
             "radius": { "kind": "number", "unit": "px", "description": "The blur radius." },
             "spread": { "kind": "number", "unit": "px" },
             "blend": { "type": "BlendMode" },
@@ -598,10 +598,7 @@
         "innerShadow": {
           "members": {
             "color": { "type": "kdm.Color" },
-            "offset": {
-              "tuple": [{ "kind": "number", "unit": "px", "description": "Across." }, { "kind": "number", "unit": "px", "description": "Down." }],
-              "description": "How far the shadow falls."
-            },
+            "offset": { "type": "Vec2", "description": "How far the shadow falls: `x` across, `y` down." },
             "radius": { "kind": "number", "unit": "px", "description": "The blur radius." },
             "spread": { "kind": "number", "unit": "px" },
             "blend": { "type": "BlendMode" },
@@ -672,14 +669,7 @@
         "opacity": { "kind": "number", "unit": "ratio", "default": 1 },
         "blend": { "type": "BlendMode", "optional": true },
         "transform": {
-          "tuple": [
-            { "kind": "number" },
-            { "kind": "number" },
-            { "kind": "number" },
-            { "kind": "number" },
-            { "kind": "number", "unit": "px" },
-            { "kind": "number", "unit": "px" }
-          ],
+          "type": "Affine",
           "description": "As a `Frame`'s.",
           "optional": true
         },
@@ -800,15 +790,8 @@
     "Frame": {
       "members": {
         "transform": {
-          "tuple": [
-            { "kind": "number" },
-            { "kind": "number" },
-            { "kind": "number" },
-            { "kind": "number" },
-            { "kind": "number", "unit": "px" },
-            { "kind": "number", "unit": "px" }
-          ],
-          "description": "The affine transform `[a, b, c, d, e, f]` into the parent's space (`x' = a·x + c·y + e`, `y' = b·x + d·y + f`; `e`, `f` in px). Left out: no transform.",
+          "type": "Affine",
+          "description": "The affine transform into the parent's space (`e`, `f` in px). Left out: no transform.",
           "optional": true
         },
         "width": { "kind": "number", "unit": "px" },
@@ -1096,8 +1079,8 @@
             "scale": { "kind": "number", "unit": "ratio", "description": "Tile mode: the tile's scale, 1 being the image's own size." },
             "rotation": { "kind": "integer", "unit": "deg", "description": "Clockwise, in degrees, a multiple of 90." },
             "crop": {
-              "tuple": [{ "kind": "number" }, { "kind": "number" }, { "kind": "number" }, { "kind": "number" }, { "kind": "number" }, { "kind": "number" }],
-              "description": "Crop mode: the affine transform `[a, b, c, d, e, f]` from the layer's unit box to the image's unit box (`x' = a·x + c·y + e`, `y' = b·x + d·y + f`).",
+              "type": "Affine",
+              "description": "Crop mode: the affine transform from the layer's unit box to the image's unit box (`e`, `f` in that unit box).",
               "optional": true
             },
             "filters": { "type": "ImageFilters" }
@@ -1111,10 +1094,7 @@
               "description": "How the tiles are laid out: rows and columns, or every other row (column) shifted by half a tile."
             },
             "scale": { "kind": "number", "unit": "ratio", "description": "The tile's scale, 1 being the source's own size." },
-            "spacing": {
-              "tuple": [{ "kind": "number", "unit": "px", "description": "Across." }, { "kind": "number", "unit": "px", "description": "Down." }],
-              "description": "The gap between tiles."
-            },
+            "spacing": { "type": "Vec2", "description": "The gap between tiles: `x` across, `y` down." },
             "align": { "values": ["start", "center", "end"], "description": "Where the tile grid starts in the box." }
           }
         }
@@ -1179,8 +1159,8 @@
       "members": {
         "a": { "kind": "integer", "description": "The start vertex: its index." },
         "b": { "kind": "integer", "description": "The end vertex: its index." },
-        "ta": { "tuple": [{ "kind": "number", "unit": "px" }, { "kind": "number", "unit": "px" }], "description": "The handle at `a`, relative to it." },
-        "tb": { "tuple": [{ "kind": "number", "unit": "px" }, { "kind": "number", "unit": "px" }], "description": "The handle at `b`, relative to it." }
+        "ta": { "type": "Vec2", "description": "The handle at `a`, relative to it." },
+        "tb": { "type": "Vec2", "description": "The handle at `b`, relative to it." }
       }
     },
     "StrokeCap": { "values": ["none", "round", "square", "lineArrow", "triangleArrow", "reversedTriangle", "circleFilled", "diamondFilled"] },
@@ -1190,13 +1170,13 @@
         "weight": { "kind": "number", "unit": "px" },
         "align": { "values": ["inside", "center", "outside"] },
         "sides": {
-          "tuple": [
-            { "kind": "number", "unit": "px", "description": "Top." },
-            { "kind": "number", "unit": "px", "description": "Right." },
-            { "kind": "number", "unit": "px", "description": "Bottom." },
-            { "kind": "number", "unit": "px", "description": "Left." }
-          ],
-          "description": "Rectangles and frames: the weight of each side, `[top, right, bottom, left]`.",
+          "members": {
+            "top": { "kind": "number", "unit": "px" },
+            "right": { "kind": "number", "unit": "px" },
+            "bottom": { "kind": "number", "unit": "px" },
+            "left": { "kind": "number", "unit": "px" }
+          },
+          "description": "Rectangles and frames: the weight of each side, by name.",
           "optional": true
         },
         "capStart": { "type": "StrokeCap" },
@@ -1293,11 +1273,11 @@
       }
     },
     "UnitPoint": {
-      "tuple": [
-        { "kind": "number", "unit": "ratio", "description": "Across, 0 at the left edge, 1 at the right." },
-        { "kind": "number", "unit": "ratio", "description": "Down, 0 at the top edge, 1 at the bottom." }
-      ],
-      "description": "A point in the layer's unit box: `[x, y]`, 0 to 1 across and down."
+      "members": {
+        "x": { "kind": "number", "unit": "ratio", "description": "Across, 0 at the left edge, 1 at the right." },
+        "y": { "kind": "number", "unit": "ratio", "description": "Down, 0 at the top edge, 1 at the bottom." }
+      },
+      "description": "A point in the layer's unit box: `{x, y}`, 0 to 1 across and down."
     },
     "VariableValue": {
       "tag": "kind",
@@ -1309,6 +1289,10 @@
         "alias": { "members": { "variable": { "kind": "string", "description": "The variable whose value this is: its `key`." } } }
       },
       "description": "A variable's value in one mode, told apart by `kind`."
+    },
+    "Vec2": {
+      "members": { "x": { "kind": "number", "unit": "px", "description": "Across." }, "y": { "kind": "number", "unit": "px", "description": "Down." } },
+      "description": "An offset or a gap in px: `{x, y}`."
     },
     "VectorNetwork": {
       "members": {

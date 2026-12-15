@@ -106,7 +106,7 @@ fn avatar(k: &mut Kit, page: NodeId) -> Result<NodeId> {
 }
 
 fn list_item(k: &mut Kit, page: NodeId, avatar: NodeId) -> Result<NodeId> {
-    let props = json!({"sizingH": "fixed", "width": 342, "crossAlign": "center", "stroke": LINE, "strokeSides": BOTTOM_EDGE});
+    let props = json!({"sizingH": "fixed", "width": 342, "crossAlign": "center", "stroke": LINE, "strokeSides": bottom_edge()});
     let c = part(k, page, "List item", H, [12.0, 0.0, 420.0], json!([12, 0, 12, 0]), props)?;
     k.instance(avatar, c, json!({}), json!({}))?;
     let words = k.stack(c, "Words", V, 8.0, json!(0), fill())?;
@@ -129,7 +129,7 @@ fn card(k: &mut Kit, page: NodeId, [image, paragraph, button]: [NodeId; 3]) -> R
 }
 
 fn nav(k: &mut Kit, page: NodeId, button: NodeId) -> Result<NodeId> {
-    let props = json!({"fill": PAPER, "sizingH": "fixed", "width": 1280, "mainAlign": "spaceBetween", "crossAlign": "center", "stroke": LINE, "strokeSides": BOTTOM_EDGE});
+    let props = json!({"fill": PAPER, "sizingH": "fixed", "width": 1280, "mainAlign": "spaceBetween", "crossAlign": "center", "stroke": LINE, "strokeSides": bottom_edge()});
     let c = part(k, page, "Navigation bar", H, [24.0, 0.0, 620.0], json!([16, 40, 16, 40]), props)?;
     k.rect(c, "Logo", [0.0, 0.0, 36.0, 36.0], json!({"fill": WIRE_INK, "cornerRadius": 8}))?;
     let links = k.stack(c, "Links", H, 36.0, json!(0), json!({}))?;
@@ -141,7 +141,7 @@ fn nav(k: &mut Kit, page: NodeId, button: NodeId) -> Result<NodeId> {
 }
 
 fn tabs(k: &mut Kit, page: NodeId) -> Result<NodeId> {
-    let props = json!({"fill": PAPER, "sizingH": "fixed", "width": 390, "stroke": LINE, "strokeSides": TOP_EDGE});
+    let props = json!({"fill": PAPER, "sizingH": "fixed", "width": 390, "stroke": LINE, "strokeSides": top_edge()});
     let c = part(k, page, "Tab bar", H, [0.0, 0.0, 510.0], json!([10, 12, 26, 12]), props)?;
     for i in 0..4 {
         let tab = k.stack(c, "Tab", V, 6.0, json!(0), json!({"sizingH": "fill", "crossAlign": "center"}))?;

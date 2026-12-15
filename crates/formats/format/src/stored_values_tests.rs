@@ -441,7 +441,7 @@ fn values_are_written_as_the_format_says() {
     assert_eq!(
         frame["layout"],
         json!({
-            "mode": "vertical", "wrap": false, "gap": 8, "crossGap": 10, "padding": [16, 16, 16, 16], "mainAlign": "min",
+            "mode": "vertical", "wrap": false, "gap": 8, "crossGap": 10, "padding": {"top": 16, "right": 16, "bottom": 16, "left": 16}, "mainAlign": "min",
             "crossAlign": "min", "contentAlign": "auto", "gridColumns": 2, "gridRows": 2, "columnTracks": [], "rowTracks": [],
             "strokesIncluded": true, "reverseZ": false
         }),

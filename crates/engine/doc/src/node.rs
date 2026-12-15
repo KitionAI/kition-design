@@ -478,7 +478,7 @@ pub struct Node {
     #[serde(default = "pass", skip_serializing_if = "is_pass")]
     pub blend: BlendMode,
     /// Transform relative to the parent (the page for top-level nodes).
-    #[serde(default = "identity", skip_serializing_if = "is_identity")]
+    #[serde(default = "identity", skip_serializing_if = "is_identity", with = "affine_form")]
     pub transform: Affine,
     pub width: f64,
     pub height: f64,
@@ -611,6 +611,20 @@ fn is_pass(v: &BlendMode) -> bool {
 }
 fn is_identity(v: &Affine) -> bool {
     *v == identity()
+}
+
+/// A layer's transform as stored: `{a, b, c, d, e, f}` ([`kition_design_color::forms::matrix`]).
+pub mod affine_form {
+    use kition_design_color::forms::matrix;
+    use kition_design_geom::Affine;
+
+    pub fn serialize<S: serde::Serializer>(v: &Affine, s: S) -> Result<S::Ok, S::Error> {
+        matrix::serialize(&v.as_coeffs(), s)
+    }
+
+    pub fn deserialize<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Affine, D::Error> {
+        matrix::deserialize(d).map(Affine::new)
+    }
 }
 
 impl Serialize for Node {

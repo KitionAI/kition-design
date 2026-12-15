@@ -171,8 +171,8 @@ mod tests {
             ex(&mut s, "node.set", json!({"id": f, "props": {key: v}}));
             assert_eq!(node(&s, f).layout.as_ref().unwrap().padding, want, "{key}");
         }
-        // The [t, r, b, l] array and the axis pairs agree with the four sides.
-        ex(&mut s, "node.set", json!({"id": f, "props": {"padding": [8, 12, 16, 20]}}));
+        // The named sides and the axis pairs agree with the four sides.
+        ex(&mut s, "node.set", json!({"id": f, "props": {"padding": {"top": 8, "right": 12, "bottom": 16, "left": 20}}}));
         assert_eq!(node(&s, f).layout.as_ref().unwrap().padding, [8.0, 12.0, 16.0, 20.0]);
         ex(&mut s, "node.set", json!({"id": f, "props": {"paddingHorizontal": 4}}));
         assert_eq!(node(&s, f).layout.as_ref().unwrap().padding, [8.0, 4.0, 16.0, 4.0]);

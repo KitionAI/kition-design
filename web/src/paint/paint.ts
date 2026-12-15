@@ -26,7 +26,14 @@ export type Paint = {
 }
 
 const num = (v: unknown, fallback: number) => (typeof v === 'number' && Number.isFinite(v) ? v : fallback)
-const point = (v: unknown, fallback: Point): Point => (Array.isArray(v) && v.length >= 2 ? [num(v[0], fallback[0]), num(v[1], fallback[1])] : fallback)
+/** A stored point `{x, y}` as the panels' `[x, y]`. */
+const point = (v: unknown, fallback: Point): Point => {
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return fallback
+  const o = v as Record<string, unknown>
+  return [num(o.x, fallback[0]), num(o.y, fallback[1])]
+}
+/** A panels' `[x, y]` as the stored `{x, y}`. */
+const xy = ([x, y]: Point) => ({ x, y })
 
 const COMMON = new Set(['kind', 'opacity', 'hidden', 'blend', 'colorAlpha', 'color'])
 
@@ -68,7 +75,7 @@ export function paintJson(p: Paint): Record<string, unknown> {
       return { kind: 'solid', color: colorJson(p.color), ...base }
     case 'gradient': {
       const g = p.gradient ?? defaultGradient('linear', p.color)
-      return { kind: 'gradient', shape: g.kind, stops: g.stops.map((s) => ({ position: s.position, color: colorJson(s.color) })), from: g.from, to: g.to, width: g.width, ...base }
+      return { kind: 'gradient', shape: g.kind, stops: g.stops.map((s) => ({ position: s.position, color: colorJson(s.color) })), from: xy(g.from), to: xy(g.to), width: xy(g.width), ...base }
     }
     case 'image':
       return { kind: 'image', ...(p.image ?? {}), ...base }

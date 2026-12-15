@@ -21,7 +21,8 @@ export type NodeJson = {
   locked?: boolean
   opacity?: number
   blend?: string
-  cornerRadius?: number | number[]
+  /** One number when the four corners match, else each corner by name. */
+  cornerRadius?: number | Corners
   cornerSmoothing?: number
   layout?: AutoLayout
   sizing?: { horizontal: Sizing; vertical: Sizing }
@@ -71,12 +72,16 @@ export type NodeJson = {
 }
 
 export type Sizing = 'fixed' | 'hug' | 'fill'
+/** Four sides by name, as stored (`layout.padding`, `stroke.sides`). */
+export type Sides = { top: number; right: number; bottom: number; left: number }
+/** Four corners by name, as stored (`corners.radii`). */
+export type Corners = { topLeft: number; topRight: number; bottomRight: number; bottomLeft: number }
 export type CellAlign = 'min' | 'center' | 'max'
 
 export type AutoLayout = {
   mode: 'horizontal' | 'vertical' | 'grid'
   wrap: boolean
-  padding: [number, number, number, number]
+  padding: Sides
   gap: number
   crossGap: number
   mainAlign: string
@@ -166,7 +171,7 @@ export const visibleOf = (n: NodeJson) => n.hidden !== true
 export const blendOf = (n: NodeJson) => n.blend ?? (GROUPING.has(n.kind) ? 'passThrough' : 'normal')
 export const radiiOf = (n: NodeJson): [number, number, number, number] => {
   const r = n.cornerRadius
-  if (Array.isArray(r)) return [r[0] ?? 0, r[1] ?? 0, r[2] ?? 0, r[3] ?? 0]
+  if (r && typeof r === 'object') return [r.topLeft ?? 0, r.topRight ?? 0, r.bottomRight ?? 0, r.bottomLeft ?? 0]
   const v = r ?? 0
   return [v, v, v, v]
 }

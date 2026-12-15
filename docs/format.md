@@ -56,7 +56,7 @@ together, so two people editing different values of one layer both keep their ch
 
 ```json
 "kind": { "kind": "frame" },
-"frame": { "transform": [1, 0, 0, 1, 40, 40], "width": 320, "height": 200 }
+"frame": { "transform": { "a": 1, "b": 0, "c": 0, "d": 1, "e": 40, "f": 40 }, "width": 320, "height": 200 }
 ```
 
 **Paints and effects** are objects of their own, one per entry of the layer's `fills`, `strokes`
@@ -65,7 +65,7 @@ remove paints at once. A gradient fill whose second stop is bound to the variabl
 
 ```json
 { "$type": "Paint",
-  "paint": { "kind": "gradient", "shape": "linear", "from": [0, 0.5], "to": [1, 0.5], "width": [0, 1],
+  "paint": { "kind": "gradient", "shape": "linear", "from": { "x": 0, "y": 0.5 }, "to": { "x": 1, "y": 0.5 }, "width": { "x": 0, "y": 1 },
              "stops": [{ "position": 0, "color": { "rgb": "#000000" } },
                        { "position": 1, "color": { "rgb": "#FFFFFF" } }],
              "opacity": 1, "blend": "normal" },
@@ -437,8 +437,8 @@ Told apart by `kind`:
 
 - `navigate`: `dest`: integer; `preserveScroll`: boolean (optional)
 - `back`: no further members
-- `scrollTo`: `dest`: integer; `offset`: [number, number] (optional)
-- `openOverlay`: `dest`: integer; `position`: one of `center`, `topLeft`, `topCenter`, `topRight`, `bottomLeft`, `bottomCenter`, `bottomRight`, `manual`; `closeOnOutside`: boolean; `background`: [`kdm.Color`](https://github.com/KitionAI/kition-sdk/blob/main/docs/platform/shared-types.md#kdmcolor) (optional); `offset`: [number, number] (optional); `anchor`: one of `screen`, `triggerInside`, `triggerOutside` (optional)
+- `scrollTo`: `dest`: integer; `offset`: [`Vec2`](#vec2) (optional)
+- `openOverlay`: `dest`: integer; `position`: one of `center`, `topLeft`, `topCenter`, `topRight`, `bottomLeft`, `bottomCenter`, `bottomRight`, `manual`; `closeOnOutside`: boolean; `background`: [`kdm.Color`](https://github.com/KitionAI/kition-sdk/blob/main/docs/platform/shared-types.md#kdmcolor) (optional); `offset`: [`Vec2`](#vec2) (optional); `anchor`: one of `screen`, `triggerInside`, `triggerOutside` (optional)
 - `swapOverlay`: `dest`: integer
 - `closeOverlay`: no further members
 - `openUrl`: `url`: string
@@ -446,6 +446,19 @@ Told apart by `kind`:
 - `setVariable`: `variable`: string; `value`:  (optional); `expr`: [`Expr`](#expr) (optional)
 - `setVariableMode`: `collection`: string; `mode`: string
 - `conditional`: `blocks`: array of [`ConditionalBlock`](#conditionalblock)
+
+### `Affine`
+
+A 2-D affine transform: a point (x, y) goes to (a·x + c·y + e, b·x + d·y + f).
+
+| Member | Value | Unit | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `a` | number |  | required |  |
+| `b` | number |  | required |  |
+| `c` | number |  | required |  |
+| `d` | number |  | required |  |
+| `e` | number |  | required | The move across: px for a layer's transform. |
+| `f` | number |  | required | The move down: px for a layer's transform. |
 
 ### `Annotation`
 
@@ -473,7 +486,7 @@ A frame's auto layout.
 | `wrap` | boolean |  | required |  |
 | `gap` | number | pixels | required | Between items along the main axis. |
 | `crossGap` | number | pixels | required | Between wrapped lines. |
-| `padding` | [number, number, number, number] |  | required | `[top, right, bottom, left]`. |
+| `padding` | object: `top`, `right`, `bottom`, `left` |  | required | Between the frame's edges and its items, each side by name. |
 | `mainAlign` | one of `min`, `center`, `max`, `spaceBetween`, `spaceAround`, `spaceEvenly` |  | required |  |
 | `crossAlign` | one of `min`, `center`, `max`, `baseline` |  | required |  |
 | `contentAlign` | one of `auto`, `spaceBetween` |  | required | Wrapping layouts: how the lines share the free space. |
@@ -483,6 +496,15 @@ A frame's auto layout.
 | `rowTracks` | array of [`GridTrack`](#gridtrack) |  | required | Grid: the rows' sizes (a missing track fills one share). |
 | `strokesIncluded` | boolean |  | required | The frame's inside strokes take up space, as padding does. |
 | `reverseZ` | boolean |  | required | The first child paints on top. |
+
+`AutoLayout.padding` members:
+
+| Member | Value | Unit | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `top` | number | pixels | required |  |
+| `right` | number | pixels | required |  |
+| `bottom` | number | pixels | required |  |
+| `left` | number | pixels | required |  |
 
 ### `Bindings`
 
@@ -611,8 +633,17 @@ How a layer sizes itself in its auto layout parent, and its size limits.
 
 | Member | Value | Unit | Default | Meaning |
 | --- | --- | --- | --- | --- |
-| `radii` | [number, number, number, number] |  | required | `[topLeft, topRight, bottomRight, bottomLeft]`. |
+| `radii` | object: `topLeft`, `topRight`, `bottomRight`, `bottomLeft` |  | required | Each corner's radius by name. |
 | `smoothing` | number | fraction | required | Corner smoothing, 0 to 1. |
+
+`Corners.radii` members:
+
+| Member | Value | Unit | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `topLeft` | number | pixels | required |  |
+| `topRight` | number | pixels | required |  |
+| `bottomRight` | number | pixels | required |  |
+| `bottomLeft` | number | pixels | required |  |
 
 ### `DecorationLook`
 
@@ -662,8 +693,15 @@ Handoff: status, annotations, code links, dev resources and measurements.
 | `background` | [`kdm.Color`](https://github.com/KitionAI/kition-sdk/blob/main/docs/platform/shared-types.md#kdmcolor) |  | required |  |
 | `rotation` | one of `portrait`, `landscape` |  | required |  |
 | `finish` | string |  |  | The device's finish (the colour of its body), by name. |
-| `customSize` | [number, number] |  |  | A custom device's screen. |
+| `customSize` | object: `width`, `height` |  |  | A custom device's screen. |
 | `responsive` | boolean |  |  | The presented frame is resized to the screen. |
+
+`DeviceSettings.customSize` members:
+
+| Member | Value | Unit | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `width` | number | pixels | required |  |
+| `height` | number | pixels | required |  |
 
 ### `Easing`
 
@@ -695,8 +733,8 @@ One effect of a layer, told apart by `kind`.
 
 Told apart by `kind`:
 
-- `dropShadow`: `color`: [`kdm.Color`](https://github.com/KitionAI/kition-sdk/blob/main/docs/platform/shared-types.md#kdmcolor); `offset`: [number, number]; `radius`: number; `spread`: number; `blend`: [`BlendMode`](#blendmode); `showBehind`: boolean
-- `innerShadow`: `color`: [`kdm.Color`](https://github.com/KitionAI/kition-sdk/blob/main/docs/platform/shared-types.md#kdmcolor); `offset`: [number, number]; `radius`: number; `spread`: number; `blend`: [`BlendMode`](#blendmode); `showBehind`: boolean
+- `dropShadow`: `color`: [`kdm.Color`](https://github.com/KitionAI/kition-sdk/blob/main/docs/platform/shared-types.md#kdmcolor); `offset`: [`Vec2`](#vec2); `radius`: number; `spread`: number; `blend`: [`BlendMode`](#blendmode); `showBehind`: boolean
+- `innerShadow`: `color`: [`kdm.Color`](https://github.com/KitionAI/kition-sdk/blob/main/docs/platform/shared-types.md#kdmcolor); `offset`: [`Vec2`](#vec2); `radius`: number; `spread`: number; `blend`: [`BlendMode`](#blendmode); `showBehind`: boolean
 - `layerBlur`: `radius`: number; `blurType`: one of `uniform`, `progressive`; `startRadius`: number; `start`: [`UnitPoint`](#unitpoint); `end`: [`UnitPoint`](#unitpoint)
 - `backgroundBlur`: `radius`: number; `blurType`: one of `uniform`, `progressive`; `startRadius`: number; `start`: [`UnitPoint`](#unitpoint); `end`: [`UnitPoint`](#unitpoint)
 - `noise`: `mode`: one of `mono`, `duo`, `multi`; `size`: number; `sizeY`: number (optional); `density`: number; `color`: [`kdm.Color`](https://github.com/KitionAI/kition-sdk/blob/main/docs/platform/shared-types.md#kdmcolor); `secondary`: [`kdm.Color`](https://github.com/KitionAI/kition-sdk/blob/main/docs/platform/shared-types.md#kdmcolor); `opacity`: number; `blend`: [`BlendMode`](#blendmode)
@@ -719,7 +757,7 @@ Also has every member of [`NodeKind`](#nodekind).
 | `locked` | boolean |  | `false` |  |
 | `opacity` | number | fraction | `1` |  |
 | `blend` | [`BlendMode`](#blendmode) |  |  |  |
-| `transform` | [number, number, number, number, number, number] |  |  | As a `Frame`'s. |
+| `transform` | [`Affine`](#affine) |  |  | As a `Frame`'s. |
 | `width` | number | pixels | required |  |
 | `height` | number | pixels | required |  |
 | `fills` | array of [`PaintValue`](#paintvalue) |  |  |  |
@@ -837,7 +875,7 @@ Where the layer is and its size, one value so two edits never pair one person's 
 
 | Member | Value | Unit | Default | Meaning |
 | --- | --- | --- | --- | --- |
-| `transform` | [number, number, number, number, number, number] |  |  | The affine transform `[a, b, c, d, e, f]` into the parent's space (`x' = a·x + c·y + e`, `y' = b·x + d·y + f`; `e`, `f` in px). Left out: no transform. |
+| `transform` | [`Affine`](#affine) |  |  | The affine transform into the parent's space (`e`, `f` in px). Left out: no transform. |
 | `width` | number | pixels | required |  |
 | `height` | number | pixels | required |  |
 
@@ -1101,8 +1139,8 @@ Told apart by `kind`:
 
 - `solid`: `color`: [`kdm.Color`](https://github.com/KitionAI/kition-sdk/blob/main/docs/platform/shared-types.md#kdmcolor)
 - `gradient`: `shape`: one of `linear`, `radial`, `angular`, `diamond`; `stops`: array of [`ColorStop`](#colorstop); `from`: [`UnitPoint`](#unitpoint); `to`: [`UnitPoint`](#unitpoint); `width`: [`UnitPoint`](#unitpoint)
-- `image`: `image`: string; `scaleMode`: one of `fill`, `fit`, `crop`, `tile`; `scale`: number; `rotation`: integer; `crop`: [number, number, number, number, number, number] (optional); `filters`: [`ImageFilters`](#imagefilters)
-- `pattern`: `source`: string; `tile`: one of `grid`, `horizontalHex`, `verticalHex`; `scale`: number; `spacing`: [number, number]; `align`: one of `start`, `center`, `end`
+- `image`: `image`: string; `scaleMode`: one of `fill`, `fit`, `crop`, `tile`; `scale`: number; `rotation`: integer; `crop`: [`Affine`](#affine) (optional); `filters`: [`ImageFilters`](#imagefilters)
+- `pattern`: `source`: string; `tile`: one of `grid`, `horizontalHex`, `verticalHex`; `scale`: number; `spacing`: [`Vec2`](#vec2); `align`: one of `start`, `center`, `end`
 
 ### `ParaList`
 
@@ -1165,8 +1203,8 @@ A layer's prototype interactions and scrolling.
 | --- | --- | --- | --- | --- |
 | `a` | integer |  | required | The start vertex: its index. |
 | `b` | integer |  | required | The end vertex: its index. |
-| `ta` | [number, number] |  | required | The handle at `a`, relative to it. |
-| `tb` | [number, number] |  | required | The handle at `b`, relative to it. |
+| `ta` | [`Vec2`](#vec2) |  | required | The handle at `a`, relative to it. |
+| `tb` | [`Vec2`](#vec2) |  | required | The handle at `b`, relative to it. |
 
 ### `StrokeCap`
 
@@ -1184,7 +1222,7 @@ The stroke geometry every stroke paint of a layer shares.
 | --- | --- | --- | --- | --- |
 | `weight` | number | pixels | required |  |
 | `align` | one of `inside`, `center`, `outside` |  | required |  |
-| `sides` | [number, number, number, number] |  |  | Rectangles and frames: the weight of each side, `[top, right, bottom, left]`. |
+| `sides` | object: `top`, `right`, `bottom`, `left` |  |  | Rectangles and frames: the weight of each side, by name. |
 | `capStart` | [`StrokeCap`](#strokecap) |  | required |  |
 | `capEnd` | [`StrokeCap`](#strokecap) |  | required |  |
 | `join` | [`StrokeJoin`](#strokejoin) |  | required |  |
@@ -1192,6 +1230,15 @@ The stroke geometry every stroke paint of a layer shares.
 | `dashes` | array of number |  | required | The dash pattern (dash, gap, ...); empty: solid. |
 | `widthProfile` | [`WidthProfile`](#widthprofile) |  |  | A variable width: the width at points along the path. |
 | `brush` | [`Brush`](#brush) |  |  | A brush the stroke is drawn with instead of a plain band. |
+
+`StrokeProps.sides` members:
+
+| Member | Value | Unit | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `top` | number | pixels | required |  |
+| `right` | number | pixels | required |  |
+| `bottom` | number | pixels | required |  |
+| `left` | number | pixels | required |  |
 
 ### `StyleRefs`
 
@@ -1293,9 +1340,12 @@ Told apart by `kind`:
 
 ### `UnitPoint`
 
-A point in the layer's unit box: `[x, y]`, 0 to 1 across and down.
+A point in the layer's unit box: `{x, y}`, 0 to 1 across and down.
 
-Value: [number, number].
+| Member | Value | Unit | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `x` | number | fraction | required | Across, 0 at the left edge, 1 at the right. |
+| `y` | number | fraction | required | Down, 0 at the top edge, 1 at the bottom. |
 
 ### `VariableValue`
 
@@ -1310,6 +1360,15 @@ Told apart by `kind`:
 - `string`: `string`: string
 - `boolean`: `boolean`: boolean
 - `alias`: `variable`: string
+
+### `Vec2`
+
+An offset or a gap in px: `{x, y}`.
+
+| Member | Value | Unit | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `x` | number | pixels | required | Across. |
+| `y` | number | pixels | required | Down. |
 
 ### `VectorNetwork`
 
@@ -1406,9 +1465,9 @@ word is bold:
       "key": 2,
       "name": "Card",
       "kind": { "kind": "frame" },
-      "frame": { "transform": [1, 0, 0, 1, 40, 40], "width": 320, "height": 200 },
+      "frame": { "transform": { "a": 1, "b": 0, "c": 0, "d": 1, "e": 40, "f": 40 }, "width": 320, "height": 200 },
       "fills": ["a1"],
-      "corners": { "radii": [8, 8, 8, 8], "smoothing": 0 },
+      "corners": { "radii": { "topLeft": 8, "topRight": 8, "bottomRight": 8, "bottomLeft": 8 }, "smoothing": 0 },
       "props": { "clip": true }
     },
     "a1": {
@@ -1421,7 +1480,7 @@ word is bold:
       "name": "Title",
       "kind": { "kind": "text", "style": { "fontFamily": "Inter", "fontStyle": "Regular", "fontSize": 12, "lineHeight": { "kind": "auto" },
                 "letterSpacing": { "kind": "ratio", "ratio": 0 }, "decoration": "none", "case": "original" } },
-      "frame": { "transform": [1, 0, 0, 1, 16, 16], "width": 120, "height": 15 },
+      "frame": { "transform": { "a": 1, "b": 0, "c": 0, "d": 1, "e": 16, "f": 16 }, "width": 120, "height": 15 },
       "text": [
         { "insert": "Hello ", "attributes": { "fontFamily": "Inter", "fontStyle": "Regular", "fontSize": 12, "lineHeight": { "kind": "auto" },
             "letterSpacing": { "kind": "ratio", "ratio": 0 }, "decoration": "none", "case": "original" } },
@@ -1441,7 +1500,7 @@ word is bold:
   under it, the text under the card); `settings` holds the file's name and its document colours.
 - The page: `key` 1 is its id as the kit's tools give it; its `kind` holds its background colour,
   its prototype flows, device and ruler guides; its `frame` is empty (a page has no size).
-- The card: a frame 320 × 200 pixels at (40, 40) on the page (`transform` is `[a, b, c, d, e, f]`,
+- The card: a frame 320 × 200 pixels at (40, 40) on the page (`transform` is `{a, b, c, d, e, f}`,
   `e` and `f` the position), clipping its content (`props.clip`), with 8-pixel corners and one fill,
   the `Paint` object `a1`.
 - The text layer: its `kind` holds its base style (12-pixel Inter, automatic line height); its

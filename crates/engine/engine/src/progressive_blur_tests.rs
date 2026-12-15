@@ -24,7 +24,7 @@ fn effect_add_and_set_take_progressive_blurs() {
     let r = rect(&mut s);
     s.execute(
         "effect.add",
-        &json!({"ids": [r], "effect": {"kind": "layerBlur", "radius": 12, "blurType": PROGRESSIVE, "startRadius": 2, "start": [0.5, 0.1], "end": [0.5, 0.9]}}),
+        &json!({"ids": [r], "effect": {"kind": "layerBlur", "radius": 12, "blurType": PROGRESSIVE, "startRadius": 2, "start": {"x": 0.5, "y": 0.1}, "end": {"x": 0.5, "y": 0.9}}}),
     )
     .unwrap();
     let b = blur(&s, r, 0);
@@ -92,8 +92,8 @@ fn hostile_progressive_values_are_capped_and_render() {
     let mut s = Session::new();
     let r = rect(&mut s);
     for effect in [
-        json!({"kind": "layerBlur", "radius": 1e308, "blurType": PROGRESSIVE, "startRadius": -1e308, "start": [1e308, -1e308], "end": [0, 0]}),
-        json!({"kind": "backgroundBlur", "radius": -5, "blurType": PROGRESSIVE, "startRadius": 1e12, "start": [0.5, 0.5], "end": [0.5, 0.5]}),
+        json!({"kind": "layerBlur", "radius": 1e308, "blurType": PROGRESSIVE, "startRadius": -1e308, "start": {"x": 1e308, "y": -1e308}, "end": {"x": 0, "y": 0}}),
+        json!({"kind": "backgroundBlur", "radius": -5, "blurType": PROGRESSIVE, "startRadius": 1e12, "start": {"x": 0.5, "y": 0.5}, "end": {"x": 0.5, "y": 0.5}}),
     ] {
         s.execute("effect.add", &json!({"ids": [r], "effect": effect})).unwrap();
     }

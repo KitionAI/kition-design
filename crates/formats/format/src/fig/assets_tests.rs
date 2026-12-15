@@ -773,7 +773,7 @@ fn junk_kept_strokes_are_ignored_or_made_safe() {
         json!({"kind": {"type": "instance", "component": 5}, "fills": [], "strokes": [], "stroke": {}}),
         json!({"kind": {"type": "line"}, "fills": 5, "strokes": [], "stroke": {}}),
         json!({"kind": {"type": "line"}, "fills": [], "strokes": [], "stroke": stroke}),
-        json!({"kind": {"type": "vector", "network": {"vertices": [{"x": 0.0, "y": 0.0}], "segments": [{"a": 0, "b": 99, "ta": [0.0, 0.0], "tb": [0.0, 0.0]}], "regions": [{"loops": [[7]], "winding": "nonZero"}]}},
+        json!({"kind": {"type": "vector", "network": {"vertices": [{"x": 0.0, "y": 0.0}], "segments": [{"a": 0, "b": 99, "ta": {"x": 0.0, "y": 0.0}, "tb": {"x": 0.0, "y": 0.0}}], "regions": [{"loops": [[7]], "winding": "nonZero"}]}},
                "fills": [], "strokes": [], "stroke": {}}),
     ] {
         let (doc, _) = crate::rest::import(&node(kept), &|_| None).unwrap();

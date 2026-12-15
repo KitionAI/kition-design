@@ -136,7 +136,7 @@ fn junk_values_are_refused_not_fatal() {
         let adds = [
             json!({"id": a, "trigger": {"kind": "mouseEnter"}, "action": nav, "delay": j}),
             json!({"id": a, "action": {"kind": "openOverlay", "dest": b, "position": "manual", "offset": j}}),
-            json!({"id": a, "action": {"kind": "openOverlay", "dest": b, "position": "manual", "offset": [j, j]}}),
+            json!({"id": a, "action": {"kind": "openOverlay", "dest": b, "position": "manual", "offset": {"x": j, "y": j}}}),
         ];
         for p in adds {
             let r = s.execute("proto.interaction.add", &p);

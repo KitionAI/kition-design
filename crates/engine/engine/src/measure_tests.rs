@@ -219,7 +219,11 @@ fn shift_alt_reads_out_auto_layout_padding_and_gaps() {
     let f = frame(&mut s, 0.0, 0.0, 300.0, 100.0);
     let c = rect(&mut s, 0.0, 0.0, 20.0, 20.0, Some(f));
     rect(&mut s, 30.0, 0.0, 20.0, 20.0, Some(f));
-    ex(&mut s, "node.set", json!({"id": f, "props": {"layout": "horizontal", "padding": [12, 16, 12, 16], "gap": 8}}));
+    ex(
+        &mut s,
+        "node.set",
+        json!({"id": f, "props": {"layout": "horizontal", "padding": {"top": 12, "right": 16, "bottom": 12, "left": 16}, "gap": 8}}),
+    );
     let other = rect(&mut s, 500.0, 0.0, 10.0, 10.0, None);
     ex(&mut s, "select.set", json!({"ids": [other]}));
     let fb = s.doc().unwrap().world_bounds(f).unwrap();

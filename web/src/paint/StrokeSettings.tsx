@@ -220,18 +220,19 @@ export function StrokeSettings({ data }: { data: SelectionData }) {
   const { strokeAdvanced } = usePaintState()
   const weight = v(common<number>(data, 'strokeWeight'))
   const align = v(common<string>(data, 'strokeAlign'))
-  const sides = v(common<number[] | null>(data, 'strokeSides'))
+  const stored = v(common<Sides | null>(data, 'strokeSides'))
+  const sides = stored ? [stored.top, stored.right, stored.bottom, stored.left] : null
   const sided = data.nodes.every((n) => ['frame', 'component', 'componentSet', 'instance', 'rectangle'].includes(n.kind))
   const weightProp = useNumberProp(ids, 'strokeWeight', t('Stroke weight'), (id) => Number(data.nodes.find((n) => n.id === id)?.strokeWeight ?? 0))
   const [sidesMenu, setSidesMenu] = useState<Element | null>(null)
   const w = weight ?? 1
   const sideItems: MenuEntry[] = [
     [t('All'), null],
-    [t('Top'), [w, 0, 0, 0]],
-    [t('Right'), [0, w, 0, 0]],
-    [t('Bottom'), [0, 0, w, 0]],
-    [t('Left'), [0, 0, 0, w]],
-    [t('Custom'), [w, w, w, w]],
+    [t('Top'), { top: w, right: 0, bottom: 0, left: 0 }],
+    [t('Right'), { top: 0, right: w, bottom: 0, left: 0 }],
+    [t('Bottom'), { top: 0, right: 0, bottom: w, left: 0 }],
+    [t('Left'), { top: 0, right: 0, bottom: 0, left: w }],
+    [t('Custom'), { top: w, right: w, bottom: w, left: w }],
   ].map(([label, value]) => ({ label: label as string, onSelect: () => void run('node.set', { ids, props: { strokeSides: value } }), testId: `design-stroke-sides-${String(label).toLowerCase()}` }))
   return (
     <>
@@ -271,6 +272,9 @@ export function StrokeSettings({ data }: { data: SelectionData }) {
 }
 
 const SIDE_PROPS = ['strokeTopWeight', 'strokeRightWeight', 'strokeBottomWeight', 'strokeLeftWeight']
+
+/** Four sides as stored and as `strokeSides` reads and takes them. */
+type Sides = { top: number; right: number; bottom: number; left: number }
 
 function SideField({ ids, index, value }: { ids: number[]; index: number; value: number | null }) {
   const { t } = useDesignKit()

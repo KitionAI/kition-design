@@ -569,7 +569,7 @@ impl<'a> Mapper<'a> {
                 let segments: Vec<Value> = net
                     .segments
                     .iter()
-                    .map(|s| json!({"a": s.a, "b": s.b, "ta": [s.ta.0 * sx, s.ta.1 * sy], "tb": [s.tb.0 * sx, s.tb.1 * sy]}))
+                    .map(|s| json!({"a": s.a, "b": s.b, "ta": {"x": s.ta.0 * sx, "y": s.ta.1 * sy}, "tb": {"x": s.tb.0 * sx, "y": s.tb.1 * sy}}))
                     .collect();
                 let regions: Vec<Value> =
                     net.regions.iter().map(|r| json!({"loops": r.loops, "winding": if r.non_zero { "nonZero" } else { "evenOdd" }})).collect();

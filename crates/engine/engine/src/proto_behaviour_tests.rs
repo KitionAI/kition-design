@@ -274,7 +274,7 @@ fn scroll_to_keeps_an_offset() {
     let a = idv(&ex(&mut s, "frame.add", json!({"x": 0, "y": 0, "width": 300, "height": 900, "name": "A"})));
     let item = idv(&ex(&mut s, "shape.rectangle", json!({"x": 0, "y": 700, "width": 300, "height": 40, "parent": a})));
     let add = |s: &mut Session, action: Value| s.execute("proto.interaction.add", &json!({"id": a, "action": action}));
-    add(&mut s, json!({"kind": "scrollTo", "dest": item, "offset": [0, 60]})).unwrap();
+    add(&mut s, json!({"kind": "scrollTo", "dest": item, "offset": {"x": 0, "y": 60}})).unwrap();
     add(&mut s, json!({"kind": "scrollTo", "dest": item})).unwrap();
     let its = &s.doc().unwrap().node(a).unwrap().interactions;
     assert_eq!(its[0].actions, [Action::ScrollTo { dest: item, offset: [0.0, 60.0] }]);

@@ -44,11 +44,11 @@ const SECOND_NAMES: &[(&str, &str)] = &[
     ("fill", "fills, a list of paints: [{\"kind\": \"solid\", \"color\": {\"rgb\": \"#RRGGBB\"}}]"),
     ("strokeWeight", "stroke.weight"),
     ("strokeAlign", "stroke.align"),
-    ("strokeSides", "stroke.sides [top, right, bottom, left]"),
-    ("strokeTopWeight", "stroke.sides[0]"),
-    ("strokeRightWeight", "stroke.sides[1]"),
-    ("strokeBottomWeight", "stroke.sides[2]"),
-    ("strokeLeftWeight", "stroke.sides[3]"),
+    ("strokeSides", "stroke.sides {top, right, bottom, left}"),
+    ("strokeTopWeight", "stroke.sides.top"),
+    ("strokeRightWeight", "stroke.sides.right"),
+    ("strokeBottomWeight", "stroke.sides.bottom"),
+    ("strokeLeftWeight", "stroke.sides.left"),
     ("strokeCap", "stroke.capStart and stroke.capEnd"),
     ("startCap", "stroke.capStart"),
     ("endCap", "stroke.capEnd"),
@@ -59,11 +59,11 @@ const SECOND_NAMES: &[(&str, &str)] = &[
     ("widthProfile", "stroke.widthProfile"),
     ("brush", "stroke.brush"),
     ("strokeBrush", "stroke.brush"),
-    ("cornerRadius", "corners {radii: [topLeft, topRight, bottomRight, bottomLeft]}, or one number for all four"),
-    ("topLeftRadius", "corners.radii[0]"),
-    ("topRightRadius", "corners.radii[1]"),
-    ("bottomRightRadius", "corners.radii[2]"),
-    ("bottomLeftRadius", "corners.radii[3]"),
+    ("cornerRadius", "corners {radii: {topLeft, topRight, bottomRight, bottomLeft}}, or one number for all four"),
+    ("topLeftRadius", "corners.radii.topLeft"),
+    ("topRightRadius", "corners.radii.topRight"),
+    ("bottomRightRadius", "corners.radii.bottomRight"),
+    ("bottomLeftRadius", "corners.radii.bottomLeft"),
     ("cornerSmoothing", "corners.smoothing"),
     ("blend", "props.blend"),
     ("blendMode", "props.blend"),
@@ -87,13 +87,13 @@ const SECOND_NAMES: &[(&str, &str)] = &[
     ("crossGap", "layout.crossGap"),
     ("counterAxisSpacing", "layout.crossGap"),
     ("rowGap", "layout.crossGap"),
-    ("padding", "layout.padding [top, right, bottom, left]"),
-    ("paddingTop", "layout.padding[0]"),
-    ("paddingRight", "layout.padding[1]"),
-    ("paddingBottom", "layout.padding[2]"),
-    ("paddingLeft", "layout.padding[3]"),
-    ("paddingHorizontal", "layout.padding[1] and layout.padding[3]"),
-    ("paddingVertical", "layout.padding[0] and layout.padding[2]"),
+    ("padding", "layout.padding {top, right, bottom, left}"),
+    ("paddingTop", "layout.padding.top"),
+    ("paddingRight", "layout.padding.right"),
+    ("paddingBottom", "layout.padding.bottom"),
+    ("paddingLeft", "layout.padding.left"),
+    ("paddingHorizontal", "layout.padding.right and layout.padding.left"),
+    ("paddingVertical", "layout.padding.top and layout.padding.bottom"),
     ("mainAlign", "layout.mainAlign"),
     ("primaryAxisAlignItems", "layout.mainAlign"),
     ("crossAlign", "layout.crossAlign"),
@@ -276,7 +276,7 @@ fn members_of(name: &str) -> Map<String, Value> {
     definition(name).and_then(|d| d.get("members")).and_then(Value::as_object).cloned().unwrap_or_default()
 }
 
-/// The four sides, in the order of the stored `[top, right, bottom, left]`.
+/// The four sides of a stored `{top, right, bottom, left}`.
 const SIDES: [&str; 4] = ["top", "right", "bottom", "left"];
 /// Four corners by name.
 const CORNERS: [&str; 4] = ["topLeft", "topRight", "bottomRight", "bottomLeft"];
@@ -285,11 +285,16 @@ fn number(value: &Value, at: &str) -> Result<f64, String> {
     value.as_f64().filter(|v| v.is_finite()).ok_or_else(|| format!("`{at}` is {value}: it is a number"))
 }
 
-/// `[top, right, bottom, left]` as `(side, number)` pairs.
+/// `{top, right, bottom, left}` as `(side, number)` pairs.
 fn sides(value: &Value, at: &str) -> Result<Vec<(&'static str, f64)>, String> {
-    let wrong = || format!("`{at}` is {value}: it is `[top, right, bottom, left]` in px, as design_query reads it");
-    let items = value.as_array().filter(|items| items.len() == SIDES.len()).ok_or_else(wrong)?;
-    SIDES.iter().zip(items).enumerate().map(|(i, (side, v))| number(v, &format!("{at}[{i}]")).map(|n| (*side, n))).collect()
+    named(value, &SIDES, at, "`{top, right, bottom, left}` in px, as design_query reads it")
+}
+
+/// An object of exactly the members `names`, as `(name, number)` pairs in that order.
+fn named(value: &Value, names: &[&'static str], at: &str, form: &str) -> Result<Vec<(&'static str, f64)>, String> {
+    let wrong = || format!("`{at}` is {value}: it is {form}");
+    let object = value.as_object().filter(|o| o.len() == names.len() && names.iter().all(|n| o.contains_key(*n))).ok_or_else(wrong)?;
+    names.iter().map(|name| number(&object[*name], &format!("{at}.{name}")).map(|n| (*name, n))).collect()
 }
 
 /// What a `node.set` from an agent asks of one layer: the engine's `props`, and the frame when it
@@ -556,17 +561,13 @@ pub(crate) fn engine_set(doc: &Document, id: NodeId, given: &Map<String, Value>)
                                 out.insert("cornerSmoothing".into(), json!(number(v, &at).map_err(refuse)?));
                             }
                             "radii" => {
-                                let radii = v
-                                    .as_array()
-                                    .filter(|radii| radii.len() == CORNERS.len())
-                                    .ok_or_else(|| refuse(format!("`{at}` is {v}: it is `[topLeft, topRight, bottomRight, bottomLeft]` in px")))?;
-                                for (i, (corner, r)) in CORNERS.iter().zip(radii).enumerate() {
-                                    out.insert(format!("{corner}Radius"), json!(number(r, &format!("{at}[{i}]")).map_err(refuse)?));
+                                for (corner, r) in named(v, &CORNERS, &at, "`{topLeft, topRight, bottomRight, bottomLeft}` in px").map_err(refuse)? {
+                                    out.insert(format!("{corner}Radius"), json!(r));
                                 }
                             }
                             _ => {
                                 return Err(refuse(format!(
-                                    "`{at}` is no member of corners: they are {{radii: [topLeft, topRight, bottomRight, bottomLeft], smoothing?}}, as design_query reads them"
+                                    "`{at}` is no member of corners: they are {{radii: {{topLeft, topRight, bottomRight, bottomLeft}}, smoothing?}}, as design_query reads them"
                                 )));
                             }
                         }
@@ -574,7 +575,7 @@ pub(crate) fn engine_set(doc: &Document, id: NodeId, given: &Map<String, Value>)
                 }
                 _ => {
                     return Err(refuse(format!(
-                        "`{at}` is {value}: it is {{radii: [topLeft, topRight, bottomRight, bottomLeft], smoothing?}} in px, or one number for all four"
+                        "`{at}` is {value}: it is {{radii: {{topLeft, topRight, bottomRight, bottomLeft}}, smoothing?}} in px, or one number for all four"
                     )));
                 }
             },

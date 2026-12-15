@@ -218,20 +218,16 @@ function ActionFields({ cx, action, setAction }: { cx: Cx; action: Action; setAc
     case 'changeTo':
       return <DestDropdown cx={cx} label={t('Variant')} kind="changeTo" current={action.dest} onPick={(dest) => setAction({ ...action, dest })} />
     case 'scrollTo': {
-      const offset = action.offset ?? [0, 0]
-      const write = (i: number, v: number) => {
-        const next: [number, number] = [offset[0], offset[1]]
-        next[i] = Math.round(Math.min(100000, Math.max(-100000, v)))
-        setAction({ ...action, offset: next })
-      }
+      const offset = action.offset ?? { x: 0, y: 0 }
+      const write = (axis: 'x' | 'y', v: number) => setAction({ ...action, offset: { ...offset, [axis]: Math.round(Math.min(100000, Math.max(-100000, v))) } })
       return (
         <>
           <DestDropdown cx={cx} label={t('Scroll to layer')} kind="scrollTo" current={action.dest} onPick={(dest) => setAction({ ...action, dest })} />
           <SubLabels labels={[t('Offset')]} />
           <Row>
             <div className="design-proto-pair">
-              <NumberField {...fieldProps(offset[0], { precision: 0 })} label="X" leadScrub={false} width="100%" onChange={committed((v) => write(0, v))} testId="design-proto-scroll-x" />
-              <NumberField {...fieldProps(offset[1], { precision: 0 })} label="Y" leadScrub={false} width="100%" onChange={committed((v) => write(1, v))} testId="design-proto-scroll-y" />
+              <NumberField {...fieldProps(offset.x, { precision: 0 })} label="X" leadScrub={false} width="100%" onChange={committed((v) => write('x', v))} testId="design-proto-scroll-x" />
+              <NumberField {...fieldProps(offset.y, { precision: 0 })} label="Y" leadScrub={false} width="100%" onChange={committed((v) => write('y', v))} testId="design-proto-scroll-y" />
             </div>
           </Row>
         </>
@@ -262,11 +258,8 @@ function OverlayFields({ cx, action, setAction }: { cx: Cx; action: Extract<Acti
   const closeOnOutside = action.closeOnOutside !== false
   const background = action.background ?? null
   const offset = action.offset ?? null
-  const write = (i: number, v: number) => {
-    const next: [number, number] = [offset?.[0] ?? 0, offset?.[1] ?? 0]
-    next[i] = Math.round(Math.min(100000, Math.max(-100000, v)))
-    setAction({ ...action, offset: next })
-  }
+  const write = (axis: 'x' | 'y', v: number) =>
+    setAction({ ...action, offset: { x: offset?.x ?? 0, y: offset?.y ?? 0, [axis]: Math.round(Math.min(100000, Math.max(-100000, v))) } })
   return (
     <>
       <DestDropdown cx={cx} label={t('Overlay')} kind="overlay" current={action.dest} onPick={(dest) => setAction({ ...action, dest })} />
@@ -289,8 +282,8 @@ function OverlayFields({ cx, action, setAction }: { cx: Cx; action: Extract<Acti
       ) : (
         <Row>
           <div className="design-proto-pair">
-            <NumberField {...fieldProps(offset ? offset[0] : null, { precision: 0 })} label="X" leadScrub={false} placeholder={t('Auto')} width="100%" onChange={committed((v) => write(0, v))} testId="design-proto-overlay-x" />
-            <NumberField {...fieldProps(offset ? offset[1] : null, { precision: 0 })} label="Y" leadScrub={false} placeholder={t('Auto')} width="100%" onChange={committed((v) => write(1, v))} testId="design-proto-overlay-y" />
+            <NumberField {...fieldProps(offset ? offset.x : null, { precision: 0 })} label="X" leadScrub={false} placeholder={t('Auto')} width="100%" onChange={committed((v) => write('x', v))} testId="design-proto-overlay-x" />
+            <NumberField {...fieldProps(offset ? offset.y : null, { precision: 0 })} label="Y" leadScrub={false} placeholder={t('Auto')} width="100%" onChange={committed((v) => write('y', v))} testId="design-proto-overlay-y" />
           </div>
         </Row>
       )}

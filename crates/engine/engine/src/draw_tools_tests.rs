@@ -320,7 +320,7 @@ fn pattern_fills_tile_their_source_live() {
     s.execute("fill.set", &json!({"ids": [r], "color": {"rgb": "#FFFFFF"}})).unwrap();
     s.execute("fill.add", &json!({"ids": [r]})).unwrap();
     assert!(s.execute("fill.pattern", &json!({"ids": [r], "source": r})).is_err(), "not itself");
-    s.execute("fill.pattern", &json!({"ids": [r], "source": tile, "spacing": [10, 10]})).unwrap();
+    s.execute("fill.pattern", &json!({"ids": [r], "source": tile, "spacing": {"x": 10, "y": 10}})).unwrap();
     assert!(matches!(&s.doc().unwrap().node(r).unwrap().fills[1].kind, PaintKind::Pattern(p) if p.source == tile.0 && p.spacing == (10.0, 10.0)));
     assert_eq!(pixel(&s, r, 5, 5), [255, 0, 0, 255]);
     assert_eq!(pixel(&s, r, 15, 5), [255, 255, 255, 255], "the gap shows the fill below");
@@ -329,7 +329,7 @@ fn pattern_fills_tile_their_source_live() {
     s.execute("fill.set", &json!({"ids": [tile], "color": {"rgb": "#0000FF"}})).unwrap();
     assert_eq!(pixel(&s, r, 5, 5), [0, 0, 255, 255]);
     // Half-shifted rows.
-    s.execute("fill.pattern", &json!({"ids": [r], "source": tile, "spacing": [10, 10], "tile": "horizontalHex"})).unwrap();
+    s.execute("fill.pattern", &json!({"ids": [r], "source": tile, "spacing": {"x": 10, "y": 10}, "tile": "horizontalHex"})).unwrap();
     assert_eq!(pixel(&s, r, 15, 25), [0, 0, 255, 255]);
     assert_eq!(pixel(&s, r, 5, 25), [255, 255, 255, 255]);
     // A copy of the source together with the layer tiles the copied source.

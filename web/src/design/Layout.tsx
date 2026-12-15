@@ -274,7 +274,7 @@ function Padding({ layout }: { layout: AutoLayout }) {
   const { t } = useDesignKit()
   const { nodes, ids, setProps } = useDesign()
   const [open, setOpen] = useState(paddingOpen)
-  const [pt, pr, pb, pl] = layout.padding
+  const { top: pt, right: pr, bottom: pb, left: pl } = layout.padding
   const clamp = { map: (v: number) => Math.max(0, v) }
   const fields = {
     paddingHorizontal: usePropField(ids, 'paddingHorizontal', clamp),

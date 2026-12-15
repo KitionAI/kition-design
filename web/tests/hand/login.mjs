@@ -131,7 +131,7 @@ try {
   await field('design-design-paddingVertical', 24)
   await field('design-design-gap', 16)
   const layout = (await node(SCREEN)).layout
-  expect('vertical, padding 24, gap 16', layout?.mode === 'vertical' && JSON.stringify(layout.padding) === '[24,24,24,24]' && layout.gap === 16, JSON.stringify(layout))
+  expect('vertical, padding 24, gap 16', layout?.mode === 'vertical' && JSON.stringify(layout.padding) === '{"top":24,"right":24,"bottom":24,"left":24}' && layout.gap === 16, JSON.stringify(layout))
 
   // 4. The title: T, a click in the screen, the words, Escape (the text stays selected); 28,
   // Cmd+B.
@@ -292,7 +292,7 @@ try {
     const text = n.kind === 'instance' ? await textIn(k.id) : null
     return { kind: n.kind, name: n.name, text: n.kind === 'text' ? n.characters : text ? (await node(text)).characters : null, fill: n.sizing?.horizontal ?? null }
   }))
-  step('the screen: 375 x 812, vertical, padding 24, gap 16, centred', final.width === 375 && final.height === 812 && final.layout?.mode === 'vertical' && final.layout?.gap === 16 && JSON.stringify(final.layout?.padding) === '[24,24,24,24]' && final.layout?.mainAlign === 'center' && final.layout?.crossAlign === 'center', JSON.stringify([final.width, final.height, final.layout]))
+  step('the screen: 375 x 812, vertical, padding 24, gap 16, centred', final.width === 375 && final.height === 812 && final.layout?.mode === 'vertical' && final.layout?.gap === 16 && JSON.stringify(final.layout?.padding) === '{"top":24,"right":24,"bottom":24,"left":24}' && final.layout?.mainAlign === 'center' && final.layout?.crossAlign === 'center', JSON.stringify([final.width, final.height, final.layout]))
   const wanted = [
     ['text', 'Welcome back', 'hug'],
     ['instance', 'Email', 'fill'],

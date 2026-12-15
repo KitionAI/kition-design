@@ -562,7 +562,7 @@ pub enum Action {
         dest: NodeId,
         /// Where the layer ends up from the scrolling frame's top-left (x, y): room left above it,
         /// e.g. for a fixed header.
-        #[serde(default, skip_serializing_if = "is_origin")]
+        #[serde(default, skip_serializing_if = "is_origin", with = "kition_design_color::forms::xy")]
         offset: [f64; 2],
     },
     OpenOverlay {
@@ -577,7 +577,7 @@ pub enum Action {
         background: Option<kition_design_color::Color>,
         /// Manual position: where the overlay's top-left sits from the top-left of the layer that
         /// opened it (x, y). None = right below that layer.
-        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[serde(default, skip_serializing_if = "Option::is_none", with = "kition_design_color::forms::opt_xy")]
         offset: Option<[f64; 2]>,
         /// The incumbent has no such option. The .fig export writes it as a manual offset.
         #[serde(default, skip_serializing_if = "OverlayAnchor::is_screen")]
@@ -871,7 +871,7 @@ pub struct PrototypeSettings {
     #[serde(skip_serializing_if = "String::is_empty")]
     pub finish: String,
     /// The screen of the [`CUSTOM_DEVICE`](Self::CUSTOM_DEVICE) (points, width × height).
-    #[serde(skip_serializing_if = "is_custom_default")]
+    #[serde(skip_serializing_if = "is_custom_default", with = "kition_design_color::forms::size")]
     pub custom_size: [f64; 2],
     /// Responsive: the presented frame is resized to the screen (the device's, else the window)
     /// and its constraints and auto layout respond, instead of showing at its own size.

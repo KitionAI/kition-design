@@ -347,7 +347,7 @@ fn paint_and_blur_handles_map_the_unit_box_to_document_pixels() {
     assert_eq!(doc.query("paintHandles", &json!({ "id": rect, "index": 0 })).unwrap()["kind"], "none", "a solid has no handles");
     let gradient = json!({ "kind": "gradient", "shape": "linear",
         "stops": [{ "position": 0, "color": {"rgb": "#FF0000"} }, { "position": 1, "color": {"rgb": "#0000FF"} }],
-        "from": [0, 0.5], "to": [1, 0.5], "width": [0, 1] });
+        "from": {"x": 0, "y": 0.5}, "to": {"x": 1, "y": 0.5}, "width": {"x": 0, "y": 1} });
     doc.execute("fill.set", json!({ "ids": [rect], "index": 0, "paint": gradient })).unwrap();
     let h = doc.query("paintHandles", &json!({ "id": rect, "index": 0 })).unwrap();
     assert_eq!(h["kind"], "gradient", "{h}");
@@ -367,7 +367,7 @@ fn paint_and_blur_handles_map_the_unit_box_to_document_pixels() {
     assert_eq!(doc.query("blurHandles", &json!({ "id": rect, "index": 0 })).unwrap(), Value::Null);
     doc.execute(
         "effect.add",
-        json!({ "ids": [rect], "effect": { "kind": "layerBlur", "radius": 12, "blurType": "progressive", "start": [0.5, 0.0], "end": [0.5, 1.0] } }),
+        json!({ "ids": [rect], "effect": { "kind": "layerBlur", "radius": 12, "blurType": "progressive", "start": {"x": 0.5, "y": 0.0}, "end": {"x": 0.5, "y": 1.0} } }),
     )
     .unwrap();
     let b = doc.query("blurHandles", &json!({ "id": rect, "index": 0 })).unwrap();

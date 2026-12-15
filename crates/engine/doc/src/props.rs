@@ -75,7 +75,7 @@ pub struct StrokeProps {
     pub weight: f64,
     pub align: StrokeAlign,
     /// Per-side weights `[top, right, bottom, left]` (rectangles and frames only).
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(skip_serializing_if = "Option::is_none", with = "kition_design_color::forms::opt_sides")]
     pub sides: Option<[f64; 4]>,
     pub cap_start: StrokeCap,
     pub cap_end: StrokeCap,
@@ -503,6 +503,7 @@ impl WidthPreset {
 #[serde(rename_all = "camelCase", default)]
 pub struct Shadow {
     pub color: Color,
+    #[serde(with = "kition_design_color::forms::xy")]
     pub offset: (f64, f64),
     /// Blur radius.
     pub radius: f64,
@@ -706,8 +707,10 @@ pub struct Blur {
     /// Progressive: the radius at `start` and before it.
     pub start_radius: f64,
     /// Progressive: where the ramp starts, in the layer's unit box (0..1 across and down).
+    #[serde(with = "kition_design_color::forms::xy")]
     pub start: (f64, f64),
     /// Progressive: where the ramp ends, in the layer's unit box.
+    #[serde(with = "kition_design_color::forms::xy")]
     pub end: (f64, f64),
 }
 
@@ -916,6 +919,7 @@ impl Effect {
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize, Default)]
 #[serde(rename_all = "camelCase", default)]
 pub struct Corners {
+    #[serde(with = "kition_design_color::forms::corners")]
     pub radii: [f64; 4],
     pub smoothing: f64,
 }
@@ -1034,6 +1038,7 @@ pub struct AutoLayout {
     /// Gap between wrapped rows/columns.
     pub cross_gap: f64,
     /// Padding `[top, right, bottom, left]`.
+    #[serde(with = "kition_design_color::forms::sides")]
     pub padding: [f64; 4],
     pub main_align: MainAlign,
     pub cross_align: CrossAlign,

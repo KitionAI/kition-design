@@ -526,7 +526,10 @@ pub(super) fn pattern_fill(s: &mut Session, p: &Value) -> Result<Value> {
     let mut pt = kition_design_color::PatternPaint::new(src.0);
     pt.tile = parse(CMD, p, "tile")?.unwrap_or_default();
     pt.align = parse(CMD, p, "align")?.unwrap_or_default();
-    pt.spacing = parse(CMD, p, "spacing")?.unwrap_or_default();
+    /// The gap between tiles as stored: `{x, y}`.
+    #[derive(serde::Deserialize)]
+    struct Spacing(#[serde(with = "kition_design_color::forms::xy")] (f64, f64));
+    pt.spacing = parse::<Spacing>(CMD, p, "spacing")?.map(|s| s.0).unwrap_or_default();
     let (lo, hi) = kition_design_color::PatternPaint::SCALE_RANGE;
     pt.scale = num(p, "scale").filter(|v| v.is_finite()).unwrap_or(1.0).clamp(lo, hi);
     let mut q = if p.is_object() { p.clone() } else { json!({}) };

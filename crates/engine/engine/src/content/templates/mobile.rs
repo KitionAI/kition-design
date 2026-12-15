@@ -69,7 +69,7 @@ fn trail_card(k: &mut Kit, page: NodeId) -> Result<NodeId> {
 fn tab_bar(k: &mut Kit, page: NodeId) -> Result<NodeId> {
     let mut variants = Vec::new();
     for (i, current) in ["Explore", "Profile"].into_iter().enumerate() {
-        let props = json!({"fill": CARD, "stroke": BORDER, "strokeSides": TOP_EDGE, "sizingH": "fixed", "width": W, "y": 260.0 + i as f64 * 110.0});
+        let props = json!({"fill": CARD, "stroke": BORDER, "strokeSides": top_edge(), "sizingH": "fixed", "width": W, "y": 260.0 + i as f64 * 110.0});
         let bar = k.stack_of("component", page, &format!("Current={current}"), H, 0.0, json!([10, 12, 26, 12]), props)?;
         for (label, glyph) in &TABS {
             let color = if *label == current { PRIMARY } else { MUTED };

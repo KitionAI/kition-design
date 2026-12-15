@@ -67,9 +67,9 @@ impl Vertex {
 pub struct Segment {
     pub a: usize,
     pub b: usize,
-    #[serde(default)]
+    #[serde(default, with = "kition_design_color::forms::xy")]
     pub ta: (f64, f64),
-    #[serde(default)]
+    #[serde(default, with = "kition_design_color::forms::xy")]
     pub tb: (f64, f64),
 }
 

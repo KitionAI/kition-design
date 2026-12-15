@@ -337,20 +337,26 @@ pub(super) const CARD: &str = "Surface/Card";
 pub(super) const SUNKEN: &str = "Surface/Sunken";
 pub(super) const BORDER: &str = "Border/Default";
 
-/// `strokeSides` for a hairline on one edge only: [top, right, bottom, left] weights.
-pub(super) const TOP_EDGE: [f64; 4] = [1.0, 0.0, 0.0, 0.0];
-pub(super) const BOTTOM_EDGE: [f64; 4] = [0.0, 0.0, 1.0, 0.0];
-pub(super) const RIGHT_EDGE: [f64; 4] = [0.0, 1.0, 0.0, 0.0];
+/// `strokeSides` for a hairline on one edge only: each side's weight.
+pub(super) fn top_edge() -> Value {
+    json!({"top": 1.0, "right": 0.0, "bottom": 0.0, "left": 0.0})
+}
+pub(super) fn bottom_edge() -> Value {
+    json!({"top": 0.0, "right": 0.0, "bottom": 1.0, "left": 0.0})
+}
+pub(super) fn right_edge() -> Value {
+    json!({"top": 0.0, "right": 1.0, "bottom": 0.0, "left": 0.0})
+}
 
 /// A soft shadow under cards.
 pub(super) fn shadow() -> Value {
-    json!([{"kind": "dropShadow", "color": {"rgb": "#14201C", "alpha": 0.07843}, "offset": [0, 4], "radius": 16}])
+    json!([{"kind": "dropShadow", "color": {"rgb": "#14201C", "alpha": 0.07843}, "offset": {"x": 0, "y": 4}, "radius": 16}])
 }
 
 /// A top-to-bottom gradient fill.
 pub(super) fn gradient(top: &str, bottom: &str) -> Value {
     let stop = |position: f64, hex: &str| json!({"position": position, "color": Color::from_hex(hex).unwrap_or(Color::BLACK)});
-    json!([{"kind": "gradient", "shape": "linear", "stops": [stop(0.0, top), stop(1.0, bottom)], "from": [0.5, 0.0], "to": [0.5, 1.0], "width": [-0.5, 0.0]}])
+    json!([{"kind": "gradient", "shape": "linear", "stops": [stop(0.0, top), stop(1.0, bottom)], "from": {"x": 0.5, "y": 0.0}, "to": {"x": 0.5, "y": 1.0}, "width": {"x": -0.5, "y": 0.0}}])
 }
 
 impl Kit {
@@ -410,7 +416,7 @@ impl Kit {
             let at = [i as f64 * slot + (slot - bar) / 2.0, h - tall, bar, tall];
             let fill = if *share >= top { ACCENT } else { PRIMARY };
             let radius = (bar / 6.0).round();
-            self.rect(plot, name, at, json!({"fill": fill, "cornerRadius": [radius, radius, 0, 0], "constraints": follow}))?;
+            self.rect(plot, name, at, json!({"fill": fill, "cornerRadius": {"topLeft": radius, "topRight": radius, "bottomRight": 0, "bottomLeft": 0}, "constraints": follow}))?;
         }
         self.set(plot, json!({"sizingH": "fill", "sizingV": "fill"}))?;
         // Each name sits under its bar: the row's cells are as wide as the bars' slots.

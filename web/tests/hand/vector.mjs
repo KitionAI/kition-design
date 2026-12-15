@@ -72,7 +72,7 @@ const press = async (key) => {
   await page.keyboard.press(key)
   await settle(200)
 }
-const curved = (s) => Math.hypot(...s.ta) + Math.hypot(...s.tb) > 1
+const curved = (s) => Math.hypot(s.ta.x, s.ta.y) + Math.hypot(s.tb.x, s.tb.y) > 1
 /** The page point of vertex `i` of the edited layer. */
 const vertexAt = async (i) => {
   const [x, y] = (await edited()).overlay.vertices[i]

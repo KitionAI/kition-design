@@ -208,7 +208,7 @@ fn every_message_round_trips_in_both_forms() {
     // The JSON form is readable: the type, then its fields; values as JSON.
     let json = encode_json(&moved_layer()).unwrap();
     assert!(json.starts_with(r#"{"changes":{"base_seq":1234,"batch_id":56,"changes":[{"set":"#), "{json}");
-    assert!(json.contains(r#""prop":"transform","value":[1.0,0.0,0.0,1.0,164.5,92.25]"#), "{json}");
+    assert!(json.contains(r#""prop":"transform","value":{"a":1.0,"b":0.0,"c":0.0,"d":1.0,"e":164.5,"f":92.25}"#), "{json}");
     let chat = encode_json(&ClientMsg::Signal(Signal::chat("hi"))).unwrap();
     assert_eq!(chat, r#"{"signal":{"kind":"chat","text":"hi"}}"#);
     // The binary form starts with the wire version and carries values as JSON text.
