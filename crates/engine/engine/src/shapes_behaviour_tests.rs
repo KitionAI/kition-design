@@ -172,7 +172,13 @@ fn corner_radius_follows_the_documented_rules() {
     let rows: Vec<(f64, f64, Value, f64, &str)> = vec![
         (200.0, 100.0, json!(20), 20.0, "a radius rounds the corners"),
         (200.0, 100.0, json!(80), 50.0, "silent: a radius larger than half the short side stops there, so corners never overlap (pinned)"),
-        (200.0, 100.0, json!([10, 20, 30, 40]), 10.0, "a rectangle's corners can each have their own radius"),
+        (
+            200.0,
+            100.0,
+            json!({"topLeft": 10, "topRight": 20, "bottomRight": 30, "bottomLeft": 40}),
+            10.0,
+            "a rectangle's corners can each have their own radius",
+        ),
         (200.0, 100.0, json!(-5), 0.0, "a negative radius is none"),
     ];
     for (w, h, radius, want, why) in rows {

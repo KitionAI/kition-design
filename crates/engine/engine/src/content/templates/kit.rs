@@ -142,6 +142,11 @@ impl Kit {
     /// An auto layout frame of `kind` (frame or component) that hugs its content, without a fill,
     /// unless `props` say otherwise.
     pub fn stack_of(&mut self, kind: &str, parent: NodeId, name: &str, dir: &str, gap: f64, pad: Value, props: Value) -> Result<NodeId> {
+        // `pad` may be written `[top, right, bottom, left]` here; the engine takes the sides by name.
+        let pad = match pad.as_array().map(Vec::as_slice) {
+            Some([top, right, bottom, left]) => json!({"top": top, "right": right, "bottom": bottom, "left": left}),
+            _ => pad,
+        };
         let mut base = json!({"clip": false, "layout": dir, "gap": gap, "padding": pad, "sizingH": "hug", "sizingV": "hug"});
         if props.get("fill").is_none() && props.get("fills").is_none() {
             base = merged(base, json!({"fills": []}));

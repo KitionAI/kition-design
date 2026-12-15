@@ -18,7 +18,7 @@ const { page, kit, step, until, part, finish, mod, inspect, query, node, toPage,
 const near = (a, b, within = 0.6) => Math.abs(a - b) <= within
 const selection = async () => (await inspect()).selection
 const layout = async (id) => (await node(id)).layout ?? {}
-const show = (l) => `${l.mode} gap ${l.gap} padding [${l.padding}] ${l.mainAlign}`
+const show = (l) => `${l.mode} gap ${l.gap} padding ${JSON.stringify(l.padding)} ${l.mainAlign}`
 const order = async (id) => ((await query('node', { id, depth: 1 })).children ?? []).map((c) => c.id)
 /** A real drag between browser page points, in `steps` moves, `held` keys down round it. */
 const dragPx = async (a, b, { steps = 10, held = [] } = {}) => {
@@ -117,24 +117,24 @@ try {
     await page.keyboard.press(`${mod}+a`)
     await page.keyboard.type('10, 30')
     await page.keyboard.press('Enter')
-    await until(async () => JSON.stringify((await layout(AL)).padding) === '{"top":10,"right":30,"bottom":10,"left":30}', 40)
-    step('padding-field "10, 30" sets 10 above and below, 30 at the sides', JSON.stringify((await layout(AL)).padding) === '{"top":10,"right":30,"bottom":10,"left":30}', show(await layout(AL)))
+    await until(async () => JSON.stringify((await layout(AL)).padding) === '{"bottom":10,"left":30,"right":30,"top":10}', 40)
+    step('padding-field "10, 30" sets 10 above and below, 30 at the sides', JSON.stringify((await layout(AL)).padding) === '{"bottom":10,"left":30,"right":30,"top":10}', show(await layout(AL)))
     step('padding-field one undo step', (await undoStack()).length === undo + 1, JSON.stringify((await undoStack()).slice(0, 2)))
     const v = kit.getByTestId('design-design-paddingVertical').locator('input')
     await v.click()
     await page.keyboard.press(`${mod}+a`)
     await page.keyboard.type('20 40')
     await page.keyboard.press('Enter')
-    await until(async () => JSON.stringify((await layout(AL)).padding) === '{"top":20,"right":40,"bottom":20,"left":40}', 40)
-    step('padding-field the other field takes a pair too', JSON.stringify((await layout(AL)).padding) === '{"top":20,"right":40,"bottom":20,"left":40}', show(await layout(AL)))
+    await until(async () => JSON.stringify((await layout(AL)).padding) === '{"bottom":20,"left":40,"right":40,"top":20}', 40)
+    step('padding-field the other field takes a pair too', JSON.stringify((await layout(AL)).padding) === '{"bottom":20,"left":40,"right":40,"top":20}', show(await layout(AL)))
     await v.click()
     await page.keyboard.press(`${mod}+a`)
     await page.keyboard.type('12,5')
     await page.keyboard.press('Enter')
     await until(async () => (await layout(AL)).padding?.top === 12.5, 40)
-    step('padding-field a comma between digits is still a decimal comma', JSON.stringify((await layout(AL)).padding) === '{"top":12.5,"right":40,"bottom":12.5,"left":40}', show(await layout(AL)))
+    step('padding-field a comma between digits is still a decimal comma', JSON.stringify((await layout(AL)).padding) === '{"bottom":12.5,"left":40,"right":40,"top":12.5}', show(await layout(AL)))
     await page.keyboard.press(`${mod}+z`)
-    await until(async () => JSON.stringify((await layout(AL)).padding) === '{"top":20,"right":40,"bottom":20,"left":40}', 40)
+    await until(async () => JSON.stringify((await layout(AL)).padding) === '{"bottom":20,"left":40,"right":40,"top":20}', 40)
   })
 
   await part('drag', async () => {
@@ -145,7 +145,7 @@ try {
     step('drag hovering a band lights it alone', JSON.stringify(await lit()) === '["padding-3"]', JSON.stringify(await lit()))
     await dragPx(left, { x: left.x + 16, y: left.y })
     const one = await layout(AL)
-    step('drag the left padding band sets the left padding', JSON.stringify(one.padding) === '{"top":20,"right":40,"bottom":20,"left":56}', show(one))
+    step('drag the left padding band sets the left padding', JSON.stringify(one.padding) === '{"bottom":20,"left":56,"right":40,"top":20}', show(one))
     step('drag one undo step', (await undoStack()).length === undo + 1 && (await undoStack())[0] === 'Padding', JSON.stringify((await undoStack()).slice(0, 2)))
     // Alt: the opposite side too, lit while held.
     const again = await band('padding-3')
@@ -156,13 +156,13 @@ try {
     await page.keyboard.up('Alt')
     step('drag with Alt held over a band its opposite side lights too', JSON.stringify(altLit) === '["padding-1","padding-3"]', JSON.stringify(altLit))
     await dragPx(again, { x: again.x - 20, y: again.y }, { held: ['Alt'] })
-    step('drag with Alt the opposite side follows', JSON.stringify((await layout(AL)).padding) === '{"top":20,"right":36,"bottom":20,"left":36}', show(await layout(AL)))
+    step('drag with Alt the opposite side follows', JSON.stringify((await layout(AL)).padding) === '{"bottom":20,"left":36,"right":36,"top":20}', show(await layout(AL)))
     const top = await band('padding-0')
     await dragPx(top, { x: top.x, y: top.y + 6 }, { held: ['Shift'] })
-    step('drag with Shift too (top and bottom)', JSON.stringify((await layout(AL)).padding) === '{"top":26,"right":36,"bottom":26,"left":36}', show(await layout(AL)))
+    step('drag with Shift too (top and bottom)', JSON.stringify((await layout(AL)).padding) === '{"bottom":26,"left":36,"right":36,"top":26}', show(await layout(AL)))
     const right = await band('padding-1')
     await dragPx(right, { x: right.x + 6, y: right.y }, { held: ['Alt', 'Shift'] })
-    step('drag with Alt+Shift all four sides', JSON.stringify((await layout(AL)).padding) === '{"top":30,"right":30,"bottom":30,"left":30}', show(await layout(AL)))
+    step('drag with Alt+Shift all four sides', JSON.stringify((await layout(AL)).padding) === '{"bottom":30,"left":30,"right":30,"top":30}', show(await layout(AL)))
     step('drag each drag its own undo step', (await undoStack()).length === undo + 4, JSON.stringify((await undoStack()).slice(0, 5)))
     const gap = await band('gap-0')
     await dragPx(gap, { x: gap.x + 14, y: gap.y })
@@ -181,7 +181,7 @@ try {
     await page.keyboard.type('24')
     await page.keyboard.press('Enter')
     await until(async () => (await layout(AL)).padding?.top === 24, 30)
-    step('type Enter sets the value', JSON.stringify((await layout(AL)).padding) === '{"top":24,"right":30,"bottom":30,"left":30}' && (await field.count()) === 0, show(await layout(AL)))
+    step('type Enter sets the value', JSON.stringify((await layout(AL)).padding) === '{"bottom":30,"left":30,"right":30,"top":24}' && (await field.count()) === 0, show(await layout(AL)))
     step('type one undo step', (await undoStack()).length === undo + 1, JSON.stringify((await undoStack()).slice(0, 2)))
     await settle(150)
     await page.keyboard.press('r')
@@ -213,7 +213,7 @@ try {
     await page.keyboard.type('8')
     await page.keyboard.press('Enter')
     await until(async () => (await layout(AL)).padding?.left === 8, 30)
-    step('type after an Alt+click both sides', JSON.stringify((await layout(AL)).padding) === '{"top":24,"right":8,"bottom":30,"left":8}', show(await layout(AL)))
+    step('type after an Alt+click both sides', JSON.stringify((await layout(AL)).padding) === '{"bottom":30,"left":8,"right":8,"top":24}', show(await layout(AL)))
   })
 
   await part('auto-gap', async () => {

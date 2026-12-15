@@ -277,7 +277,7 @@ try {
   await kit.getByTestId('design-stroke-sides').click()
   await kit.getByTestId('design-stroke-sides-top').click()
   await until(async () => Array.isArray((await node(SAVE)).strokeSides))
-  step('Individual strokes ▸ Top sets the sides', JSON.stringify((await node(SAVE)).strokeSides) === '{"top":3,"right":0,"bottom":0,"left":0}', JSON.stringify((await node(SAVE)).strokeSides))
+  step('Individual strokes ▸ Top sets the sides', JSON.stringify((await node(SAVE)).strokeSides) === '{"bottom":0,"left":0,"right":0,"top":3}', JSON.stringify((await node(SAVE)).strokeSides))
   // Brush rows draw their outline art (strokePreviewOutline).
   await kit.getByTestId('design-stroke-brush').click()
   step('the brush menu draws each brush as an outline', await until(async () => (await kit.getByTestId('design-stroke-brush-menu').locator('.design-brush-art path[d^="M"]').count()) === 8))

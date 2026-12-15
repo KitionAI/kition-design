@@ -181,7 +181,7 @@ try {
   step('corner radius sets every corner', await until(async () => (await node(RECT)).cornerRadius === 6))
   await byTest('design-design-corners-individual').click()
   await type('design-design-topLeftRadius', '2')
-  step('individual corners set one corner', await until(async () => JSON.stringify((await node(RECT)).cornerRadius) === '{"topLeft":2,"topRight":6,"bottomRight":6,"bottomLeft":6}'), JSON.stringify((await node(RECT)).cornerRadius))
+  step('individual corners set one corner', await until(async () => JSON.stringify((await node(RECT)).cornerRadius) === '{"bottomLeft":6,"bottomRight":6,"topLeft":2,"topRight":6}'), JSON.stringify((await node(RECT)).cornerRadius))
   await byTest('design-design-corners-individual').click()
   await byTest('design-design-blend-toggle').click()
   await byTest('design-design-blend').click()

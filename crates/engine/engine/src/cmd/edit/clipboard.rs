@@ -307,7 +307,9 @@ pub(super) fn copy_props_of(doc: &Document, id: NodeId) -> Value {
     let Some(n) = doc.node(id) else { return Value::Null };
     let mut v = json!({
         "fills": n.fills, "strokes": n.strokes, "strokeWeight": n.stroke.weight, "strokeAlign": n.stroke.align,
-        "effects": n.effects, "opacity": n.opacity, "blend": n.blend, "cornerRadius": n.corners.radii,
+        "effects": n.effects, "opacity": n.opacity, "blend": n.blend, "cornerRadius": {
+            "topLeft": n.corners.radii[0], "topRight": n.corners.radii[1], "bottomRight": n.corners.radii[2], "bottomLeft": n.corners.radii[3],
+        },
         "cornerSmoothing": n.corners.smoothing,
     });
     if let NodeKind::Text(t) = &n.kind {
