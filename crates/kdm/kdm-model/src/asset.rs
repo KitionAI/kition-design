@@ -22,6 +22,10 @@ pub fn image_mime(bytes: &[u8]) -> &'static str {
         "image/gif"
     } else if bytes.len() > 12 && bytes.starts_with(b"RIFF") && bytes.get(8..12) == Some(b"WEBP") {
         "image/webp"
+    } else if bytes.starts_with(&[0x1a, 0x45, 0xdf, 0xa3]) {
+        "video/webm"
+    } else if bytes.get(4..8) == Some(b"ftyp") {
+        if bytes.get(8..12) == Some(b"qt  ") { "video/quicktime" } else { "video/mp4" }
     } else if bytes.starts_with(b"<svg") || bytes.starts_with(b"<?xml") {
         "image/svg+xml"
     } else {

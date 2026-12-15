@@ -501,8 +501,17 @@ fn video_fill_keeps_its_clock_on_reopen() {
     writer.finish().unwrap();
     let (mut doc, a, button, _) = design();
     doc.execute("image.place", json!({"target":button,"data":STANDARD.encode(file.into_inner())})).unwrap();
+    let assets = doc.assets().unwrap();
+    let reference = assets[0]["asset"].as_str().unwrap();
+    assert_eq!(assets[0]["mime"], "video/mp4");
+    let held = doc.asset_bytes(reference);
+    assert!(!held.is_empty());
     let saved = doc.save_file(None).unwrap();
     let mut doc = DesignDocument::open("Proto.kdesign", &saved).unwrap();
+    assert_eq!(doc.wanted_assets(), [reference]);
+    assert!(doc.add_asset(reference, b"wrong clip").is_err());
+    assert!(doc.add_asset(reference, &held).unwrap());
+    assert!(doc.wanted_assets().is_empty());
     let answer = start(&mut doc, &a);
     assert_eq!(answer["state"]["nextDue"], 0.5);
     let first = rgba_at(&mut doc, json!({}), 60, 55);
