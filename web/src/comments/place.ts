@@ -1,9 +1,8 @@
 /**
  * Where New Comment goes when the selection names no layer (rule H2 of the comments by hand):
  * the person presses a place on the canvas (`askPlace`, answered by the comments layer's place
- * overlay; Escape cancels), or the place is the point a right-click on the empty canvas opened its
- * menu at (`setCommentPoint`, taken once by the next New Comment). Points are page coordinates,
- * as the engine's `comment.add` anchor takes them.
+ * overlay; Escape cancels). Points are page coordinates, as the engine's `comment.add` anchor
+ * takes them.
  */
 import { useSyncExternalStore } from 'react'
 
@@ -42,18 +41,4 @@ export function usePlaceAsked() {
     },
     () => asking !== null,
   )
-}
-
-let point: PagePoint | null = null
-
-/** The place of the next New Comment (a right-click's point on the empty canvas). */
-export function setCommentPoint(at: PagePoint | null) {
-  point = at
-}
-
-/** Takes the place `setCommentPoint` left, once. */
-export function takeCommentPoint() {
-  const at = point
-  point = null
-  return at
 }

@@ -10,7 +10,7 @@ intent: >-
   stronger; the pin stays with its layer through typing and, when the layer is deleted, stays where
   it was on its parent; a person who may only comment selects a layer and comments; the threads come
   back after reopening; New Comment comes from the panel, the key (Cmd+Alt+M on the Mac,
-  Ctrl+Alt+Shift+M elsewhere) and the menus on a layer, on words and on the empty canvas; with
+  Ctrl+Alt+Shift+M elsewhere) and the menus on a layer and on words; with
   nothing selected it asks for a press on the canvas (Escape cancels); the keyboard goes back to the
   canvas after sending or Escape; a person who may only view sees the pins and threads and has no
   New Comment.

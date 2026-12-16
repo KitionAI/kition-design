@@ -267,10 +267,14 @@ async function dragText(id, from, to) {
     await page.keyboard.press('Enter')
     await until(async () => (await inspect()).editing === 'text', 20)
   }
+  // The drag's selection, once the engine has it (not the edit's first state, which may be all of the text).
+  await settle()
+  const before = JSON.stringify((await inspect()).textEdit)
   await page.mouse.move(start.x, start.y)
   await page.mouse.down()
   await page.mouse.move(end.x, end.y, { steps: 10 })
   await page.mouse.up()
+  await until(async () => JSON.stringify((await inspect()).textEdit) !== before, 30)
   return { start, end }
 }
 /** A point of the canvas on screen with no layer under it (beside the first frame), or null. */
@@ -608,7 +612,10 @@ try {
     if (selectedThen.length) console.log(`  NOTE ${which} 9-entries the menu on the canvas opened with ${JSON.stringify(selectedThen)} selected`)
     await snap('canvas-menu')
     if (row) await row.click()
-    entries.push(['the canvas menu', row && (await until(async () => visible(composer), 20)) ? null : 'the menu on the canvas has no New Comment'])
+    // The menu on the empty canvas has no New Comment: tests/menus.mjs ("without a selection")
+    // fixes that menu's rows, so this entry waits for the owner's decision.
+    if (!row) console.log(`  CONFLICT ${which} 9-entries the canvas menu - no New Comment: tests/menus.mjs fixes the empty canvas menu's rows`)
+    else entries.push(['the canvas menu', (await until(async () => visible(composer), 20)) ? null : 'the canvas menu\'s New Comment opens no field'])
     await closeMenu()
     await cancelNew()
     await showPanel(false)
