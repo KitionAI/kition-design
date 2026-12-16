@@ -293,6 +293,19 @@ fn local(doc: &Document, anchor: Option<NodeId>, x: f64, y: f64) -> (f64, f64) {
     }
 }
 
+/// Most characters of a thread's quote.
+const MAX_QUOTE: usize = 2000;
+
+/// The anchor's `quote` (KitCommon CM-C3): the words of the layer's text the thread is about, at
+/// most [`MAX_QUOTE`] characters; empty without one.
+fn quote(p: &Value) -> String {
+    get(p, "anchor")
+        .and_then(|a| a.get("quote"))
+        .and_then(Value::as_str)
+        .map(|q| q.chars().filter(|c| !c.is_control() || *c == '\n').take(MAX_QUOTE).collect())
+        .unwrap_or_default()
+}
+
 /// Where a thread goes: its page, the layer it is pinned to, and the pin in that layer's space
 /// (the page's without one).
 struct Place {
@@ -389,8 +402,8 @@ fn message_json(m: &Message, index: usize) -> Value {
 }
 
 /// A thread as `comment.list` answers it (KitCommon 3.1): `id`, `anchor` (CM-C3: `ids`, `page`,
-/// `point` in the anchor layer's space, else the page's, and `label`, the frame's or the page's
-/// name), `resolved` and `comments`; and design's own keys, as `user` sees it: the pin on its page
+/// `point` in the anchor layer's space, else the page's, `quote`, the words of the layer's text it
+/// is about, if any, and `label`, the frame's or the page's name), `resolved` and `comments`; and design's own keys, as `user` sees it: the pin on its page
 /// (`x`, `y`), the page and frame with their names, whether it is unread, and its link.
 pub fn comment_json(doc: &Document, c: &Comment, user: &str) -> Value {
     let (x, y) = c.position(doc);
@@ -400,6 +413,9 @@ pub fn comment_json(doc: &Document, c: &Comment, user: &str) -> Value {
     let mut anchor = json!({"page": c.page.0.to_string(), "point": {"x": c.x, "y": c.y}});
     if let Some(a) = c.anchor {
         anchor["ids"] = json!([a.0.to_string()]);
+    }
+    if !c.quote.is_empty() {
+        anchor["quote"] = json!(c.quote);
     }
     if let Some(label) = frame_name.or(page_name) {
         anchor["label"] = json!(label);
@@ -514,7 +530,7 @@ fn zoom_to_threads(s: &mut Session, p: &Value) -> crate::Result<Value> {
 /// The anchor parameter's notation (KitCommon CM-C3).
 macro_rules! anchor_notation {
     () => {
-        "anchor? (where the thread is, KitCommon's anchor: ids, the layer it is on, [] for the page itself, absent for the innermost frame under the point; page, a page id, the layer's or else the current page by default; point, x and y of the pin, in the layer's space with ids, else on the page, the layer's top right corner by default)"
+        "anchor? (where the thread is, KitCommon's anchor: ids, the layer it is on, [] for the page itself, absent for the innermost frame under the point; page, a page id, the layer's or else the current page by default; point, x and y of the pin, in the layer's space with ids, else on the page, the layer's top right corner by default; quote, the words of the layer's text the thread is about)"
     };
 }
 
@@ -545,6 +561,7 @@ pub fn specs() -> Vec<CommandSpec> {
                     x: place.x,
                     y: place.y,
                     anchor: place.node,
+                    quote: quote(p),
                     first,
                     resolved: false,
                     replies: Vec::new(),
@@ -627,8 +644,12 @@ pub fn specs() -> Vec<CommandSpec> {
             let doc = s.doc()?;
             let page = doc.comment(id).map(|c| c.page).ok_or_else(|| bad("comment.move", "no comment"))?;
             let place = anchor_place("comment.move", doc, p, page)?.ok_or_else(|| bad("comment.move", "`anchor` is required"))?;
+            let quote = get(p, "anchor").and_then(|a| a.get("quote")).is_some().then(|| quote(p));
             if let Some(c) = s.doc_mut()?.comment_mut(id) {
                 (c.page, c.x, c.y, c.anchor) = (place.page, place.x, place.y, place.node);
+                if let Some(quote) = quote {
+                    c.quote = quote;
+                }
             }
             ok()
         }),

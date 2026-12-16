@@ -299,8 +299,8 @@ making `Node.kind` optional would misstate the model. All 100 generated tasks ea
   the root holds the threads, so a commenter's change touches only comment objects; they read in the
   order they were started in, by object id) whose `anchor` is KitCommon's
   anchor (`ids`, the anchor layer's or else the page's object; `page`, the page's id as a string;
-  `point`, the pin's `x` and `y` in the anchor layer's space, else the page's) and nothing else
-  (`kdm.CommentAnchor`): the thread's id is its `key`, the anchor layer the layer whose object
+  `point`, the pin's `x` and `y` in the anchor layer's space, else the page's; `quote`, the words of
+  a text layer a thread was started on, when it was) and nothing else (`kdm.CommentAnchor`): the thread's id is its `key`, the anchor layer the layer whose object
   `ids` names, and an anchor layer with no object (none in the content) is kept in the thread's
   optional `props.node` while `ids` names the page; its first message and replies are
   `Comment`s (`author` and `name` as the host gives them, `body`, `created` as ISO 8601 UTC, and

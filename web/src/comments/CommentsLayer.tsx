@@ -5,7 +5,10 @@
  * sits at this zoom, and which crowd together), drawn as Tessera's `CommentMarker` (a pin, or a
  * pin with the count for a cluster); the open thread is Tessera's `CommentThread` in a popover by
  * its pin; a new comment at a point is Tessera's `CommentComposer` there. Pins show with the
- * Comment tool, the comments panel or View ▸ Comments, or while a thread or draft is open. A click
+ * Comment tool, the comments panel or View ▸ Comments (on by default), or while a thread or draft
+ * is open. While the panel's field for a new thread is open its place is marked (the layer
+ * outlined, a pin where the thread's will be), and New Comment with nothing selected asks for a
+ * press on the canvas (`place.ts`). A click
  * opens a thread, dragging a pin moves it, a cluster zooms in; the Comment tool's press asks for a
  * draft (the `comment.add` request). The frame supplies mentions, reactions and unread marks with the host's people.
  */
@@ -20,6 +23,7 @@ import { KeyboardReturn } from '../kit/focus'
 import { useProtoState } from '../prototype/store'
 import './comments.css'
 import { onSurface, usePressLayer } from '../canvas/input/order'
+import { answerPlace, usePlaceAsked } from './place'
 
 export type Pin = { id: number; author: string; initials: string; color: string; resolved: boolean; unread: boolean; mine: boolean; open: boolean; x: number; y: number }
 type Pins = { visible: boolean; pins: Pin[]; clusters: Array<{ ids: number[]; x: number; y: number }>; pinSize: number }
@@ -239,6 +243,32 @@ export function CommentsLayer() {
     if (canComment && unread && open !== null) void run('comment.markRead', { id: open, ...(me ? { author: me } : {}) })
   }, [canComment, me, open, run, unread])
 
+  // The place of a new thread while its field in the panel is open (H4): its layer outlined and a
+  // pin where the thread's pin will be (the layer's top right corner), or a pin at its point.
+  const newThread = (comments?.panelProps.newThread ?? null) as CommentAnchor | null
+  const pendingLayer = newThread?.ids?.length ? Number(newThread.ids[0]) : null
+  const pendingNode = useQuery<{ area?: { x: number; y: number; width: number; height: number } }>('node', { id: pendingLayer ?? 0 }, { skip: pendingLayer === null || !Number.isFinite(pendingLayer) })
+  const pendingBox = pendingLayer !== null ? pendingNode?.area ?? null : null
+  const pendingSpot = pendingBox ? { x: pendingBox.x + pendingBox.width, y: pendingBox.y } : newThread?.point && !newThread.ids?.length ? newThread.point : null
+
+  // New Comment with nothing selected asks for a place (H2): the next press on the canvas answers
+  // it; Escape, or the panel's field closing, cancels it.
+  const placing = usePlaceAsked()
+  const composing = newThread !== null
+  useEffect(() => {
+    if (!placing) return undefined
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') answerPlace(null)
+    }
+    window.addEventListener('keydown', escape, true)
+    return () => window.removeEventListener('keydown', escape, true)
+  }, [placing])
+  const wasComposing = useRef(composing)
+  useEffect(() => {
+    if (wasComposing.current && !composing) answerPlace(null)
+    wasComposing.current = composing
+  }, [composing])
+
   centre.current = (id: number) => {
     const pin = pins?.pins.find((one) => one.id === id)
     const handle = designKit.canvas.current
@@ -247,7 +277,7 @@ export function CommentsLayer() {
   }
 
   if (!view || !rect || !pins) return null
-  const shown = pins.visible || commentTool || comments?.shown === true || open !== null || draft !== null
+  const shown = pins.visible || commentTool || comments?.shown === true || open !== null || draft !== null || pendingSpot !== null
   const area = inspect.area
   const toScreen = (x: number, y: number) => ({ x: rect.left + (x - view.x) * view.zoom, y: rect.top + (y - view.y) * view.zoom })
 
@@ -373,11 +403,47 @@ export function CommentsLayer() {
                   </span>
                 )
               })}
+              {pendingBox ? (
+                <span
+                  className="design-comment-pending-box"
+                  style={{
+                    left: toScreen(pendingBox.x - area.x, pendingBox.y - area.y).x - rect.left,
+                    top: toScreen(pendingBox.x - area.x, pendingBox.y - area.y).y - rect.top,
+                    width: pendingBox.width * view.zoom,
+                    height: pendingBox.height * view.zoom,
+                  }}
+                />
+              ) : null}
+              {pendingSpot ? (
+                <span className="design-comment-pin design-comment-pending" data-testid="design-comment-pending" style={{ left: toScreen(pendingSpot.x - area.x, pendingSpot.y - area.y).x - rect.left, top: toScreen(pendingSpot.x - area.x, pendingSpot.y - area.y).y - rect.top - PIN }}>
+                  <CommentMarker variant="pin" initial="+" selected />
+                </span>
+              ) : null}
               {draft ? (
                 <span className="design-comment-pin" data-open="true" style={{ left: toScreen(draft.x - area.x, draft.y - area.y).x - rect.left, top: toScreen(draft.x - area.x, draft.y - area.y).y - rect.top - PIN }}>
                   <CommentMarker variant="pin" initial="+" selected />
                 </span>
               ) : null}
+            </div>,
+            document.body,
+          )
+        : null}
+      {placing
+        ? createPortal(
+            <div
+              className="design-comment-place"
+              style={{ left: rect.left, top: rect.top, width: rect.width, height: rect.height }}
+              data-testid="design-comment-place"
+              onMouseDown={(event) => event.preventDefault()}
+              onPointerDown={(event) => {
+                if (event.button !== 0) return
+                // The press keeps the panel's field focused and does not reach the canvas.
+                event.preventDefault()
+                event.stopPropagation()
+                answerPlace({ x: view.x + (event.clientX - rect.left) / view.zoom + area.x, y: view.y + (event.clientY - rect.top) / view.zoom + area.y })
+              }}
+            >
+              <span className="design-comment-place-hint">{t('Click where the comment goes (Esc cancels)')}</span>
             </div>,
             document.body,
           )

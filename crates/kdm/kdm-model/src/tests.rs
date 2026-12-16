@@ -251,6 +251,7 @@ fn deleting_a_reply_keeps_the_next_one_by_identity() {
         x: 10.0,
         y: 20.0,
         anchor: None,
+        quote: String::new(),
         first: message(1, "ann", "Look here", 100),
         resolved: false,
         replies: vec![message(2, "bob", "First reply", 200), message(3, "cy", "Second reply", 300)],
@@ -290,6 +291,7 @@ fn a_thread_anchor_holds_only_the_shared_keys() {
             x: 10.0,
             y: 20.0,
             anchor,
+            quote: String::new(),
             first: message(1, "ann", "Look here", 100),
             resolved: false,
             replies: Vec::new(),
@@ -318,6 +320,37 @@ fn a_thread_anchor_holds_only_the_shared_keys() {
     assert_eq!(anchors, vec![(7, Some(frame)), (1007, None), (1008, Some(NodeId(999_999)))]);
 }
 
+/// A thread on words of a text layer holds them as its anchor's `quote` (KitCommon CM-C3), and
+/// reads them back; a thread without words writes no `quote`.
+#[test]
+fn a_thread_quote_is_in_its_anchor_and_reads_back() {
+    let mut doc = sample();
+    let page = doc.first_page().unwrap();
+    let frame = doc.nodes().find(|n| n.name == "Frame 1").unwrap().id;
+    for (id, quote) in [(7, "open at nine"), (8, "")] {
+        doc.comments.push(kition_design_doc::Comment {
+            id,
+            page,
+            x: 10.0,
+            y: 20.0,
+            anchor: Some(frame),
+            quote: quote.to_owned(),
+            first: message(1, "ann", "Look here", 100),
+            resolved: false,
+            replies: Vec::new(),
+            read_by: None,
+        });
+    }
+    let doc = Arc::new(doc);
+    let s = DesignSession::create(&doc, &Origin::system("create")).unwrap();
+    let anchor = |id: u64| s.replica().get(&s.ids().threads.get(&id).unwrap().object, "anchor").unwrap();
+    assert_eq!(anchor(7)["quote"], serde_json::json!("open at nine"));
+    assert!(anchor(8).get("quote").is_none(), "{}", anchor(8));
+    let (back, _) = read_document(s.replica(), s.blobs()).unwrap();
+    let quotes: Vec<(u64, &str)> = back.comments.iter().map(|c| (c.id, c.quote.as_str())).collect();
+    assert_eq!(quotes, vec![(7, "open at nine"), (8, "")]);
+}
+
 /// Limit closed (F18): two replies by one author within one second keep their own
 /// objects by their message ids. A deletes the first, then B edits the second: the second keeps
 /// B's edit and the first is gone, on both replicas.
@@ -331,6 +364,7 @@ fn same_second_replies_by_one_author_keep_their_own_objects() {
         x: 10.0,
         y: 20.0,
         anchor: None,
+        quote: String::new(),
         first: message(1, "ann", "Look here", 100),
         resolved: false,
         replies: vec![message(2, "bob", "First reply", 200), message(3, "bob", "Second reply", 200)],

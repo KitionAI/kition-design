@@ -108,7 +108,7 @@ design_run {"path": "Card.kdesign", "steps": [
 | `props` | `{blend, clip, isMask, maskType, grids, exports, boolOp, constrainProportions, pluginData}` |
 | `text`, `d` | a text layer's characters; a vector's SVG path data |
 | `opacity` | 0 to 1 |
-| A comment's `anchor` | `{page: "page:…", point: {x, y}}`, or `{ids: ["shape:…"], point: {x, y}}` on a layer |
+| A comment's `anchor` | `{page: "page:…", point: {x, y}}`, or `{ids: ["shape:…"], point: {x, y}}` on a layer; a thread on words of a text layer is on the layer with the words as `quote` (`{ids: ["shape:…"], quote: "…"}`), and `comment.list` gives them back |
 
 ## What an agent does not do here
 

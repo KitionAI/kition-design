@@ -147,10 +147,11 @@ pub(crate) fn comment_schema(command: &str) -> Option<Map<String, Value>> {
                     "type": "object",
                     "required": true,
                     "additionalProperties": false,
-                    "description": "Where the thread is: {page: \"page:…\", point: {x, y}} on a page, or {ids: [\"shape:…\"], point: {x, y}} on a layer, in px.",
+                    "description": "Where the thread is: {page: \"page:…\", point: {x, y}} on a page, or {ids: [\"shape:…\"], point: {x, y}} on a layer, in px; on words of a text layer, {ids, quote}.",
                     "properties": {
                         "page": { "type": "string", "description": "A page's id, `page:…`." },
                         "ids": { "type": "array", "items": { "type": "string" }, "description": "The layer it is on, `[\"shape:…\"]`." },
+                        "quote": { "type": "string", "description": "The words of the layer's text the thread is about." },
                         "point": {
                             "type": "object",
                             "additionalProperties": false,

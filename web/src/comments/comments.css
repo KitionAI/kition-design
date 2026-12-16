@@ -27,3 +27,25 @@
 
 .design-comment-head { display: flex; align-items: center; gap: 8px; }
 .design-comment-head > span { flex: 1; font: var(--design-regular) var(--kui-font-size-sm)/1 var(--design-font); }
+
+/* A new thread's place while its field is open: the layer outlined, dashed. */
+.design-comment-pending-box { position: absolute; box-sizing: border-box; border: 1.5px dashed var(--design-accent); border-radius: 2px; pointer-events: none; }
+.design-comment-pending { pointer-events: none; }
+
+/* Asking for a place: the canvas takes one press (a crosshair), with a hint at its top. */
+.design-comment-place { position: fixed; z-index: 41; cursor: crosshair; }
+.design-comment-place-hint {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 6px 10px;
+  border-radius: var(--kit-radius-card);
+  background: var(--design-panel);
+  border: 1px solid var(--design-border);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+  color: var(--design-text);
+  font: var(--design-regular) var(--kui-font-size-sm)/1.2 var(--design-font);
+  pointer-events: none;
+  white-space: nowrap;
+}

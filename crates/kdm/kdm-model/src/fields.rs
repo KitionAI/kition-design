@@ -389,10 +389,15 @@ pub fn unix_time(text: &str) -> u64 {
 /// A comment thread's anchor (KitModel M23, KitCommon CM-C3), holding only the shared keys: `ids`,
 /// the object it is on (the anchor layer's, else the page's), `page` (the page's id, as a string)
 /// and `point` (the pin, in the anchor layer's space, else the page's). The thread's id is its
-/// `key` register, and the anchor layer is the layer `ids` names. Who has read a thread is each
-/// person's own (`Comment.read_by`): never replicated ([`crate::read`] keeps the view's).
+/// `key` register, and the anchor layer is the layer `ids` names. A thread on words of a text layer
+/// also holds them as `quote`. Who has read a thread is each person's own (`Comment.read_by`):
+/// never replicated ([`crate::read`] keeps the view's).
 pub fn thread_anchor(c: &Comment, object: &str) -> Value {
-    json!({ "ids": [object], "page": c.page.0.to_string(), "point": { "x": c.x, "y": c.y } })
+    let mut anchor = json!({ "ids": [object], "page": c.page.0.to_string(), "point": { "x": c.x, "y": c.y } });
+    if !c.quote.is_empty() {
+        anchor["quote"] = json!(c.quote);
+    }
+    anchor
 }
 
 /// A thread's `props`: the anchor layer's id when the replica holds no object for it (`layer`: the
@@ -459,6 +464,7 @@ pub fn comment_from(
         x: num("x"),
         y: num("y"),
         anchor: props.get("node").and_then(Value::as_u64).map(NodeId).or(on),
+        quote: anchor.get("quote").and_then(Value::as_str).unwrap_or_default().to_owned(),
         first,
         resolved,
         replies: messages,

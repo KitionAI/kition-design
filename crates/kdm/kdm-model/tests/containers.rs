@@ -256,6 +256,7 @@ fn who_has_read_a_thread_is_not_replicated() {
         x: 1.0,
         y: 2.0,
         anchor: None,
+        quote: String::new(),
         first: Message::new("Ann", "Look", 100),
         resolved: false,
         replies: Vec::new(),

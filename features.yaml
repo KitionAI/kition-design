@@ -1,6 +1,6 @@
 format: 1
 kit: design
-updated: "2026-12-14"
+updated: "2026-12-16"
 gate_budget_s: 600
 protected: []
 features:
@@ -562,10 +562,10 @@ features:
     priority: P1
     status: partial
     commands: [comment.add, comment.reply, comment.edit, comment.react, comment.resolve, comment.move, comment.delete, comment.markRead, comment.goto, comment.next, comment.previous, comment.link, comment.people, comment.list]
-    paths: [crates/engine/engine/src/cmd/comment.rs, bindings/wasm/src/query.rs, bindings/wasm/src/files.rs, kit.json, web/src/engine.ts, web/tests/hand/commenter.mjs]
-    cases: [regressions/issue-comment-post-reopens, design.comment.threads/commenter]
+    paths: [crates/engine/engine/src/cmd/comment.rs, crates/kdm/kdm-model/src/fields.rs, bindings/wasm/src/query.rs, bindings/wasm/src/files.rs, kit.json, web/src/engine.ts, web/src/comments/**, web/src/menus/ContextMenu.tsx, web/src/menus/keymap.ts, web/tests/hand/commenter.mjs, web/tests/comments-by-hand.mjs]
+    cases: [regressions/issue-comment-post-reopens, design.comment.threads/commenter, design.comment.threads/by-hand, design.comment.threads/quote]
     target: "Figma"
-    gap: "The engine has these commands; no case yet shows the area working end to end in the editor and surviving save and reopen."
+    gap: "Resolved threads' pins stay on the canvas, grey. A person who may only comment selects layers but not words in a text layer (the engine refuses text editing in a read-only design), and a thread written by a person who may only comment is lost on reopening in the development host, which does not save a read-only design. The panel does not say that a thread's layer was deleted (the pin goes to its parent and nothing records the deletion)."
     since: "2026-11-17"
   - id: design.board.whiteboard
     title: "Whiteboard: sticky notes, shapes with text, connectors, widgets and data"

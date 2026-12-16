@@ -7,6 +7,7 @@
 name = "Svenska"
 
 [ui]
+"Click where the comment goes (Esc cancels)" = "Klicka där kommentaren ska sitta (Esc avbryter)"
 "Relative to" = "Relativt till"
 "Trigger layer" = "Utlösande lager"
 "Whole screen" = "Hela skärmen"
@@ -1737,6 +1738,7 @@ name = "Svenska"
 "{language}: draft translation, waiting for a native speaker's review." = "{language}: utkast till översättning, väntar på granskning av en modersmålstalare."
 "{length} bleed" = "{length} utfall"
 "{month} {day}, {year}" = "{day} {month} {year}"
+"{name} (the first of {n} selected layers)" = "{name} (det första av {n} markerade lager)"
 "{name} cleared from the list" = "{name} har tagits bort från listan"
 "{name} is forgotten on this computer; the file stays on {server}" = "{name} har glömts på den här datorn; filen finns kvar på {server}"
 "{name} is on the server." = "{name} finns på servern."

@@ -1,0 +1,32 @@
+format: 1
+id: design.comment.threads/by-hand
+feature: design.comment.threads
+intent: >-
+  A person comments by hand with the real mouse and keyboard: words dragged over in a text layer
+  and New Comment from their right-click menu put the thread on that layer with the words as its
+  quote, the field naming the layer and quoting the words while the layer is marked; the pin shows
+  at the layer's corner with the panel closed, a press on it shows the thread beside it without
+  covering the layer, and selecting the thread in the panel brings the view back and marks the pin
+  stronger; the pin stays with its layer through typing and, when the layer is deleted, stays where
+  it was on its parent; a person who may only comment selects a layer and comments; the threads come
+  back after reopening; New Comment comes from the panel, the key (Cmd+Alt+M on the Mac,
+  Ctrl+Alt+Shift+M elsewhere) and the menus on a layer, on words and on the empty canvas; with
+  nothing selected it asks for a press on the canvas (Escape cancels); the keyboard goes back to the
+  canvas after sending or Escape; a person who may only view sees the pins and threads and has no
+  New Comment.
+layer: gate
+source:
+  kind: synthetic
+  from: web/tests/comments-by-hand.mjs
+  license: Apache-2.0
+input: []
+steps:
+  - exec:
+      cmd: [pnpm, --dir, web, exec, node, tests/comments-by-hand.mjs, chromium]
+  - exec:
+      cmd: [pnpm, --dir, web, exec, node, tests/comments-by-hand.mjs, webkit]
+expected:
+  - { actual: "out:exec", compare: exit, value: 0 }
+requires: [chromium, webkit]
+tags: [browser]
+since: "2026-12-16"

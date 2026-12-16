@@ -243,6 +243,7 @@ fn every_kind() -> (Document, Made) {
         x: 10.0,
         y: 20.0,
         anchor: Some(auto),
+        quote: String::new(),
         first: message(1, "Check this"),
         resolved: false,
         replies: vec![message(2, "Done")],

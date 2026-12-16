@@ -160,7 +160,7 @@ No schema states a default; the parameter descriptions name the defaults that ex
   - `layer` string, A layer inside the component, bound to the property.
   - `name` string, required
 - `comment.add` (writes): Adds a comment thread with a body at its anchor (by default on the first selected layer) and answers its id.
-  - `anchor` object, required, Where the thread is: {page: "page:…", point: {x, y}} on a page, or {ids: ["shape:…"], point: {x, y}} on a layer, in px.
+  - `anchor` object, required, Where the thread is: {page: "page:…", point: {x, y}} on a page, or {ids: ["shape:…"], point: {x, y}} on a layer, in px; on words of a text layer, {ids, quote}.
   - `body` string, required
   - `name` string, The author's display name.
 - `comment.reply` (writes): Replies to a comment thread.

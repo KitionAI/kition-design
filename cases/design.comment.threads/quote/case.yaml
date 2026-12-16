@@ -1,0 +1,20 @@
+format: 1
+id: design.comment.threads/quote
+feature: design.comment.threads
+intent: >-
+  A thread started on words of a text layer is on that layer and keeps the words as its anchor's
+  `quote` (KitCommon CM-C3): comment.list gives them back, the replica's thread anchor holds them and
+  reads them back, a thread without words has none, and deleting the layer keeps the words while the
+  pin goes to the nearest layer still there.
+layer: gate
+source:
+  kind: synthetic
+  from: crates/engine/engine/src/comments_polish_tests.rs
+  license: Apache-2.0
+input: []
+steps:
+  - cargo-test: { package: kition-design-engine, filter: comments_polish_tests::a_thread_on_words_of_a_text_layer_keeps_them_as_its_quote }
+  - cargo-test: { package: kition-design-kdm, filter: tests::a_thread_quote_is_in_its_anchor_and_reads_back }
+expected:
+  - { actual: "out:cargo-test", compare: exit, value: 0 }
+since: "2026-12-16"

@@ -131,6 +131,7 @@ fn document_level_data_round_trips() {
         x: 1.0,
         y: 2.0,
         anchor: None,
+        quote: String::new(),
         first: Message { id: 0, author: "Ada".into(), name: String::new(), text: "Hi".into(), created: 1, edited: 0, reactions: vec![] },
         resolved: false,
         replies: vec![],

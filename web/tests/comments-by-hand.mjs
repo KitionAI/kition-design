@@ -23,7 +23,7 @@ if (record) mkdirSync(record, { recursive: true })
 const commit = (() => {
   if (process.env.KIT_COMMIT) return process.env.KIT_COMMIT
   try {
-    return execFileSync('git', ['rev-parse', 'HEAD'], { cwd: fileURLToPath(new URL('..', import.meta.url)), encoding: 'utf8' }).trim()
+    return execFileSync('git', ['rev-parse', 'HEAD'], { cwd: fileURLToPath(new URL('..', import.meta.url)), encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim()
   } catch {
     return 'unknown'
   }
@@ -284,7 +284,9 @@ async function blankSpot() {
       for (const y of [mid.y, a.y + 40, a.y + a.height - 40]) {
         const p = await toPage(x, y)
         if (p.x < surface.x + 10 || p.x > surface.x + surface.width - 10 || p.y < surface.y + 10 || p.y > surface.y + surface.height - 90) continue
-        const hit = await query('layersAt', { x, y }).catch(() => null)
+        // layersAt takes document pixels: the page point less the area's corner.
+        const area = (await inspect()).area
+        const hit = await query('layersAt', { x: x - area.x, y: y - area.y }).catch(() => null)
         if (!hit?.layers?.length) return p
       }
     }

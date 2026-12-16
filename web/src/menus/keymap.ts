@@ -53,6 +53,9 @@ const OWN: Own[] = [
   { group: 'Edit', id: 'edit.copyAsPng', title: 'Copy as PNG', mac: ['Cmd+Shift+C'], before: 'file.export' },
   { group: 'Components', id: 'view.assets', title: 'Insert a component (Assets)', mac: ['Shift+I'] },
   { group: 'Prototype', id: 'proto.present', title: 'Present', mac: ['Cmd+Alt+Enter'], before: 'proto.preview' },
+  // New Comment: the frame's Cmd+Alt+M on the Mac; elsewhere Ctrl+Alt+M is Use as mask (the
+  // engine's `object.mask`), so the editor runs New Comment on Ctrl+Alt+Shift+M there.
+  { group: 'View', id: 'comment.add', title: 'New Comment', mac: ['Cmd+Alt+M'], other: ['Ctrl+Alt+Shift+M'], context: 'both' },
 ]
 
 /**
@@ -103,15 +106,16 @@ let knownKeymap: Keymap | null = null
 /** The keymap for this platform (engine and editor bindings). */
 export function useKeymap(): Keymap {
   const mac = isMac()
-  const { inspect: { kind }, readOnly } = useDesignKit()
+  const { inspect: { kind }, readOnly, editor } = useDesignKit()
+  const canComment = editor.host.init.document.comments?.canComment === true
   const answered = useQuery<Keymap>('keymap', { platform: mac ? 'mac' : 'other' })
   // The keymap is static: kept once answered, so menus opened later show their keys at once.
   if (answered) knownKeymap = answered
   const engine = answered ?? knownKeymap
   const keymap = useMemo(() => {
     const all = mergeKeymap(engine, mac, kind)
-    return readOnly ? { bindings: all.bindings.filter(b => VIEWER_COMMANDS.has(b.id)), gestures: [] } : all
-  }, [engine, mac, kind, readOnly])
+    return readOnly ? { bindings: all.bindings.filter(b => VIEWER_COMMANDS.has(b.id) || (canComment && b.id === 'comment.add')), gestures: [] } : all
+  }, [engine, mac, kind, readOnly, canComment])
   return keymap
 }
 
@@ -135,9 +139,14 @@ export function useKitShortcuts(): ReadonlyMap<string, string> {
   }, [keymap])
 }
 
-type Key = { keys: string[]; context: Binding['context']; run: (designKit: DesignKit) => void; mac?: boolean }
+/** `mac`: on the Mac only; `other`: on Windows and Linux only. */
+type Key = { keys: string[]; context: Binding['context']; run: (designKit: DesignKit) => void; mac?: boolean; other?: boolean }
 
 const command = (id: string) => (designKit: DesignKit) => invoke(designKit, id)
+/** New Comment, for a person who may edit or comment. */
+const newComment = (designKit: DesignKit) => {
+  if (!designKit.readOnly || designKit.editor.host.init.document.comments?.canComment === true) invoke(designKit, 'comment.add')
+}
 const own = (id: string) => (designKit: DesignKit) => runKit(designKit, id)
 
 /**
@@ -168,6 +177,8 @@ const KEYS: Key[] = [
   { keys: ['Cmd+Alt+Enter'], context: 'canvas', run: own('proto.present') },
   // Before kit-editor's Space (the hand), which would take it.
   { keys: ['Shift+Space'], context: 'canvas', run: command('proto.preview') },
+  // New Comment off the Mac, where Ctrl+Alt+M is Use as mask (the frame binds Cmd+Alt+M on the Mac).
+  { keys: ['Ctrl+Alt+Shift+M'], context: 'both', run: newComment, other: true },
 ]
 
 /** Input types that take no typing: a focused check box or radio leaves the editor its keys. */
@@ -211,7 +222,7 @@ export function menuKeyDown(designKit: DesignKit, event: KeyboardEvent): boolean
   const mac = isMac()
   const text = designKit.inspect.editing === 'text' || designKit.tools.wantsText
   for (const key of KEYS) {
-    if (key.mac && !mac) continue
+    if ((key.mac && !mac) || (key.other && mac)) continue
     if (key.context === 'text' && !text) continue
     if (key.context === 'canvas' && text) continue
     if (!key.keys.some((spec) => matches(spec, event, mac))) continue

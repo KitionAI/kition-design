@@ -299,3 +299,31 @@ fn next_steps_through_the_list_across_pages() {
     assert!(!comment(&s, a).is_unread("You") && !comment(&s, b).is_unread("You"));
     assert!(s.execute("comment.next", &json!({"page": "all", "filter": "resolved"})).is_err());
 }
+
+#[test]
+fn a_thread_on_words_of_a_text_layer_keeps_them_as_its_quote() {
+    let mut s = Session::new();
+    let card = frame(&mut s, 0.0, 0.0, "Card");
+    let text = id_of(&s.execute("text.add", &json!({"parent": card, "text": "Doors open at nine", "x": 20, "y": 20})).unwrap()["id"]).unwrap();
+    let anchor = json!({"ids": [text.0.to_string()], "quote": "open at"});
+    let c = s.execute("comment.add", &json!({"anchor": anchor, "body": "Which time zone?", "author": "You"})).unwrap()["id"].as_u64().unwrap();
+    // The thread is on the layer and carries the words (KitCommon CM-C3 `quote`), as comment.list reads it.
+    assert_eq!(comment(&s, c).anchor, Some(text));
+    let listed = s.execute("comment.list", &json!({})).unwrap()["threads"][0]["anchor"].clone();
+    assert_eq!((listed["ids"].clone(), listed["quote"].clone()), (json!([text.0.to_string()]), json!("open at")), "{listed}");
+    // Without words the anchor has no quote.
+    let plain = add(&mut s, 300.0, 300.0, "Here", "You");
+    let threads = s.execute("comment.list", &json!({})).unwrap()["threads"].clone();
+    let plain_anchor = threads.as_array().unwrap().iter().find(|t| t["id"] == json!(plain)).unwrap()["anchor"].clone();
+    assert!(plain_anchor.get("quote").is_none(), "{plain_anchor}");
+    // The text layer deleted: the thread stays where it was, on the frame, with its words.
+    s.execute("edit.delete", &json!({"ids": [text]})).unwrap();
+    assert_eq!((comment(&s, c).anchor, comment(&s, c).quote.as_str()), (Some(card), "open at"));
+    assert!(s.undo().unwrap());
+    assert_eq!(comment(&s, c).anchor, Some(text));
+    // Moving the pin keeps the words unless the new anchor gives others.
+    s.execute("comment.move", &json!({"id": c, "anchor": {"ids": [], "point": {"x": 500, "y": 20}}})).unwrap();
+    assert_eq!(comment(&s, c).quote, "open at");
+    s.execute("comment.move", &json!({"id": c, "anchor": {"ids": [text.0.to_string()], "quote": "nine"}})).unwrap();
+    assert_eq!(comment(&s, c).quote, "nine");
+}

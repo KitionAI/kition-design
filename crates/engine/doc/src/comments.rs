@@ -94,6 +94,10 @@ pub struct Comment {
     pub y: f64,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub anchor: Option<NodeId>,
+    /// The words of the anchor layer's text the thread is about, as they read when it was started
+    /// (the anchor's `quote`, KitCommon CM-C3); empty: none.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub quote: String,
     /// The message that starts the thread (its fields sit on the comment itself in the file).
     #[serde(flatten)]
     pub first: Message,
