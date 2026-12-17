@@ -369,6 +369,13 @@ try {
   const replies = async () => ((await thread())?.comments?.length ?? 1) - 1
   await until(async () => (await replies()) === 1)
   step('Mod+Enter posts a reply', (await replies()) === 1)
+  // A sent reply gives the keyboard back to the canvas (KitCommon H10, Kition SDK 0.2.6), which
+  // closes the thread beside its pin; its pin opens it again for Resolve.
+  await until(async () => (await kit.getByTestId('design-comment-thread').count()) === 0)
+  step('a sent reply closes its thread', (await kit.getByTestId('design-comment-thread').count()) === 0)
+  await kit.getByTestId(`design-comment-pin-${pinId}`).click()
+  await until(async () => (await kit.getByTestId('design-comment-thread').count()) === 1)
+  step('its pin opens the thread again', (await kit.getByTestId('design-comment-thread').count()) === 1)
   await kit.getByTestId('design-comment-resolve').click()
   await until(async () => (await thread())?.resolved === true)
   step('Resolve resolves the thread', (await thread())?.resolved === true)
