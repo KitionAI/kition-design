@@ -73,7 +73,7 @@ features:
     commands: [file.render]
     paths: [bindings/wasm/src/agent.rs, bindings/headless/src/main.rs, crates/render/render/src/lib.rs]
     requirements: [AX13]
-    cases: [design.agent.preview/declared-view, design.agent.preview/explicit-view, design.agent.preview/pure, design.agent.preview/scale-size, design.agent.preview/thread-count, design.agent.preview/typed-refusals]
+    cases: [design.agent.preview/declared-view, design.agent.preview/explicit-view, design.agent.preview/pure, design.agent.preview/scale-size, design.agent.preview/thread-count, design.agent.preview/typed-refusals, regressions/issue-check-target-preview]
     since: "2026-11-17"
   - id: design.agent.ids
     title: Stable tool ids and typed command references for layers and resources

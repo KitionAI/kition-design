@@ -163,7 +163,58 @@ fn the_render_command_declares_its_view() {
     assert!(command.reads.is_empty(), "it reads no editor state");
     let schema = command.schema.unwrap();
     let members: Vec<&String> = schema["target"]["properties"].as_object().unwrap().keys().collect();
-    for member in ["id", "area"] {
+    for member in ["id", "area", "part", "path"] {
         assert!(members.iter().any(|m| *m == member), "target takes {member}: {members:?}");
     }
+}
+
+/// A check's `target`, given to `file.render` as the check answers it (`{part, path}` for a layer,
+/// `{part}` for a page), draws what it names: the same picture as the layer's or the page's `id`.
+/// A target that names no layer or page (a style, `{path: "style:…"}`) is refused, typed.
+#[test]
+fn a_checks_target_draws_what_it_names() {
+    let repo = std::path::Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../.."));
+    let mut layers = 0;
+    let mut pages = 0;
+    for fixture in ["check-off-pixel.kdesign", "check-broken-flow.kdesign", "check-empty-text.kdesign", "check-unused-style.kdesign"] {
+        let bytes = std::fs::read(repo.join("conformance").join(fixture)).unwrap();
+        let mut doc = DesignDocument::open(fixture, &bytes).unwrap();
+        for diagnostic in doc.check() {
+            let target = serde_json::to_value(&diagnostic.target).unwrap();
+            let call = json!({ "target": target });
+            let path = target["path"].as_str().unwrap_or_default().to_owned();
+            if path.starts_with("style:") {
+                let error = doc.execute("file.render", call.clone()).unwrap_err();
+                assert!(error.starts_with("invalid-params:") && error.contains("target.path"), "{call}: {error}");
+                continue;
+            }
+            if target.as_object().is_none_or(serde_json::Map::is_empty) {
+                continue;
+            }
+            let (answer, png) = render(&mut doc, call.clone());
+            let named = if path.is_empty() { target["part"].clone() } else { json!(path) };
+            let (_, by_id) = render(&mut doc, json!({ "target": { "id": named } }));
+            assert_eq!(png, by_id, "{fixture} {}: {call} draws what its id draws", diagnostic.code);
+            if path.is_empty() {
+                assert_eq!((answer["drew"].clone(), answer["page"].clone()), (json!("page"), target["part"].clone()), "{call}");
+                pages += 1;
+            } else {
+                assert_eq!((answer["drew"].clone(), answer["id"].clone()), (json!("layer"), json!(path)), "{call}");
+                assert_eq!(answer["page"], target["part"], "{call}: the layer is on the target's page");
+                layers += 1;
+            }
+        }
+    }
+    assert!(layers >= 2 && pages >= 1, "the fixtures report layers ({layers}) and pages ({pages})");
+}
+
+#[test]
+fn a_layer_named_on_another_page_is_refused() {
+    let mut d = design();
+    let call = json!({ "target": { "part": page(d.page1), "path": shape(d.c) } });
+    let error = d.doc.execute("file.render", call.clone()).unwrap_err();
+    assert!(error.starts_with("invalid-params:") && error.contains(&page(d.page2)), "{call}: {error}");
+    let call = json!({ "target": { "id": shape(d.c), "path": shape(d.c) } });
+    let error = d.doc.execute("file.render", call.clone()).unwrap_err();
+    assert!(error.starts_with("invalid-params:"), "{call}: {error}");
 }

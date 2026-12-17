@@ -6,7 +6,8 @@
 //! through the lent files, `crate::libraries`).
 //!
 //! `file.render` is a function of the design and the call: its view is `target` (a page or a layer
-//! by its id, `page:<n>` or `shape:<n>`, or an `area` of a page), the first page without one,
+//! by its id, `page:<n>` or `shape:<n>`, or an `area` of a page; or a check's target as the check
+//! answers it, `{part, path}`), the first page without one,
 //! never the current page, the selection or the view. It draws on the calling thread, never in
 //! bands across threads, so the bytes do not depend on the host's thread count, with the fonts
 //! built into the kit. It never changes the document.
@@ -116,18 +117,20 @@ pub fn commands(open: bool) -> Vec<KitCommand> {
         menu: None,
         shortcut: None,
         params: Some(
-            "{target? {id? (a page's id, page:<n>, or a layer's, shape:<n>), area? {x, y, width, height} (page coordinates, on the page `id` names)}, scale? (up to 2, default 1), maxSize? (pixels on the longer side, up to 4096, default 2048)} → {png (base64), mimeType, width, height, scale, page, pageName, drew, id, area}".to_owned(),
+            "{target? {id? (a page's id, page:<n>, or a layer's, shape:<n>), area? {x, y, width, height} (page coordinates, on the page `id` or `part` names), part? (a page's id), path? (a layer's id): a check's target as it is}, scale? (up to 2, default 1), maxSize? (pixels on the longer side, up to 4096, default 2048)} → {png (base64), mimeType, width, height, scale, page, pageName, drew, id, area}".to_owned(),
         ),
         schema: Some(json!({
             "target": {
                 "type": "object",
                 "additionalProperties": false,
-                "description": "The view: a page or a layer by its `id`, or an `area` of a page (the page `id` names, else the first). Without one, the first page.",
+                "description": "The view: a page or a layer by its `id`, or an `area` of a page (the page `id` or `part` names, else the first); a design_check diagnostic's `target` (`{part, path}`) as it is. Without one, the first page.",
                 "properties": {
                     "id": { "type": "string", "description": "A page's id (`page:<n>`) or a layer's (`shape:<n>`), as design_inspect lists it." },
                     "area": { "type": "object", "additionalProperties": false, "description": "An area in page coordinates {x, y, width, height}.", "properties": {
                         "x": { "type": "number" }, "y": { "type": "number" }, "width": { "type": "number" }, "height": { "type": "number" }
                     } },
+                    "part": { "type": "string", "description": "The page (`page:<n>`), as a design_check diagnostic's `target.part` gives it; the layer `path` names is on it." },
+                    "path": { "type": "string", "description": "A layer (`shape:<n>`), as a design_check diagnostic's `target.path` gives it." },
                 },
             },
             "scale": { "type": "number", "description": "Device pixels per canvas unit, above 0 and up to 2; default 1." },
@@ -194,8 +197,8 @@ fn integer(params: &Value, key: &str) -> Result<Option<i64>, String> {
     }
 }
 
-/// The members a view (`target`) takes.
-const VIEW_MEMBERS: [&str; 2] = ["id", "area"];
+/// The members a view (`target`) takes: `id` and `area`, and a check's target (`part`, `path`).
+const VIEW_MEMBERS: [&str; 4] = ["id", "area", "part", "path"];
 
 /// What to draw: a page's content, one layer where it is on its page, or an area of a page.
 enum Subject {
@@ -225,10 +228,31 @@ fn subject(doc: &Document, params: &Value) -> Result<Subject, String> {
     let Some(members) = target.as_object() else { return Err(format!("invalid-params: `target` must be an object, not {target}")) };
     if let Some(other) = members.keys().find(|key| !VIEW_MEMBERS.contains(&key.as_str())) {
         return Err(format!(
-            "invalid-params: `target.{other}` is no view of a design: a view is `{{\"id\": \"page:…\"}}`, `{{\"id\": \"shape:…\"}}` or `{{\"id\": \"page:…\", \"area\": {{x, y, width, height}}}}`"
+            "invalid-params: `target.{other}` is no view of a design: a view is `{{\"id\": \"page:…\"}}`, `{{\"id\": \"shape:…\"}}`, `{{\"id\": \"page:…\", \"area\": {{x, y, width, height}}}}` or a check's target, `{{\"part\": \"page:…\", \"path\": \"shape:…\"}}`"
         ));
     }
-    let named = members.get("id").map(|id| ids::engine_id(doc, id, "target.id", Names::LayerOrPage)).transpose()?;
+    if members.contains_key("id") && (members.contains_key("part") || members.contains_key("path")) {
+        return Err("invalid-params: `target` names its view twice: give `id`, or a check's `part` and `path`, not both".to_owned());
+    }
+    let part = members.get("part").map(|part| ids::engine_id(doc, part, "target.part", Names::Page)).transpose()?;
+    let path = members.get("path").map(|path| ids::engine_id(doc, path, "target.path", Names::Layer)).transpose()?;
+    // A check's target names a layer by its `path` on the page its `part` names: the same view as
+    // the layer's `id`, or the page's when it names a page alone.
+    if let (Some(part), Some(layer)) = (part, path) {
+        let on = page_of(doc, layer)?;
+        if on != part {
+            return Err(format!(
+                "invalid-params: `target.path` {} is on page {}, not on `target.part` {}",
+                typed(doc, layer),
+                typed(doc, on),
+                typed(doc, part)
+            ));
+        }
+    }
+    let named = match members.get("id") {
+        Some(id) => Some(ids::engine_id(doc, id, "target.id", Names::LayerOrPage)?),
+        None => path.or(part),
+    };
     match (named, members.get("area")) {
         (Some(id), None) if doc.pages.contains(&id) => Ok(Subject::Page(id)),
         (Some(id), None) => Ok(Subject::Layer(id, page_of(doc, id)?)),

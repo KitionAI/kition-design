@@ -1,0 +1,24 @@
+format: 1
+id: regressions/issue-check-target-preview
+feature: design.agent.preview
+intent: >-
+  A diagnostic's target, given to file.render as design_check answers it ({part, path} for a
+  layer, {part} for a page), draws the layer or page it names, the same picture as that layer's
+  or page's id; a layer named on another page than its part, or a target naming its view twice,
+  is refused.
+layer: gate
+dimension: ai
+source:
+  kind: issue
+  from: design_inspect with preview true refused a design_check target (Kition's sdk_kits test)
+  license: owned
+input: []
+steps:
+  - cargo-test: { package: kition-design-kit, test: render, filter: a_checks_target_draws_what_it_names }
+  - cargo-test: { package: kition-design-kit, test: render, filter: a_layer_named_on_another_page_is_refused }
+  - cargo-test: { package: kition-design-kit, test: render, filter: the_render_command_declares_its_view }
+expected:
+  - actual: out:exit
+    compare: exit
+    value: 0
+since: "2026-12-16"
