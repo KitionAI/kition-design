@@ -314,8 +314,8 @@ fn paint_in(at: &str, v: &Value) -> std::result::Result<Option<Paint>, String> {
     }
     let mut v = v.clone();
     normalize_paint(&mut v);
-    let read = |given: &Value| serde_json::from_value::<Paint>(given.clone()).ok().and_then(|p| serde_json::to_value(p).ok());
-    if let Some(why) = unread(at, &v, &read) {
+    let reread = |given: &Value| serde_json::from_value::<Paint>(given.clone()).ok().and_then(|p| serde_json::to_value(p).ok());
+    if let Some(why) = unread(at, &v, &reread) {
         return Err(why);
     }
     let Ok(mut p) = serde_json::from_value::<Paint>(v) else { return Ok(None) };
@@ -373,23 +373,23 @@ pub fn parse<T: serde::de::DeserializeOwned + serde::Serialize>(cmd: &str, p: &V
 /// member `T` does not read.
 pub fn read_as<T: serde::de::DeserializeOwned + serde::Serialize>(cmd: &str, at: &str, v: &Value) -> Result<T> {
     let value: T = serde_json::from_value(v.clone()).map_err(|e| bad(cmd, format!("`{at}`: {e}")))?;
-    let read = |given: &Value| serde_json::from_value::<T>(given.clone()).ok().and_then(|t| serde_json::to_value(t).ok());
-    match unread(at, v, &read) {
+    let reread = |given: &Value| serde_json::from_value::<T>(given.clone()).ok().and_then(|t| serde_json::to_value(t).ok());
+    match unread(at, v, &reread) {
         Some(why) => Err(bad(cmd, why)),
         None => Ok(value),
     }
 }
 
-/// What reading `given` (the value of parameter `at`) with `read` does not keep as given, in the
-/// words of a refusal, or `None` when it reads every part. `read` answers the value read, written
+/// What reading `given` (the value of parameter `at`) with `reread` does not keep as given, in the
+/// words of a refusal, or `None` when it reads every part. `reread` answers the value read, written
 /// back as JSON. Serde reads a struct from a list by position and drops a member it does not know,
 /// both without a word; a command takes neither:
 /// - a list where the value read is an object: "`offset` is [3,4]: it is an object {x, y}";
 /// - a member the value read ignores (`null` for it reads the same): "`paint.opacty` is no member
 ///   of `paint`: it takes …".
-pub fn unread(at: &str, given: &Value, read: &dyn Fn(&Value) -> Option<Value>) -> Option<String> {
-    let base = read(given)?;
-    unread_in(at, "", given, &base, given, &base, read)
+pub fn unread(at: &str, given: &Value, reread: &dyn Fn(&Value) -> Option<Value>) -> Option<String> {
+    let base = reread(given)?;
+    unread_in(at, "", given, &base, given, &base, reread)
 }
 
 fn unread_in(
@@ -399,7 +399,7 @@ fn unread_in(
     read_back: &Value,
     root: &Value,
     base: &Value,
-    read: &dyn Fn(&Value) -> Option<Value>,
+    reread: &dyn Fn(&Value) -> Option<Value>,
 ) -> Option<String> {
     match (given, read_back) {
         (Value::Array(_), Value::Object(members)) => {
@@ -412,7 +412,7 @@ fn unread_in(
                 let pointer = format!("{pointer}/{}", key.replace('~', "~0").replace('/', "~1"));
                 match members.get(key) {
                     Some(read_member) => {
-                        if let Some(why) = unread_in(&path, &pointer, value, read_member, root, base, read) {
+                        if let Some(why) = unread_in(&path, &pointer, value, read_member, root, base, reread) {
                             return Some(why);
                         }
                     }
@@ -421,7 +421,7 @@ fn unread_in(
                         if let Some(slot) = probe.pointer_mut(&pointer) {
                             *slot = Value::Null;
                         }
-                        if read(&probe).as_ref() == Some(base) {
+                        if reread(&probe).as_ref() == Some(base) {
                             let names: Vec<&str> = members.keys().map(String::as_str).collect();
                             return Some(format!("`{path}` is no member of `{at}`: it takes {}", names.join(", ")));
                         }
@@ -434,7 +434,7 @@ fn unread_in(
             .iter()
             .zip(read_items)
             .enumerate()
-            .find_map(|(i, (item, read_item))| unread_in(&format!("{at}[{i}]"), &format!("{pointer}/{i}"), item, read_item, root, base, read)),
+            .find_map(|(i, (item, read_item))| unread_in(&format!("{at}[{i}]"), &format!("{pointer}/{i}"), item, read_item, root, base, reread)),
         _ => None,
     }
 }
