@@ -23,6 +23,7 @@ import { isKitCommand, runKit } from './invoke'
 import { useShortcuts } from './keymap'
 import { ContextMenu as Menu } from '@kition/tessera/ui'
 import { menuReturn } from '../kit/focus'
+import { setCommentPoint } from '../comments/place'
 
 type HitLayer = { id: number; name: string; kind: string; depth: number }
 type ContextItem = { separator: true } | { command: string; label: string; shortcut: string | null; enabled: boolean; checked: boolean; ui: boolean; params?: Record<string, unknown>; submenu?: ContextItem[] }
@@ -119,6 +120,24 @@ function ContextMenu({ request }: { request: ContextMenuRequest }) {
       return row
     }
     const out: MenuEntry[] = []
+    // On the empty canvas New Comment goes at the point the menu was opened at.
+    const canComment = !designKit.readOnly || designKit.editor.host.init.document.comments?.canComment === true
+    const at = canvas && !answer.ids.length && canComment ? pointAt(designKit, request.clientX, request.clientY) : null
+    if (at) {
+      const area = designKit.inspect.area
+      out.push(
+        {
+          label: designKit.editor.t('commonNewComment'),
+          shortcut: shortcuts.get('comment.add'),
+          onSelect: () => {
+            setCommentPoint({ x: at.x + area.x, y: at.y + area.y })
+            void designKit.editor.run('comment.add')
+          },
+          testId: 'design-context-comment.add',
+        },
+        { type: 'separator' },
+      )
+    }
     const under = canvas ? (answer.selectLayer ?? []).slice(0, MAX_LAYERS) : []
     if (under.length) {
       const selected = new Set(answer.ids)

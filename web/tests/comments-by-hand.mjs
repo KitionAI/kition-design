@@ -607,15 +607,23 @@ try {
     // The menu on the canvas with nothing under the pointer.
     const blank = await blankSpot()
     check(blank, 'no place on the canvas beside the frames is in view')
+    // The page point under the pointer (the canvas may move once the panel opens).
+    const blankAt = await toDoc(blank.x, blank.y)
     row = await contextRow(blank.x, blank.y)
     const selectedThen = (await inspect()).selection
     if (selectedThen.length) console.log(`  NOTE ${which} 9-entries the menu on the canvas opened with ${JSON.stringify(selectedThen)} selected`)
     await snap('canvas-menu')
     if (row) await row.click()
-    // The menu on the empty canvas has no New Comment: tests/menus.mjs ("without a selection")
-    // fixes that menu's rows, so this entry waits for the owner's decision.
-    if (!row) console.log(`  CONFLICT ${which} 9-entries the canvas menu - no New Comment: tests/menus.mjs fixes the empty canvas menu's rows`)
-    else entries.push(['the canvas menu', (await until(async () => visible(composer), 20)) ? null : 'the canvas menu\'s New Comment opens no field'])
+    // The menu on the empty canvas: New Comment goes at the point the menu was opened at (its
+    // pending pin's corner, the pin's bottom left, is that point).
+    const opened = row && (await until(async () => visible(composer), 20))
+    if (opened) await until(async () => (await pending.count()) === 1, 20)
+    await settle()
+    const pinBox = opened ? await pending.boundingBox().catch(() => null) : null
+    const placed = pinBox ? await toDoc(pinBox.x, pinBox.y + pinBox.height) : null
+    const zoom = await dk(() => window.designKit.canvas.current.view().zoom)
+    const atPoint = placed && Math.hypot(placed.x - blankAt.x, placed.y - blankAt.y) <= 3 / zoom
+    entries.push(['the canvas menu', !row ? 'the menu on the canvas has no New Comment' : !opened ? 'the canvas menu\'s New Comment opens no field' : atPoint ? null : `the new comment is not at the point pressed (${JSON.stringify(placed)} vs ${JSON.stringify(blankAt)})`])
     await closeMenu()
     await cancelNew()
     await showPanel(false)

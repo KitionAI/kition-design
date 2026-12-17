@@ -2,7 +2,7 @@ import { useMemo, useRef } from 'react'
 import { usePresence, type CommentsOptions } from '@kition/sdk/editor'
 import { Button, Select } from '@kition/tessera/ui'
 import { useDesignKit } from '../kit/hooks'
-import { askPlace, type PagePoint } from './place'
+import { askPlace, takeCommentPoint, type PagePoint } from './place'
 
 type Reaction = { emoji: string; users: string[] }
 
@@ -32,11 +32,13 @@ export function useCommentOptions(listed: ListedThread[]): CommentsOptions {
     revisionKey,
     // New Comment goes on what is selected (rules H1 and H2 of the comments by hand): the words
     // selected in a text layer (the thread on the layer, the words its `quote`), else the selected
-    // layer (the engine keeps one layer per thread: the first, named in the field), else a place
-    // the person presses.
+    // layer (the engine keeps one layer per thread: the first, named in the field), else the point
+    // a right-click on the empty canvas opened its menu at, else a place the person presses.
     selectionAnchor: async () => {
       const { inspect, query } = latest.current
       const page = String(inspect.page)
+      const at = takeCommentPoint() ?? null
+      if (at) return pointAnchor(at)
       const edit = inspect.editing === 'text' ? inspect.textEdit : null
       if (edit && edit.anchor !== edit.caret) {
         const node = await query<{ name?: string; characters?: string }>('node', { id: edit.id }).catch(() => null)

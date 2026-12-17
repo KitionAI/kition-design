@@ -6,9 +6,10 @@
  * pin with the count for a cluster); the open thread is Tessera's `CommentThread` in a popover by
  * its pin; a new comment at a point is Tessera's `CommentComposer` there. Pins show with the
  * Comment tool, the comments panel or View ▸ Comments (on by default), or while a thread or draft
- * is open. While the panel's field for a new thread is open its place is marked (the layer
- * outlined, a pin where the thread's will be), and New Comment with nothing selected asks for a
- * press on the canvas (`place.ts`). A click
+ * is open; a resolved thread's pin shows only while its thread is open (selected in the panel).
+ * While the panel's field for a new thread is open its place is marked (the layer outlined, a pin
+ * where the thread's will be), and New Comment with nothing selected asks for a press on the
+ * canvas (`place.ts`). A click
  * opens a thread, dragging a pin moves it, a cluster zooms in; the Comment tool's press asks for a
  * draft (the `comment.add` request). The frame supplies mentions, reactions and unread marks with the host's people.
  */
@@ -157,7 +158,9 @@ export function CommentsLayer() {
   const me = comments?.me ?? null
   const canComment = !designKit.readOnly || editor.host.init.document.comments?.canComment === true
   const zoom = view ? Math.round(view.zoom * 1000) / 1000 : 1
-  const pins = useQuery<Pins>('commentPins', { zoom, ...(open !== null ? { open } : {}), ...(me ? { me } : {}) })
+  // Resolved threads have no pin, except the open one (a thread selected in the panel opens): rule
+  // H5 of the comments by hand.
+  const pins = useQuery<Pins>('commentPins', { zoom, filter: 'open', ...(open !== null ? { open } : {}), ...(me ? { me } : {}) })
   const presenting = useProtoState((p) => p.player?.mode === 'present')
   const drag = useRef<{ id: number; x: number; y: number; moved: boolean } | null>(null)
   const [dragAt, setDragAt] = useState<{ id: number; dx: number; dy: number } | null>(null)

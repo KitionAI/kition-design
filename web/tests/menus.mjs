@@ -253,7 +253,8 @@ try {
   await page.mouse.click(empty.x, empty.y, { button: 'right' })
   await until(async () => (await kit.getByTestId('design-context-menu').count()) === 1)
   const plain = await labels(kit.getByTestId('design-context-menu'))
-  step('without a selection: Paste here, Select all and the view items', plain.join(',') === 'Paste here,Select all,Show/Hide UI,Zoom to fit,Rulers,Pixel grid', plain.join(','))
+  // New Comment on the empty canvas comments on the point pressed (comments-by-hand-1216, plan 5.2 D1).
+  step('without a selection: New Comment, Paste here, Select all and the view items', plain.join(',') === 'New Comment,Paste here,Select all,Show/Hide UI,Zoom to fit,Rulers,Pixel grid', plain.join(','))
   await kit.getByTestId('design-context-edit.selectAll').click()
   await until(async () => (await inspect()).selection.length > 1)
   step('Select all runs from it', (await inspect()).selection.length > 1)
@@ -372,18 +373,11 @@ try {
   await until(async () => (await thread())?.resolved === true)
   step('Resolve resolves the thread', (await thread())?.resolved === true)
   await kit.getByTestId('design-comment-close').click()
-  // A pin drag the browser cancels moves nothing and opens nothing (review #25d).
+  // A resolved thread has no pin until it is selected in the panel (comments-by-hand-1216, plan
+  // 5.2 D2); the cancelled drag below is pressed on its pin while it is selected there.
   const pin = kit.getByTestId(`design-comment-pin-${pinId}`)
-  const pinAt = { x: (await thread()).x, y: (await thread()).y }
-  const pinBox = await pin.boundingBox()
-  await page.mouse.move(pinBox.x + pinBox.width / 2, pinBox.y + pinBox.height / 2)
-  await page.mouse.down()
-  await page.mouse.move(pinBox.x + pinBox.width / 2 + 40, pinBox.y + pinBox.height / 2 + 30, { steps: 6 })
-  await pin.dispatchEvent('pointercancel', { pointerId: 1, isPrimary: true })
-  await page.mouse.up()
-  await page.waitForTimeout(400)
-  const pinNow = await thread()
-  step("a cancelled pin drag moves nothing and opens nothing", typeof pinAt.x === "number" && pinNow.x === pinAt.x && pinNow.y === pinAt.y && (await kit.getByTestId('design-comment-thread').count()) === 0, `${JSON.stringify(pinAt)} → ${pinNow.x},${pinNow.y}`)
+  await until(async () => (await pin.count()) === 0)
+  step('a resolved thread shows no pin', (await pin.count()) === 0)
 
   // The Comment tool: the Comments panel (the editor frame's, KitCommon CM-C10) lists threads; a
   // press on the canvas starts a draft.
@@ -409,6 +403,22 @@ try {
   await row.click()
   await until(async () => (await kit.getByTestId('design-comment-thread').count()) === 1)
   step('a row opens its thread', (await kit.getByTestId('design-comment-thread').count()) === 1)
+  await until(async () => (await pin.count()) === 1)
+  step('the resolved thread selected in the panel shows its pin', (await pin.count()) === 1)
+  // A pin drag the browser cancels moves nothing and opens or closes nothing (review #25d): the
+  // thread selected in the panel stays open, and no other opens.
+  const pinAt = { x: (await thread()).x, y: (await thread()).y }
+  const pinBox = await pin.boundingBox()
+  await page.mouse.move(pinBox.x + pinBox.width / 2, pinBox.y + pinBox.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(pinBox.x + pinBox.width / 2 + 40, pinBox.y + pinBox.height / 2 + 30, { steps: 6 })
+  await pin.dispatchEvent('pointercancel', { pointerId: 1, isPrimary: true })
+  await page.mouse.up()
+  await page.waitForTimeout(400)
+  const pinNow = await thread()
+  const openThreads = async () => kit.getByTestId('design-comment-thread').count()
+  const rowSelected = async () => (await row.getAttribute('aria-selected')) ?? (await row.getAttribute('data-selected'))
+  step("a cancelled pin drag moves nothing and opens or closes nothing", typeof pinAt.x === "number" && pinNow.x === pinAt.x && pinNow.y === pinAt.y && (await openThreads()) === 1 && (await pin.count()) === 1, `${JSON.stringify(pinAt)} → ${pinNow.x},${pinNow.y}, ${await openThreads()} open, row ${await rowSelected()}`)
   await page.keyboard.press('Escape')
   // The row centred the thread's pin, whose corner is the canvas's centre (pins sit above and right
   // of their point): press on empty canvas below and left of it, not on the pin's edge, which since
