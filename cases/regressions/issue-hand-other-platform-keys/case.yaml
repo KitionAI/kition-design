@@ -5,7 +5,7 @@ intent: >-
   On Windows and Linux every key the shortcuts dialog gives runs its command once. Eight did
   nothing there: kit-editor's frame binds each command's Mac key from the engine's catalog, so a
   binding whose Windows and Linux key differs (Alt+Shift+H and Alt+Shift+V distribute, Ctrl+Alt+Shift+T
-  tidy up, Ctrl+Alt+P pixel preview, Ctrl+Alt+M mask, Ctrl+Shift+] and [ to the front and back,
+  tidy up, Ctrl+Alt+P pixel preview, Ctrl+Alt+Shift+M mask, Ctrl+Shift+] and [ to the front and back,
   Ctrl+Alt+Shift+A suggest auto layout) had no handler, and a key written with Ctrl never matched
   off the Mac. Found when the acceptance test's Alt+Shift+H did not distribute in CI's Linux Chromium. web/tests/hand/other-platform-keys.mjs makes the page report Linux on any
   machine and presses each key.

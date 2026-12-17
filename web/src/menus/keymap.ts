@@ -53,9 +53,8 @@ const OWN: Own[] = [
   { group: 'Edit', id: 'edit.copyAsPng', title: 'Copy as PNG', mac: ['Cmd+Shift+C'], before: 'file.export' },
   { group: 'Components', id: 'view.assets', title: 'Insert a component (Assets)', mac: ['Shift+I'] },
   { group: 'Prototype', id: 'proto.present', title: 'Present', mac: ['Cmd+Alt+Enter'], before: 'proto.preview' },
-  // New Comment: the frame's Cmd+Alt+M on the Mac; elsewhere Ctrl+Alt+M is Use as mask (the
-  // engine's `object.mask`), so the editor runs New Comment on Ctrl+Alt+Shift+M there.
-  { group: 'View', id: 'comment.add', title: 'New Comment', mac: ['Cmd+Alt+M'], other: ['Ctrl+Alt+Shift+M'], context: 'both' },
+  // New Comment: the frame's Cmd/Ctrl+Alt+M on every platform (Use as mask is Ctrl+Alt+Shift+M off the Mac).
+  { group: 'View', id: 'comment.add', title: 'New Comment', mac: ['Cmd+Alt+M'], context: 'both' },
 ]
 
 /**
@@ -143,10 +142,6 @@ export function useKitShortcuts(): ReadonlyMap<string, string> {
 type Key = { keys: string[]; context: Binding['context']; run: (designKit: DesignKit) => void; mac?: boolean; other?: boolean }
 
 const command = (id: string) => (designKit: DesignKit) => invoke(designKit, id)
-/** New Comment, for a person who may edit or comment. */
-const newComment = (designKit: DesignKit) => {
-  if (!designKit.readOnly || designKit.editor.host.init.document.comments?.canComment === true) invoke(designKit, 'comment.add')
-}
 const own = (id: string) => (designKit: DesignKit) => runKit(designKit, id)
 
 /**
@@ -177,8 +172,6 @@ const KEYS: Key[] = [
   { keys: ['Cmd+Alt+Enter'], context: 'canvas', run: own('proto.present') },
   // Before kit-editor's Space (the hand), which would take it.
   { keys: ['Shift+Space'], context: 'canvas', run: command('proto.preview') },
-  // New Comment off the Mac, where Ctrl+Alt+M is Use as mask (the frame binds Cmd+Alt+M on the Mac).
-  { keys: ['Ctrl+Alt+Shift+M'], context: 'both', run: newComment, other: true },
 ]
 
 /** Input types that take no typing: a focused check box or radio leaves the editor its keys. */

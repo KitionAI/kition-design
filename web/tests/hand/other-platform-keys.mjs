@@ -4,7 +4,7 @@
 // binding whose first key there is not the Mac's (kit-editor's frame binds the Mac's, from the
 // engine's catalog) is pressed with real keys on three selected rectangles, and the command must
 // reach the engine exactly once: Alt+Shift+H and Alt+Shift+V distribute (Ctrl+Alt+H on a Mac),
-// Ctrl+Alt+Shift+T tidies up, Ctrl+Alt+P pixel preview, Ctrl+Alt+M mask, Ctrl+Shift+] and [ to
+// Ctrl+Alt+Shift+T tidies up, Ctrl+Alt+P pixel preview, Ctrl+Alt+Shift+M mask, Ctrl+Shift+] and [ to
 // the front and back, Ctrl+Alt+Shift+A suggest auto layout; Ctrl+D and Ctrl+G, which the frame
 // binds, still run once. Before the fix none of the first eight did anything off the Mac.
 // Prints PASS or FAIL per step.
@@ -38,7 +38,7 @@ try {
       ['distribute.vertical', 'Alt+Shift+v'],
       ['arrange.tidy', 'Control+Alt+Shift+t'],
       ['view.pixelPreview', 'Control+Alt+p'],
-      ['object.mask', 'Control+Alt+m'],
+      ['object.mask', 'Control+Alt+Shift+m'],
       ['arrange.bringToFront', 'Control+Shift+BracketRight'],
       ['arrange.sendToBack', 'Control+Shift+BracketLeft'],
       ['layout.suggest', 'Control+Alt+Shift+a'],

@@ -252,7 +252,9 @@ static ROWS: &[Row] = &[
     // Transform
     doc(Transform, "Flip horizontally", &["Shift+H"], &[], Bound("object.flipH"), ""),
     doc(Transform, "Flip vertically", &["Shift+V"], &[], Bound("object.flipV"), ""),
-    doc(Transform, "Use as mask (again: release)", &["Ctrl+Cmd+M"], &["Ctrl+Alt+M"], Bound("object.mask"), ""),
+    doc(Transform, "Use as mask (again: release)", &["Ctrl+Cmd+M"], &["Ctrl+Alt+M"], Moved("object.mask", &["Ctrl+Cmd+M"], &["Ctrl+Alt+Shift+M"]),
+        "Ctrl+Alt+M off the Mac is New Comment, the editor frame's key in every kit; Use as mask takes Ctrl+Alt+Shift+M there")
+        .reserved("the editor frame's New Comment, Ctrl+Alt+M off the Mac in every kit"),
     doc(Transform, "Resize a frame to fit its contents", &["Alt+Shift+Cmd+R"], &["Ctrl+Alt+Shift+R"], Bound("object.resizeToFit"), ""),
     doc(Transform, "Nudge (Shift: big nudge)", &["ArrowRight"], &[], Gesture("Nudge (Shift: big nudge)"), ""),
     doc(Transform, "Suspend snapping while dragging", &["Ctrl"], &[], Gesture("Suspend snapping while dragging"),
@@ -359,7 +361,12 @@ fn documented_shortcuts_fire_their_commands_on_both_platforms() {
                 let ours = row.ours(p).map(|o| o.1).unwrap_or_default();
                 for k in row.keys(p).iter().filter(|k| !ours.contains(k)) {
                     assert!(!fires(p, k).contains(&Some(id)), "{p:?}: `{k}` was moved off {id}");
-                    assert!(fires(p, k).iter().any(Option::is_some), "{p:?}: `{k}` should be the conflicting documented command");
+                    // A moved-away key either runs the conflicting documented command or is declared
+                    // reserved (taken before the engine, e.g. by the editor frame), never neither.
+                    assert!(
+                        fires(p, k).iter().any(Option::is_some) || !row.reserved.is_empty(),
+                        "{p:?}: `{k}` should be the conflicting documented command or declared reserved"
+                    );
                 }
             }
         }
@@ -407,7 +414,7 @@ fn counts_match_the_docs() {
     let reserved = documented.iter().filter(|r| !r.reserved.is_empty()).count();
     let pinned = ROWS.len() - documented.len();
     // docs/parity/ui-parity.md quotes these.
-    assert_eq!((documented.len(), bound, moved, missing, reserved, pinned), (129, 128, 1, 0, 2, 57));
+    assert_eq!((documented.len(), bound, moved, missing, reserved, pinned), (129, 127, 2, 0, 3, 57));
 }
 
 #[test]

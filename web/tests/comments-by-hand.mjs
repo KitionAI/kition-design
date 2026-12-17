@@ -175,8 +175,8 @@ const pending = kit.getByTestId('design-comment-pending')
 const place = kit.getByTestId('design-comment-place')
 const menu = kit.getByTestId('design-context-menu')
 let mac = true
-/** New Comment's key: Cmd+Alt+M on the Mac (the frame's); elsewhere Cmd/Ctrl+Alt+M is Use as mask, and the kit gives New Comment Ctrl+Alt+Shift+M. */
-const newCommentKey = () => (mac ? 'Meta+Alt+KeyM' : 'Control+Alt+Shift+KeyM')
+/** New Comment's key: the frame's Cmd/Ctrl+Alt+M on every platform. */
+const newCommentKey = () => (mac ? 'Meta+Alt+KeyM' : 'Control+Alt+KeyM')
 
 /** The comments panel shown (true) or hidden (false), by its top bar button. */
 async function showPanel(shown) {

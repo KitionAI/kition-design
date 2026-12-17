@@ -121,9 +121,10 @@ fn lookups_follow_the_platform_and_context() {
     }
     let mac = Platform::Mac;
     let other = Platform::Other;
-    // Use as mask: ⌃⌘M on macOS, Ctrl+Alt+M elsewhere.
+    // Use as mask: ⌃⌘M on macOS, Ctrl+Alt+Shift+M elsewhere (Ctrl+Alt+M is New Comment in every
+    // kit; comments-by-hand-1216, plan 5.2 D12 and D23).
     assert_eq!(id_for(mac, Context::Canvas, "M", mods(false, false, true, true)), Some("object.mask"));
-    assert_eq!(id_for(other, Context::Canvas, "M", mods(false, true, true, true)), Some("object.mask"));
+    assert_eq!(id_for(other, Context::Canvas, "M", mods(true, true, true, true)), Some("object.mask"));
     // Bring to front: ⌥⌘] on macOS, Ctrl+Shift+] elsewhere (`}` with Shift).
     assert_eq!(id_for(mac, Context::Canvas, "CloseBracket", mods(false, true, true, false)), Some("arrange.bringToFront"));
     assert_eq!(id_for(other, Context::Canvas, "CloseCurlyBracket", mods(true, false, true, true)), Some("arrange.bringToFront"));
@@ -162,7 +163,7 @@ fn display_per_platform() {
     assert_eq!(display("Alt", other), "Alt");
     assert_eq!(display("Cmd", mac), "⌘");
     assert_eq!(display("", mac), "");
-    assert_eq!(primary("object.mask", other), Some("Ctrl+Alt+M"));
+    assert_eq!(primary("object.mask", other), Some("Ctrl+Alt+Shift+M"));
     assert_eq!(primary("object.mask", mac), Some("Ctrl+Cmd+M"));
     assert_eq!(primary("view.outlines", mac), Some("Shift+Cmd+O"));
     assert_eq!(primary("polygon.none", mac), None);

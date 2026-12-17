@@ -104,7 +104,7 @@ the first ten minutes by hand pass (29 of 30).
 | Boolean groups: clicked where the result is, double-click or Cmd/Ctrl-click into operands, live results while dragging or editing points, per-operand operations | done | not checked | |
 | Text: point, auto height, fixed; caret, words, lines, IME | done | partial (`hand/text.mjs`, `hand/ime.mjs`, `hand/first-ten-minutes.mjs` N6, N7): a real input method not checked | the font picker previews a family on the canvas while hovered (no undo step; Escape restores) and Up/Down step through it; a selection highlight after a line break starts at that line's start and an empty last line shows its mark; carets step over whole emoji and accented letters; colour emoji draw from their colour tables; an input method's composition shows in the text at the caret, underlined, and its candidate window opens at the caret (the editor puts kit-editor's text field there); the keys of a composition are the input method's; checked with Chromium's DevTools input method, not yet with a real one on a Mac or Windows; the text keys move by word with Alt on a Mac and Ctrl elsewhere; CJK words by script run (no dictionary); vertical trim in Type settings; no spell check |
 | Eyedropper (I) | done | done (`paint.mjs`) | picks the colour seen under the pointer (opaque) into the selection's fill and the recent colours, one undo step (`fx_behaviour_tests`) |
-| Comment (C), Shift+C to show/hide | done | done (`menus.mjs`, `hand/keys.mjs`) | local only; New Comment is Cmd+Alt+M on the Mac (the editor frame's key) and Ctrl+Alt+Shift+M on Windows and Linux, where Ctrl+Alt+M is Use as mask (`comments-by-hand.mjs`) |
+| Comment (C), Shift+C to show/hide | done | done (`menus.mjs`, `hand/keys.mjs`) | local only; New Comment is the editor frame's Cmd+Alt+M on the Mac and Ctrl+Alt+M on Windows and Linux, as in every kit; Use as mask takes Ctrl+Alt+Shift+M there (`comments-by-hand.mjs`) |
 | Text on a path (Figma Draw) | done | not checked | the Text on a path tool in the Text flyout (`tool.textOnPath`) shows the I-beam over a shape's or vector's path, and a click there puts new text on the path, starting at the click, with the path's effects and its fill when one shows; the path layer is removed, and the path comes back if nothing is typed. Also from the Design panel or `text.onPath`; the path is edited by resizing only |
 | Stretch and scatter brushes (Figma Draw) | done | partial (`paint.mjs`): no brush in the toolbar | eight presets drawn in code; the Pencil's brush is set by `tool.pencilBrush`, not from the toolbar |
 | Image crop handles | done | not checked | |
@@ -143,10 +143,10 @@ in the table.
 | | Count | Notes |
 |---|---|---|---|
 | Documented shortcuts (rows) | 129 | each with macOS and Windows/Linux keys |
-| Bound as documented | 128 | 108 keymap bindings, 14 held keys, gestures and presentation keys, 6 vector edit tool keys |
-| Bound on other keys (documented conflict) | 1 | Run last plugin: the documentation also gives Ctrl+Alt+P to pixel preview on Windows; the plugin takes Ctrl+Alt+Shift+P there |
+| Bound as documented | 127 | 107 keymap bindings, 14 held keys, gestures and presentation keys, 6 vector edit tool keys |
+| Bound on other keys (documented conflict) | 2 | Run last plugin: the documentation also gives Ctrl+Alt+P to pixel preview on Windows; the plugin takes Ctrl+Alt+Shift+P there. Use as mask: Ctrl+Alt+M off the Mac is New Comment (the editor frame's key in every kit); Use as mask takes Ctrl+Alt+Shift+M there |
 | Missing | 0 | moving the rotation origin (Alt+R, `transform.rotationOrigin`) and placing an object with Enter after choosing its tool (`tool.place`) are bound too |
-| Documented keys a platform keeps | 2 | Ctrl+Space (Windows/Linux keyboard box selection) switches some CJK input methods; F6 goes to a browser's address bar |
+| Documented keys a platform keeps | 3 | Ctrl+Space (Windows/Linux keyboard box selection) switches some CJK input methods; F6 goes to a browser's address bar; Ctrl+Alt+M off the Mac is the editor frame's New Comment |
 | Undocumented bindings pinned | 57 | of which Cmd/Ctrl+W, Cmd/Ctrl+N and Ctrl+Tab are taken by browsers and Ctrl+Alt+T / Ctrl+Alt+L by some Linux desktops |
 
 - **In the editor (2026-11-27):** the counts above are the engine's keymap. Every key the editor's
@@ -179,7 +179,7 @@ in the table.
   Cmd+'), letter spacing (Alt or Cmd with < >; Cmd would be the font size keys, Alt bound),
   Windows remove fill (Alt+/ or Alt+,; Alt+, is letter spacing), the Layers panel on Windows (Alt+1
   or Ctrl+1), send to back / bring to front (one table shows only the bracket).
-- **Platform keys:** in the editor every Windows/Linux key runs its command, also the eight whose key differs from the Mac's (Alt+Shift+H / V distribute, Ctrl+Alt+Shift+T, Ctrl+Alt+P, Ctrl+Alt+M, Ctrl+Shift+] / [, Ctrl+Alt+Shift+A), which kit-editor's frame, binding the Mac's keys, left without a handler (`web/tests/hand/other-platform-keys.mjs`, the page reporting Linux). macOS rows use Cmd and Option, Windows/Linux rows Ctrl and Alt (tested: no
+- **Platform keys:** in the editor every Windows/Linux key runs its command, also the eight whose key differs from the Mac's (Alt+Shift+H / V distribute, Ctrl+Alt+Shift+T, Ctrl+Alt+P, Ctrl+Alt+Shift+M, Ctrl+Shift+] / [, Ctrl+Alt+Shift+A), which kit-editor's frame, binding the Mac's keys, left without a handler (`web/tests/hand/other-platform-keys.mjs`, the page reporting Linux). macOS rows use Cmd and Option, Windows/Linux rows Ctrl and Alt (tested: no
   macOS glyph on Windows/Linux keycaps, no "Ctrl"/"Alt" words on macOS); no default binding uses a
   chord the system keeps (Cmd+H/M/Q/Tab/Space, Ctrl+Space and the screenshot keys on macOS;
   Alt+Space/Tab/F4, Ctrl+Esc, Ctrl+Alt+Delete and Linux workspace and terminal-switch keys).

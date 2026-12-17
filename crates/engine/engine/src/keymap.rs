@@ -310,7 +310,7 @@ pub static KEYS: &[Binding] = &[
     // Transform
     k(Transform, "object.flipH", &["Shift+H"]),
     k(Transform, "object.flipV", &["Shift+V"]),
-    k(Transform, "object.mask", &["Ctrl+Cmd+M"]).win(&["Ctrl+Alt+M"]),
+    k(Transform, "object.mask", &["Ctrl+Cmd+M"]).win(&["Ctrl+Alt+Shift+M"]),
     k(Transform, "object.resizeToFit", &["Alt+Shift+Cmd+R"]),
     k(Transform, "transform.rotationOrigin", &["Alt+R"]),
     // Arrange
