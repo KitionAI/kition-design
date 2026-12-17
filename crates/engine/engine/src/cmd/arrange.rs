@@ -53,7 +53,7 @@ pub fn specs() -> Vec<CommandSpec> {
             rotate_by(s, p, 90.0)
         }),
         spec!("transform.move", "Move", "{ids?, dx, dy}  (page units)", true, |s, p| {
-            let (dx, dy) = (num_or(p, "dx", 0.0), num_or(p, "dy", 0.0));
+            let (dx, dy) = (num_or(p, "dx", 0.0)?, num_or(p, "dy", 0.0)?);
             let ids = req_targets("transform.move", s, p)?;
             let doc = s.doc_mut()?;
             for i in roots(doc, &ids) {
@@ -66,7 +66,7 @@ pub fn specs() -> Vec<CommandSpec> {
             let doc = s.doc_mut()?;
             let ids = roots(doc, &ids);
             let b = doc.bounds_of(&ids).ok_or_else(|| bad("transform.moveTo", "nothing to move"))?;
-            let (dx, dy) = (num_or(p, "x", b.x0) - b.x0, num_or(p, "y", b.y0) - b.y0);
+            let (dx, dy) = (num_or(p, "x", b.x0)? - b.x0, num_or(p, "y", b.y0)? - b.y0);
             for i in ids {
                 move_world(doc, i, dx, dy)?;
             }
@@ -81,7 +81,7 @@ pub fn specs() -> Vec<CommandSpec> {
                 let deg = req_num("transform.rotate", p, "degrees")?;
                 let ids = req_targets("transform.rotate", s, p)?;
                 let c = turn_pivot(s, &ids)?.unwrap_or_default();
-                let pivot = Point::new(num_or(p, "cx", c.x), num_or(p, "cy", c.y));
+                let pivot = Point::new(num_or(p, "cx", c.x)?, num_or(p, "cy", c.y)?);
                 let doc = s.doc_mut()?;
                 for i in roots(doc, &ids) {
                     rotate_world(doc, i, pivot, deg)?;
@@ -215,7 +215,7 @@ fn distribute(s: &mut Session, p: &Value, horizontal: bool) -> Result<Value> {
     let Some(first) = items.first() else { return ok() };
     let end = items.iter().map(|(_, b)| if horizontal { b.x1 } else { b.y1 }).fold(f64::MIN, f64::max);
     let span = if horizontal { end - first.1.x0 } else { end - first.1.y0 };
-    let gap = num(p, "spacing").unwrap_or((span - total) / (items.len().saturating_sub(1).max(1)) as f64);
+    let gap = num_opt(p, "spacing")?.unwrap_or((span - total) / (items.len().saturating_sub(1).max(1)) as f64);
     let mut pos = if horizontal { first.1.x0 } else { first.1.y0 };
     for (i, b) in items.clone() {
         if horizontal {
@@ -255,7 +255,7 @@ fn tidy(s: &mut Session, p: &Value) -> Result<Value> {
     ) else {
         return ok();
     };
-    let gap = num(p, "spacing").unwrap_or_else(|| {
+    let gap = num_opt(p, "spacing")?.unwrap_or_else(|| {
         // Keep the average existing horizontal gap (min 10).
         10f64.max(
             rows.iter()
@@ -532,7 +532,7 @@ fn scale_cmd(s: &mut Session, p: &Value) -> Result<Value> {
     let doc = s.doc_mut()?;
     let ids = roots(doc, &ids);
     let b = doc.bounds_of(&ids).unwrap_or_default();
-    let pivot = Point::new(num_or(p, "cx", b.x0), num_or(p, "cy", b.y0));
+    let pivot = Point::new(num_or(p, "cx", b.x0)?, num_or(p, "cy", b.y0)?);
     for i in ids {
         let Some(nb) = doc.world_bounds(i) else { continue };
         scale_node(doc, i, k)?;
@@ -562,7 +562,7 @@ pub(crate) fn resize_cmd(s: &mut Session, p: &Value) -> Result<Value> {
     for i in ids {
         let n = doc.get(i)?;
         let (ow, oh) = (n.width, n.height);
-        let (w, h) = (num(p, "width").unwrap_or(ow).max(0.0), num(p, "height").unwrap_or(oh).max(0.0));
+        let (w, h) = (num_opt(p, "width")?.unwrap_or(ow).max(0.0), num_opt(p, "height")?.unwrap_or(oh).max(0.0));
         let fixed_local = Point::new(ow * ax, oh * ay);
         let before = n.transform * fixed_local;
         // A section's contents stay where they are on the page, wherever its anchor puts it.

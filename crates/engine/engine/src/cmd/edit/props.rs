@@ -7,7 +7,7 @@ pub(super) fn batch_rename(s: &mut Session, p: &Value) -> Result<Value> {
     let replace = string(p, "replace").unwrap_or_default();
     let pattern = string(p, "name");
     let rename =
-        crate::rename::BatchRename::new(find.as_deref(), boolean(p, "regex").unwrap_or(false), &replace, pattern.as_deref(), num(p, "start"))
+        crate::rename::BatchRename::new(find.as_deref(), bool_opt(p, "regex")?.unwrap_or(false), &replace, pattern.as_deref(), num(p, "start"))
             .map_err(|e| bad(cmd, e))?;
     let doc = s.doc_mut()?;
     let names = rename.plan(doc, &ids);
@@ -35,9 +35,9 @@ impl Search {
         }
         Ok(Self {
             needle: text.chars().collect(),
-            match_case: boolean(p, "matchCase").unwrap_or(false),
-            whole_word: boolean(p, "wholeWord").unwrap_or(false),
-            names: boolean(p, "layerNames").unwrap_or(names),
+            match_case: bool_opt(p, "matchCase")?.unwrap_or(false),
+            whole_word: bool_opt(p, "wholeWord")?.unwrap_or(false),
+            names: bool_opt(p, "layerNames")?.unwrap_or(names),
         })
     }
 
@@ -130,7 +130,7 @@ pub(super) fn find(s: &mut Session, p: &Value) -> Result<Value> {
         return Ok(json!({"count": list.len(), "current": 0, "ids": list}));
     }
     let n = list.len();
-    let next = match (shown(s, &search, &list), boolean(p, "backward").unwrap_or(false)) {
+    let next = match (shown(s, &search, &list), bool_opt(p, "backward")?.unwrap_or(false)) {
         _ if n == 0 => None,
         (Some(i), false) => Some((i + 1) % n),
         (Some(i), true) => Some((i + n - 1) % n),
@@ -179,7 +179,7 @@ pub(super) fn replace(s: &mut Session, p: &Value) -> Result<Value> {
     if list.is_empty() {
         return show(s, &search, &list, None);
     }
-    if boolean(p, "all").unwrap_or(false) {
+    if bool_opt(p, "all")?.unwrap_or(false) {
         let doc = s.doc_mut()?;
         let mut replaced = Vec::new();
         for i in &list {
@@ -381,7 +381,7 @@ pub(super) fn paint_list(s: &mut Session, p: &Value, fills: bool, add: bool) -> 
         let list = if fills { &mut n.fills } else { &mut n.strokes };
         if add {
             let paint = match get(p, "paint").or_else(|| get(p, "color")) {
-                Some(v) => paint_of(v).ok_or_else(|| bad(cmd, crate::params::not_paints("paint", "a paint or a colour", v)))?,
+                Some(v) => crate::params::paint_at(cmd, "paint", "a paint or a colour", v)?,
                 None if fills && frameish => kition_design_color::Paint::solid(kition_design_color::Color::WHITE),
                 None if fills => kition_design_color::Paint::solid(kition_design_color::Color::DEFAULT_SHAPE),
                 None => kition_design_color::Paint::solid(kition_design_color::Color::BLACK),
@@ -401,7 +401,7 @@ pub(super) fn paint_set(s: &mut Session, p: &Value, fills: bool) -> Result<Value
     let ids = req_targets(cmd, s, p)?;
     let idx = opt_index(cmd, p, "index")?;
     let new_paint = match get(p, "paint") {
-        Some(v) => Some(paint_of(v).ok_or_else(|| bad(cmd, crate::params::not_paints("paint", "a paint or a colour", v)))?),
+        Some(v) => Some(crate::params::paint_at(cmd, "paint", "a paint or a colour", v)?),
         None => None,
     };
     let col = match get(p, "color") {
@@ -527,7 +527,7 @@ pub(super) fn pattern_fill(s: &mut Session, p: &Value) -> Result<Value> {
     pt.tile = parse(CMD, p, "tile")?.unwrap_or_default();
     pt.align = parse(CMD, p, "align")?.unwrap_or_default();
     /// The gap between tiles as stored: `{x, y}`.
-    #[derive(serde::Deserialize)]
+    #[derive(serde::Deserialize, serde::Serialize)]
     struct Spacing(#[serde(with = "kition_design_color::forms::xy")] (f64, f64));
     pt.spacing = parse::<Spacing>(CMD, p, "spacing")?.map(|s| s.0).unwrap_or_default();
     let (lo, hi) = kition_design_color::PatternPaint::SCALE_RANGE;

@@ -250,14 +250,14 @@ pub fn create(s: &mut Session, p: &Value) -> Result<Value> {
     }
     // X and Y are in the frame's space: a group parent has none of its own.
     let space = if pn.kind.bounds_follow_children() { doc.frame_relative(parent) } else { kition_design_geom::Affine::IDENTITY };
-    let x = num_or(p, "x", 0.0);
-    let y = num_or(p, "y", 0.0);
+    let x = num_or(p, "x", 0.0)?;
+    let y = num_or(p, "y", 0.0)?;
     let (mut w, mut h) = match base {
-        "Line" | "Arrow" => (num_or(p, "width", 100.0), 0.0),
-        "Text" => (num_or(p, "width", 0.0), num_or(p, "height", 0.0)),
-        "Frame" | "Component" => (num_or(p, "width", 100.0), num_or(p, "height", 100.0)),
-        "Section" => (num_or(p, "width", 400.0), num_or(p, "height", 300.0)),
-        _ => (num_or(p, "width", 100.0), num_or(p, "height", 100.0)),
+        "Line" | "Arrow" => (num_or(p, "width", 100.0)?, 0.0),
+        "Text" => (num_or(p, "width", 0.0)?, num_or(p, "height", 0.0)?),
+        "Frame" | "Component" => (num_or(p, "width", 100.0)?, num_or(p, "height", 100.0)?),
+        "Section" => (num_or(p, "width", 400.0)?, num_or(p, "height", 300.0)?),
+        _ => (num_or(p, "width", 100.0)?, num_or(p, "height", 100.0)?),
     };
     // Vectors: path data or points define the shape and its box. `width`/`height`, when asked
     // for, scale the geometry: both sides independently, one side proportionally.
@@ -282,7 +282,7 @@ pub fn create(s: &mut Session, p: &Value) -> Result<Value> {
             }
             let (sx, sy) = vector_scale(asked.0, asked.1, bb.width(), bb.height(), "a point set").map_err(|e| bad(cmd, e))?;
             let local: Vec<Point> = pts.iter().map(|q| Point::new((q.x - bb.x0) * sx, (q.y - bb.y0) * sy)).collect();
-            *network = VectorNetwork::from_points(&local, boolean(p, "closed").unwrap_or(false));
+            *network = VectorNetwork::from_points(&local, bool_opt(p, "closed")?.unwrap_or(false));
             w = bb.width() * sx;
             h = bb.height() * sy;
             offset = (bb.x0, bb.y0);
@@ -333,7 +333,7 @@ pub fn create(s: &mut Session, p: &Value) -> Result<Value> {
     if let Some(Value::Object(props)) = get(p, "props") {
         super::props::apply(cmd, doc, nid, props)?;
     }
-    if boolean(p, "select").unwrap_or(true) {
+    if bool_opt(p, "select")?.unwrap_or(true) {
         ds.selection = vec![nid];
     }
     Ok(json!({"id": nid}))
@@ -485,12 +485,12 @@ pub fn place_image(s: &mut Session, p: &Value) -> Result<Value> {
     let (iw, ih) = (f64::from(iw), f64::from(ih));
     // A placed image larger than 1000 px is fitted into 1000 px.
     let k = (1000.0 / iw.max(ih)).min(1.0);
-    let w = num(p, "width").unwrap_or(iw * k);
-    let h = num(p, "height").unwrap_or(if num(p, "width").is_some() { w * ih / iw.max(1.0) } else { ih * k });
+    let w = num_opt(p, "width")?.unwrap_or(iw * k);
+    let h = num_opt(p, "height")?.unwrap_or(if num(p, "width").is_some() { w * ih / iw.max(1.0) } else { ih * k });
     let nid = doc.alloc_id();
     let name = string(p, "name").unwrap_or_else(|| "Image".into());
     let mut node = Node::new(nid, NodeKind::Rectangle, name, w, h);
-    node.transform = kition_design_geom::Affine::translate((num_or(p, "x", 0.0), num_or(p, "y", 0.0)));
+    node.transform = kition_design_geom::Affine::translate((num_or(p, "x", 0.0)?, num_or(p, "y", 0.0)?));
     node.fills = vec![Paint::image(hash.clone(), mode)];
     doc.insert(node, parent, None)?;
     ds.selection = vec![nid];

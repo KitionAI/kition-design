@@ -162,7 +162,7 @@ fn on_path(s: &mut Session, p: &Value) -> Result<Value> {
     let bound: Vec<(String, VariableId)> = pn.bound.iter().filter(|(k, _)| moved(k)).map(|(k, v)| (k.clone(), v.clone())).collect();
     let mut tp = TextPath::new(&geom);
     tp.start = num(p, "start").filter(|v| v.is_finite()).unwrap_or(0.0).clamp(0.0, 1.0);
-    tp.flip = boolean(p, "flip").unwrap_or(false);
+    tp.flip = bool_opt(p, "flip")?.unwrap_or(false);
     let doc = s.doc_mut()?;
     doc.reparent(text, parent, index)?;
     doc.remove(path)?;
@@ -320,7 +320,7 @@ pub fn specs() -> Vec<CommandSpec> {
             true,
             |s, p| {
                 let f = super::props::features_of("text.setFeatures", get(p, "features").unwrap_or(&Value::Null))?;
-                let replace = boolean(p, "replace").unwrap_or(false);
+                let replace = bool_opt(p, "replace")?.unwrap_or(false);
                 para(s, p, |t| {
                     if replace {
                         t.features.clear();
@@ -345,7 +345,7 @@ pub fn specs() -> Vec<CommandSpec> {
             true,
             |s, p| {
                 let vars = super::props::variations_of("text.setVariations", get(p, "variations").unwrap_or(&Value::Bool(false)))?;
-                let replace = boolean(p, "replace").unwrap_or(false);
+                let replace = bool_opt(p, "replace")?.unwrap_or(false);
                 style(s, p, |st| {
                     if replace {
                         st.variations.clear();
@@ -436,7 +436,13 @@ pub fn specs() -> Vec<CommandSpec> {
             true,
             |s, p| {
                 let k = req_string("text.edit.key", p, "key")?;
-                textedit::key(s, &k, boolean(p, "shift").unwrap_or(false), boolean(p, "alt").unwrap_or(false), boolean(p, "cmd").unwrap_or(false))?;
+                textedit::key(
+                    s,
+                    &k,
+                    bool_opt(p, "shift")?.unwrap_or(false),
+                    bool_opt(p, "alt")?.unwrap_or(false),
+                    bool_opt(p, "cmd")?.unwrap_or(false),
+                )?;
                 ok()
             }
         ),
@@ -448,7 +454,7 @@ pub fn specs() -> Vec<CommandSpec> {
         }),
         spec!("text.edit.caret", "Set caret", "{index, extend?}", false, |s, p| {
             let i = req_num("text.edit.caret", p, "index")?.max(0.0) as usize;
-            textedit::set_caret(s, i, boolean(p, "extend").unwrap_or(false))?;
+            textedit::set_caret(s, i, bool_opt(p, "extend")?.unwrap_or(false))?;
             ok()
         }),
         spec!("text.edit.selectWord", "Select word", "{index}", false, |s, p| {
@@ -493,8 +499,8 @@ pub fn specs() -> Vec<CommandSpec> {
             |_, p| {
                 let face = |f: &str| kition_design_text::find_face(f, &string(p, "style").unwrap_or_else(|| "Regular".into()));
                 Ok(match string(p, "family") {
-                    Some(f) if boolean(p, "features").unwrap_or(false) => json!(face(&f).map(|face| face.feature_tags()).unwrap_or_default()),
-                    Some(f) if boolean(p, "axes").unwrap_or(false) => match face(&f) {
+                    Some(f) if bool_opt(p, "features")?.unwrap_or(false) => json!(face(&f).map(|face| face.feature_tags()).unwrap_or_default()),
+                    Some(f) if bool_opt(p, "axes")?.unwrap_or(false) => match face(&f) {
                         Some(face) => json!({
                             "family": face.family,
                             "axes": face.axes.iter().map(|a| json!({

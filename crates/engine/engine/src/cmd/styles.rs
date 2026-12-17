@@ -314,9 +314,7 @@ fn create(s: &mut Session, p: &Value) -> Result<Value> {
     let doc = s.doc_mut()?;
     let kind = if let Some(v) = get(p, "value") {
         match t.as_str() {
-            "paint" | "color" | "fill" => {
-                StyleKind::Paint { paints: paints_of(v).ok_or_else(|| bad(cmd, crate::params::not_paints("value", "paints or colours", v)))? }
-            }
+            "paint" | "color" | "fill" => StyleKind::Paint { paints: crate::params::paints_at(cmd, "value", "paints or colours", v)? },
             "text" => StyleKind::Text { style: text_style_json(cmd, v)? },
             "effect" => StyleKind::Effect { effects: serde_json::from_value(v.clone()).map_err(|e| bad(cmd, e.to_string()))? },
             "grid" => StyleKind::Grid { grids: serde_json::from_value(v.clone()).map_err(|e| bad(cmd, e.to_string()))? },
@@ -505,7 +503,7 @@ fn update(s: &mut Session, p: &Value) -> Result<Value> {
     let new_kind = if let Some(v) = get(p, "value") {
         let cur = doc.styles.get(idx).map(|x| x.kind.type_name()).unwrap_or("paint");
         Some(match cur {
-            "paint" => StyleKind::Paint { paints: paints_of(v).ok_or_else(|| bad(cmd, crate::params::not_paints("value", "paints or colours", v)))? },
+            "paint" => StyleKind::Paint { paints: crate::params::paints_at(cmd, "value", "paints or colours", v)? },
             "text" => StyleKind::Text { style: text_style_json(cmd, v)? },
             "effect" => StyleKind::Effect { effects: serde_json::from_value(v.clone()).map_err(|e| bad(cmd, e.to_string()))? },
             _ => StyleKind::Grid { grids: serde_json::from_value(v.clone()).map_err(|e| bad(cmd, e.to_string()))? },

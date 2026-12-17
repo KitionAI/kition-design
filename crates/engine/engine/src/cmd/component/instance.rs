@@ -204,7 +204,7 @@ pub(super) fn slot_insert(s: &mut Session, p: &Value) -> Result<Value> {
     let doc = s.doc_mut()?;
     let slot = instance_slot(cmd, doc, target, string(p, "slot").as_deref())?;
     let c = main_of(doc, c).ok_or_else(|| bad(cmd, "`component` must be a component or component set"))?;
-    if boolean(p, "replace").unwrap_or(false) {
+    if bool_opt(p, "replace")?.unwrap_or(false) {
         for k in doc.get(slot)?.children.clone() {
             doc.remove(k)?;
         }

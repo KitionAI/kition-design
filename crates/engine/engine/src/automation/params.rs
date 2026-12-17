@@ -24,8 +24,34 @@ pub fn num(p: &Value, key: &str) -> Option<f64> {
     get(p, key).and_then(f64_of)
 }
 
-pub fn num_or(p: &Value, key: &str, d: f64) -> f64 {
-    num(p, key).unwrap_or(d)
+/// `key` when it is there: a number (or its digits as text), or an error naming it, what it got
+/// and the form to send. Missing and `null` mean "none", so the caller's default applies only to a
+/// parameter left out, never to one given in a form the command does not read.
+pub fn num_opt(p: &Value, key: &str) -> Result<Option<f64>> {
+    match get(p, key) {
+        None => Ok(None),
+        Some(v) => f64_of(v).map(Some).ok_or_else(|| misread(key, v, "a number")),
+    }
+}
+
+/// `key`, or `d` when it is left out ([`num_opt`]: a value that is no number is refused).
+pub fn num_or(p: &Value, key: &str, d: f64) -> Result<f64> {
+    Ok(num_opt(p, key)?.unwrap_or(d))
+}
+
+/// `key` when it is there: a boolean (`true`, `1`, `"yes"`, `"on"`, … as [`bool_of`] reads it),
+/// or an error naming it. Missing and `null` mean "none".
+pub fn bool_opt(p: &Value, key: &str) -> Result<Option<bool>> {
+    match get(p, key) {
+        None => Ok(None),
+        Some(v) => bool_of(v).map(Some).ok_or_else(|| misread(key, v, "true or false")),
+    }
+}
+
+/// The refusal of parameter `key`, given as `v`, which is not `form`. It names no command: the
+/// session names the command it refuses ([`EngineError::named`]).
+pub fn misread(key: &str, v: &Value, form: &str) -> EngineError {
+    EngineError::BadParams { cmd: String::new(), msg: format!("`{key}` must be {form} (got {})", shown(v)) }
 }
 
 pub fn req_num(cmd: &str, p: &Value, key: &str) -> Result<f64> {
@@ -90,7 +116,7 @@ pub fn req_id(cmd: &str, p: &Value, key: &str) -> Result<NodeId> {
 
 /// The offending value for an error message, cut to a few dozen characters so a huge param
 /// doesn't end up in the error whole.
-fn shown(v: &Value) -> String {
+pub fn shown(v: &Value) -> String {
     const MAX: usize = 40;
     let text = v.to_string();
     match text.char_indices().nth(MAX) {
@@ -274,16 +300,27 @@ pub fn not_paints(key: &str, what: &str, v: &Value) -> String {
 }
 
 /// A paint from JSON: a colour (`kdm.Color`, solid), a full paint object or its shorthand
-/// ([`normalize_paint`]).
+/// ([`normalize_paint`]). `None` for anything else, a paint with a member it does not read or a
+/// list in place of a point among them ([`paint_at`] says which).
 pub fn paint_of(v: &Value) -> Option<Paint> {
+    paint_in("paint", v).ok().flatten()
+}
+
+/// The paint `v` is, `Ok(None)` when it is none, or `Err` with the part of it that is not read as
+/// given ([`unread`], `at` names it).
+fn paint_in(at: &str, v: &Value) -> std::result::Result<Option<Paint>, String> {
     if let Some(c) = color_of(v) {
-        return Some(Paint::solid(c));
+        return Ok(Some(Paint::solid(c)));
     }
     let mut v = v.clone();
     normalize_paint(&mut v);
-    let mut p: Paint = serde_json::from_value(v).ok()?;
+    let read = |given: &Value| serde_json::from_value::<Paint>(given.clone()).ok().and_then(|p| serde_json::to_value(p).ok());
+    if let Some(why) = unread(at, &v, &read) {
+        return Err(why);
+    }
+    let Ok(mut p) = serde_json::from_value::<Paint>(v) else { return Ok(None) };
     p.opacity = if p.opacity.is_finite() { p.opacity.clamp(0.0, 1.0) } else { 1.0 };
-    Some(p)
+    Ok(Some(p))
 }
 
 pub fn paints_of(v: &Value) -> Option<Vec<Paint>> {
@@ -293,14 +330,111 @@ pub fn paints_of(v: &Value) -> Option<Vec<Paint>> {
     }
 }
 
+/// Parameter `key`'s value `v` as a paint ([`paint_of`]), or a refusal naming the part of it that
+/// is not read as given, else saying it must be `what` and how a paint is written ([`not_paints`]).
+pub fn paint_at(cmd: &str, key: &str, what: &str, v: &Value) -> Result<Paint> {
+    match paint_in(key, v) {
+        Ok(Some(p)) => Ok(p),
+        Ok(None) => Err(bad(cmd, not_paints(key, what, v))),
+        Err(why) => Err(bad(cmd, why)),
+    }
+}
+
+/// Parameter `key`'s value `v` as paints: a list of them or one ([`paint_at`]).
+pub fn paints_at(cmd: &str, key: &str, what: &str, v: &Value) -> Result<Vec<Paint>> {
+    match v {
+        Value::Array(a) => a
+            .iter()
+            .enumerate()
+            .map(|(i, item)| match paint_in(&format!("{key}[{i}]"), item) {
+                Ok(Some(p)) => Ok(p),
+                Ok(None) => Err(bad(cmd, not_paints(key, what, v))),
+                Err(why) => Err(bad(cmd, why)),
+            })
+            .collect(),
+        other => paint_at(cmd, key, what, other).map(|p| vec![p]),
+    }
+}
+
 pub fn blend(p: &Value, key: &str) -> Option<BlendMode> {
     string(p, key).and_then(|s| BlendMode::from_name(&s))
 }
 
-/// Serde-deserialize `key` leniently into `T`.
-pub fn parse<T: serde::de::DeserializeOwned>(cmd: &str, p: &Value, key: &str) -> Result<Option<T>> {
+/// `key` read into `T` ([`read_as`]); `None` when it is left out.
+pub fn parse<T: serde::de::DeserializeOwned + serde::Serialize>(cmd: &str, p: &Value, key: &str) -> Result<Option<T>> {
     match get(p, key) {
         None => Ok(None),
-        Some(v) => serde_json::from_value(v.clone()).map(Some).map_err(|e| bad(cmd, format!("`{key}`: {e}"))),
+        Some(v) => read_as(cmd, key, v).map(Some),
+    }
+}
+
+/// `v`, the value of parameter `at`, read into `T`; refused when serde refuses it, and also when
+/// serde would read it other than as given ([`unread`]): a list where `T` holds an object, or a
+/// member `T` does not read.
+pub fn read_as<T: serde::de::DeserializeOwned + serde::Serialize>(cmd: &str, at: &str, v: &Value) -> Result<T> {
+    let value: T = serde_json::from_value(v.clone()).map_err(|e| bad(cmd, format!("`{at}`: {e}")))?;
+    let read = |given: &Value| serde_json::from_value::<T>(given.clone()).ok().and_then(|t| serde_json::to_value(t).ok());
+    match unread(at, v, &read) {
+        Some(why) => Err(bad(cmd, why)),
+        None => Ok(value),
+    }
+}
+
+/// What reading `given` (the value of parameter `at`) with `read` does not keep as given, in the
+/// words of a refusal, or `None` when it reads every part. `read` answers the value read, written
+/// back as JSON. Serde reads a struct from a list by position and drops a member it does not know,
+/// both without a word; a command takes neither:
+/// - a list where the value read is an object: "`offset` is [3,4]: it is an object {x, y}";
+/// - a member the value read ignores (`null` for it reads the same): "`paint.opacty` is no member
+///   of `paint`: it takes …".
+pub fn unread(at: &str, given: &Value, read: &dyn Fn(&Value) -> Option<Value>) -> Option<String> {
+    let base = read(given)?;
+    unread_in(at, "", given, &base, given, &base, read)
+}
+
+fn unread_in(
+    at: &str,
+    pointer: &str,
+    given: &Value,
+    read_back: &Value,
+    root: &Value,
+    base: &Value,
+    read: &dyn Fn(&Value) -> Option<Value>,
+) -> Option<String> {
+    match (given, read_back) {
+        (Value::Array(_), Value::Object(members)) => {
+            let names: Vec<&str> = members.keys().map(String::as_str).collect();
+            Some(format!("`{at}` is {}: it is an object {{{}}}", shown(given), names.join(", ")))
+        }
+        (Value::Object(given_members), Value::Object(members)) => {
+            for (key, value) in given_members.iter().filter(|(_, value)| !value.is_null()) {
+                let path = format!("{at}.{key}");
+                let pointer = format!("{pointer}/{}", key.replace('~', "~0").replace('/', "~1"));
+                match members.get(key) {
+                    Some(read_member) => {
+                        if let Some(why) = unread_in(&path, &pointer, value, read_member, root, base, read) {
+                            return Some(why);
+                        }
+                    }
+                    None => {
+                        let mut probe = root.clone();
+                        if let Some(slot) = probe.pointer_mut(&pointer) {
+                            *slot = Value::Null;
+                        }
+                        if read(&probe).as_ref() == Some(base) {
+                            let names: Vec<&str> = members.keys().map(String::as_str).collect();
+                            return Some(format!("`{path}` is no member of `{at}`: it takes {}", names.join(", ")));
+                        }
+                    }
+                }
+            }
+            None
+        }
+        (Value::Array(items), Value::Array(read_items)) if items.len() == read_items.len() => items
+            .iter()
+            .zip(read_items)
+            .enumerate()
+            .find_map(|(i, (item, read_item))| unread_in(&format!("{at}[{i}]"), &format!("{pointer}/{i}"), item, read_item, root, base, read)),
+        _ => None,
     }
 }

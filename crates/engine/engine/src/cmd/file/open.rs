@@ -132,7 +132,7 @@ pub(super) fn import(s: &mut Session, p: &Value) -> Result<Value> {
                 .map_err(|e| EngineError::Other(e.to_string()))?;
             let id = imported.frame;
             // Centred on the point (a paste lands in the middle of the view).
-            if boolean(p, "center").unwrap_or(false)
+            if bool_opt(p, "center")?.unwrap_or(false)
                 && let Some(n) = doc.node_mut(id)
             {
                 n.transform = kition_design_geom::Affine::translate(((x - n.width / 2.0).round(), (y - n.height / 2.0).round()));

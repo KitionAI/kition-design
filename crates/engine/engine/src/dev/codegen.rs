@@ -46,7 +46,7 @@ pub fn specs() -> Vec<CommandSpec> {
             };
             let rem = match string(p, "unit").map(|u| u.to_ascii_lowercase()).as_deref() {
                 None | Some("px") => None,
-                Some("rem") => Some(num_or(p, "rootFontSize", 16.0)).filter(|r| r.is_finite() && *r > 0.0 && *r <= 1000.0),
+                Some("rem") => Some(num_or(p, "rootFontSize", 16.0)?).filter(|r| r.is_finite() && *r > 0.0 && *r <= 1000.0),
                 Some(_) => return Err(bad(cmd, "unit: px|rem")),
             };
             if string(p, "unit").is_some_and(|u| u.eq_ignore_ascii_case("rem")) && rem.is_none() {

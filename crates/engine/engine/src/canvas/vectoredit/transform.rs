@@ -216,7 +216,7 @@ pub(super) fn specs() -> Vec<CommandSpec> {
                 let (ve, b) = selected_box(s, "vector.edit.resize")?;
                 let w = num(p, "width").map_or(b.width, |v| v.clamp(0.0, 1e7));
                 let h = num(p, "height").map_or(b.height, |v| v.clamp(0.0, 1e7));
-                let (x0, y0) = if boolean(p, "center").unwrap_or(false) { ((b.width - w) / 2.0, (b.height - h) / 2.0) } else { (0.0, 0.0) };
+                let (x0, y0) = if bool_opt(p, "center")?.unwrap_or(false) { ((b.width - w) / 2.0, (b.height - h) / 2.0) } else { (0.0, 0.0) };
                 transform_points(s.doc_mut()?, ve.id, &b.points, b.onto(x0, y0, x0 + w, y0 + h))?;
                 Ok(json!({"ok": true}))
             }
@@ -225,7 +225,7 @@ pub(super) fn specs() -> Vec<CommandSpec> {
             let (ve, b) = selected_box(s, "vector.edit.rotate")?;
             let angle = req_num("vector.edit.rotate", p, "angle")?;
             let c = b.center();
-            let pivot = Point::new(num_or(p, "cx", c.x), num_or(p, "cy", c.y));
+            let pivot = Point::new(num_or(p, "cx", c.x)?, num_or(p, "cy", c.y)?);
             transform_points(s.doc_mut()?, ve.id, &b.points, kition_design_geom::rotate_about(Affine::IDENTITY, pivot, angle))?;
             Ok(json!({"ok": true}))
         }),

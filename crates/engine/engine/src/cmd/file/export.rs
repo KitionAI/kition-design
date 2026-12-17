@@ -279,9 +279,9 @@ fn fit_setting(doc: &Document, ids: &[NodeId], mut setting: ExportSetting, bound
 
 pub(super) fn export(s: &mut Session, p: &Value) -> Result<Value> {
     let cmd = "file.export";
-    let per_object = boolean(p, "perObject").unwrap_or(false);
-    let assets = boolean(p, "assets").unwrap_or(false);
-    let by_settings = per_object && (assets || boolean(p, "exportSettings").unwrap_or(false));
+    let per_object = bool_opt(p, "perObject")?.unwrap_or(false);
+    let assets = bool_opt(p, "assets")?.unwrap_or(false);
+    let by_settings = per_object && (assets || bool_opt(p, "exportSettings")?.unwrap_or(false));
     let format = export_format(cmd, p, by_settings)?;
     check_applies(cmd, p, format, per_object, by_settings)?;
     if format == Some("fig") {
@@ -302,7 +302,7 @@ pub(super) fn export(s: &mut Session, p: &Value) -> Result<Value> {
     let bounds = pixel_bounds(cmd, p)?;
     if per_object {
         if size_param(cmd, p)?.is_none() && given(p, "scale") {
-            let value = num_or(p, "scale", 1.0).clamp(0.01, ExportSize::MAX_SCALE);
+            let value = num_or(p, "scale", 1.0)?.clamp(0.01, ExportSize::MAX_SCALE);
             setting.size = ExportSize::Scale { value };
         }
         let jobs = jobs_for(ids.iter().map(|&id| (id, vec![fit_setting(doc, &[id], setting.clone(), bounds)])), doc);
@@ -312,7 +312,7 @@ pub(super) fn export(s: &mut Session, p: &Value) -> Result<Value> {
     let scale = if bounds.is_some() || given(p, "size") {
         export_scale(doc, &ids, &setting)
     } else {
-        num_or(p, "scale", 1.0).clamp(0.01, ExportSize::MAX_SCALE)
+        num_or(p, "scale", 1.0)?.clamp(0.01, ExportSize::MAX_SCALE)
     };
     let format = setting.format;
     let (bytes, warnings) = export_file_with(doc, &ids, &setting, scale, &raster)?;
@@ -548,7 +548,7 @@ fn write_jobs(
 ) -> Result<Value> {
     let dir = string(p, "path");
     // The browser saves one download at a time: several files go as one zip.
-    let zip = dir.is_none() && boolean(p, "zip").unwrap_or(false);
+    let zip = dir.is_none() && bool_opt(p, "zip")?.unwrap_or(false);
     let mut members = Vec::new();
     let mut files = Vec::with_capacity(jobs.len());
     for job in jobs {

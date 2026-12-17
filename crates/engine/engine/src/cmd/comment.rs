@@ -604,7 +604,7 @@ pub fn specs() -> Vec<CommandSpec> {
                 let c = s.doc()?.comment(id).ok_or_else(|| bad("comment.react", "no comment"))?;
                 let i = message_index("comment.react", c, p)?;
                 let has = c.message(i).is_some_and(|m| m.reacted(&emoji, &who));
-                let on = boolean(p, "on").unwrap_or(!has);
+                let on = bool_opt(p, "on")?.unwrap_or(!has);
                 // Already so: no edit (and no undo step).
                 if on != has
                     && let Some(m) = s.doc_mut()?.comment_mut(id).and_then(|c| c.message_mut(i))
@@ -616,7 +616,7 @@ pub fn specs() -> Vec<CommandSpec> {
         ),
         spec!("comment.resolve", "Resolve comment", "{id, resolved? (default true; false reopens the thread)}", true, |s, p| {
             let id = req_comment("comment.resolve", s, p)?;
-            let v = boolean(p, "resolved").unwrap_or(true);
+            let v = bool_opt(p, "resolved")?.unwrap_or(true);
             if let Some(c) = s.doc_mut()?.comment_mut(id) {
                 c.resolved = v;
             }
@@ -662,7 +662,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "{id? | link? (omit: every thread), read? (default true; false marks it unread), author?}",
             false,
             |s, p| {
-                let read = boolean(p, "read").unwrap_or(true);
+                let read = bool_opt(p, "read")?.unwrap_or(true);
                 let who = author(p);
                 let only = if get(p, "id").is_some() || get(p, "link").is_some() { Some(req_comment("comment.markRead", s, p)?) } else { None };
                 let wants = |c: &Comment| only.is_none_or(|i| c.id == i) && c.is_unread(&who) == read;

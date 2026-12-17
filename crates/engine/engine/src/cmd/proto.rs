@@ -161,7 +161,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "{show? (default true; false skips it)}  whether a presented prototype's Open link to a website first says that it leaves the prototype, with Open link and Cancel; kept with the preferences → {shown}",
             false,
             |s, p| {
-                let show = boolean(p, "show").unwrap_or(true);
+                let show = bool_opt(p, "show")?.unwrap_or(true);
                 s.prefs.link_notice_skipped = !show;
                 Ok(json!({"shown": show}))
             }

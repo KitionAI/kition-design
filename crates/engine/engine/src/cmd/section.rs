@@ -60,7 +60,7 @@ fn toggle_contents(s: &mut Session, p: &Value) -> Result<Value> {
     if sections.is_empty() {
         return Err(bad(cmd, "select a section"));
     }
-    let hide = boolean(p, "hidden").unwrap_or_else(|| !sections.iter().all(|i| doc.node(*i).is_some_and(|n| n.hides_contents())));
+    let hide = bool_opt(p, "hidden")?.unwrap_or_else(|| !sections.iter().all(|i| doc.node(*i).is_some_and(|n| n.hides_contents())));
     // Selected layers inside a section being hidden give way to the section.
     let sel: Vec<NodeId> = s.selection();
     let mut new_sel: Vec<NodeId> = Vec::new();

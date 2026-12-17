@@ -17,7 +17,7 @@ use kition_design_geom::{Affine, BezPath, Point, Rect, Shape, Vec2};
 use serde_json::{Value, json};
 
 use crate::cmd::CommandSpec;
-use crate::params::{boolean, get, id, id_of, num, num_or, opt_id, req_num, req_string, req_targets, string};
+use crate::params::{bool_opt, boolean, get, id, id_of, num, num_or, opt_id, req_num, req_string, req_targets, string};
 use crate::tools::{Gesture, PointerEvent, ToolId};
 use crate::{EngineError, Result, Session, bad, spec, textedit};
 

@@ -15,7 +15,7 @@ fn view(s: &mut Session) -> Result<&mut ViewState> {
 fn flag(s: &mut Session, p: &Value, f: fn(&mut ViewState) -> &mut bool) -> Result<Value> {
     let v = view(s)?;
     let slot = f(v);
-    *slot = boolean(p, "on").unwrap_or(!*slot);
+    *slot = bool_opt(p, "on")?.unwrap_or(!*slot);
     Ok(json!({"on": *slot}))
 }
 
@@ -86,7 +86,7 @@ fn pixel_preview(s: &mut Session, p: &Value) -> Result<Value> {
     if let Some(k) = scale {
         v.pixel_scale = k;
     }
-    v.pixel_preview = boolean(p, "on").unwrap_or(scale.is_some() || !v.pixel_preview);
+    v.pixel_preview = bool_opt(p, "on")?.unwrap_or(scale.is_some() || !v.pixel_preview);
     Ok(json!({"on": v.pixel_preview, "scale": v.pixel_scale}))
 }
 
@@ -102,7 +102,7 @@ pub const PAN_STEP_PX: f64 = 20.0;
 
 /// `view.pan`: the arrow keys with nothing selected move the view by keyboard steps.
 fn pan(s: &mut Session, p: &Value) -> Result<Value> {
-    let step = if boolean(p, "big").unwrap_or(false) { PAN_STEP_PX * 10.0 } else { PAN_STEP_PX };
+    let step = if bool_opt(p, "big")?.unwrap_or(false) { PAN_STEP_PX * 10.0 } else { PAN_STEP_PX };
     let dir = |k| num(p, k).filter(|v| v.is_finite()).unwrap_or(0.0).clamp(-100.0, 100.0) * step;
     let (dx, dy) = (dir("dx"), dir("dy"));
     let v = view(s)?;
@@ -134,7 +134,7 @@ fn zoom_at(s: &mut Session, p: &Value) -> Result<Value> {
             v.fit(kition_design_geom::Rect::new(x, y, x + w, y + h), ViewState::MAX_ZOOM);
         }
         _ => {
-            let z = step(v.zoom, !boolean(p, "out").unwrap_or(false));
+            let z = step(v.zoom, !bool_opt(p, "out")?.unwrap_or(false));
             v.set_zoom_at(z, (x, y));
         }
     }
@@ -196,7 +196,7 @@ fn region(s: &mut Session, step: i64) -> Result<Value> {
 
 fn pref(s: &mut Session, p: &Value, f: fn(&mut crate::Prefs) -> &mut bool) -> Result<Value> {
     let slot = f(&mut s.prefs);
-    *slot = boolean(p, "on").unwrap_or(!*slot);
+    *slot = bool_opt(p, "on")?.unwrap_or(!*slot);
     Ok(json!({"on": *slot}))
 }
 
@@ -241,8 +241,8 @@ pub fn specs() -> Vec<CommandSpec> {
             if let Some(z) = num(p, "zoom") {
                 v.zoom = z.clamp(ViewState::MIN_ZOOM, ViewState::MAX_ZOOM);
             }
-            v.cx = num_or(p, "cx", v.cx);
-            v.cy = num_or(p, "cy", v.cy);
+            v.cx = num_or(p, "cx", v.cx)?;
+            v.cy = num_or(p, "cy", v.cy)?;
             if let Some(w) = num(p, "vw") {
                 v.vw = w.clamp(10.0, 20000.0);
             }
@@ -398,8 +398,8 @@ pub fn specs() -> Vec<CommandSpec> {
         spec!("pref.autoSave", "Save files automatically", "{on?}", false, |s, p| pref(s, p, |x| &mut x.auto_save)),
         spec!("pref.startOnHome", "Start on the Home screen", "{on?}", false, |s, p| pref(s, p, |x| &mut x.start_on_home)),
         spec!("prefs.nudge", "Nudge amount", "{small?, big?}", false, |s, p| {
-            s.prefs.nudge_small = num(p, "small").unwrap_or(s.prefs.nudge_small).clamp(0.01, 1000.0);
-            s.prefs.nudge_big = num(p, "big").unwrap_or(s.prefs.nudge_big).clamp(0.01, 10000.0);
+            s.prefs.nudge_small = num_opt(p, "small")?.unwrap_or(s.prefs.nudge_small).clamp(0.01, 1000.0);
+            s.prefs.nudge_big = num_opt(p, "big")?.unwrap_or(s.prefs.nudge_big).clamp(0.01, 10000.0);
             Ok(json!({"small": s.prefs.nudge_small, "big": s.prefs.nudge_big}))
         }),
         spec!(
@@ -455,7 +455,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "{show? (default true; false closes them)}  the Getting started tips on the home screen: shows them again (the app opens the home screen), or closes them until asked for → {shown}",
             false,
             |s, p| {
-                let show = boolean(p, "show").unwrap_or(true);
+                let show = bool_opt(p, "show")?.unwrap_or(true);
                 s.prefs.getting_started_dismissed = !show;
                 if show {
                     s.request_ui("home.gettingStarted", json!({}));
@@ -551,7 +551,7 @@ pub fn specs() -> Vec<CommandSpec> {
         // `ToolState::picked`) and the picker writes the colour to the paint it edits.
         spec!("edit.pickColor", "Pick color", "{apply?}", false, |s, p| {
             let r = tool(s, ToolId::Eyedropper)?;
-            s.tool.pick_only = !boolean(p, "apply").unwrap_or(true);
+            s.tool.pick_only = !bool_opt(p, "apply")?.unwrap_or(true);
             s.tool.picked = None;
             Ok(r)
         }),

@@ -149,10 +149,10 @@ written.
 
 The design stores no link to another file in a value (`kdm.Link`): its images are asset references
 and its libraries `Library` objects. A link to a `.kdesign` names its place with the `view` members
-the kit's views take (`file.render`'s `target`): `pageId` (a page's `key`) or `page` (a page
-counted from 1), `objectId` (a layer's `key`) or `path` (`layer:<key>`), `frame` (a frame's,
-section's or component's `key`), and `area` (`{x, y, width, height}` in page coordinates, on the
-page named). Every `key` is stable for the layer's lifetime and the same on every replica.
+the kit's views take (`file.render`'s `target`): `id` (a page's id, `page:<n>`, or a layer's,
+`shape:<n>`), or a check's target as `design_check` gives it, `part` (the page's id) with `path`
+(the layer's id), and `area` (`{x, y, width, height}` in page coordinates, on the page named).
+Every id is stable for the layer's lifetime and the same on every replica.
 
 ## Round trip
 

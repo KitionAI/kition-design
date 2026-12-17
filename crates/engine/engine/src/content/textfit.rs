@@ -9,7 +9,7 @@ use kition_design_doc::{NodeKind, TextAutoResize, TextData};
 use serde_json::{Value, json};
 
 use crate::cmd::CommandSpec;
-use crate::params::{boolean, num, req_targets};
+use crate::params::{bool_opt, num, req_targets};
 use crate::{Result, Session, bad, spec};
 
 const CMD: &str = "text.fit";
@@ -54,7 +54,7 @@ fn measure(t: &TextData, k: f64, width: f64) -> (usize, f64, bool) {
 fn fit(s: &mut Session, p: &Value) -> Result<Value> {
     let ids = req_targets(CMD, s, p)?;
     let max_lines = num(p, "maxLines").filter(|v| v.is_finite() && *v >= 1.0).map(|v| v.min(1000.0) as usize);
-    let orphans = boolean(p, "orphans").unwrap_or(true);
+    let orphans = bool_opt(p, "orphans")?.unwrap_or(true);
     let mut out = Vec::new();
     let doc = s.doc_mut()?;
     for id in ids {

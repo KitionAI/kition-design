@@ -70,10 +70,10 @@ fn an_offset_belongs_to_a_manual_overlay() {
             other => panic!("{other:?}"),
         }
     };
-    assert_eq!(open(&mut s, "manual", json!([12, -8])), Some([12.0, -8.0]));
+    assert_eq!(open(&mut s, "manual", json!({"x": 12, "y": -8})), Some([12.0, -8.0]));
     assert_eq!(open(&mut s, "manual", json!(null)), None, "none: right below the layer that opens it");
-    assert_eq!(open(&mut s, "manual", json!([1e12, -1e12])), Some([1e5, -1e5]), "kept within reach");
-    assert_eq!(open(&mut s, "center", json!([12, -8])), None, "only a manual overlay has one");
+    assert_eq!(open(&mut s, "manual", json!({"x": 1e12, "y": -1e12})), Some([1e5, -1e5]), "kept within reach");
+    assert_eq!(open(&mut s, "center", json!({"x": 12, "y": -8})), None, "only a manual overlay has one");
     // A file from before the field reads as no offset.
     let old: Action = serde_json::from_value(json!({"kind": "openOverlay", "dest": menu, "position": "manual"})).unwrap();
     assert!(matches!(old, Action::OpenOverlay { offset: None, position: OverlayPosition::Manual, .. }));

@@ -33,6 +33,15 @@ impl From<kition_design_doc::DocError> for EngineError {
 }
 
 impl EngineError {
+    /// This error as command `cmd`'s: a parameter refused by a helper that does not know the
+    /// command ([`crate::params::misread`]) is named by the command that read it.
+    pub(crate) fn named(self, cmd: &str) -> Self {
+        match self {
+            EngineError::BadParams { cmd: unnamed, msg } if unnamed.is_empty() => EngineError::BadParams { cmd: cmd.to_string(), msg },
+            e => e,
+        }
+    }
+
     /// This error from step `step` of a batch, saying so in its message; the kind stays (errors
     /// without a message stay as they are).
     pub(crate) fn at_step(self, step: usize) -> Self {

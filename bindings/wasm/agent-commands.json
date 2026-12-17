@@ -2121,6 +2121,21 @@
       "type": "string"
      }
     ]
+   },
+   "spacing": {
+    "type": "object",
+    "additionalProperties": false,
+    "description": "The gap between tiles, {x, y} in px; default none.",
+    "properties": {
+     "x": {
+      "type": "number",
+      "unit": "px"
+     },
+     "y": {
+      "type": "number",
+      "unit": "px"
+     }
+    }
    }
   }
  },

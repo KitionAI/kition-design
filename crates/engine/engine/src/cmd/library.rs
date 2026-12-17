@@ -471,7 +471,7 @@ fn assets_json(lib: &PublishedLibrary) -> Value {
 }
 
 fn list(s: &mut Session, p: &Value) -> Result<Value> {
-    let with_assets = boolean(p, "assets").unwrap_or(false);
+    let with_assets = bool_opt(p, "assets")?.unwrap_or(false);
     let links = s.doc()?.libraries.enabled.clone();
     let mut out = Vec::new();
     for l in links {
@@ -644,7 +644,7 @@ fn place(s: &mut Session, p: &Value) -> Result<Value> {
     let cmd = "library.place";
     let (_, lib, key) = component_arg(s, cmd, p)?;
     let (cx, cy) = s.ds().map(|d| (d.view.cx, d.view.cy))?;
-    let (x, y) = (num(p, "x").unwrap_or(cx), num(p, "y").unwrap_or(cy));
+    let (x, y) = (num_opt(p, "x")?.unwrap_or(cx), num_opt(p, "y")?.unwrap_or(cy));
     let map = import(s.doc_mut()?, &lib, &[key], false)?;
     let local = map.get(&key).copied().ok_or_else(|| EngineError::Other("the component didn't import".into()))?;
     let mut out = super::component::place(s, &json!({"component": local, "x": x, "y": y}))?;

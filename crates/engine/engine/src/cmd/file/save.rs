@@ -94,7 +94,7 @@ pub(super) fn color_profile(s: &mut Session, p: &Value) -> Result<Value> {
         return Ok(json!({"profile": s.doc()?.color_profile.id(), "changed": false}));
     };
     let profile = kition_design_color::ColorProfile::parse(&name).ok_or_else(|| bad(cmd, "profile: srgb or displayP3"))?;
-    let convert = boolean(p, "convert").unwrap_or(true);
+    let convert = bool_opt(p, "convert")?.unwrap_or(true);
     let changed = s.doc()?.color_profile != profile && s.doc_mut()?.set_color_profile(profile, convert);
     Ok(json!({"profile": profile.id(), "changed": changed}))
 }

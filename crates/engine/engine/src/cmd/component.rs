@@ -39,7 +39,7 @@ fn hide_when_publishing(s: &mut Session, p: &Value) -> Result<Value> {
         }
     }
     let hidden = |doc: &Document, i: &NodeId| doc.node(*i).is_some_and(|n| hidden_name(&n.name));
-    let on = boolean(p, "on").unwrap_or_else(|| !ids.iter().all(|i| hidden(doc, i)));
+    let on = bool_opt(p, "on")?.unwrap_or_else(|| !ids.iter().all(|i| hidden(doc, i)));
     let doc = s.doc_mut()?;
     for i in &ids {
         let n = doc.get_mut(*i)?;
@@ -105,7 +105,7 @@ pub fn specs() -> Vec<CommandSpec> {
             |s, p| {
                 let cmd = "component.exposeInstance";
                 let id = targets(s, p).first().copied().ok_or_else(|| bad(cmd, "select a nested instance"))?;
-                let exposed = boolean(p, "exposed").unwrap_or(true);
+                let exposed = bool_opt(p, "exposed")?.unwrap_or(true);
                 let doc = s.doc_mut()?;
                 let ok_target = doc.node(id).is_some_and(|n| matches!(n.kind, NodeKind::Instance { .. }))
                     && owning_component(doc, id).is_some_and(|c| c != id)

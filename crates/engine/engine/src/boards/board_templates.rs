@@ -10,7 +10,7 @@ use serde_json::{Value, json};
 
 use crate::board::require;
 use crate::cmd::CommandSpec;
-use crate::params::{id_of, num, string};
+use crate::params::{id_of, num_opt, string};
 use crate::{EngineError, Result, Session, bad, spec};
 
 /// A board template.
@@ -95,7 +95,7 @@ fn template_cmd(s: &mut Session, p: &Value) -> Result<Value> {
     let name = string(p, "name").ok_or_else(|| bad(cmd, format!("`name` is one of {}", names())))?;
     let t = find(&name).ok_or_else(|| bad(cmd, format!("no template `{name}`: one of {}", names())))?;
     let view = &s.ds()?.view;
-    let at = (num(p, "x").unwrap_or(view.cx - t.size.0 / 2.0), num(p, "y").unwrap_or(view.cy - t.size.1 / 2.0));
+    let at = (num_opt(p, "x")?.unwrap_or(view.cx - t.size.0 / 2.0), num_opt(p, "y")?.unwrap_or(view.cy - t.size.1 / 2.0));
     if !(at.0.is_finite() && at.1.is_finite()) {
         return Err(bad(cmd, "`x` and `y` are finite numbers"));
     }

@@ -103,7 +103,7 @@ pub(super) fn sticky_cmd(s: &mut Session, p: &Value) -> Result<Value> {
     };
     let parent = parent_of(cmd, s, p)?;
     let text = string(p, "text").unwrap_or_default();
-    let at = (num_or(p, "x", 0.0), num_or(p, "y", 0.0));
+    let at = (num_or(p, "x", 0.0)?, num_or(p, "y", 0.0)?);
     let (id, note) = make_sticky(s.doc_mut()?, parent, at, &text, color, &author)?;
     s.set_selection(vec![id]);
     Ok(json!({"id": id, "text": note}))
@@ -222,7 +222,7 @@ pub(super) fn shape_cmd(s: &mut Session, p: &Value) -> Result<Value> {
     let color = color_param(cmd, p)?.unwrap_or(s.tool.board.sticky);
     let parent = parent_of(cmd, s, p)?;
     let text = string(p, "text").unwrap_or_default();
-    let at = (num_or(p, "x", 0.0), num_or(p, "y", 0.0));
+    let at = (num_or(p, "x", 0.0)?, num_or(p, "y", 0.0)?);
     let (id, label) = make_shape(s.doc_mut()?, parent, at, (w, h), shape, &text, color)?;
     s.set_selection(vec![id]);
     Ok(json!({"id": id, "text": label}))
@@ -269,14 +269,14 @@ pub(super) fn stamp_cmd(s: &mut Session, p: &Value) -> Result<Value> {
 pub(super) fn ink_cmd(s: &mut Session, p: &Value) -> Result<Value> {
     let cmd = "board.ink";
     require(s, cmd)?;
-    let high = boolean(p, "highlighter").unwrap_or(false);
+    let high = bool_opt(p, "highlighter")?.unwrap_or(false);
     let color = color_param(cmd, p)?.unwrap_or(if high { s.tool.board.highlighter } else { s.tool.board.marker });
     let (weight, opacity) = if high { HIGHLIGHTER } else { MARKER };
     if get(p, "path").is_none() && get(p, "points").is_none() {
         return Err(bad(cmd, "`path` or `points` is required"));
     }
     let page = s.page()?;
-    let select = boolean(p, "select").unwrap_or(true);
+    let select = bool_opt(p, "select")?.unwrap_or(true);
     let mut q = json!({"kind": "vector", "parent": page, "closed": false, "select": select, "name": if high { "Highlight" } else { "Ink" }, "props": {
         "fills": [], "strokes": [kition_design_color::kdm::json(color)], "strokeWeight": weight, "strokeCap": "round", "strokeJoin": "round", "strokeAlign": "center",
     }});

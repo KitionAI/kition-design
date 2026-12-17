@@ -12,7 +12,7 @@
 use serde_json::{Value, json};
 
 use crate::cmd::CommandSpec;
-use crate::params::boolean;
+use crate::params::bool_opt;
 use crate::{EngineError, Result, Session, spec};
 
 /// Registers this copy of the app as the opener of `kition-design://` links (a host installs one:
@@ -58,7 +58,7 @@ fn register(s: &mut Session, p: &Value) -> Result<Value> {
     let Some(r) = s.live.links.as_mut() else {
         return Err(EngineError::Disabled(CMD.into(), "this app doesn't register link openers: no link registrar is installed".into()));
     };
-    let on = boolean(p, "on").unwrap_or_else(|| !s.prefs.invite_links.unwrap_or_else(|| r.installed()));
+    let on = bool_opt(p, "on")?.unwrap_or_else(|| !s.prefs.invite_links.unwrap_or_else(|| r.installed()));
     r.set(on).map_err(|e| EngineError::Other(format!("couldn't {} invite links: {e}", if on { "register" } else { "unregister" })))?;
     let registered = r.registered();
     s.prefs.invite_links = Some(on);

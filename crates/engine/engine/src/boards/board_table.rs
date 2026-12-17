@@ -196,7 +196,7 @@ fn table_cmd(s: &mut Session, p: &Value) -> Result<Value> {
         (0..rows).map(|r| (0..columns).map(|c| given.get(r).and_then(|row| row.get(c)).map_or("", String::as_str)).collect()).collect();
     let (w, h) = (CELL_W * columns as f64, CELL_H * rows as f64);
     let view = &s.ds()?.view;
-    let at = (num_or(p, "x", view.cx - w / 2.0), num_or(p, "y", view.cy - h / 2.0));
+    let at = (num_or(p, "x", view.cx - w / 2.0)?, num_or(p, "y", view.cy - h / 2.0)?);
     if !(at.0.is_finite() && at.1.is_finite()) {
         return Err(bad(cmd, "`x` and `y` are finite numbers"));
     }

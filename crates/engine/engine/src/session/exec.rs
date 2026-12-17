@@ -19,7 +19,7 @@ impl Session {
     /// ([`crate::kdm`]).
     pub fn execute(&mut self, id: &str, params: &Value) -> Result<Value> {
         self.kdm_depth += 1;
-        let r = self.execute_command(id, params);
+        let r = self.execute_command(id, params).map_err(|e| e.named(id));
         self.kdm_depth -= 1;
         self.sync_all_kdm();
         r

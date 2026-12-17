@@ -617,7 +617,7 @@ fn move_to_page(s: &mut Session, p: &Value) -> Result<Value> {
 
 fn rasterize(s: &mut Session, p: &Value) -> Result<Value> {
     let ids = req_targets("object.rasterize", s, p)?;
-    let scale = num_or(p, "scale", 2.0);
+    let scale = num_or(p, "scale", 2.0)?;
     let mut out = Vec::new();
     for i in ids {
         let doc = s.doc()?;
@@ -643,7 +643,7 @@ fn rasterize(s: &mut Session, p: &Value) -> Result<Value> {
 }
 
 fn simplify(s: &mut Session, p: &Value) -> Result<Value> {
-    let tol = num_or(p, "tolerance", 0.5).max(0.01);
+    let tol = num_or(p, "tolerance", 0.5)?.max(0.01);
     for i in req_targets("vector.simplify", s, p)? {
         let doc = s.doc_mut()?;
         let n = doc.get_mut(i)?;

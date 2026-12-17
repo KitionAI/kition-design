@@ -858,7 +858,7 @@ pub fn specs() -> Vec<CommandSpec> {
                 return Err(bad("vector.edit.select", "that layer isn't being edited"));
             }
             let (v, sg, add) =
-                (indices(p, "vertices").unwrap_or_default(), indices(p, "segments").unwrap_or_default(), boolean(p, "add").unwrap_or(false));
+                (indices(p, "vertices").unwrap_or_default(), indices(p, "segments").unwrap_or_default(), bool_opt(p, "add")?.unwrap_or(false));
             let handles = handle_list(p, "handles").unwrap_or_default();
             let regions = indices(p, "regions").unwrap_or_default();
             let net = network(s.doc()?, layer).cloned().unwrap_or_default();
@@ -923,14 +923,14 @@ pub fn specs() -> Vec<CommandSpec> {
             true,
             |s, p| {
                 let sets = point_sets(s, p, true)?;
-                let d = Vec2::new(num_or(p, "dx", 0.0), num_or(p, "dy", 0.0));
+                let d = Vec2::new(num_or(p, "dx", 0.0)?, num_or(p, "dy", 0.0)?);
                 edit_sets(s, sets, |net, v, _| ops::move_vertices(net, v, d))?;
                 Ok(json!({"ok": true}))
             }
         ),
         spec!("vector.edit.nudge", "Nudge points", "{dx, dy} (page units; the selected points of every edited layer)", true, |s, p| {
             let sets = point_sets(s, &json!({}), true)?;
-            let d = Vec2::new(num_or(p, "dx", 0.0), num_or(p, "dy", 0.0));
+            let d = Vec2::new(num_or(p, "dx", 0.0)?, num_or(p, "dy", 0.0)?);
             edit_sets(s, sets, |net, v, w| ops::move_vertices(net, v, local_offset(w, d)))?;
             Ok(json!({"ok": true}))
         }),
@@ -938,7 +938,7 @@ pub fn specs() -> Vec<CommandSpec> {
             let ve = editing(s)?;
             let doc = s.doc()?;
             let cur = selection_position(doc, &ve).ok_or_else(|| bad("vector.edit.position", "select points"))?;
-            let target = Point::new(num_or(p, "x", cur.x), num_or(p, "y", cur.y));
+            let target = Point::new(num_or(p, "x", cur.x)?, num_or(p, "y", cur.y)?);
             let t = doc.node(ve.id).map(|n| n.transform).unwrap_or_default();
             let inv = t.inverse();
             let d = inv * target - inv * cur;
@@ -949,9 +949,9 @@ pub fn specs() -> Vec<CommandSpec> {
         spec!("vector.edit.setHandle", "Set handle", "{segment, start (bool), x, y (local), independent?}", true, |s, p| {
             let ve = editing(s)?;
             let seg = index("vector.edit.setHandle", p, "segment")?;
-            let start = boolean(p, "start").unwrap_or(true);
+            let start = bool_opt(p, "start")?.unwrap_or(true);
             let pt = Point::new(req_num("vector.edit.setHandle", p, "x")?, req_num("vector.edit.setHandle", p, "y")?);
-            let independent = boolean(p, "independent").unwrap_or(false);
+            let independent = bool_opt(p, "independent")?.unwrap_or(false);
             edit(s.doc_mut()?, ve.id, |net| {
                 let Some(sg) = net.segments.get(seg).copied() else { return };
                 let Some(v) = net.vertices.get(if start { sg.a } else { sg.b }).copied() else { return };
@@ -971,8 +971,8 @@ pub fn specs() -> Vec<CommandSpec> {
                     return Err(bad("vector.edit.moveHandles", "select handles"));
                 }
                 let doc = s.doc_mut()?;
-                let d = local_offset(doc.world_transform(ve.id), Vec2::new(num_or(p, "dx", 0.0), num_or(p, "dy", 0.0)));
-                let independent = boolean(p, "independent").unwrap_or(false);
+                let d = local_offset(doc.world_transform(ve.id), Vec2::new(num_or(p, "dx", 0.0)?, num_or(p, "dy", 0.0)?));
+                let independent = bool_opt(p, "independent")?.unwrap_or(false);
                 edit(doc, ve.id, |net| ops::move_handles(net, &handles, d, independent))?;
                 Ok(json!({"ok": true}))
             }
@@ -986,7 +986,7 @@ pub fn specs() -> Vec<CommandSpec> {
             Ok(json!({"ok": true}))
         }),
         spec!("vector.edit.smooth", "Smooth or sharpen points", "{vertices?, smooth? (default true)}", true, |s, p| {
-            let smooth = boolean(p, "smooth").unwrap_or(true);
+            let smooth = bool_opt(p, "smooth")?.unwrap_or(true);
             let sets = point_sets(s, p, false)?;
             edit_sets(s, sets, |net, v, _| {
                 for vi in v {
@@ -1002,7 +1002,7 @@ pub fn specs() -> Vec<CommandSpec> {
         spec!("vector.edit.bend", "Bend segment", "{segment, t (0..1), x, y (page point the curve passes through)}", true, |s, p| {
             let ve = editing(s)?;
             let seg = index("vector.edit.bend", p, "segment")?;
-            let t = num_or(p, "t", 0.5);
+            let t = num_or(p, "t", 0.5)?;
             let lp = local(s, ve.id, p, "vector.edit.bend")?;
             edit(s.doc_mut()?, ve.id, |net| ops::bend(net, seg, t, lp))?;
             Ok(json!({"ok": true}))
@@ -1010,7 +1010,7 @@ pub fn specs() -> Vec<CommandSpec> {
         spec!("vector.edit.addVertex", "Add point", "{segment, t (0..1)}", true, |s, p| {
             let ve = editing(s)?;
             let seg = index("vector.edit.addVertex", p, "segment")?;
-            let t = num_or(p, "t", 0.5);
+            let t = num_or(p, "t", 0.5)?;
             let v =
                 edit(s.doc_mut()?, ve.id, |net| ops::split_segment(net, seg, t))?.ok_or_else(|| bad("vector.edit.addVertex", "no such segment"))?;
             set_state(s, |ve| {
@@ -1097,7 +1097,7 @@ pub fn specs() -> Vec<CommandSpec> {
                 edit(s.doc_mut()?, ve.id, |net| ops::cut_vertex(net, v))?
             } else {
                 let seg = index("vector.edit.cut", p, "segment")?;
-                let t = num_or(p, "t", 0.5);
+                let t = num_or(p, "t", 0.5)?;
                 edit(s.doc_mut()?, ve.id, |net| ops::cut_segment(net, seg, t))?.map(|(a, b)| vec![a, b]).unwrap_or_default()
             };
             if ends.is_empty() {
@@ -1120,7 +1120,7 @@ pub fn specs() -> Vec<CommandSpec> {
                 let w = s.doc()?.world_transform(ve.id);
                 let inv = w.inverse();
                 let scale = w.determinant().abs().sqrt().max(1e-9);
-                let r = num_or(p, "radius", 8.0).clamp(0.01, 1e5) / scale;
+                let r = num_or(p, "radius", 8.0)?.clamp(0.01, 1e5) / scale;
                 let pts: Vec<Point> = match get(p, "points") {
                     Some(Value::Array(a)) => {
                         a.iter().filter_map(|q| Some(inv * Point::new(q.get(0).and_then(f64_of)?, q.get(1).and_then(f64_of)?))).take(10_000).collect()
@@ -1152,7 +1152,7 @@ pub fn specs() -> Vec<CommandSpec> {
             };
             let doc = s.doc()?;
             let found: Vec<(NodeId, Vec<usize>)> = ve.parts().iter().map(|part| (part.id, vertices_in_polygon(doc, part.id, &poly))).collect();
-            let add = boolean(p, "add").unwrap_or(false);
+            let add = bool_opt(p, "add")?.unwrap_or(false);
             set_state(s, |ve| {
                 if !add {
                     ve.clear_selection();
@@ -1172,7 +1172,7 @@ pub fn specs() -> Vec<CommandSpec> {
             |s, p| {
                 let ve = editing(s)?;
                 let pt = Point::new(req_num("vector.edit.pen", p, "x")?, req_num("vector.edit.pen", p, "y")?);
-                let drag = Vec2::new(num_or(p, "dx", 0.0), num_or(p, "dy", 0.0));
+                let drag = Vec2::new(num_or(p, "dx", 0.0)?, num_or(p, "dy", 0.0)?);
                 let v = s.pen_click(&ve, pt, drag, 1.0)?;
                 Ok(json!({"vertex": v}))
             }

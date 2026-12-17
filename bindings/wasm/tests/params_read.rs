@@ -10,7 +10,8 @@ use std::path::Path;
 use kition_design_kit::DesignDocument;
 use kition_kit::KitDocument;
 
-const HELPERS: &[&str] = &["string", "get", "num", "num_or", "boolean", "id", "row", "indices", "color", "handle_list", "shape", "line", "blend"];
+const HELPERS: &[&str] =
+    &["string", "get", "num", "num_or", "num_opt", "boolean", "bool_opt", "id", "row", "indices", "color", "handle_list", "shape", "line", "blend"];
 
 /// Keys a run function reads that the kit leaves out of the command's schema on purpose: the kit
 /// reaches no file system, so a `path` naming a file to read or write is not offered (KHP A28;

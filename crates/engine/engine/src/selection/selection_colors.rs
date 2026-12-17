@@ -167,7 +167,10 @@ fn checked_targets(s: &Session, p: &Value, cmd: &str) -> Result<Vec<PaintTarget>
 fn set_paint(s: &mut Session, p: &Value) -> Result<Value> {
     const CMD: &str = "select.setPaint";
     let targets = checked_targets(s, p, CMD)?;
-    let paint = get(p, "paint").and_then(paint_of).ok_or_else(|| bad(CMD, "`paint` must be a paint"))?;
+    let paint = match get(p, "paint") {
+        Some(v) => crate::params::paint_at(CMD, "paint", "a paint", v)?,
+        None => return Err(bad(CMD, "`paint` must be a paint")),
+    };
     for target in &targets {
         let mut paints = target.paints(s.doc()?).ok_or_else(|| bad(CMD, "invalid target"))?;
         let Some(slot) = paints.get_mut(target.index) else { return Err(bad(CMD, "invalid paint index")) };

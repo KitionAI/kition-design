@@ -44,6 +44,7 @@ pub fn effects_from(cmd: &str, v: &Value) -> Result<Vec<Effect>> {
     for (i, given) in v.as_array().into_iter().flatten().enumerate() {
         refuse_ignored_effect_keys(cmd, &format!("effects[{i}]"), given, |v| serde_json::from_value(v.clone()).ok())?;
     }
+    read_as::<Vec<Effect>>(cmd, "effects", v)?;
     Ok(effects)
 }
 
@@ -52,6 +53,7 @@ pub fn effect_from(cmd: &str, p: &Value, key: &str) -> Result<Option<Effect>> {
     let Some(v) = get(p, key) else { return Ok(None) };
     let effect: Effect = serde_json::from_value(v.clone()).map_err(|e| bad(cmd, format!("`{key}`: {e}")))?;
     refuse_ignored_effect_keys(cmd, &format!("`{key}`"), v, |v| serde_json::from_value(v.clone()).ok())?;
+    read_as::<Effect>(cmd, key, v)?;
     Ok(Some(effect))
 }
 
@@ -77,6 +79,22 @@ fn refuse_ignored_effect_keys(cmd: &str, at: &str, given: &Value, parse: impl Fn
     let kind = takes.get("kind").and_then(Value::as_str).unwrap_or("effect").to_string();
     let names: Vec<&str> = takes.as_object().into_iter().flatten().map(|(k, _)| k.as_str()).collect();
     Err(bad(cmd, format!("{at}: unknown properties: {} (a {kind} takes {})", ignored.join(", "), names.join(", "))))
+}
+
+/// Property `k`'s number `v`; `d` for `null`. Any other value that is no number is refused.
+fn number_or(cmd: &str, k: &str, v: &Value, d: f64) -> Result<f64> {
+    if v.is_null() {
+        return Ok(d);
+    }
+    f64_of(v).ok_or_else(|| bad(cmd, format!("`{k}` must be a number (got {})", shown(v))))
+}
+
+/// Property `k`'s boolean `v`; `false` for `null`. Any other value is refused.
+fn flag(cmd: &str, k: &str, v: &Value) -> Result<bool> {
+    if v.is_null() {
+        return Ok(false);
+    }
+    v.as_bool().ok_or_else(|| bad(cmd, format!("`{k}` must be true or false (got {})", shown(v))))
 }
 
 pub(crate) fn enum_of<T: serde::de::DeserializeOwned>(v: &Value) -> Option<T> {
@@ -468,9 +486,7 @@ pub fn apply(cmd: &str, doc: &mut Document, id: NodeId, props: &Map<String, Valu
                 let b = v.as_str().and_then(kition_design_color::BlendMode::from_name).ok_or_else(|| bad(cmd, "unknown blend mode"))?;
                 doc.get_mut(id)?.blend = b;
             }
-            "fills" => {
-                set_paints(doc.get_mut(id)?, true, paints_of(v).ok_or_else(|| bad(cmd, crate::params::not_paints("fills", "paints or colours", v)))?)
-            }
+            "fills" => set_paints(doc.get_mut(id)?, true, crate::params::paints_at(cmd, "fills", "paints or colours", v)?),
             "fill" => {
                 if paint_none(v) {
                     set_paints(doc.get_mut(id)?, true, vec![]);
@@ -479,11 +495,7 @@ pub fn apply(cmd: &str, doc: &mut Document, id: NodeId, props: &Map<String, Valu
                     set_paints(doc.get_mut(id)?, true, vec![Paint::solid(c)]);
                 }
             }
-            "strokes" => set_paints(
-                doc.get_mut(id)?,
-                false,
-                paints_of(v).ok_or_else(|| bad(cmd, crate::params::not_paints("strokes", "paints or colours", v)))?,
-            ),
+            "strokes" => set_paints(doc.get_mut(id)?, false, crate::params::paints_at(cmd, "strokes", "paints or colours", v)?),
             "stroke" => {
                 if paint_none(v) {
                     set_paints(doc.get_mut(id)?, false, vec![]);
@@ -521,13 +533,22 @@ pub fn apply(cmd: &str, doc: &mut Document, id: NodeId, props: &Map<String, Valu
             "startCap" => doc.get_mut(id)?.stroke.cap_start = enum_of(v).ok_or_else(|| bad(cmd, "unknown stroke cap"))?,
             "endCap" => doc.get_mut(id)?.stroke.cap_end = enum_of(v).ok_or_else(|| bad(cmd, "unknown stroke cap"))?,
             "strokeJoin" => doc.get_mut(id)?.stroke.join = enum_of(v).ok_or_else(|| bad(cmd, "strokeJoin: miter|bevel|round"))?,
-            "miterLimit" => doc.get_mut(id)?.stroke.miter_limit = f64_of(v).unwrap_or(4.0).clamp(1.0, 100.0),
+            "miterLimit" => doc.get_mut(id)?.stroke.miter_limit = number_or(cmd, k, v, 4.0)?.clamp(1.0, 100.0),
             "miterAngle" => {
                 let deg = f64_of(v).ok_or_else(|| bad(cmd, "`miterAngle` must be degrees"))?;
                 doc.get_mut(id)?.stroke.miter_limit = StrokeProps::miter_limit_for(deg);
             }
             "dashes" => {
-                let d: Vec<f64> = v.as_array().map(|a| a.iter().filter_map(f64_of).map(|x| x.max(0.0)).collect()).unwrap_or_default();
+                let d: Vec<f64> = match v {
+                    Value::Null => Vec::new(),
+                    Value::Array(a) => a
+                        .iter()
+                        .map(|x| {
+                            f64_of(x).map(|x| x.max(0.0)).ok_or_else(|| bad(cmd, format!("`dashes` must be a list of numbers (got {})", shown(v))))
+                        })
+                        .collect::<Result<_>>()?,
+                    _ => return Err(bad(cmd, format!("`dashes` must be a list of numbers (got {})", shown(v)))),
+                };
                 doc.get_mut(id)?.stroke.dashes = d;
             }
             "widthProfile" => doc.get_mut(id)?.stroke.width_profile = width_profile_of(v).ok_or_else(|| bad(cmd, WIDTH_PROFILE_HELP))?,
@@ -551,10 +572,10 @@ pub fn apply(cmd: &str, doc: &mut Document, id: NodeId, props: &Map<String, Valu
                     *slot = r;
                 }
             }
-            "cornerSmoothing" => doc.get_mut(id)?.corners.smoothing = f64_of(v).unwrap_or(0.0).clamp(0.0, 1.0),
+            "cornerSmoothing" => doc.get_mut(id)?.corners.smoothing = number_or(cmd, k, v, 0.0)?.clamp(0.0, 1.0),
             "effects" => doc.get_mut(id)?.effects = effects_from(cmd, v)?,
             "clip" | "clipsContent" => doc.get_mut(id)?.clip = v.as_bool().ok_or_else(|| bad(cmd, "`clip` must be a boolean"))?,
-            "isMask" => doc.get_mut(id)?.is_mask = v.as_bool().unwrap_or(false),
+            "isMask" => doc.get_mut(id)?.is_mask = flag(cmd, k, v)?,
             "devStatus" => {
                 let st = if v.is_null() {
                     Some(DevStatus::None)
@@ -597,7 +618,7 @@ pub fn apply(cmd: &str, doc: &mut Document, id: NodeId, props: &Map<String, Valu
                         };
                         ensure_layout(n).mode = mode;
                     }
-                    Value::Object(_) => n.layout = Some(serde_json::from_value(v.clone()).map_err(|e| bad(cmd, format!("layout: {e}")))?),
+                    Value::Object(_) => n.layout = Some(read_as(cmd, "layout", v)?),
                     _ => return Err(bad(cmd, "layout: none|horizontal|vertical|grid|{...}")),
                 }
             }
@@ -619,13 +640,13 @@ pub fn apply(cmd: &str, doc: &mut Document, id: NodeId, props: &Map<String, Valu
                 }
             }
             "paddingHorizontal" => {
-                let val = f64_of(v).unwrap_or(0.0).max(0.0);
+                let val = number_or(cmd, k, v, 0.0)?.max(0.0);
                 let l = layout_mut(cmd, k, doc.get_mut(id)?)?;
                 l.padding[1] = val;
                 l.padding[3] = val;
             }
             "paddingVertical" => {
-                let val = f64_of(v).unwrap_or(0.0).max(0.0);
+                let val = number_or(cmd, k, v, 0.0)?.max(0.0);
                 let l = layout_mut(cmd, k, doc.get_mut(id)?)?;
                 l.padding[0] = val;
                 l.padding[2] = val;
@@ -640,7 +661,7 @@ pub fn apply(cmd: &str, doc: &mut Document, id: NodeId, props: &Map<String, Valu
             "contentAlign" | "counterAxisAlignContent" => {
                 layout_mut(cmd, k, doc.get_mut(id)?)?.content_align = enum_of(v).ok_or_else(|| bad(cmd, "contentAlign: auto|spaceBetween"))?
             }
-            "wrap" => layout_mut(cmd, k, doc.get_mut(id)?)?.wrap = v.as_bool().unwrap_or(false),
+            "wrap" => layout_mut(cmd, k, doc.get_mut(id)?)?.wrap = flag(cmd, k, v)?,
             "gridColumns" | "gridRows" => {
                 let count = f64_of(v).ok_or_else(|| bad(cmd, format!("`{k}` must be a number")))?.clamp(1.0, 1000.0) as u32;
                 let l = layout_mut(cmd, k, doc.get_mut(id)?)?;
@@ -650,8 +671,8 @@ pub fn apply(cmd: &str, doc: &mut Document, id: NodeId, props: &Map<String, Valu
                 *n = count;
                 tracks.truncate(count as usize);
             }
-            "strokesIncluded" => layout_mut(cmd, k, doc.get_mut(id)?)?.strokes_included = v.as_bool().unwrap_or(false),
-            "reverseZ" => layout_mut(cmd, k, doc.get_mut(id)?)?.reverse_z = v.as_bool().unwrap_or(false),
+            "strokesIncluded" => layout_mut(cmd, k, doc.get_mut(id)?)?.strokes_included = flag(cmd, k, v)?,
+            "reverseZ" => layout_mut(cmd, k, doc.get_mut(id)?)?.reverse_z = flag(cmd, k, v)?,
             "sizingH" | "layoutSizingHorizontal" => {
                 let s = sizing(v).ok_or_else(|| bad(cmd, "sizing: fixed|hug|fill"))?;
                 set_sizing(cmd, doc, id, s, true)?;
@@ -733,6 +754,12 @@ pub fn apply(cmd: &str, doc: &mut Document, id: NodeId, props: &Map<String, Valu
                 }
             }
             "constraints" => {
+                let Some(members) = v.as_object() else {
+                    return Err(bad(cmd, format!("`constraints` must be {{horizontal, vertical}} (got {})", shown(v))));
+                };
+                if let Some(other) = members.keys().find(|m| !matches!(m.as_str(), "horizontal" | "vertical")) {
+                    return Err(bad(cmd, format!("`constraints.{other}` is no member of `constraints`: it takes horizontal, vertical")));
+                }
                 let n = doc.get_mut(id)?;
                 if let Some(h) = v.get("horizontal") {
                     n.constraints.horizontal = enum_of(h).ok_or_else(|| bad(cmd, "horizontal: left|right|leftRight|center|scale"))?;
@@ -741,16 +768,12 @@ pub fn apply(cmd: &str, doc: &mut Document, id: NodeId, props: &Map<String, Valu
                     n.constraints.vertical = enum_of(vv).ok_or_else(|| bad(cmd, "vertical: top|bottom|topBottom|center|scale"))?;
                 }
             }
-            "grids" | "layoutGrids" => doc.get_mut(id)?.grids = serde_json::from_value(v.clone()).map_err(|e| bad(cmd, format!("grids: {e}")))?,
-            "exports" | "exportSettings" => {
-                doc.get_mut(id)?.exports = serde_json::from_value(v.clone()).map_err(|e| bad(cmd, format!("exports: {e}")))?
-            }
-            "interactions" => {
-                doc.get_mut(id)?.interactions = serde_json::from_value(v.clone()).map_err(|e| bad(cmd, format!("interactions: {e}")))?
-            }
+            "grids" | "layoutGrids" => doc.get_mut(id)?.grids = read_as(cmd, k, v)?,
+            "exports" | "exportSettings" => doc.get_mut(id)?.exports = read_as(cmd, k, v)?,
+            "interactions" => doc.get_mut(id)?.interactions = read_as(cmd, k, v)?,
             "overflow" => doc.get_mut(id)?.overflow = enum_of(v).ok_or_else(|| bad(cmd, "overflow: none|horizontal|vertical|both"))?,
             "scrollPosition" => doc.get_mut(id)?.scroll_position = enum_of(v).ok_or_else(|| bad(cmd, "scrollPosition: scrolls|fixed|sticky"))?,
-            "constrainProportions" => doc.get_mut(id)?.constrain_proportions = v.as_bool().unwrap_or(false),
+            "constrainProportions" => doc.get_mut(id)?.constrain_proportions = flag(cmd, k, v)?,
             "characters" | "text" => {
                 let s = string_val(v).ok_or_else(|| bad(cmd, "`characters` must be a string"))?;
                 let n = doc.get_mut(id)?;
@@ -789,8 +812,8 @@ pub fn apply(cmd: &str, doc: &mut Document, id: NodeId, props: &Map<String, Valu
                 text_mut(cmd, doc.get_mut(id)?)?.auto_resize =
                     enum_of(v).ok_or_else(|| bad(cmd, "textAutoResize: widthAndHeight|height|none|truncate"))?
             }
-            "paragraphSpacing" => text_mut(cmd, doc.get_mut(id)?)?.paragraph_spacing = f64_of(v).unwrap_or(0.0).max(0.0),
-            "paragraphIndent" => text_mut(cmd, doc.get_mut(id)?)?.paragraph_indent = f64_of(v).unwrap_or(0.0).max(0.0),
+            "paragraphSpacing" => text_mut(cmd, doc.get_mut(id)?)?.paragraph_spacing = number_or(cmd, k, v, 0.0)?.max(0.0),
+            "paragraphIndent" => text_mut(cmd, doc.get_mut(id)?)?.paragraph_indent = number_or(cmd, k, v, 0.0)?.max(0.0),
             "listStyle" | "indentation" => {
                 let t = text_mut(cmd, doc.get_mut(id)?)?;
                 let (start, end) = range_of(props, t.char_count());
@@ -802,14 +825,14 @@ pub fn apply(cmd: &str, doc: &mut Document, id: NodeId, props: &Map<String, Valu
                     t.set_para_lists(start, end, |p| p.indent = d.clamp(0.0, f64::from(MAX_LIST_INDENT)) as u8);
                 }
             }
-            "listSpacing" => text_mut(cmd, doc.get_mut(id)?)?.list_spacing = f64_of(v).filter(|s| s.is_finite()).unwrap_or(0.0).clamp(0.0, 10_000.0),
+            "listSpacing" => text_mut(cmd, doc.get_mut(id)?)?.list_spacing = number_or(cmd, k, v, 0.0)?.clamp(0.0, 10_000.0),
             "hangingPunctuation" | "hangingList" => {
                 let on = v.as_bool().ok_or_else(|| bad(cmd, format!("`{k}` must be true or false")))?;
                 let t = text_mut(cmd, doc.get_mut(id)?)?;
                 *if k == "hangingList" { &mut t.hanging_list } else { &mut t.hanging_punctuation } = on;
             }
             "leadingTrim" => text_mut(cmd, doc.get_mut(id)?)?.leading_trim = enum_of(v).ok_or_else(|| bad(cmd, "leadingTrim: none|capHeight"))?,
-            "maxLines" => text_mut(cmd, doc.get_mut(id)?)?.max_lines = f64_of(v).unwrap_or(0.0).clamp(0.0, 10_000.0) as u32,
+            "maxLines" => text_mut(cmd, doc.get_mut(id)?)?.max_lines = number_or(cmd, k, v, 0.0)?.clamp(0.0, 10_000.0) as u32,
             "features" | "textFeatures" | "fontFeatures" | "openTypeFeatures" => {
                 let f = features_of(cmd, v)?;
                 let t = text_mut(cmd, doc.get_mut(id)?)?;
@@ -831,7 +854,7 @@ pub fn apply(cmd: &str, doc: &mut Document, id: NodeId, props: &Map<String, Valu
                 }
             }
             "innerRadius" | "ratio" => {
-                let r = f64_of(v).unwrap_or(0.38);
+                let r = number_or(cmd, k, v, 0.38)?;
                 let r = if r > 1.0 { r / 100.0 } else { r };
                 match &mut doc.get_mut(id)?.kind {
                     NodeKind::Star { inner_ratio, .. } => *inner_ratio = r.clamp(0.0, 1.0),
@@ -913,7 +936,7 @@ pub fn apply(cmd: &str, doc: &mut Document, id: NodeId, props: &Map<String, Valu
             "operandOperation" => set_operand_op(doc, id, v, cmd)?,
             "sectionContentsHidden" => {
                 if let NodeKind::Section { contents_hidden } = &mut doc.get_mut(id)?.kind {
-                    *contents_hidden = v.as_bool().unwrap_or(false);
+                    *contents_hidden = flag(cmd, k, v)?;
                 }
             }
             "background" => {
@@ -1109,11 +1132,7 @@ pub fn apply_text_style(cmd: &str, t: &mut TextData, start: usize, end: usize, k
             t.restyle(start, end, |s| s.link = l.clone());
         }
         "textFills" => {
-            let p = if v.is_null() {
-                None
-            } else {
-                Some(paints_of(v).ok_or_else(|| bad(cmd, crate::params::not_paints("textFills", "paints or colours", v)))?)
-            };
+            let p = if v.is_null() { None } else { Some(crate::params::paints_at(cmd, "textFills", "paints or colours", v)?) };
             t.restyle(start, end, |s| s.fills = p.clone());
         }
         _ => {}

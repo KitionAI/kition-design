@@ -163,9 +163,9 @@ pub(super) fn opacity_keys(s: &mut Session, p: &Value) -> Result<Value> {
 }
 
 pub(super) fn nudge(s: &mut Session, p: &Value) -> Result<Value> {
-    let big = boolean(p, "big").unwrap_or(false);
+    let big = bool_opt(p, "big")?.unwrap_or(false);
     let k = if big { s.prefs.nudge_big } else { s.prefs.nudge_small };
-    let (ux, uy) = (num_or(p, "dx", 0.0), num_or(p, "dy", 0.0));
+    let (ux, uy) = (num_or(p, "dx", 0.0)?, num_or(p, "dy", 0.0)?);
     let (dx, dy) = (ux * k, uy * k);
     let ids = req_targets("transform.nudge", s, p)?;
     // Edit a copy and keep it only if something moved, so an arrow that can't move anything adds
@@ -201,9 +201,9 @@ pub(super) fn nudge(s: &mut Session, p: &Value) -> Result<Value> {
 }
 
 pub(super) fn nudge_size(s: &mut Session, p: &Value) -> Result<Value> {
-    let big = boolean(p, "big").unwrap_or(false);
+    let big = bool_opt(p, "big")?.unwrap_or(false);
     let k = if big { s.prefs.nudge_big } else { s.prefs.nudge_small };
-    let (dw, dh) = (num_or(p, "dw", 0.0) * k, num_or(p, "dh", 0.0) * k);
+    let (dw, dh) = (num_or(p, "dw", 0.0)? * k, num_or(p, "dh", 0.0)? * k);
     let ids = req_targets("transform.nudgeSize", s, p)?;
     let ids = roots(s.doc()?, &ids);
     for i in ids {

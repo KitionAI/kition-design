@@ -366,7 +366,7 @@ fn vd_compat_param(cmd: &str, p: &Value) -> Result<Option<VdCompat>> {
 fn close(s: &mut Session, p: &Value) -> Result<Value> {
     let i = if get(p, "index").is_none() { s.active } else { req_index("file.close", p, "index")? };
     let Some(ds) = s.docs.get(i) else { return Err(bad("file.close", "no such document")) };
-    if ds.is_dirty() && !boolean(p, "force").unwrap_or(false) {
+    if ds.is_dirty() && !bool_opt(p, "force")?.unwrap_or(false) {
         s.request_ui("dialog.unsaved", json!({"index": i}));
         return Err(EngineError::Disabled("file.close".into(), "the document has unsaved changes (pass force: true to discard)".into()));
     }

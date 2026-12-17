@@ -159,7 +159,7 @@ pub fn specs() -> Vec<CommandSpec> {
         spec!("guide.add", "Add guide", "{vertical (bool), offset, frame? | page?} → {index}", true, |s, p| {
             let owner = guide_owner(s, "guide.add", p)?;
             let offset = req_num("guide.add", p, "offset")?.clamp(-1e7, 1e7);
-            let g = Guide { vertical: boolean(p, "vertical").unwrap_or(true), offset };
+            let g = Guide { vertical: bool_opt(p, "vertical")?.unwrap_or(true), offset };
             let guides = s.doc_mut()?.get_mut(owner)?.guides_mut();
             if guides.len() >= 10_000 {
                 return Err(bad("guide.add", "too many guides"));

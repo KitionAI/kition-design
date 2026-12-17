@@ -40,7 +40,7 @@ fn fill(s: &mut Session, p: &Value) -> Result<Value> {
         Some(Value::Array(a)) if a.iter().all(Value::is_object) && a.len() <= MAX_ROWS => a.clone(),
         _ => return Err(bad(CMD, "rows: an array of objects (up to 500)")),
     };
-    let gap = num_or(p, "gap", 100.0);
+    let gap = num_or(p, "gap", 100.0)?;
     if !gap.is_finite() {
         return Err(bad(CMD, "gap: a number"));
     }
@@ -73,7 +73,7 @@ fn fill(s: &mut Session, p: &Value) -> Result<Value> {
     // Exports after the edits landed: a failed edit writes no files. A failed export keeps the
     // copies (one undo step removes them) and is reported with the files that were written.
     if let Some(dir) = string(p, "dir") {
-        export_copies(s, &ids, &dir, (&format, num_or(p, "scale", 1.0)), &mut out);
+        export_copies(s, &ids, &dir, (&format, num_or(p, "scale", 1.0)?), &mut out);
     }
     Ok(out)
 }
