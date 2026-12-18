@@ -292,6 +292,7 @@ features:
     commands: [object.frameSelection, arrange.group, arrange.ungroup, object.removeFrame, object.resizeToFit, object.mask, object.releaseMask, object.setThumbnail, object.flipH, object.flipV, object.rotate180, object.rotateLeft, object.rotateRight, object.rasterize, object.toggleVisible, object.toggleLock, object.hideOthers, layer.collapseAll, object.removeFill, object.removeStroke, object.swapFillStroke, object.rename, object.batchRename, object.moveToPage, frame.add, frame.swapOrientation, frame.presets, object.opacityKeys, object.convertToGroup, object.convertToFrame, object.convertToSection, object.wrapInSection, section.toggleContents]
     paths: [crates/engine/engine/src/cmd/structure.rs, bindings/wasm/src/lists/menu.rs, crates/engine/engine/src/cmd/edit.rs, crates/engine/engine/src/cmd/arrange.rs]
     target: "Figma"
+    cases: [design.object.frame-group/save-reopen]
     gap: "The engine has these commands; no case yet shows the area working end to end in the editor and surviving save and reopen."
     since: "2026-11-17"
   - id: design.layout.auto
@@ -302,6 +303,7 @@ features:
     commands: [layout.add, layout.remove, layout.suggest, grid.add, grid.remove, grid.move, layout.setTrack]
     paths: [crates/engine/engine/src/cmd/structure.rs, crates/engine/engine/src/cmd/edit.rs, bindings/wasm/examples/conformance.rs, bindings/wasm/src/lists/menu.rs]
     target: "Figma"
+    cases: [design.layout.auto/save-reopen]
     gap: "The engine has these commands; no case yet shows the area working end to end in the editor and surviving save and reopen."
     since: "2026-11-17"
   - id: design.component.manage
@@ -332,6 +334,7 @@ features:
     commands: [arrange.bringToFront, arrange.bringForward, arrange.sendBackward, arrange.sendToBack, align.left, align.hcenter, align.right, align.top, align.vcenter, align.bottom, distribute.horizontal, distribute.vertical, arrange.tidy, arrange.packH, arrange.packV, arrange.roundToPixels, arrange.spacing, arrange.reorder]
     paths: [crates/engine/engine/src/cmd/arrange.rs, bindings/wasm/src/lists/menu.rs, bindings/wasm/src/check.rs]
     target: "Figma"
+    cases: [design.object.arrange/save-reopen]
     gap: "The engine has these commands; no case yet shows the area working end to end in the editor and surviving save and reopen."
     since: "2026-11-17"
   - id: design.vector.edit
@@ -352,6 +355,7 @@ features:
     commands: [bool.union, bool.subtract, bool.intersect, bool.exclude, bool.flatten, shapeBuilder.regions, shapeBuilder.merge, shapeBuilder.remove, shapeBuilder.mode]
     paths: [crates/engine/engine/src/cmd/structure.rs, crates/engine/engine/src/canvas/shapebuilder.rs, bindings/wasm/src/query.rs]
     target: "Figma"
+    cases: [design.vector.boolean/save-reopen]
     gap: "The engine has these commands; no case yet shows the area working end to end in the editor and surviving save and reopen."
     since: "2026-11-17"
   - id: design.text.format
@@ -402,6 +406,7 @@ features:
     commands: [shape.rectangle, shape.ellipse, shape.polygon, shape.star, shape.line, shape.arrow]
     paths: [crates/engine/engine/src/cmd/create.rs, crates/engine/engine/src/dev/codegen.rs, bindings/wasm/examples/conformance.rs, crates/engine/engine/src/cmd/layout.rs]
     target: "Figma"
+    cases: [design.shape.primitives/save-reopen]
     gap: "The engine has these commands; no case yet shows the area working end to end in the editor and surviving save and reopen."
     since: "2026-11-17"
   - id: design.prototype.movie
@@ -439,7 +444,7 @@ features:
     status: partial
     commands: [transform.nudge, transform.nudgeSize, transform.move, transform.moveTo, transform.rotate, transform.rotationOrigin, transform.setRotationOrigin, transform.scale, transform.resize]
     paths: [crates/engine/engine/src/cmd/arrange.rs, bindings/wasm/src/tools.rs, crates/engine/engine/src/canvas/rotation_origin.rs, crates/engine/engine/src/cmd/edit.rs]
-    cases: [regressions/issue-linux-scrub-jump, regressions/issue-mixed-weight-scrub-repeat, design.text.format/missing-fonts]
+    cases: [regressions/issue-linux-scrub-jump, regressions/issue-mixed-weight-scrub-repeat, design.text.format/missing-fonts, design.object.transform/save-reopen]
     target: "Figma"
     gap: "The engine has these commands; no case yet shows the area working end to end in the editor and surviving save and reopen."
     since: "2026-11-17"

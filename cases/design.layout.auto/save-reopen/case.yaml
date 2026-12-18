@@ -1,0 +1,17 @@
+format: 1
+id: design.layout.auto/save-reopen
+feature: design.layout.auto
+intent: >-
+  Auto layout added with a direction or suggested from the layers, auto layout removed, layout grids added, reordered and removed, and grid track sizes survive saving and reopening the .kdesign file (same content, bytes and path).
+layer: gate
+source:
+  kind: synthetic
+  from: "crates/engine/engine/src/roundtrip_tests.rs"
+  license: Apache-2.0
+input: []
+steps:
+  - cargo-test: { package: "kition-design-engine", filter: "roundtrip_tests::auto_layout_and_layout_grids_survive_save_and_reopen" }
+expected:
+  - actual: out:exit
+    compare: exit
+since: "2026-12-18"

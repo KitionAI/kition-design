@@ -1,0 +1,17 @@
+format: 1
+id: design.object.transform/save-reopen
+feature: design.object.transform
+intent: >-
+  Positions, sizes, rotations and scaled strokes set by nudging, moving, rotating, scaling and resizing survive saving and reopening the .kdesign file (same content, bytes and path).
+layer: gate
+source:
+  kind: synthetic
+  from: "crates/engine/engine/src/roundtrip_tests.rs"
+  license: Apache-2.0
+input: []
+steps:
+  - cargo-test: { package: "kition-design-engine", filter: "roundtrip_tests::nudges_moves_rotations_and_resizes_survive_save_and_reopen" }
+expected:
+  - actual: out:exit
+    compare: exit
+since: "2026-12-18"
