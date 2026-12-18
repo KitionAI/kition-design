@@ -1,0 +1,18 @@
+format: 1
+id: design.object.frame-group/save-reopen
+feature: design.object.frame-group
+intent: >-
+  Frames made from a preset and turned to portrait, the file thumbnail, groups, frames and sections made, removed, converted or resized to fit from the Object menu, masks and hidden section contents survive saving and reopening the .kdesign file (same content, bytes and path). So do layers flipped, turned, rasterized, hidden, locked, renamed, faded or moved to another page, and layers whose fill or stroke was removed or swapped.
+layer: gate
+source:
+  kind: synthetic
+  from: "crates/engine/engine/src/roundtrip_tests.rs"
+  license: Apache-2.0
+input: []
+steps:
+  - cargo-test: { package: "kition-design-engine", filter: "roundtrip_tests::frames_groups_masks_and_sections_survive_save_and_reopen" }
+  - cargo-test: { package: "kition-design-engine", filter: "roundtrip_tests::object_menu_edits_survive_save_and_reopen" }
+expected:
+  - actual: out:exit
+    compare: exit
+since: "2026-12-18"

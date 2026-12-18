@@ -1,0 +1,20 @@
+format: 1
+id: design.vector.edit/save-reopen
+feature: design.vector.edit
+intent: >-
+  Vector paths flattened, outlined, joined, simplified, reversed, offset and given fill rules, and points moved, styled, added, deleted, cut, erased, filled, drawn with the pen, transformed and given width points survive saving and reopening the .kdesign file (same content, bytes and path).
+layer: gate
+source:
+  kind: synthetic
+  from: "crates/engine/engine/src/roundtrip_tests.rs"
+  license: Apache-2.0
+input: []
+steps:
+  - cargo-test: { package: "kition-design-engine", filter: "roundtrip_tests::vector_paths_survive_save_and_reopen" }
+  - cargo-test: { package: "kition-design-engine", filter: "roundtrip_tests::vector_point_edits_survive_save_and_reopen" }
+  - cargo-test: { package: "kition-design-engine", filter: "roundtrip_tests::vector_pen_cuts_erasing_fills_and_width_points_survive_save_and_reopen" }
+  - cargo-test: { package: "kition-design-engine", filter: "roundtrip_tests::vector_point_transforms_survive_save_and_reopen" }
+expected:
+  - actual: out:exit
+    compare: exit
+since: "2026-12-18"

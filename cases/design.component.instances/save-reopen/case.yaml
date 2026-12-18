@@ -1,0 +1,17 @@
+format: 1
+id: design.component.instances/save-reopen
+feature: design.component.instances
+intent: >-
+  Instances added and placed, their text and variant property values, content inserted into slots and slots reset, and instances swapped by id and at a page point survive saving and reopening the .kdesign file (same content, bytes and path).
+layer: gate
+source:
+  kind: synthetic
+  from: "crates/engine/engine/src/roundtrip_tests.rs"
+  license: Apache-2.0
+input: []
+steps:
+  - cargo-test: { package: "kition-design-engine", filter: "roundtrip_tests::instances_slots_swaps_and_properties_survive_save_and_reopen" }
+expected:
+  - actual: out:exit
+    compare: exit
+since: "2026-12-18"

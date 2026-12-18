@@ -1,0 +1,17 @@
+format: 1
+id: design.page.manage/save-reopen
+feature: design.page.manage
+intent: >-
+  Pages added, renamed, coloured, duplicated with their layers, deleted and reordered, and a divider, survive saving and reopening the .kdesign file (same content, bytes and path).
+layer: gate
+source:
+  kind: synthetic
+  from: "crates/engine/engine/src/roundtrip_tests.rs"
+  license: Apache-2.0
+input: []
+steps:
+  - cargo-test: { package: "kition-design-engine", filter: "roundtrip_tests::pages_survive_save_and_reopen" }
+expected:
+  - actual: out:exit
+    compare: exit
+since: "2026-12-18"

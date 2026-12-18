@@ -1,0 +1,17 @@
+format: 1
+id: design.paint.fill-stroke/save-reopen
+feature: design.paint.fill-stroke
+intent: >-
+  Fills and strokes added, set, reordered, removed, copied and pasted, a pattern fill, a stroke width profile and a brush survive saving and reopening the .kdesign file (same content, bytes and path), and the document colours read the same after the reopen.
+layer: gate
+source:
+  kind: synthetic
+  from: "crates/engine/engine/src/roundtrip_tests.rs"
+  license: Apache-2.0
+input: []
+steps:
+  - cargo-test: { package: "kition-design-engine", filter: "roundtrip_tests::fills_and_strokes_survive_save_and_reopen" }
+expected:
+  - actual: out:exit
+    compare: exit
+since: "2026-12-18"

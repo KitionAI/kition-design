@@ -1,0 +1,17 @@
+format: 1
+id: design.style.manage/save-reopen
+feature: design.style.manage
+intent: >-
+  Paint, effect and text styles made from layers, applied, detached, edited, bound to a variable, duplicated, moved, renamed by folder and deleted survive saving and reopening the .kdesign file (same content, bytes and path).
+layer: gate
+source:
+  kind: synthetic
+  from: "crates/engine/engine/src/roundtrip_tests.rs"
+  license: Apache-2.0
+input: []
+steps:
+  - cargo-test: { package: "kition-design-engine", filter: "roundtrip_tests::shared_styles_survive_save_and_reopen" }
+expected:
+  - actual: out:exit
+    compare: exit
+since: "2026-12-18"
