@@ -1,0 +1,17 @@
+format: 1
+id: design.vector.boolean/save-reopen
+feature: design.vector.boolean
+intent: >-
+  Boolean groups of each operation, an operand's own operation, a flattened boolean group and the shapes the shape builder merged or cut survive saving and reopening the .kdesign file (same content, bytes and path), and the shape builder's regions read the same afterwards.
+layer: gate
+source:
+  kind: synthetic
+  from: "crates/engine/engine/src/roundtrip_tests.rs"
+  license: Apache-2.0
+input: []
+steps:
+  - cargo-test: { package: "kition-design-engine", filter: "roundtrip_tests::boolean_groups_and_shape_builder_survive_save_and_reopen" }
+expected:
+  - actual: out:exit
+    compare: exit
+since: "2026-12-18"
