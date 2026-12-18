@@ -1,0 +1,17 @@
+format: 1
+id: design.object.arrange/save-reopen
+feature: design.object.arrange
+intent: >-
+  Stacking order, alignment, distribution, packing, tidy up, whole-pixel positions, spacing and reordering set by the Arrange commands survive saving and reopening the .kdesign file (same content, bytes and path).
+layer: gate
+source:
+  kind: synthetic
+  from: "crates/engine/engine/src/roundtrip_tests.rs"
+  license: Apache-2.0
+input: []
+steps:
+  - cargo-test: { package: "kition-design-engine", filter: "roundtrip_tests::layer_order_alignment_and_spacing_survive_save_and_reopen" }
+expected:
+  - actual: out:exit
+    compare: exit
+since: "2026-12-18"
