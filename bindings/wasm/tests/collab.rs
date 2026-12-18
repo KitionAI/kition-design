@@ -742,3 +742,33 @@ fn the_object_model_members_describe_and_run_a_batch() {
     let refused = doc.model_batch("not json").unwrap_err();
     assert!(refused.contains("invalid-op"), "{refused}");
 }
+
+/// A commenter's thread lives in the stored replica alone (a read-only document's file is never
+/// written, Kit UI protocol UI-R7): opened again with the `.kdesign` unchanged since
+/// (`fileUnchanged`), the replica's threads stay and the design opens clean; with a file changed
+/// since, the file wins, its comments with it.
+#[test]
+fn a_commenters_thread_in_the_stored_replica_stays_while_the_file_is_unchanged() {
+    let mut doc = DesignDocument::open("Design.kdesign", &fixture()).unwrap();
+    let card = the_rect(&doc);
+    let thread = |doc: &mut DesignDocument, body: &str| {
+        doc.execute("comment.add", json!({ "anchor": { "ids": [card], "point": { "x": 10, "y": 10 } }, "body": body })).unwrap()["id"]
+            .as_u64()
+            .unwrap()
+    };
+    let ours = thread(&mut doc, "In the file");
+    let bytes = doc.save_file(None).unwrap();
+    let mut commenter = DesignDocument::open("Design.kdesign", &bytes).unwrap();
+    let theirs = thread(&mut commenter, "Can it wait?");
+    let snapshot = commenter.snapshot().unwrap();
+    let text = |doc: &DesignDocument, id: u64| view(doc).comment(id).map(|comment| comment.first.text.clone());
+
+    let kept = DesignDocument::open_with_replica_keeping("Design.kdesign", &bytes, &snapshot, &[], true).unwrap();
+    assert_eq!(text(&kept, ours).as_deref(), Some("In the file"));
+    assert_eq!(text(&kept, theirs).as_deref(), Some("Can it wait?"));
+    assert!(!kept.dirty(), "the file is unchanged: nothing to save");
+
+    let file_wins = DesignDocument::open_with_replica_keeping("Design.kdesign", &bytes, &snapshot, &[], false).unwrap();
+    assert_eq!(text(&file_wins, ours).as_deref(), Some("In the file"));
+    assert_eq!(text(&file_wins, theirs), None);
+}

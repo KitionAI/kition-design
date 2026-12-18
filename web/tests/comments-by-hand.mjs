@@ -187,7 +187,9 @@ async function showPanel(shown) {
   await until(async () => (await visible(panel)) === shown, 30)
 }
 async function openDocument(role) {
-  const search = new URLSearchParams({ locale: 'en-US', ...(role ? { role } : {}) })
+  // `replica=1`: the development host keeps each document's replica, as a real host does; a
+  // commenter's comments live there alone (a read-only document's file is never written).
+  const search = new URLSearchParams({ locale: 'en-US', replica: '1', ...(role ? { role } : {}) })
   if (page.url().startsWith(origin)) {
     await page.evaluate(async (s) => {
       history.replaceState(null, '', `${location.pathname}?${s}`)
@@ -364,6 +366,8 @@ async function save() {
 let texts = null
 let selection = null
 let posted = null
+/** The thread the commenter of step 7 posted. */
+let commenters = null
 try {
   await openDocument(null)
   texts = await sampleTexts()
@@ -551,6 +555,7 @@ try {
     await send('A commenter asks about this title.')
     check(await until(async () => (await threads()).length === before + 1), 'the comment was not posted')
     const mine = (await threads()).find((t) => (t.comments?.[0]?.body ?? '').startsWith('A commenter asks'))
+    commenters = mine ?? null
     await showPanel(false)
     check(await until(async () => visible(pinOf(mine.id)), 30), 'the commenter\'s thread has no pin')
     await snap('posted', true)
@@ -563,6 +568,10 @@ try {
     const keptIds = new Set(kept.map((t) => t.id))
     const back = (await threads()).filter((t) => keptIds.has(t.id)).map(({ id, anchor, resolved }) => ({ id, anchor, resolved }))
     check(JSON.stringify(back) === JSON.stringify(kept), `the threads differ after reopening: ${JSON.stringify(back)} != ${JSON.stringify(kept)}`)
+    if (commenters) {
+      const theirs = (await threads()).find((t) => t.id === commenters.id)
+      check(theirs?.comments?.[0]?.body === 'A commenter asks about this title.', "the commenter's thread is lost after reopening")
+    }
     if (posted) {
       await showLayer(texts.about.id)
       check(await until(async () => visible(pinOf(posted.id)), 30), 'the pin is not drawn after reopening')

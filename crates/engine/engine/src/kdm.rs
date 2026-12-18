@@ -759,4 +759,24 @@ impl Session {
         ds.apply_client();
         Ok(())
     }
+
+    /// Puts the active document on another replica of it and takes the replica's content as the
+    /// document, clean: a host's stored replica that holds the file's content and what the file
+    /// never got (a commenter's comments, since a read-only document's file is never written).
+    /// [`Session::attach_replica`] instead keeps the document as it is, so the file wins.
+    pub fn adopt_replica(&mut self, snapshot: &[u8], blobs: MemoryBlobs) -> Result<()> {
+        let ds = self.ds_mut()?;
+        let current = ds.committed();
+        let mut all = blobs;
+        all.0.extend(kition_design_kdm::blobs_of(&current).0);
+        let kdm = DesignSession::open(snapshot, &[], all).map_err(kdm_error)?;
+        ds.link.client = client_for(kdm.document(), kdm.replica().actor());
+        ds.link.kdm = Some(kdm);
+        ds.link.file = None;
+        ds.link.base = None;
+        ds.follow_kdm();
+        ds.mark();
+        ds.mark_saved();
+        Ok(())
+    }
 }
