@@ -1,0 +1,20 @@
+format: 1
+id: design.text.format/save-reopen
+feature: design.text.format
+intent: >-
+  Character styles (weight, italic, size, line height, letter spacing, decoration, case, links, ranges, variable axes), paragraph settings, lists and their levels, typed text, text on a path and fitted text survive saving and reopening the .kdesign file (same content, bytes and path).
+layer: gate
+source:
+  kind: synthetic
+  from: "crates/engine/engine/src/roundtrip_tests.rs"
+  license: Apache-2.0
+input: []
+steps:
+  - cargo-test: { package: "kition-design-engine", filter: "roundtrip_tests::character_styles_survive_save_and_reopen" }
+  - cargo-test: { package: "kition-design-engine", filter: "roundtrip_tests::paragraphs_lists_and_text_on_paths_survive_save_and_reopen" }
+  - cargo-test: { package: "kition-design-engine", filter: "roundtrip_tests::typed_text_and_list_levels_survive_save_and_reopen" }
+  - cargo-test: { package: "kition-design-engine", filter: "roundtrip_tests::fitted_text_and_font_reads_survive_save_and_reopen" }
+expected:
+  - actual: out:exit
+    compare: exit
+since: "2026-12-18"

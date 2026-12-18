@@ -621,3 +621,725 @@ fn boolean_groups_and_shape_builder_survive_save_and_reopen() {
     assert_eq!(ok(&mut reopened(&s), "shapeBuilder.regions", json!({"ids": [e, f]})), regions);
     survives_save_and_reopen(&mut s, "booleans");
 }
+
+/// A small PNG (`w` × `h` px) as base64, the bytes `image.place` takes.
+fn png(w: u32, h: u32) -> String {
+    let img = image::RgbaImage::from_pixel(w, h, image::Rgba([10, 200, 30, 255]));
+    let mut out = std::io::Cursor::new(Vec::new());
+    image::DynamicImage::ImageRgba8(img).write_to(&mut out, image::ImageFormat::Png).unwrap();
+    base64::engine::general_purpose::STANDARD.encode(out.into_inner())
+}
+
+fn text_layer(s: &mut Session, text: &str, x: f64, y: f64) -> NodeId {
+    node(&ok(s, "text.add", json!({"text": text, "x": x, "y": y})))
+}
+
+/// A text layer's text as the document stores it (styles, runs, paragraphs, path).
+fn text_data(s: &Session, id: NodeId) -> kition_design_doc::TextData {
+    stored(s, id).kind.text().cloned().unwrap_or_else(|| panic!("{id} is not text"))
+}
+
+fn network_of(s: &Session, id: NodeId) -> kition_design_doc::VectorNetwork {
+    match stored(s, id).kind {
+        kition_design_doc::NodeKind::Vector { network } => network,
+        _ => panic!("{id} is not a vector"),
+    }
+}
+
+/// The points of vector `id` on the page, in network order, rounded to a millionth.
+fn page_points(s: &Session, id: NodeId) -> Vec<(f64, f64)> {
+    let w = s.doc().unwrap().world_transform(id);
+    let round = |v: f64| (v * 1e6).round() / 1e6;
+    network_of(s, id)
+        .vertices
+        .iter()
+        .map(|v| {
+            let p = w * v.point();
+            (round(p.x), round(p.y))
+        })
+        .collect()
+}
+
+/// The index of the point of vector `id` at page point (`x`, `y`).
+fn point_at(s: &Session, id: NodeId, x: f64, y: f64) -> usize {
+    let points = page_points(s, id);
+    points.iter().position(|p| (p.0 - x).abs() < 1e-6 && (p.1 - y).abs() < 1e-6).unwrap_or_else(|| panic!("no point at ({x}, {y}) in {points:?}"))
+}
+
+/// The segment of vector `id` between page points `p` and `q`.
+fn segment_between(s: &Session, id: NodeId, p: (f64, f64), q: (f64, f64)) -> usize {
+    let (a, b) = (point_at(s, id, p.0, p.1), point_at(s, id, q.0, q.1));
+    let net = network_of(s, id);
+    net.segments.iter().position(|g| (g.a, g.b) == (a, b) || (g.a, g.b) == (b, a)).unwrap_or_else(|| panic!("no segment {p:?}-{q:?} in {net:?}"))
+}
+
+fn near(a: Option<(f64, f64)>, b: (f64, f64)) -> bool {
+    a.is_some_and(|a| (a.0 - b.0).abs() < 1e-6 && (a.1 - b.1).abs() < 1e-6)
+}
+
+#[test]
+fn fills_and_strokes_survive_save_and_reopen() {
+    use kition_design_color::{Paint, PaintKind};
+    fn hexes(paints: &[Paint]) -> Vec<String> {
+        paints.iter().map(|p| p.solid_color().map(|c| c.to_hex()).unwrap_or_default()).collect()
+    }
+    fn opacities(paints: &[Paint]) -> Vec<f32> {
+        paints.iter().map(|p| p.opacity).collect()
+    }
+    let mut s = Session::new();
+
+    // Fills: set, add, set one by index, move, remove.
+    let a = rect(&mut s, 0.0, 0.0, 40.0, 40.0);
+    ok(&mut s, "fill.set", json!({"ids": [a], "color": {"rgb": "#FFFF00"}}));
+    assert_eq!(hexes(&stored(&s, a).fills), ["FFFF00"]);
+    ok(&mut s, "fill.add", json!({"ids": [a], "color": {"rgb": "#00FF00"}}));
+    ok(&mut s, "fill.set", json!({"ids": [a], "index": 1, "color": {"rgb": "#FF0000"}, "opacity": 0.5}));
+    ok(&mut s, "fill.add", json!({"ids": [a], "color": {"rgb": "#0000FF"}}));
+    assert_eq!(hexes(&stored(&s, a).fills), ["FFFF00", "FF0000", "0000FF"]);
+    ok(&mut s, "fill.move", json!({"ids": [a], "from": 2, "to": 0}));
+    assert_eq!(hexes(&stored(&s, a).fills), ["0000FF", "FFFF00", "FF0000"]);
+    ok(&mut s, "fill.remove", json!({"ids": [a], "index": 1}));
+    let fills = stored(&s, a).fills;
+    assert_eq!(hexes(&fills), ["0000FF", "FF0000"]);
+    assert_eq!(opacities(&fills), [1.0, 0.5]);
+
+    // Strokes: add (default black, then a colour), set one by index, move, add and remove.
+    let b = rect(&mut s, 100.0, 0.0, 40.0, 40.0);
+    ok(&mut s, "stroke.add", json!({"ids": [b]}));
+    ok(&mut s, "stroke.add", json!({"ids": [b], "color": {"rgb": "#00FF00"}}));
+    assert_eq!(hexes(&stored(&s, b).strokes), ["000000", "00FF00"]);
+    ok(&mut s, "stroke.set", json!({"ids": [b], "index": 0, "color": {"rgb": "#FF00FF"}, "opacity": 0.25}));
+    ok(&mut s, "stroke.move", json!({"ids": [b], "from": 0, "to": 1}));
+    ok(&mut s, "stroke.add", json!({"ids": [b], "color": {"rgb": "#0000FF"}}));
+    ok(&mut s, "stroke.remove", json!({"ids": [b], "index": 2}));
+    let strokes = stored(&s, b).strokes;
+    assert_eq!(hexes(&strokes), ["00FF00", "FF00FF"]);
+    assert_eq!(opacities(&strokes), [1.0, 0.25]);
+
+    // Copy a fill onto another layer; copy a stroke, which takes its weight along.
+    let c = rect(&mut s, 200.0, 0.0, 40.0, 40.0);
+    let copied_fill = ok(&mut s, "fill.copy", json!({"id": a, "index": 1}));
+    ok(&mut s, "fill.paste", json!({"ids": [c]}));
+    assert_eq!(stored(&s, c).fills.last(), stored(&s, a).fills.get(1));
+    ok(&mut s, "node.set", json!({"id": b, "props": {"strokeWeight": 6}}));
+    let copied_stroke = ok(&mut s, "stroke.copy", json!({"id": b, "index": 1}));
+    let d = rect(&mut s, 300.0, 0.0, 40.0, 40.0);
+    ok(&mut s, "stroke.paste", json!({"ids": [d]}));
+    let pasted = stored(&s, d);
+    assert_eq!(pasted.strokes.last(), stored(&s, b).strokes.get(1));
+    assert_eq!(pasted.stroke.weight, 6.0);
+
+    // A pattern fill tiling another layer.
+    let tile = rect(&mut s, 400.0, 0.0, 10.0, 10.0);
+    let e = rect(&mut s, 500.0, 0.0, 100.0, 100.0);
+    ok(&mut s, "fill.pattern", json!({"ids": [e], "source": tile, "spacing": {"x": 10, "y": 10}, "tile": "horizontalHex"}));
+    let top = stored(&s, e).fills.last().cloned().unwrap();
+    assert!(matches!(&top.kind, PaintKind::Pattern(p) if p.source == tile.0 && p.spacing == (10.0, 10.0)), "{top:?}");
+
+    // A width profile and a brush on two stroked paths.
+    let line = node(&ok(&mut s, "vector.add", json!({"points": [[0, 200], [100, 200]], "closed": false})));
+    ok(&mut s, "node.set", json!({"id": line, "props": {"strokes": [{"rgb": "#000000"}], "strokeWeight": 10}}));
+    ok(&mut s, "stroke.widthProfile", json!({"ids": [line], "preset": "eye"}));
+    assert_eq!(inspect(&s, line)["widthProfile"]["preset"], "eye", "{}", inspect(&s, line));
+    let brushed = node(&ok(&mut s, "vector.add", json!({"points": [[0, 300], [100, 300]], "closed": false})));
+    ok(&mut s, "stroke.brush", json!({"ids": [brushed], "preset": "dots", "spacing": 2}));
+    let brush = inspect(&s, brushed)["brush"].clone();
+    assert_eq!((brush["preset"].as_str(), brush["spacing"].as_f64()), (Some("dots"), Some(2.0)), "{brush}");
+    assert!(!stored(&s, brushed).strokes.is_empty(), "a brush needs a stroke");
+
+    // fill.copy, stroke.copy and paint.documentColors only read: they answer the same after the reopen.
+    let page = s.page().unwrap();
+    let colors = ok(&mut s, "paint.documentColors", json!({"page": page}));
+    assert!(colors["colors"].as_array().is_some_and(|c| c.iter().any(|x| x["color"]["rgb"] == "#FF0000")), "{colors}");
+    let mut again = reopened(&s);
+    assert_eq!(ok(&mut again, "fill.copy", json!({"id": a, "index": 1})), copied_fill);
+    assert_eq!(ok(&mut again, "stroke.copy", json!({"id": b, "index": 1})), copied_stroke);
+    assert_eq!(ok(&mut again, "paint.documentColors", json!({"page": page})), colors);
+    survives_save_and_reopen(&mut s, "fills-and-strokes");
+}
+
+#[test]
+fn shadows_blurs_and_effects_survive_save_and_reopen() {
+    let mut s = Session::new();
+    let kinds = |s: &Session, id: NodeId| -> Vec<String> {
+        inspect(s, id)["effects"].as_array().map(|a| a.iter().map(|e| e["kind"].as_str().unwrap_or("").to_string()).collect()).unwrap_or_default()
+    };
+    let a = rect(&mut s, 0.0, 0.0, 40.0, 40.0);
+    for kind in ["dropShadow", "layerBlur", "noise"] {
+        ok(&mut s, "effect.add", json!({"ids": [a], "kind": kind}));
+    }
+    assert_eq!(kinds(&s, a), ["dropShadow", "layerBlur", "noise"]);
+    ok(&mut s, "effect.set", json!({"ids": [a], "index": 1, "effect": {"kind": "backgroundBlur", "radius": 8}}));
+    assert_eq!(kinds(&s, a), ["dropShadow", "backgroundBlur", "noise"]);
+    assert_eq!(inspect(&s, a)["effects"][1]["radius"].as_f64(), Some(8.0), "{}", inspect(&s, a));
+    ok(&mut s, "effect.move", json!({"ids": [a], "from": 0, "to": 2}));
+    assert_eq!(kinds(&s, a), ["backgroundBlur", "noise", "dropShadow"]);
+    ok(&mut s, "effect.remove", json!({"ids": [a], "index": 1}));
+    assert_eq!(kinds(&s, a), ["backgroundBlur", "dropShadow"]);
+
+    // Copy an effect onto another layer.
+    let copied = ok(&mut s, "effect.copy", json!({"id": a, "index": 0}));
+    assert_eq!((copied["kind"].clone(), copied["radius"].as_f64()), (json!("backgroundBlur"), Some(8.0)), "{copied}");
+    let b = rect(&mut s, 100.0, 0.0, 40.0, 40.0);
+    ok(&mut s, "effect.add", json!({"ids": [b], "kind": "innerShadow"}));
+    ok(&mut s, "effect.paste", json!({"ids": [b]}));
+    assert_eq!(kinds(&s, b), ["innerShadow", "backgroundBlur"]);
+    assert_eq!(stored(&s, b).effects[1], stored(&s, a).effects[0]);
+
+    // effect.copy only reads: it answers the same after the reopen.
+    assert_eq!(ok(&mut reopened(&s), "effect.copy", json!({"id": a, "index": 0})), copied);
+    survives_save_and_reopen(&mut s, "effects");
+}
+
+#[test]
+fn character_styles_survive_save_and_reopen() {
+    use kition_design_doc::{LetterSpacing, LineHeight, TextCase, TextDecoration};
+    let mut s = Session::new();
+    let style = |s: &Session, id: NodeId| text_data(s, id).style_at(0).clone();
+
+    // Bold, weight steps and italic.
+    let w = text_layer(&mut s, "Weight", 0.0, 0.0);
+    ok(&mut s, "format.bold", json!({"ids": [w]}));
+    assert_eq!(style(&s, w).weight(), 700, "{}", style(&s, w).font_style);
+    ok(&mut s, "text.weightUp", json!({"ids": [w]}));
+    assert_eq!(style(&s, w).weight(), 800, "{}", style(&s, w).font_style);
+    ok(&mut s, "text.weightDown", json!({"ids": [w]}));
+    ok(&mut s, "text.weightDown", json!({"ids": [w]}));
+    ok(&mut s, "format.italic", json!({"ids": [w]}));
+    let st = style(&s, w);
+    assert_eq!((st.weight(), st.italic()), (600, true), "{}", st.font_style);
+
+    // Font size, line height and letter spacing steps.
+    let sized = text_layer(&mut s, "Size", 0.0, 100.0);
+    let size = style(&s, sized).font_size;
+    ok(&mut s, "format.increaseFontSize", json!({"ids": [sized]}));
+    ok(&mut s, "format.increaseFontSize", json!({"ids": [sized]}));
+    ok(&mut s, "format.decreaseFontSize", json!({"ids": [sized]}));
+    assert_eq!(style(&s, sized).font_size, size + 1.0);
+    ok(&mut s, "text.lineHeightUp", json!({"ids": [sized]}));
+    let LineHeight::Pixels(up) = style(&s, sized).line_height else { panic!("{:?}", style(&s, sized).line_height) };
+    ok(&mut s, "text.lineHeightUp", json!({"ids": [sized]}));
+    assert_eq!(style(&s, sized).line_height, LineHeight::Pixels(up + 1.0));
+    ok(&mut s, "text.lineHeightDown", json!({"ids": [sized]}));
+    assert_eq!(style(&s, sized).line_height, LineHeight::Pixels(up));
+    ok(&mut s, "text.trackingUp", json!({"ids": [sized]}));
+    let LetterSpacing::Percent(wide) = style(&s, sized).letter_spacing else { panic!("{:?}", style(&s, sized).letter_spacing) };
+    ok(&mut s, "text.trackingUp", json!({"ids": [sized]}));
+    assert_eq!(style(&s, sized).letter_spacing, LetterSpacing::Percent(wide + 1.0));
+    ok(&mut s, "text.trackingDown", json!({"ids": [sized]}));
+    assert_eq!(style(&s, sized).letter_spacing, LetterSpacing::Percent(wide));
+
+    // Underline, strikethrough and the decoration command.
+    let deco = text_layer(&mut s, "Lines", 0.0, 200.0);
+    ok(&mut s, "format.underline", json!({"ids": [deco]}));
+    assert_eq!(style(&s, deco).decoration, TextDecoration::Underline);
+    ok(&mut s, "format.strikethrough", json!({"ids": [deco]}));
+    assert_eq!(style(&s, deco).decoration, TextDecoration::Strikethrough);
+    ok(&mut s, "text.decoration", json!({"ids": [deco], "decoration": "underline"}));
+    assert_eq!(style(&s, deco).decoration, TextDecoration::Underline);
+
+    // Letter case.
+    let cased = text_layer(&mut s, "Case", 0.0, 300.0);
+    for (cmd, case) in [
+        ("text.caseUpper", TextCase::Upper),
+        ("text.caseLower", TextCase::Lower),
+        ("text.caseTitle", TextCase::Title),
+        ("text.caseSmallCaps", TextCase::SmallCaps),
+        ("text.caseOriginal", TextCase::Original),
+    ] {
+        ok(&mut s, cmd, json!({"ids": [cased]}));
+        assert_eq!(style(&s, cased).case, case, "{cmd}");
+    }
+    ok(&mut s, "text.case", json!({"ids": [cased], "case": "upper"}));
+    assert_eq!(style(&s, cased).case, TextCase::Upper);
+
+    // A link, a styled range, new characters and a variable font axis.
+    let linked = text_layer(&mut s, "Link", 0.0, 400.0);
+    ok(&mut s, "text.link", json!({"ids": [linked], "url": "https://example.com/"}));
+    assert_eq!(style(&s, linked).link.as_deref(), Some("https://example.com/"));
+    let ranged = text_layer(&mut s, "Ranged text", 0.0, 500.0);
+    ok(&mut s, "text.style", json!({"id": ranged, "start": 0, "end": 6, "fontSize": 30}));
+    let t = text_data(&s, ranged);
+    assert_eq!(t.style_at(0).font_size, 30.0);
+    assert_ne!(t.style_at(7).font_size, 30.0, "only the range");
+    let set = text_layer(&mut s, "Before", 0.0, 600.0);
+    ok(&mut s, "text.set", json!({"id": set, "characters": "After"}));
+    assert_eq!(text_data(&s, set).characters, "After");
+    let axes = text_layer(&mut s, "Axes", 0.0, 700.0);
+    ok(&mut s, "text.setVariations", json!({"ids": [axes], "variations": {"wght": 550}}));
+    assert_eq!(style(&s, axes).variations.get("wght"), Some(&550.0));
+    survives_save_and_reopen(&mut s, "character-styles");
+}
+
+#[test]
+fn paragraphs_lists_and_text_on_paths_survive_save_and_reopen() {
+    use kition_design_doc::{ListStyle, TextAlignH, TextAutoResize};
+    let mut s = Session::new();
+    let lists = |s: &Session, id: NodeId| -> Vec<(ListStyle, u8)> {
+        let td = text_data(s, id);
+        (0..td.characters.split('\n').count()).map(|p| (td.para_list(p).list, td.para_list(p).indent)).collect()
+    };
+
+    // Alignment.
+    let aligned = text_layer(&mut s, "Aligned", 0.0, 0.0);
+    for (cmd, align) in [
+        ("format.alignCenter", TextAlignH::Center),
+        ("format.justify", TextAlignH::Justify),
+        ("format.alignLeft", TextAlignH::Left),
+        ("format.alignRight", TextAlignH::Right),
+    ] {
+        ok(&mut s, cmd, json!({"ids": [aligned]}));
+        assert_eq!(text_data(&s, aligned).align_h, align, "{cmd}");
+    }
+
+    // Lists.
+    let bullets = text_layer(&mut s, "One\nTwo", 200.0, 0.0);
+    ok(&mut s, "text.bulletList", json!({"ids": [bullets]}));
+    assert_eq!(lists(&s, bullets), [(ListStyle::Bulleted, 0), (ListStyle::Bulleted, 0)]);
+    let numbers = text_layer(&mut s, "One\nTwo", 400.0, 0.0);
+    ok(&mut s, "text.numberList", json!({"ids": [numbers]}));
+    assert_eq!(lists(&s, numbers), [(ListStyle::Numbered, 0), (ListStyle::Numbered, 0)]);
+    let styled = text_layer(&mut s, "One\nTwo", 600.0, 0.0);
+    ok(&mut s, "text.listStyle", json!({"ids": [styled], "style": "numbered"}));
+    assert_eq!(lists(&s, styled), [(ListStyle::Numbered, 0), (ListStyle::Numbered, 0)]);
+
+    // Paragraph indent and spacing, a line limit and OpenType features.
+    let para = text_layer(&mut s, "Paragraph one\nParagraph two", 0.0, 200.0);
+    ok(&mut s, "text.paragraphIndent", json!({"ids": [para], "indent": 12}));
+    ok(&mut s, "text.paragraphSpacing", json!({"ids": [para], "spacing": 8}));
+    ok(&mut s, "text.maxLines", json!({"ids": [para], "lines": 2}));
+    ok(&mut s, "text.setFeatures", json!({"ids": [para], "features": {"liga": false, "tnum": true}}));
+    let td = text_data(&s, para);
+    assert_eq!((td.paragraph_indent, td.paragraph_spacing, td.max_lines, td.auto_resize), (12.0, 8.0, 2, TextAutoResize::Truncate));
+    assert_eq!((td.features.get("liga").copied(), td.features.get("tnum").copied()), (Some(false), Some(true)));
+
+    // Text on a path, its path options; another text put on a path and taken off again.
+    let around = text_layer(&mut s, "Around", 0.0, 400.0);
+    let curve = node(&ok(&mut s, "vector.add", json!({"path": "M0 0 C50 -50 150 -50 200 0", "x": 40, "y": 500})));
+    assert_eq!(node(&ok(&mut s, "text.onPath", json!({"ids": [around, curve], "start": 0.25}))), around);
+    assert!(!s.doc().unwrap().contains(curve), "the path layer became the text's path");
+    ok(&mut s, "text.pathOptions", json!({"ids": [around], "start": 0.5, "flip": true}));
+    let path = text_data(&s, around).path.unwrap_or_else(|| panic!("no text path"));
+    assert_eq!((path.start, path.flip), (0.5, true));
+    let off = text_layer(&mut s, "Off again", 300.0, 400.0);
+    let ring = node(&ok(&mut s, "shape.ellipse", json!({"x": 300, "y": 500, "width": 100, "height": 100})));
+    ok(&mut s, "text.onPath", json!({"text": off, "path": ring}));
+    assert!(text_data(&s, off).path.is_some());
+    ok(&mut s, "text.removeFromPath", json!({"ids": [off]}));
+    let td = text_data(&s, off);
+    assert!(td.path.is_none());
+    assert_eq!(td.auto_resize, TextAutoResize::WidthAndHeight);
+    survives_save_and_reopen(&mut s, "paragraphs-lists-paths");
+}
+
+#[test]
+fn typed_text_and_list_levels_survive_save_and_reopen() {
+    use kition_design_doc::ListStyle;
+    let mut s = Session::new();
+    let t = text_layer(&mut s, "One", 0.0, 0.0);
+
+    // Type a new paragraph.
+    ok(&mut s, "text.edit.begin", json!({"id": t, "caret": 3}));
+    ok(&mut s, "text.edit.key", json!({"key": "Enter"}));
+    ok(&mut s, "text.edit.insert", json!({"text": "Two"}));
+    assert_eq!(text_data(&s, t).characters, "One\nTwo");
+
+    // Both paragraphs become a bulleted list; the second goes two levels in and one back out.
+    ok(&mut s, "text.edit.caret", json!({"index": 0}));
+    ok(&mut s, "text.edit.caret", json!({"index": 7, "extend": true}));
+    ok(&mut s, "text.bulletList", json!({}));
+    ok(&mut s, "text.edit.caret", json!({"index": 5}));
+    assert_eq!(ok(&mut s, "text.listIndent", json!({})), json!({"changed": true}));
+    ok(&mut s, "text.edit.key", json!({"key": "Tab"}));
+    assert_eq!(ok(&mut s, "text.listOutdent", json!({})), json!({"changed": true}));
+    let td = text_data(&s, t);
+    let levels = [td.para_list(0), td.para_list(1)].map(|p| (p.list, p.indent));
+    assert_eq!(levels, [(ListStyle::Bulleted, 0), (ListStyle::Bulleted, 1)]);
+
+    // The first word in bold, the second line in italic.
+    ok(&mut s, "text.edit.selectWord", json!({"index": 1}));
+    ok(&mut s, "format.bold", json!({}));
+    ok(&mut s, "text.edit.selectLine", json!({"index": 5}));
+    ok(&mut s, "format.italic", json!({}));
+
+    // A composition is shown at the caret and is not in the text until it is committed.
+    ok(&mut s, "text.edit.caret", json!({"index": 7}));
+    ok(&mut s, "text.edit.preedit", json!({"text": "x"}));
+    assert_eq!(text_data(&s, t).characters, "One\nTwo");
+    ok(&mut s, "text.edit.preedit", json!({"text": ""}));
+    assert_eq!(ok(&mut s, "text.edit.selection", json!({}))["id"], json!(t));
+    ok(&mut s, "text.edit.end", json!({}));
+    let td = text_data(&s, t);
+    assert_eq!((td.style_at(0).weight(), td.style_at(0).italic()), (700, false));
+    assert_eq!((td.style_at(5).weight(), td.style_at(5).italic()), (400, true));
+    survives_save_and_reopen(&mut s, "typed-text");
+}
+
+#[test]
+fn fitted_text_and_font_reads_survive_save_and_reopen() {
+    // Index the system fonts first (as the text.fit tests do), so a scan started elsewhere cannot
+    // change text.fonts between the two reads below.
+    kition_design_text::scan_system_fonts();
+    let mut s = Session::new();
+    // text.fit: a fixed-width headline that cannot fit one line even at the floor takes the floor.
+    let headline = node(&ok(
+        &mut s,
+        "text.add",
+        json!({"text": "A headline far too long to fit on one line of this box", "x": 0, "y": 0, "props": {"fontSize": 40}}),
+    ));
+    ok(&mut s, "node.set", json!({"id": headline, "props": {"width": 100, "textAutoResize": "height"}}));
+    let fitted = ok(&mut s, "text.fit", json!({"ids": [headline], "maxLines": 1, "minSize": 30}));
+    assert_eq!(fitted["fitted"][0]["fits"], false, "{fitted}");
+    assert_eq!(fitted["fitted"][0]["fontSize"].as_f64(), Some(30.0), "{fitted}");
+    assert_eq!(text_data(&s, headline).style.font_size, 30.0);
+
+    // A font the editor lacks; text.refit finds nothing measured in other fonts.
+    ok(&mut s, "text.add", json!({"text": "Missing", "x": 0, "y": 200, "props": {"fontFamily": "Kition Missing Sans"}}));
+    let report = ok(&mut s, "text.missingFonts", json!({}));
+    assert!(report["families"].as_array().is_some_and(|f| f.iter().any(|m| m["family"] == "Kition Missing Sans" && m["layers"] == 1)), "{report}");
+    assert_eq!(ok(&mut s, "text.refit", json!({})), json!({"refitted": []}));
+
+    // text.missingFonts and text.fonts only read: they answer the same after the reopen.
+    let fonts = ok(&mut s, "text.fonts", json!({}));
+    let mut again = reopened(&s);
+    assert_eq!(ok(&mut again, "text.missingFonts", json!({})), report);
+    assert_eq!(ok(&mut again, "text.fonts", json!({})), fonts);
+    survives_save_and_reopen(&mut s, "fitted-text");
+}
+
+#[test]
+fn placed_and_adjusted_images_and_presets_survive_save_and_reopen() {
+    use kition_design_color::{ImageFilters, PaintKind};
+    let mut s = Session::new();
+    let filters = |s: &Session, id: NodeId| -> Vec<ImageFilters> {
+        stored(s, id)
+            .fills
+            .iter()
+            .filter_map(|f| match &f.kind {
+                PaintKind::Image(img) => Some(img.filters),
+                _ => None,
+            })
+            .collect()
+    };
+
+    // Place an image as a layer, and on top of another layer's fills.
+    let photo = node(&ok(&mut s, "image.place", json!({"data": png(4, 2), "name": "Photo", "x": 0, "y": 0, "width": 40, "height": 20})));
+    let info = inspect(&s, photo);
+    assert_eq!(
+        (info["kind"].clone(), info["name"].clone(), info["width"].as_f64(), info["height"].as_f64()),
+        (json!("rectangle"), json!("Photo"), Some(40.0), Some(20.0)),
+        "{info}"
+    );
+    assert_eq!(filters(&s, photo).len(), 1, "an image fill");
+    let r = rect(&mut s, 100.0, 0.0, 40.0, 40.0);
+    ok(&mut s, "image.place", json!({"data": png(3, 3), "target": r}));
+    let fills = stored(&s, r).fills;
+    assert!(fills.len() == 2 && matches!(fills[1].kind, PaintKind::Image(_)), "the image goes on top of the fill");
+
+    // Adjust with a built-in preset and a value over it.
+    ok(&mut s, "image.adjust", json!({"ids": [photo], "preset": "warm", "filters": {"exposure": 0.25}}));
+    let f = filters(&s, photo)[0];
+    assert_eq!((f.temperature, f.exposure, f.saturation), (0.5, 0.25, 0.1));
+
+    // Save two presets, delete one, adjust with the one left.
+    let names = |s: &Session| s.doc().unwrap().image_presets.iter().map(|p| p.name.clone()).collect::<Vec<_>>();
+    ok(&mut s, "image.savePreset", json!({"name": "Soft", "filters": {"contrast": -0.25}}));
+    ok(&mut s, "image.savePreset", json!({"name": "From photo", "ids": [photo]}));
+    assert_eq!(names(&s), ["Soft", "From photo"]);
+    assert_eq!(s.doc().unwrap().image_presets[1].filters, filters(&s, photo)[0], "taken from the photo's image fill");
+    ok(&mut s, "image.deletePreset", json!({"name": "From photo"}));
+    assert_eq!(names(&s), ["Soft"]);
+    ok(&mut s, "image.adjust", json!({"ids": [r], "preset": "Soft"}));
+    assert_eq!(filters(&s, r)[0].contrast, -0.25);
+
+    // image.presets only reads: it answers the same after the reopen.
+    let presets = ok(&mut s, "image.presets", json!({}));
+    assert_eq!(presets["saved"][0]["name"], "Soft", "{presets}");
+    assert_eq!(ok(&mut reopened(&s), "image.presets", json!({})), presets);
+    survives_save_and_reopen(&mut s, "images");
+}
+
+#[test]
+fn vector_paths_survive_save_and_reopen() {
+    use kition_design_doc::geom::Point;
+    use kition_design_doc::{NodeKind, WindingRule};
+    let mut s = Session::new();
+    let counts = |s: &Session, id: NodeId| {
+        let n = network_of(s, id);
+        (n.vertices.len(), n.segments.len(), n.regions.len())
+    };
+
+    // vector.add from points (an open path); vector.reverse turns every segment round.
+    let open = node(&ok(&mut s, "vector.add", json!({"points": [[0, 0], [100, 0], [100, 60]], "closed": false})));
+    assert_eq!(counts(&s, open), (3, 2, 0));
+    assert_eq!(page_points(&s, open), [(0.0, 0.0), (100.0, 0.0), (100.0, 60.0)]);
+    ok(&mut s, "vector.reverse", json!({"ids": [open]}));
+    let ends: Vec<(usize, usize)> = network_of(&s, open).segments.iter().map(|g| (g.a, g.b)).collect();
+    assert_eq!(ends, [(1, 0), (2, 1)]);
+
+    // vector.join closes one open path, and puts two paths in one layer.
+    let tri = node(&ok(&mut s, "vector.add", json!({"points": [[200, 0], [300, 0], [300, 60]], "closed": false})));
+    ok(&mut s, "vector.join", json!({"ids": [tri]}));
+    assert_eq!(counts(&s, tri), (3, 3, 1));
+    let a = node(&ok(&mut s, "vector.add", json!({"points": [[0, 200], [100, 200]], "closed": false})));
+    let b = node(&ok(&mut s, "vector.add", json!({"points": [[100, 200], [100, 300]], "closed": false})));
+    let joined = node(&ok(&mut s, "vector.join", json!({"ids": [a, b]})));
+    assert!(!s.doc().unwrap().contains(a) && !s.doc().unwrap().contains(b));
+    assert_eq!(counts(&s, joined).1, 2, "both paths in one layer");
+
+    // vector.flatten: a rectangle and an ellipse become one vector with both areas.
+    let r = rect(&mut s, 400.0, 0.0, 50.0, 50.0);
+    let e = node(&ok(&mut s, "shape.ellipse", json!({"x": 425, "y": 25, "width": 50, "height": 50})));
+    let flat = node(&ok(&mut s, "vector.flatten", json!({"ids": [r, e]})));
+    assert!(!s.doc().unwrap().contains(r) && !s.doc().unwrap().contains(e));
+    assert_eq!(counts(&s, flat).2, 2, "{:?}", network_of(&s, flat));
+
+    // vector.outlineStroke: a stroked path becomes a filled outline in the stroke's colour.
+    let stroked = node(&ok(&mut s, "vector.add", json!({"points": [[0, 400], [100, 400]], "closed": false})));
+    ok(&mut s, "node.set", json!({"id": stroked, "props": {"fills": [], "strokes": [{"rgb": "#FF0000"}], "strokeWeight": 10}}));
+    let outlined = ok(&mut s, "vector.outlineStroke", json!({"ids": [stroked]}));
+    let outline = id_of(&outlined["ids"][0]).unwrap_or_else(|| panic!("{outlined}"));
+    assert!(!s.doc().unwrap().contains(stroked));
+    let o = stored(&s, outline);
+    assert_eq!(o.fills.first().and_then(|f| f.solid_color()).map(|c| c.to_hex()), Some("FF0000".to_string()));
+    assert!(o.strokes.is_empty() && !network_of(&s, outline).regions.is_empty(), "{}", inspect(&s, outline));
+
+    // vector.simplify: five points on a line become fewer.
+    let wavy = node(&ok(&mut s, "vector.add", json!({"points": [[0, 500], [25, 500], [50, 500], [75, 500], [100, 500]], "closed": false})));
+    ok(&mut s, "vector.simplify", json!({"ids": [wavy], "tolerance": 1}));
+    assert!(counts(&s, wavy).0 < 5, "{:?}", network_of(&s, wavy));
+
+    // vector.offset: a 50 square grows by 5 on every side.
+    let grown = rect(&mut s, 200.0, 500.0, 50.0, 50.0);
+    ok(&mut s, "vector.offset", json!({"ids": [grown], "offset": 5}));
+    let g = stored(&s, grown);
+    assert!(matches!(g.kind, NodeKind::Vector { .. }) && (g.width - 60.0).abs() < 0.5 && (g.height - 60.0).abs() < 0.5, "{}", inspect(&s, grown));
+
+    // A square with a square hole whose loops run the same way: even-odd empties the hole, and so
+    // does turning the inner loop round.
+    const RING: &str = "M0 0 L100 0 L100 100 L0 100 Z M25 25 L75 25 L75 75 L25 75 Z";
+    let (hole, band) = (Point::new(50.0, 50.0), Point::new(10.0, 50.0));
+    let even = node(&ok(&mut s, "vector.add", json!({"path": RING, "x": 0, "y": 700})));
+    assert_eq!(ok(&mut s, "vector.fillRule", json!({"id": even, "rule": "evenOdd"}))["rule"], "evenOdd");
+    let n = network_of(&s, even);
+    assert_eq!(n.regions[0].winding, WindingRule::EvenOdd);
+    assert!(!n.region_contains(0, hole) && n.region_contains(0, band));
+    let turned = node(&ok(&mut s, "vector.add", json!({"path": RING, "x": 200, "y": 700})));
+    assert!(network_of(&s, turned).region_contains(0, hole), "the hole fills while both loops run the same way");
+    assert_eq!(ok(&mut s, "vector.reverseLoop", json!({"id": turned, "region": 0, "loop": 1}))["reversed"], true);
+    let n = network_of(&s, turned);
+    assert!(!n.region_contains(0, hole) && n.region_contains(0, band));
+    survives_save_and_reopen(&mut s, "vector-paths");
+}
+
+#[test]
+fn vector_point_edits_survive_save_and_reopen() {
+    use kition_design_doc::{HandleMirroring, NodeKind, StrokeCap, StrokeJoin};
+    let mut s = Session::new();
+
+    // vector.edit.begin turns a rectangle into a vector.
+    let r = rect(&mut s, 0.0, 0.0, 100.0, 100.0);
+    assert_eq!(ok(&mut s, "vector.edit.begin", json!({"id": r}))["id"], json!(r));
+    assert!(matches!(stored(&s, r).kind, NodeKind::Vector { .. }));
+    assert_eq!(page_points(&s, r).len(), 4);
+    assert_eq!(ok(&mut s, "vector.edit.tool", json!({"tool": "pen"}))["tool"], "pen");
+    ok(&mut s, "vector.edit.tool", json!({"tool": "move"}));
+    let (tl, tr, br, bl) = (point_at(&s, r, 0.0, 0.0), point_at(&s, r, 100.0, 0.0), point_at(&s, r, 100.0, 100.0), point_at(&s, r, 0.0, 100.0));
+
+    // Move a point (local units), nudge it (page units), then place it.
+    ok(&mut s, "vector.edit.select", json!({"vertices": [tr]}));
+    ok(&mut s, "vector.edit.moveVertices", json!({"dx": 10, "dy": 0}));
+    assert_eq!(page_points(&s, r)[tr], (110.0, 0.0));
+    ok(&mut s, "vector.edit.nudge", json!({"dx": 0, "dy": -10}));
+    assert_eq!(page_points(&s, r)[tr], (110.0, -10.0));
+    ok(&mut s, "vector.edit.position", json!({"x": 120}));
+    assert_eq!(page_points(&s, r)[tr], (120.0, -10.0));
+
+    // A corner radius on the lassoed point; a cap, a join and mirroring on another; a smooth point.
+    let lassoed = ok(&mut s, "vector.edit.lasso", json!({"points": [[-10, 90], [10, 90], [10, 110], [-10, 110]]}));
+    assert_eq!(lassoed["vertices"], json!([bl]));
+    ok(&mut s, "vector.edit.cornerRadius", json!({"radius": 8}));
+    ok(&mut s, "vector.edit.strokeCap", json!({"cap": "round", "vertices": [tl]}));
+    ok(&mut s, "vector.edit.strokeJoin", json!({"join": "bevel", "vertices": [tl]}));
+    ok(&mut s, "vector.edit.mirroring", json!({"mode": "angle", "vertices": [tl]}));
+    ok(&mut s, "vector.edit.smooth", json!({"vertices": [br]}));
+    let n = network_of(&s, r);
+    assert_eq!(n.vertices[bl].radius, 8.0);
+    assert_eq!((n.vertices[tl].cap, n.vertices[tl].join, n.mirroring(tl)), (Some(StrokeCap::Round), Some(StrokeJoin::Bevel), HandleMirroring::Angle));
+    assert!(n.incident(br).iter().all(|(g, start)| n.handle(*g, *start).is_some_and(|h| h != (0.0, 0.0))), "a smooth point has handles: {n:?}");
+
+    // vector.edit.bounds and vector.edit.state only read: after the reopen, with the same points
+    // selected, they answer the same.
+    ok(&mut s, "vector.edit.select", json!({"vertices": [tl, br]}));
+    let bounds = ok(&mut s, "vector.edit.bounds", json!({}));
+    let state = ok(&mut s, "vector.edit.state", json!({}));
+    let mut again = reopened(&s);
+    ok(&mut again, "vector.edit.begin", json!({"id": r}));
+    ok(&mut again, "vector.edit.select", json!({"vertices": [tl, br]}));
+    assert_eq!(ok(&mut again, "vector.edit.bounds", json!({})), bounds);
+    let again_state = ok(&mut again, "vector.edit.state", json!({}));
+    assert_eq!((&again_state["network"], &again_state["mirroring"]), (&state["network"], &state["mirroring"]));
+    ok(&mut s, "vector.edit.end", json!({}));
+    assert!(s.doc().unwrap().contains(r));
+
+    // Handles, a bent segment, a new point and a connection on a second square.
+    let h = rect(&mut s, 300.0, 0.0, 100.0, 100.0);
+    ok(&mut s, "vector.edit.begin", json!({"id": h}));
+    let top = segment_between(&s, h, (300.0, 0.0), (400.0, 0.0));
+    let start = network_of(&s, h).segments[top].a == point_at(&s, h, 300.0, 0.0);
+    ok(&mut s, "vector.edit.setHandle", json!({"segment": top, "start": start, "x": 30, "y": -20}));
+    assert!(near(network_of(&s, h).handle(top, start), (30.0, -20.0)), "{:?}", network_of(&s, h));
+    ok(&mut s, "vector.edit.moveHandles", json!({"dx": 0, "dy": -10, "handles": [[top, start]], "independent": true}));
+    assert!(near(network_of(&s, h).handle(top, start), (30.0, -30.0)), "{:?}", network_of(&s, h));
+    let bottom = segment_between(&s, h, (300.0, 100.0), (400.0, 100.0));
+    ok(&mut s, "vector.edit.bend", json!({"segment": bottom, "t": 0.5, "x": 350, "y": 130}));
+    assert!(!network_of(&s, h).segments[bottom].is_straight());
+    let right = segment_between(&s, h, (400.0, 0.0), (400.0, 100.0));
+    let added = ok(&mut s, "vector.edit.addVertex", json!({"segment": right, "t": 0.5}));
+    let mid = added["vertex"].as_u64().unwrap_or_else(|| panic!("{added}")) as usize;
+    assert_eq!(page_points(&s, h)[mid], (400.0, 50.0));
+    let (corner, opposite) = (point_at(&s, h, 300.0, 0.0), point_at(&s, h, 400.0, 100.0));
+    let before = network_of(&s, h).segments.len();
+    ok(&mut s, "vector.edit.connect", json!({"a": corner, "b": opposite}));
+    assert_eq!(network_of(&s, h).segments.len(), before + 1);
+    ok(&mut s, "vector.edit.end", json!({}));
+
+    // Delete and heal a point (the path stays closed), then delete one (the path opens).
+    let d = rect(&mut s, 600.0, 0.0, 100.0, 100.0);
+    ok(&mut s, "vector.edit.begin", json!({"id": d}));
+    let healed = point_at(&s, d, 700.0, 0.0);
+    ok(&mut s, "vector.deleteHeal", json!({"vertices": [healed]}));
+    let n = network_of(&s, d);
+    assert_eq!((n.vertices.len(), n.segments.len(), n.regions.len()), (3, 3, 1), "healed and still closed");
+    let deleted = point_at(&s, d, 700.0, 100.0);
+    ok(&mut s, "vector.edit.delete", json!({"vertices": [deleted]}));
+    let n = network_of(&s, d);
+    assert_eq!((n.vertices.len(), n.segments.len()), (2, 1), "the path opens");
+    ok(&mut s, "vector.edit.end", json!({}));
+
+    // A smooth join of an open path's two ends.
+    let open = node(&ok(&mut s, "vector.add", json!({"points": [[600, 300], [700, 300], [700, 400]], "closed": false})));
+    ok(&mut s, "vector.edit.begin", json!({"id": open}));
+    let ends = [point_at(&s, open, 600.0, 300.0), point_at(&s, open, 700.0, 400.0)];
+    ok(&mut s, "vector.edit.select", json!({"vertices": ends}));
+    assert_eq!(ok(&mut s, "vector.smoothJoin", json!({}))["joins"], 1);
+    let n = network_of(&s, open);
+    assert_eq!(n.segments.len(), 3);
+    assert!(!n.segments[2].is_straight(), "a smooth join curves: {n:?}");
+    ok(&mut s, "vector.edit.end", json!({}));
+
+    // A layer whose every point is deleted goes when editing ends.
+    let gone = rect(&mut s, 900.0, 0.0, 50.0, 50.0);
+    ok(&mut s, "vector.edit.begin", json!({"id": gone}));
+    assert_eq!(ok(&mut s, "vector.edit.selectAll", json!({}))["count"], 4);
+    ok(&mut s, "vector.edit.delete", json!({}));
+    ok(&mut s, "vector.edit.end", json!({}));
+    assert!(!s.doc().unwrap().contains(gone));
+    survives_save_and_reopen(&mut s, "vector-points");
+}
+
+#[test]
+fn vector_pen_cuts_erasing_fills_and_width_points_survive_save_and_reopen() {
+    use kition_design_doc::HandleMirroring;
+    use kition_design_doc::geom::Point;
+    let mut s = Session::new();
+
+    // Paint bucket: a square split by a diagonal; clicking the top-right triangle unfills it.
+    let sq = rect(&mut s, 0.0, 0.0, 100.0, 100.0);
+    ok(&mut s, "vector.edit.begin", json!({"id": sq}));
+    let (a, c) = (point_at(&s, sq, 0.0, 0.0), point_at(&s, sq, 100.0, 100.0));
+    ok(&mut s, "vector.edit.connect", json!({"a": a, "b": c}));
+    assert_eq!(ok(&mut s, "vector.edit.paint", json!({"x": 75, "y": 25}))["filled"], false);
+    let n = network_of(&s, sq);
+    assert!(!n.fill_contains(Point::new(75.0, 25.0)) && n.fill_contains(Point::new(25.0, 75.0)), "{n:?}");
+    ok(&mut s, "vector.edit.end", json!({}));
+
+    // Pen: continue an open path from its end, the last point dragged into a smooth one.
+    let pen = node(&ok(&mut s, "vector.add", json!({"points": [[0, 300], [100, 300]], "closed": false})));
+    ok(&mut s, "vector.edit.begin", json!({"id": pen}));
+    ok(&mut s, "vector.edit.tool", json!({"tool": "pen"}));
+    ok(&mut s, "vector.edit.pen", json!({"x": 100, "y": 300}));
+    ok(&mut s, "vector.edit.pen", json!({"x": 100, "y": 400}));
+    ok(&mut s, "vector.edit.pen", json!({"x": 200, "y": 400, "dx": 0, "dy": 30}));
+    ok(&mut s, "vector.edit.penEnd", json!({}));
+    let n = network_of(&s, pen);
+    assert_eq!((n.vertices.len(), n.segments.len()), (4, 3), "{n:?}");
+    let last = point_at(&s, pen, 200.0, 400.0);
+    assert_eq!(n.mirroring(last), HandleMirroring::AngleAndLength, "a dragged pen point is smooth");
+    ok(&mut s, "vector.edit.end", json!({}));
+
+    // Cut a segment and a point.
+    let cut = rect(&mut s, 300.0, 0.0, 100.0, 100.0);
+    ok(&mut s, "vector.edit.begin", json!({"id": cut}));
+    let top = segment_between(&s, cut, (300.0, 0.0), (400.0, 0.0));
+    let cut_ends = ok(&mut s, "vector.edit.cut", json!({"segment": top, "t": 0.5}));
+    assert_eq!(cut_ends["vertices"].as_array().map(Vec::len), Some(2), "{cut_ends}");
+    assert_eq!(page_points(&s, cut).iter().filter(|p| **p == (350.0, 0.0)).count(), 2, "two ends where the top was cut");
+    let corner = point_at(&s, cut, 400.0, 100.0);
+    ok(&mut s, "vector.edit.cut", json!({"vertex": corner}));
+    assert_eq!(page_points(&s, cut).iter().filter(|p| **p == (400.0, 100.0)).count(), 2, "the corner came apart");
+    ok(&mut s, "vector.edit.end", json!({}));
+
+    // Cut across a square: the part that comes apart moves to a layer of its own.
+    let across = rect(&mut s, 600.0, 0.0, 100.0, 100.0);
+    ok(&mut s, "vector.edit.begin", json!({"id": across}));
+    let parts = ok(&mut s, "vector.edit.cut", json!({"from": [590, 50], "to": [710, 50]}));
+    let layers: Vec<NodeId> = parts["layers"].as_array().unwrap_or_else(|| panic!("{parts}")).iter().filter_map(id_of).collect();
+    assert_eq!((layers.len(), layers[0]), (2, across), "{parts}");
+    assert!(layers.iter().all(|l| s.doc().unwrap().contains(*l)));
+    ok(&mut s, "vector.edit.end", json!({}));
+
+    // Erase a gap into a square's top edge.
+    let erased = rect(&mut s, 900.0, 0.0, 100.0, 100.0);
+    ok(&mut s, "vector.edit.begin", json!({"id": erased}));
+    assert_eq!(ok(&mut s, "vector.edit.erase", json!({"points": [[950, 0]], "radius": 5}))["changed"], true);
+    assert_eq!(network_of(&s, erased).segments.len(), 5, "{:?}", network_of(&s, erased));
+    ok(&mut s, "vector.edit.end", json!({}));
+
+    // Width points: one added, then moved and narrowed.
+    let w = node(&ok(&mut s, "vector.add", json!({"points": [[0, 600], [100, 600]], "closed": false})));
+    ok(&mut s, "node.set", json!({"id": w, "props": {"strokes": [{"rgb": "#000000"}], "strokeWeight": 10, "strokeAlign": "center"}}));
+    ok(&mut s, "vector.edit.begin", json!({"id": w}));
+    ok(&mut s, "vector.edit.widthPoint", json!({"t": 0.25, "width": 30}));
+    ok(&mut s, "vector.edit.widthPoint", json!({"index": 1, "t": 0.75, "scale": 0.5}));
+    ok(&mut s, "vector.edit.end", json!({}));
+    let round = |v: f64| (v * 1e6).round() / 1e6;
+    let points: Vec<(f64, f64)> =
+        stored(&s, w).stroke.width_profile.map(|p| p.points.iter().map(|q| (round(q.t), round(q.scale))).collect()).unwrap_or_default();
+    assert_eq!(points, [(0.0, 1.0), (0.75, 0.5), (1.0, 1.0)]);
+    survives_save_and_reopen(&mut s, "vector-pen-cut-erase");
+}
+
+#[test]
+fn vector_point_transforms_survive_save_and_reopen() {
+    let mut s = Session::new();
+    // Resize the selected points' box, then about its centre.
+    let r = rect(&mut s, 0.0, 0.0, 100.0, 100.0);
+    ok(&mut s, "vector.edit.begin", json!({"id": r}));
+    ok(&mut s, "vector.edit.selectAll", json!({}));
+    let b = ok(&mut s, "vector.edit.bounds", json!({}));
+    assert_eq!((b["x"].as_f64(), b["width"].as_f64(), b["height"].as_f64()), (Some(0.0), Some(100.0), Some(100.0)), "{b}");
+    ok(&mut s, "vector.edit.resize", json!({"width": 50}));
+    ok(&mut s, "vector.edit.resize", json!({"height": 200, "center": true}));
+    let rb = s.doc().unwrap().world_bounds(r).unwrap();
+    assert_eq!((rb.x0, rb.x1, rb.y0, rb.y1), (0.0, 50.0, -50.0, 150.0));
+    ok(&mut s, "vector.edit.end", json!({}));
+
+    // Rotate the points a quarter turn counterclockwise about their centre.
+    let turned = rect(&mut s, 300.0, 0.0, 100.0, 100.0);
+    ok(&mut s, "vector.edit.begin", json!({"id": turned}));
+    let corner = point_at(&s, turned, 400.0, 0.0);
+    ok(&mut s, "vector.edit.selectAll", json!({}));
+    ok(&mut s, "vector.edit.rotate", json!({"angle": -90}));
+    assert_eq!(page_points(&s, turned)[corner], (300.0, 0.0));
+    ok(&mut s, "vector.edit.end", json!({}));
+
+    // Transform one point by a page-space matrix.
+    let stretched = rect(&mut s, 600.0, 0.0, 100.0, 100.0);
+    ok(&mut s, "vector.edit.begin", json!({"id": stretched}));
+    let v = point_at(&s, stretched, 700.0, 0.0);
+    ok(&mut s, "vector.edit.transform", json!({"matrix": [2, 0, 0, 1, 10, 0], "vertices": [v]}));
+    assert_eq!(page_points(&s, stretched)[v], (1410.0, 0.0));
+    ok(&mut s, "vector.edit.end", json!({}));
+    survives_save_and_reopen(&mut s, "vector-transforms");
+}

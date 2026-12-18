@@ -345,6 +345,7 @@ features:
     commands: [vector.flatten, vector.outlineStroke, vector.join, vector.smoothJoin, vector.deleteHeal, vector.simplify, vector.reverse, vector.offset, vector.add, vector.fillRule, vector.reverseLoop, vector.edit.begin, vector.edit.end, vector.edit.state, vector.edit.tool, vector.edit.select, vector.edit.selectAll, vector.edit.moveVertices, vector.edit.nudge, vector.edit.position, vector.edit.setHandle, vector.edit.moveHandles, vector.edit.mirroring, vector.edit.smooth, vector.edit.bend, vector.edit.addVertex, vector.edit.delete, vector.edit.cornerRadius, vector.edit.strokeCap, vector.edit.strokeJoin, vector.edit.paint, vector.edit.cut, vector.edit.erase, vector.edit.connect, vector.edit.lasso, vector.edit.pen, vector.edit.penEnd, vector.edit.bounds, vector.edit.resize, vector.edit.rotate, vector.edit.transform, vector.edit.widthPoint]
     paths: [crates/engine/engine/src/canvas/vectoredit.rs, crates/engine/engine/src/cmd/structure.rs, crates/engine/engine/src/canvas/vectoredit/transform.rs, bindings/wasm/src/lists/menu.rs]
     target: "Figma"
+    cases: [design.vector.edit/save-reopen]
     gap: "The engine has these commands; no case yet shows the area working end to end in the editor and surviving save and reopen."
     since: "2026-11-17"
   - id: design.vector.boolean
@@ -366,6 +367,7 @@ features:
     commands: [format.bold, format.italic, format.underline, format.strikethrough, text.link, text.bulletList, text.numberList, format.alignLeft, format.alignCenter, format.alignRight, format.justify, format.increaseFontSize, format.decreaseFontSize, text.weightUp, text.weightDown, text.lineHeightUp, text.lineHeightDown, text.trackingUp, text.trackingDown, text.caseOriginal, text.caseUpper, text.caseLower, text.caseTitle, text.missingFonts, text.add, text.onPath, text.pathOptions, text.removeFromPath, text.caseSmallCaps, text.case, text.decoration, text.listStyle, text.paragraphIndent, text.paragraphSpacing, text.maxLines, text.setFeatures, text.setVariations, text.preview, text.endPreview, text.set, text.style, text.edit.begin, text.edit.insert, text.edit.key, text.listIndent, text.listOutdent, text.edit.caret, text.edit.selectWord, text.edit.selectLine, text.edit.preedit, text.edit.selection, text.edit.end, text.fonts, text.refit, text.fit]
     paths: [crates/engine/engine/src/cmd/text.rs, crates/engine/engine/src/canvas/textpreview.rs, bindings/wasm/src/query.rs, crates/engine/engine/src/content/datafill.rs]
     target: "Figma"
+    cases: [design.text.format/save-reopen]
     gap: "The engine has these commands; no case yet shows the area working end to end in the editor and surviving save and reopen."
     since: "2026-11-17"
   - id: design.app.preferences
@@ -435,6 +437,7 @@ features:
     commands: [image.place, image.adjust, image.savePreset, image.deletePreset, image.presets]
     paths: [crates/engine/engine/src/cmd/image.rs, bindings/wasm/examples/conformance.rs, bindings/wasm/src/query.rs, crates/engine/engine/src/cmd/create.rs]
     target: "Figma"
+    cases: [design.image.adjust/save-reopen]
     gap: "The engine has these commands; no case yet shows the area working end to end in the editor and surviving save and reopen."
     since: "2026-11-17"
   - id: design.object.transform
@@ -455,7 +458,7 @@ features:
     status: partial
     commands: [fill.add, stroke.add, fill.remove, stroke.remove, fill.set, stroke.set, fill.copy, fill.paste, stroke.copy, stroke.paste, fill.pattern, stroke.widthProfile, stroke.brush, fill.move, stroke.move, paint.documentColors]
     paths: [crates/engine/engine/src/cmd/edit.rs, crates/engine/engine/src/cmd/edit/props.rs, bindings/wasm/src/check.rs, crates/engine/engine/src/cmd/lists.rs]
-    cases: [regressions/issue-color-drag-escape]
+    cases: [regressions/issue-color-drag-escape, design.paint.fill-stroke/save-reopen]
     target: "Figma"
     gap: "The engine has these commands; no case yet shows the area working end to end in the editor and surviving save and reopen."
     since: "2026-11-17"
@@ -467,6 +470,7 @@ features:
     commands: [effect.add, effect.remove, effect.set, effect.copy, effect.paste, effect.move]
     paths: [crates/engine/engine/src/cmd/edit.rs, crates/engine/engine/src/cmd/edit/props.rs, crates/engine/engine/src/cmd/lists.rs]
     target: "Figma"
+    cases: [design.paint.effects/save-reopen]
     gap: "The engine has these commands; no case yet shows the area working end to end in the editor and surviving save and reopen."
     since: "2026-11-17"
   - id: design.app.batch
