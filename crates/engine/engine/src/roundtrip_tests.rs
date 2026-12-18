@@ -1343,3 +1343,851 @@ fn vector_point_transforms_survive_save_and_reopen() {
     ok(&mut s, "vector.edit.end", json!({}));
     survives_save_and_reopen(&mut s, "vector-transforms");
 }
+
+/// The layer of instance `inst` that mirrors layer `src` of its main component.
+fn mirror_of(s: &Session, inst: NodeId, src: NodeId) -> NodeId {
+    let doc = s.doc().unwrap();
+    doc.subtree(inst).into_iter().find(|i| doc.node(*i).and_then(|n| n.source) == Some(src)).unwrap_or_else(|| panic!("no copy of {src} in {inst}"))
+}
+
+/// A layer's first solid fill as `RRGGBB`.
+fn first_fill(s: &Session, id: NodeId) -> String {
+    stored(s, id).fills.first().and_then(|p| p.solid_color()).map(|c| c.to_hex()).unwrap_or_default()
+}
+
+/// The main component instance `id` shows.
+fn main_component(s: &Session, id: NodeId) -> NodeId {
+    match stored(s, id).kind {
+        kition_design_doc::NodeKind::Instance { component, .. } => component,
+        _ => panic!("{id} is not an instance"),
+    }
+}
+
+/// A `w` × `h` frame named `name` at (`x`, `y`), made a component.
+fn component_from_frame(s: &mut Session, name: &str, x: f64, y: f64, w: f64, h: f64) -> NodeId {
+    let f = node(&ok(s, "frame.add", json!({"x": x, "y": y, "width": w, "height": h, "name": name})));
+    node(&ok(s, "component.add", json!({"ids": [f]})))
+}
+
+#[test]
+fn components_variants_and_properties_survive_save_and_reopen() {
+    use kition_design_doc::{NodeKind, PropDef};
+    let mut s = Session::new();
+    let names = |s: &Session, id: NodeId| -> Vec<String> { stored(s, id).children.iter().map(|c| stored(s, *c).name).collect() };
+    let place = |s: &Session, id: NodeId| {
+        let c = stored(s, id).transform.as_coeffs();
+        (c[4], c[5])
+    };
+
+    // A component from a frame holding a text, a dot and a nested instance; two components at once.
+    let glyph = component_from_frame(&mut s, "Glyph", 0.0, 0.0, 24.0, 24.0);
+    let f = node(&ok(&mut s, "frame.add", json!({"x": 100, "y": 0, "width": 160, "height": 40, "name": "Button"})));
+    let label = node(&ok(&mut s, "text.add", json!({"text": "Buy", "x": 40, "y": 10, "parent": f, "props": {"name": "Label"}})));
+    let dot = node(&ok(&mut s, "shape.ellipse", json!({"x": 140, "y": 12, "width": 16, "height": 16, "parent": f, "props": {"name": "Dot"}})));
+    let nested = node(&ok(&mut s, "instance.add", json!({"component": glyph, "x": 8, "y": 8, "parent": f})));
+    let button = node(&ok(&mut s, "component.add", json!({"ids": [f]})));
+    assert_eq!(button, f, "the frame becomes the component");
+    assert!(matches!(stored(&s, button).kind, NodeKind::Component { .. }));
+    let small = node(&ok(&mut s, "frame.add", json!({"x": 0, "y": 200, "width": 80, "height": 32, "name": "Small"})));
+    let large = node(&ok(&mut s, "frame.add", json!({"x": 100, "y": 200, "width": 120, "height": 48, "name": "Large"})));
+    let made = ok(&mut s, "component.addMultiple", json!({"ids": [small, large]}));
+    let made: Vec<NodeId> = made["ids"].as_array().unwrap().iter().map(|v| id_of(v).unwrap()).collect();
+    assert_eq!(made, [small, large]);
+    assert!(made.iter().all(|c| matches!(stored(&s, *c).kind, NodeKind::Component { .. })));
+
+    // Combine them as variants, rename the property and its values, add a variant, change the default.
+    let set = node(&ok(&mut s, "component.combineVariants", json!({"ids": made})));
+    assert!(matches!(stored(&s, set).kind, NodeKind::ComponentSet { .. }));
+    assert_eq!(names(&s, set), ["Property 1=Default", "Property 1=Variant2"]);
+    ok(&mut s, "component.editProperty", json!({"id": set, "name": "Property 1", "newName": "Size"}));
+    ok(&mut s, "component.editProperty", json!({"id": set, "name": "Size", "value": "Default", "newValue": "Small"}));
+    ok(&mut s, "component.editProperty", json!({"id": set, "name": "Size", "value": "Variant2", "newValue": "Large"}));
+    let medium = node(&ok(&mut s, "component.addVariant", json!({"id": set, "property": "Size", "value": "Medium"})));
+    assert_eq!(names(&s, set), ["Size=Small", "Size=Large", "Size=Medium"]);
+    assert_eq!(stored(&s, medium).parent, Some(set));
+    let (was_small, was_large) = (place(&s, small), place(&s, large));
+    ok(&mut s, "component.editProperty", json!({"id": set, "name": "Size", "default": "Large"}));
+    assert_eq!((place(&s, large), place(&s, small)), (was_small, was_large), "the default variant takes the top-left place");
+
+    // Text, boolean and instance swap properties, bound to the button's layers; one renamed, one deleted.
+    ok(&mut s, "component.addProperty", json!({"id": button, "name": "Label", "kind": "text", "layer": label}));
+    ok(&mut s, "component.addProperty", json!({"id": button, "name": "Show dot", "kind": "boolean", "default": true}));
+    ok(&mut s, "component.bindProperty", json!({"layer": dot, "property": "Show dot"}));
+    ok(&mut s, "component.addProperty", json!({"id": button, "name": "Glyph", "kind": "instanceSwap", "layer": nested}));
+    ok(&mut s, "component.addProperty", json!({"id": button, "name": "Note", "kind": "text"}));
+    ok(&mut s, "component.editProperty", json!({"id": button, "name": "Show dot", "newName": "Dot", "default": false}));
+    ok(&mut s, "component.deleteProperty", json!({"id": button, "name": "Note"}));
+    let NodeKind::Component { props, .. } = stored(&s, button).kind else { panic!("not a component") };
+    assert_eq!(props.keys().map(String::as_str).collect::<Vec<_>>(), ["Dot", "Glyph", "Label"]);
+    assert!(matches!(&props["Label"], PropDef::Text { default } if default == "Buy"), "{props:?}");
+    assert!(matches!(&props["Dot"], PropDef::Boolean { default: false }), "{props:?}");
+    assert!(matches!(&props["Glyph"], PropDef::InstanceSwap { default, .. } if *default == glyph), "{props:?}");
+    let refs = |s: &Session, id: NodeId, field: &str| stored(s, id).prop_refs.get(field).cloned();
+    assert_eq!(refs(&s, label, "characters").as_deref(), Some("Label"));
+    assert_eq!((refs(&s, dot, "visible").as_deref(), stored(&s, dot).visible), (Some("Dot"), false), "the main shows the new default");
+    assert_eq!(refs(&s, nested, "mainComponent").as_deref(), Some("Glyph"));
+
+    // Expose the nested instance's properties on the button's instances.
+    ok(&mut s, "component.exposeInstance", json!({"id": nested}));
+    assert!(stored(&s, nested).exposed);
+
+    // A variant property on a lone component wraps it in a set.
+    let tag = component_from_frame(&mut s, "Tag", 0.0, 400.0, 60.0, 24.0);
+    let tags = node(&ok(&mut s, "component.addProperty", json!({"id": tag, "name": "State", "kind": "variant", "default": "Rest"})));
+    assert!(matches!(stored(&s, tags).kind, NodeKind::ComponentSet { .. }));
+    assert_eq!((stored(&s, tag).name, stored(&s, tag).parent), ("State=Rest".to_string(), Some(tags)));
+
+    // Slots: two frames made slots, one of them removed again.
+    let card_frame = node(&ok(&mut s, "frame.add", json!({"x": 300, "y": 400, "width": 200, "height": 120, "name": "Card"})));
+    let content = node(&ok(&mut s, "frame.add", json!({"x": 10, "y": 10, "width": 180, "height": 60, "parent": card_frame, "name": "Content"})));
+    let footer = node(&ok(&mut s, "frame.add", json!({"x": 10, "y": 80, "width": 180, "height": 30, "parent": card_frame, "name": "Footer"})));
+    let card = node(&ok(&mut s, "component.add", json!({"ids": [card_frame]})));
+    ok(&mut s, "component.makeSlot", json!({"id": content}));
+    ok(&mut s, "component.makeSlot", json!({"id": footer, "name": "Footer"}));
+    ok(&mut s, "component.removeSlot", json!({"id": footer}));
+    let NodeKind::Component { props, .. } = stored(&s, card).kind else { panic!("not a component") };
+    assert_eq!(props.keys().map(String::as_str).collect::<Vec<_>>(), ["Content"]);
+    assert!(matches!(props["Content"], PropDef::Slot { .. }));
+    assert_eq!((refs(&s, content, "slot").as_deref(), stored(&s, footer).prop_refs.is_empty()), (Some("Content"), true));
+
+    // Hide a component when publishing: its name gets a leading dot.
+    let r = ok(&mut s, "component.hideWhenPublishing", json!({"ids": [glyph], "on": true}));
+    assert_eq!((r["hidden"].clone(), stored(&s, glyph).name), (json!(true), ".Glyph".to_string()));
+
+    // component.properties, component.list and component.playground only read: they answer the same after the reopen.
+    let properties = ok(&mut s, "component.properties", json!({"id": button}));
+    assert_eq!(properties["properties"].as_array().map(Vec::len), Some(3), "{properties}");
+    let list = ok(&mut s, "component.list", json!({}));
+    assert!(list.as_array().is_some_and(|l| l.iter().any(|c| c["name"] == ".Glyph")), "{list}");
+    let tried = ok(&mut s, "component.playground", json!({"id": button, "properties": {"Label": "Sell"}}));
+    assert!(tried["properties"].as_array().is_some_and(|p| p.iter().any(|x| x["name"] == "Label" && x["value"] == "Sell")), "{tried}");
+    let mut again = reopened(&s);
+    assert_eq!(ok(&mut again, "component.properties", json!({"id": button})), properties);
+    assert_eq!(ok(&mut again, "component.list", json!({})), list);
+    assert_eq!(ok(&mut again, "component.playground", json!({"id": button, "properties": {"Label": "Sell"}})), tried);
+    survives_save_and_reopen(&mut s, "components-variants-properties");
+}
+
+#[test]
+fn instance_overrides_resets_detaching_and_restored_mains_survive_save_and_reopen() {
+    use kition_design_doc::NodeKind;
+    let mut s = Session::new();
+    let f = node(&ok(&mut s, "frame.add", json!({"x": 0, "y": 0, "width": 200, "height": 100, "name": "Card"})));
+    let bg = node(&ok(
+        &mut s,
+        "shape.rectangle",
+        json!({"x": 0, "y": 0, "width": 200, "height": 100, "parent": f, "props": {"name": "Bg", "fill": {"rgb": "#CCCCCC"}}}),
+    ));
+    let title = node(&ok(&mut s, "text.add", json!({"text": "Title", "x": 10, "y": 10, "parent": f, "props": {"name": "Title"}})));
+    let card = node(&ok(&mut s, "component.add", json!({"ids": [f]})));
+    let instances: Vec<NodeId> = (0..5).map(|i| node(&ok(&mut s, "instance.add", json!({"component": card, "x": 250 * i, "y": 200})))).collect();
+    let &[a, b, c, d, e] = instances.as_slice() else { panic!("five instances") };
+
+    // Push changes: c's new background becomes the main's, and every instance follows.
+    let cbg = mirror_of(&s, c, bg);
+    ok(&mut s, "node.set", json!({"id": cbg, "props": {"fill": {"rgb": "#00FF00"}}}));
+    assert!(stored(&s, cbg).overrides.contains("fills"), "{:?}", stored(&s, cbg).overrides);
+    let r = ok(&mut s, "component.pushChanges", json!({"id": c}));
+    assert_eq!(r["layers"], 1, "{r}");
+    assert_eq!((first_fill(&s, bg), first_fill(&s, mirror_of(&s, e, bg))), ("00FF00".to_string(), "00FF00".to_string()));
+    assert!(stored(&s, cbg).overrides.is_empty());
+
+    // Reset one group of overrides: the fill follows the main again, the name stays.
+    let abg = mirror_of(&s, a, bg);
+    ok(&mut s, "node.set", json!({"id": abg, "props": {"fill": {"rgb": "#FF0000"}, "name": "Red"}}));
+    ok(&mut s, "component.resetOverride", json!({"id": abg, "group": "fills"}));
+    let reset = stored(&s, abg);
+    assert_eq!((first_fill(&s, abg), reset.name.as_str()), ("00FF00".to_string(), "Red"));
+    assert!(!reset.overrides.contains("fills") && reset.overrides.contains("name"), "{:?}", reset.overrides);
+
+    // Reset all changes.
+    let (bbg, btitle) = (mirror_of(&s, b, bg), mirror_of(&s, b, title));
+    ok(&mut s, "node.set", json!({"id": bbg, "props": {"fill": {"rgb": "#0000FF"}}}));
+    ok(&mut s, "text.set", json!({"id": btitle, "characters": "Mine"}));
+    assert_eq!(text_data(&s, btitle).characters, "Mine");
+    ok(&mut s, "component.resetInstance", json!({"ids": [b]}));
+    assert_eq!((first_fill(&s, bbg), text_data(&s, btitle).characters), ("00FF00".to_string(), "Title".to_string()));
+    assert!(stored(&s, bbg).overrides.is_empty() && stored(&s, btitle).overrides.is_empty());
+
+    // Detach: a frame with the same layers, no longer linked to the main.
+    ok(&mut s, "component.detach", json!({"ids": [d]}));
+    let detached = stored(&s, d);
+    assert!(matches!(detached.kind, NodeKind::Frame) && detached.source.is_none(), "{}", inspect(&s, d));
+    assert_eq!(detached.children.len(), 2);
+    assert!(detached.children.iter().all(|k| stored(&s, *k).source.is_none()));
+
+    // Go to the main component: it selects the main (the selection belongs to the session).
+    let etitle = mirror_of(&s, e, title);
+    let r = ok(&mut s, "component.goToMain", json!({"id": etitle}));
+    assert_eq!((node(&r), s.selection().to_vec()), (card, vec![card]));
+
+    // Restore a deleted main from one of its instances: it comes back in its place, with its id.
+    let chip_frame = node(&ok(&mut s, "frame.add", json!({"x": 0, "y": 400, "width": 60, "height": 30, "name": "Chip"})));
+    ok(&mut s, "shape.ellipse", json!({"x": 5, "y": 5, "width": 20, "height": 20, "parent": chip_frame, "props": {"name": "Dot"}}));
+    let chip = node(&ok(&mut s, "component.add", json!({"ids": [chip_frame]})));
+    let from = node(&ok(&mut s, "instance.add", json!({"component": chip, "x": 300, "y": 400})));
+    let other = node(&ok(&mut s, "instance.add", json!({"component": chip, "x": 400, "y": 400})));
+    ok(&mut s, "edit.delete", json!({"ids": [chip]}));
+    assert!(!s.doc().unwrap().contains(chip));
+    let r = ok(&mut s, "component.restoreMain", json!({"id": from}));
+    assert_eq!(node(&r), chip);
+    assert!(matches!(stored(&s, chip).kind, NodeKind::Component { .. }) && !s.doc().unwrap().contains(from));
+    assert_eq!((xy(&s, chip), main_component(&s, other)), ((300.0, 400.0), chip));
+    survives_save_and_reopen(&mut s, "instance-overrides");
+}
+
+#[test]
+fn instances_slots_swaps_and_properties_survive_save_and_reopen() {
+    let mut s = Session::new();
+    // Small components to place and swap, and a button set with two variants.
+    let chip = component_from_frame(&mut s, "Chip", 0.0, 600.0, 40.0, 20.0);
+    let badge = component_from_frame(&mut s, "Badge", 100.0, 600.0, 40.0, 20.0);
+    let rest = component_from_frame(&mut s, "State=Rest", 0.0, 700.0, 80.0, 30.0);
+    let hover = component_from_frame(&mut s, "State=Hover", 100.0, 700.0, 80.0, 30.0);
+    let buttons = node(&ok(&mut s, "component.combineVariants", json!({"ids": [rest, hover]})));
+    // A card with a text property, an exposed nested chip and a "Content" slot holding a placeholder.
+    let f = node(&ok(&mut s, "frame.add", json!({"x": 0, "y": 0, "width": 300, "height": 200, "name": "Card"})));
+    let title = node(&ok(&mut s, "text.add", json!({"text": "Title", "x": 10, "y": 10, "parent": f, "props": {"name": "Title"}})));
+    let corner = node(&ok(&mut s, "instance.add", json!({"component": chip, "x": 250, "y": 10, "parent": f})));
+    let content = node(&ok(&mut s, "frame.add", json!({"x": 10, "y": 50, "width": 280, "height": 140, "parent": f, "name": "Content"})));
+    let placeholder = node(&ok(
+        &mut s,
+        "shape.rectangle",
+        json!({"x": 0, "y": 0, "width": 100, "height": 40, "parent": content, "props": {"name": "Placeholder"}}),
+    ));
+    let card = node(&ok(&mut s, "component.add", json!({"ids": [f]})));
+    ok(&mut s, "component.addProperty", json!({"id": card, "name": "Title", "kind": "text", "layer": title}));
+    ok(&mut s, "component.exposeInstance", json!({"id": corner}));
+    ok(&mut s, "component.makeSlot", json!({"id": content}));
+
+    // An instance and a value for its text property.
+    let a = node(&ok(&mut s, "instance.add", json!({"component": card, "x": 400, "y": 0})));
+    assert_eq!(main_component(&s, a), card);
+    ok(&mut s, "instance.setProperties", json!({"ids": [a], "properties": {"Title": "Hello"}}));
+    assert!(
+        matches!(&stored(&s, a).kind, kition_design_doc::NodeKind::Instance { props, .. } if props.get("Title") == Some(&json!("Hello"))),
+        "{}",
+        inspect(&s, a)
+    );
+    assert_eq!(text_data(&s, mirror_of(&s, a, title)).characters, "Hello");
+    let exposed = ok(&mut s, "instance.exposed", json!({"id": a}));
+    assert_eq!(exposed["instances"][0]["id"], json!(mirror_of(&s, a, corner).0), "{exposed}");
+
+    // Fill a's slot with a chip; fill b's, replacing the default content, then reset it.
+    let r = ok(&mut s, "instance.slotInsert", json!({"id": a, "slot": "Content", "component": chip}));
+    let in_slot = node(&r);
+    let aslot = mirror_of(&s, a, content);
+    assert_eq!((stored(&s, in_slot).parent, main_component(&s, in_slot)), (Some(aslot), chip));
+    assert_eq!(stored(&s, aslot).children.len(), 2, "the default content stays, under the chip");
+    let b = node(&ok(&mut s, "instance.add", json!({"component": card, "x": 800, "y": 0})));
+    ok(&mut s, "instance.slotInsert", json!({"id": b, "slot": "Content", "component": badge, "replace": true}));
+    let bslot = mirror_of(&s, b, content);
+    assert_eq!(stored(&s, bslot).children.iter().map(|k| main_component(&s, *k)).collect::<Vec<_>>(), [badge]);
+    let r = ok(&mut s, "instance.resetSlot", json!({"id": b, "slot": "Content"}));
+    assert_eq!(r["changed"], true, "{r}");
+    assert_eq!(stored(&s, bslot).children.iter().map(|k| stored(&s, *k).source).collect::<Vec<_>>(), [Some(placeholder)]);
+
+    // A variant property switches the instance to the hover variant.
+    let btn = node(&ok(&mut s, "instance.add", json!({"component": buttons, "x": 0, "y": 900})));
+    assert_eq!(main_component(&s, btn), rest);
+    ok(&mut s, "instance.setProperties", json!({"ids": [btn], "properties": {"State": "Hover"}}));
+    assert_eq!(main_component(&s, btn), hover);
+
+    // Place an instance centred on a page point; swap it; swap another one at a page point.
+    let placed = ok(&mut s, "instance.place", json!({"component": chip, "x": 1000, "y": 1000}));
+    let page = s.page().unwrap();
+    assert_eq!(id_of(&placed["parent"]), Some(page));
+    let placed = node(&placed);
+    assert_eq!((xy(&s, placed), main_component(&s, placed)), ((980.0, 990.0), chip));
+    ok(&mut s, "instance.swap", json!({"ids": [placed], "component": badge}));
+    assert_eq!(main_component(&s, placed), badge);
+    let target = node(&ok(&mut s, "instance.add", json!({"component": badge, "x": 0, "y": 1200})));
+    let r = ok(&mut s, "instance.swapAt", json!({"component": chip, "x": 20, "y": 1210}));
+    assert_eq!((node(&r), main_component(&s, target)), (target, chip));
+
+    // instance.exposed only reads: it answers the same after the reopen.
+    assert_eq!(ok(&mut reopened(&s), "instance.exposed", json!({"id": a})), exposed);
+    survives_save_and_reopen(&mut s, "instances-slots-swaps");
+}
+
+#[test]
+fn shared_styles_survive_save_and_reopen() {
+    let mut s = Session::new();
+    let sid = |v: Value| v["id"].as_str().unwrap_or_else(|| panic!("no style id in {v}")).to_string();
+    let names = |s: &Session| s.doc().unwrap().styles.iter().map(|st| st.name.clone()).collect::<Vec<_>>();
+
+    // Paint, effect and text styles from layers.
+    let red = node(&ok(&mut s, "shape.rectangle", json!({"x": 0, "y": 0, "width": 40, "height": 40, "props": {"fill": {"rgb": "#FF0000"}}})));
+    let paint = sid(ok(&mut s, "style.add", json!({"kind": "paint", "name": "Brand/Red", "from": red})));
+    let shadowed = rect(&mut s, 100.0, 0.0, 40.0, 40.0);
+    ok(&mut s, "effect.add", json!({"ids": [shadowed], "kind": "dropShadow"}));
+    let shadow = sid(ok(&mut s, "style.add", json!({"kind": "effect", "name": "Shadow", "from": shadowed})));
+    let heading = text_layer(&mut s, "Heading", 0.0, 100.0);
+    ok(&mut s, "node.set", json!({"id": heading, "props": {"fontSize": 32}}));
+    let large = sid(ok(&mut s, "style.add", json!({"kind": "text", "name": "Heading/Large", "from": heading})));
+    assert_eq!(names(&s), ["Brand/Red", "Shadow", "Heading/Large"]);
+
+    // Apply them: as a fill, as a stroke (by name), as an effect and as a text style.
+    let (a, b, c) = (rect(&mut s, 200.0, 0.0, 40.0, 40.0), rect(&mut s, 300.0, 0.0, 40.0, 40.0), rect(&mut s, 400.0, 0.0, 40.0, 40.0));
+    ok(&mut s, "style.apply", json!({"ids": [a], "style": paint}));
+    ok(&mut s, "style.apply", json!({"ids": [b], "style": "Brand/Red", "target": "stroke"}));
+    ok(&mut s, "style.apply", json!({"ids": [c], "style": shadow}));
+    let body = text_layer(&mut s, "Body", 0.0, 200.0);
+    ok(&mut s, "style.apply", json!({"ids": [body], "style": large}));
+    assert_eq!((stored(&s, a).styles.fill, first_fill(&s, a)), (Some(paint.clone()), "FF0000".to_string()));
+    assert_eq!(stored(&s, b).styles.stroke, Some(paint.clone()));
+    assert_eq!((stored(&s, c).styles.effect, stored(&s, c).effects.len()), (Some(shadow.clone()), 1));
+    assert!(text_data(&s, body).links_text_style(&large) && text_data(&s, body).style.font_size == 32.0, "{}", inspect(&s, body));
+
+    // Detach the stroke: the paint stays, the link goes.
+    ok(&mut s, "style.detach", json!({"ids": [b], "which": "stroke"}));
+    let detached = stored(&s, b);
+    assert_eq!(
+        (detached.styles.stroke, detached.strokes.first().and_then(|p| p.solid_color()).map(|c| c.to_hex())),
+        (None, Some("FF0000".to_string()))
+    );
+
+    // Edit the paint style, then bind a variable to its colour: its users follow.
+    ok(&mut s, "style.set", json!({"style": paint, "value": [{"rgb": "#0000FF"}], "description": "Primary"}));
+    assert_eq!(first_fill(&s, a), "0000FF");
+    ok(&mut s, "variable.addCollection", json!({"name": "Theme"}));
+    ok(&mut s, "variable.add", json!({"collection": "Theme", "name": "accent", "kind": "color", "value": {"rgb": "#00AA00"}}));
+    ok(&mut s, "style.bind", json!({"style": paint, "field": "fill", "variable": "accent"}));
+    let st = s.doc().unwrap().style(&paint).unwrap().clone();
+    assert_eq!((st.description.as_str(), st.bound.keys().map(String::as_str).collect::<Vec<_>>()), ("Primary", vec!["fills/0/color"]));
+    assert_eq!(first_fill(&s, a), "00AA00");
+
+    // Duplicate, move into a folder and to the top, rename a folder.
+    let copy = sid(ok(&mut s, "style.duplicate", json!({"style": paint})));
+    assert_eq!(names(&s), ["Brand/Red", "Brand/Red copy", "Shadow", "Heading/Large"]);
+    ok(&mut s, "style.move", json!({"styles": [copy], "folder": "Archive"}));
+    ok(&mut s, "style.move", json!({"styles": [shadow], "before": paint}));
+    ok(&mut s, "style.renameFolder", json!({"folder": "Brand", "name": "Core"}));
+    assert_eq!(names(&s), ["Shadow", "Core/Red", "Heading/Large", "Archive/Red copy"]);
+
+    // Delete the effect style: the layer keeps its shadow and loses the link.
+    ok(&mut s, "style.delete", json!({"style": shadow}));
+    assert!(s.doc().unwrap().style(&shadow).is_none());
+    assert_eq!((stored(&s, c).styles.effect, stored(&s, c).effects.len()), (None, 1));
+    assert_eq!(names(&s), ["Core/Red", "Heading/Large", "Archive/Red copy"]);
+
+    // style.list only reads: it answers the same after the reopen.
+    let list = ok(&mut s, "style.list", json!({}));
+    assert_eq!(list.as_array().map(Vec::len), Some(3), "{list}");
+    assert_eq!(ok(&mut reopened(&s), "style.list", json!({})), list);
+    survives_save_and_reopen(&mut s, "styles");
+}
+
+#[test]
+fn variable_collections_modes_and_bindings_survive_save_and_reopen() {
+    use kition_design_doc::VariableValue;
+    let mut s = Session::new();
+    let var = |s: &Session, name: &str| s.doc().unwrap().variables.get(name).cloned().unwrap_or_else(|| panic!("no variable {name}"));
+    let has = |s: &Session, name: &str| s.doc().unwrap().variables.get(name).is_some();
+    let mode_names =
+        |s: &Session, c: &str| s.doc().unwrap().variables.collection(c).unwrap().modes.iter().map(|m| m.name.clone()).collect::<Vec<_>>();
+
+    // A collection with two modes and a variable of each type; a third mode copied from the second.
+    let theme = ok(&mut s, "variable.addCollection", json!({"name": "Theme", "modes": ["Light", "Dark"]}))["id"].as_str().unwrap().to_string();
+    let (light, dark) = {
+        let c = s.doc().unwrap().variables.collection(&theme).unwrap();
+        (c.modes[0].id.clone(), c.modes[1].id.clone())
+    };
+    ok(
+        &mut s,
+        "variable.add",
+        json!({"collection": "Theme", "name": "bg", "kind": "color", "values": {"Light": {"rgb": "#FFFFFF"}, "Dark": {"rgb": "#000000"}}}),
+    );
+    ok(&mut s, "variable.add", json!({"collection": "Theme", "name": "radius", "kind": "number", "value": 4}));
+    ok(&mut s, "variable.add", json!({"collection": "Theme", "name": "label", "kind": "string", "value": "Hi"}));
+    ok(&mut s, "variable.add", json!({"collection": "Theme", "name": "on", "kind": "boolean", "value": true}));
+    ok(&mut s, "variable.add", json!({"collection": "Theme", "name": "surface", "kind": "color", "value": {"rgb": "#EEEEEE"}}));
+    let dim = ok(&mut s, "variable.addMode", json!({"collection": "Theme", "name": "Dim", "from": "Dark"}))["id"].as_str().unwrap().to_string();
+    let bg = var(&s, "bg");
+    assert_eq!(bg.values.get(&dim), bg.values.get(&dark), "Dim starts with Dark's values");
+    assert!(matches!(bg.values.get(&light), Some(VariableValue::Color(c)) if c.to_hex() == "FFFFFF"), "{bg:?}");
+
+    // Values: one mode's number, an alias.
+    ok(&mut s, "variable.set", json!({"variable": "radius", "mode": "Dark", "value": 8}));
+    ok(&mut s, "variable.set", json!({"variable": "surface", "mode": "Dark", "value": {"alias": "bg"}}));
+    assert_eq!(var(&s, "radius").values.get(&dark), Some(&VariableValue::Number(8.0)));
+    assert_eq!(var(&s, "surface").values.get(&dark), Some(&VariableValue::Alias(bg.id.clone())));
+
+    // Edit a variable's name, description, scopes, publishing and code syntax; duplicate one, delete one.
+    ok(
+        &mut s,
+        "variable.update",
+        json!({"variable": "radius", "name": "radius/md", "description": "Corners", "scopes": ["CORNER_RADIUS"], "hiddenFromPublishing": true, "codeSyntax": {"WEB": "--radius-md"}}),
+    );
+    let radius = var(&s, "radius/md");
+    assert_eq!(
+        (radius.description.as_str(), radius.scopes.clone(), radius.hidden_from_publishing, radius.code_syntax.get("WEB").map(String::as_str)),
+        ("Corners", Some(vec!["CORNER_RADIUS".to_string()]), true, Some("--radius-md"))
+    );
+    let copy = ok(&mut s, "variable.duplicate", json!({"variable": "label"}))["id"].as_str().unwrap().to_string();
+    assert_eq!((var(&s, &copy).name.as_str(), var(&s, &copy).values.get(&light)), ("label copy", Some(&VariableValue::String("Hi".into()))));
+    ok(&mut s, "variable.delete", json!({"variable": "on"}));
+    assert!(!has(&s, "on"));
+
+    // Modes: rename, move to the front, add and remove.
+    ok(&mut s, "variable.renameMode", json!({"collection": "Theme", "mode": "Dim", "name": "Night"}));
+    ok(&mut s, "variable.moveMode", json!({"collection": "Theme", "mode": "Dark", "to": 0}));
+    ok(&mut s, "variable.addMode", json!({"collection": "Theme", "name": "Spare"}));
+    ok(&mut s, "variable.removeMode", json!({"collection": "Theme", "mode": "Spare"}));
+    assert_eq!(mode_names(&s, &theme), ["Dark", "Light", "Night"]);
+
+    // Collections: delete one with its variables, rename another.
+    ok(&mut s, "variable.addCollection", json!({"name": "Scratch"}));
+    ok(&mut s, "variable.add", json!({"collection": "Scratch", "name": "tmp", "kind": "number", "value": 1}));
+    ok(&mut s, "variable.deleteCollection", json!({"collection": "Scratch"}));
+    ok(&mut s, "variable.renameCollection", json!({"collection": "Theme", "name": "Colors"}));
+    let collections: Vec<String> = s.doc().unwrap().variables.collections.iter().map(|c| c.name.clone()).collect();
+    assert_eq!((collections, has(&s, "tmp")), (vec!["Colors".to_string()], false));
+
+    // Bind a fill and a corner radius; a frame shows the Light mode.
+    let f = node(&ok(&mut s, "frame.add", json!({"x": 0, "y": 0, "width": 200, "height": 200})));
+    let r = node(&ok(&mut s, "shape.rectangle", json!({"parent": f, "x": 20, "y": 20, "width": 100, "height": 100})));
+    ok(&mut s, "variable.bind", json!({"ids": [r], "field": "fill", "variable": "bg"}));
+    ok(&mut s, "variable.bind", json!({"ids": [r], "field": "cornerRadius", "variable": "radius/md"}));
+    assert_eq!((first_fill(&s, r), inspect(&s, r)["cornerRadius"].as_f64()), ("000000".to_string(), Some(8.0)), "the default mode is Dark now");
+    ok(&mut s, "variable.setMode", json!({"ids": [f], "collection": "Colors", "mode": "Light"}));
+    assert_eq!(stored(&s, f).var_modes.get(&theme), Some(&light));
+    assert_eq!((first_fill(&s, r), inspect(&s, r)["cornerRadius"].as_f64()), ("FFFFFF".to_string(), Some(4.0)));
+    let bound = stored(&s, r).bound;
+    assert!(bound.values().any(|v| *v == bg.id) && bound.values().any(|v| *v == radius.id), "{bound:?}");
+
+    // variable.list only reads: it answers the same after the reopen.
+    let list = ok(&mut s, "variable.list", json!({}));
+    assert_eq!(ok(&mut reopened(&s), "variable.list", json!({})), list);
+    survives_save_and_reopen(&mut s, "variable-collections");
+}
+
+#[test]
+fn extended_collection_overrides_and_imported_variables_survive_save_and_reopen() {
+    use kition_design_doc::VariableValue;
+    // A library file, made in the test, that publishes a "Theme" collection.
+    let dir = std::env::temp_dir().join(format!("kition-design-roundtrip-{}-theme-library", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let lib_path = dir.join("theme.kdesign").to_string_lossy().into_owned();
+    let mut lib = Session::new();
+    ok(&mut lib, "variable.addCollection", json!({"name": "Theme", "modes": ["Light", "Dark"]}));
+    ok(
+        &mut lib,
+        "variable.add",
+        json!({"collection": "Theme", "name": "primary", "kind": "color", "values": {"Light": {"rgb": "#0000FF"}, "Dark": {"rgb": "#FFFFFF"}}}),
+    );
+    let library = ok(&mut lib, "library.publish", json!({}))["id"].as_str().unwrap().to_string();
+    ok(&mut lib, "file.saveAs", json!({"path": lib_path}));
+
+    // Extend it; override the inherited variable in both modes, then reset the Dark override.
+    let mut s = Session::new();
+    ok(&mut s, "library.add", json!({"path": lib_path}));
+    let ext = ok(&mut s, "library.extendCollection", json!({"library": library, "collection": "Theme"}))["id"].as_str().unwrap().to_string();
+    let primary = |s: &Session| s.doc().unwrap().variables.variables.iter().find(|v| v.collection == ext && v.name == "primary").cloned().unwrap();
+    let (light, dark) = {
+        let c = s.doc().unwrap().variables.collection(&ext).unwrap();
+        (c.modes[0].id.clone(), c.modes[1].id.clone())
+    };
+    let id = primary(&s).id;
+    ok(&mut s, "variable.set", json!({"variable": id, "mode": "Light", "value": {"rgb": "#00FF00"}}));
+    ok(&mut s, "variable.set", json!({"variable": id, "mode": "Dark", "value": {"rgb": "#FF0000"}}));
+    assert_eq!(primary(&s).overrides.len(), 2);
+    ok(&mut s, "variable.resetOverride", json!({"variable": id, "mode": "Dark"}));
+    let v = primary(&s);
+    assert_eq!(v.overrides.iter().collect::<Vec<_>>(), [&light]);
+    let hex = |v: Option<&VariableValue>| match v {
+        Some(VariableValue::Color(c)) => c.to_hex(),
+        other => format!("{other:?}"),
+    };
+    assert_eq!((hex(v.values.get(&light)), hex(v.values.get(&dark))), ("00FF00".to_string(), "FFFFFF".to_string()), "Dark follows the library again");
+
+    // Import variables exported from another design.
+    let mut other = Session::new();
+    ok(&mut other, "variable.addCollection", json!({"name": "Spacing"}));
+    ok(&mut other, "variable.add", json!({"collection": "Spacing", "name": "gap", "kind": "number", "value": 8}));
+    let exported = ok(&mut other, "variable.export", json!({}))["text"].as_str().unwrap().to_string();
+    let r = ok(&mut s, "variable.import", json!({"variables": exported}));
+    assert_eq!((r["collections"].as_u64(), r["variables"].as_u64()), (Some(1), Some(1)), "{r}");
+    let gap = s.doc().unwrap().variables.get("gap").cloned().unwrap();
+    assert_eq!(gap.values.values().collect::<Vec<_>>(), [&VariableValue::Number(8.0)]);
+
+    // variable.export only reads: it answers the same after the reopen.
+    let text = ok(&mut s, "variable.export", json!({}));
+    assert!(text["text"].as_str().is_some_and(|t| t.contains("gap")), "{text}");
+    assert_eq!(ok(&mut reopened(&s), "variable.export", json!({})), text);
+    survives_save_and_reopen(&mut s, "extended-variables");
+    std::fs::remove_dir_all(&dir).ok();
+}
+
+#[test]
+fn pages_survive_save_and_reopen() {
+    use kition_design_doc::NodeKind;
+    let mut s = Session::new();
+    let background = |s: &Session, p: NodeId| match stored(s, p).kind {
+        NodeKind::Page { background, .. } => background.to_hex(),
+        _ => panic!("{p} is not a page"),
+    };
+    let names = |s: &Session| s.doc().unwrap().pages.iter().map(|p| stored(s, *p).name).collect::<Vec<_>>();
+
+    // Rename the first page and colour it; a new page takes its colour and becomes the open one.
+    let cover = s.page().unwrap();
+    ok(&mut s, "page.rename", json!({"id": cover, "name": "Cover"}));
+    ok(&mut s, "page.setBackground", json!({"id": cover, "color": {"rgb": "#202020"}}));
+    rect(&mut s, 0.0, 0.0, 100.0, 100.0);
+    let screens = node(&ok(&mut s, "page.add", json!({"name": "Screens"})));
+    assert_eq!((s.page().unwrap(), background(&s, cover), background(&s, screens)), (screens, "202020".to_string(), "202020".to_string()));
+    ok(&mut s, "frame.add", json!({"x": 0, "y": 0, "width": 375, "height": 812, "name": "Home"}));
+
+    // Duplicate it, add a divider, add a page and delete it, move the copy to the front.
+    let copy = node(&ok(&mut s, "page.duplicate", json!({"id": screens})));
+    let copied: Vec<String> = stored(&s, copy).children.iter().map(|c| stored(&s, *c).name).collect();
+    assert_eq!(copied, ["Home"]);
+    let divider = ok(&mut s, "page.add", json!({"name": "---"}));
+    assert_eq!(divider["divider"], true, "{divider}");
+    let scratch = node(&ok(&mut s, "page.add", json!({"name": "Scratch"})));
+    ok(&mut s, "page.delete", json!({"id": scratch}));
+    ok(&mut s, "page.move", json!({"id": copy, "index": 0}));
+    assert_eq!(names(&s), ["Copy of Screens", "Cover", "Screens", "---"]);
+
+    // Open the cover page (the open page belongs to the session) and add a layer there.
+    ok(&mut s, "page.select", json!({"id": cover}));
+    let dot = node(&ok(&mut s, "shape.ellipse", json!({"x": 200, "y": 0, "width": 20, "height": 20})));
+    assert_eq!(s.doc().unwrap().page_of(dot), Some(cover));
+
+    // page.list only reads: it answers the same after the reopen, on the same open page.
+    let list = ok(&mut s, "page.list", json!({}));
+    assert_eq!(list.as_array().map(Vec::len), Some(4), "{list}");
+    let mut again = reopened(&s);
+    ok(&mut again, "page.select", json!({"id": cover}));
+    assert_eq!(ok(&mut again, "page.list", json!({})), list);
+    survives_save_and_reopen(&mut s, "pages");
+}
+
+#[test]
+fn guides_survive_save_and_reopen() {
+    let mut s = Session::new();
+    let guides = |s: &Session, owner: NodeId| -> Vec<(bool, f64)> { stored(s, owner).guides().iter().map(|g| (g.vertical, g.offset)).collect() };
+    let page = s.page().unwrap();
+    let f = node(&ok(&mut s, "frame.add", json!({"x": 0, "y": 0, "width": 400, "height": 300, "name": "Screen"})));
+    let g = node(&ok(&mut s, "frame.add", json!({"x": 500, "y": 0, "width": 200, "height": 200, "name": "Other"})));
+
+    // Guides on the page and on two top-level frames.
+    assert_eq!(ok(&mut s, "guide.add", json!({"page": page, "vertical": true, "offset": 100}))["index"], 0);
+    assert_eq!(ok(&mut s, "guide.add", json!({"vertical": false, "offset": 50}))["index"], 1);
+    for (vertical, offset) in [(true, 40), (false, 60), (true, 200)] {
+        ok(&mut s, "guide.add", json!({"frame": f, "vertical": vertical, "offset": offset}));
+    }
+    ok(&mut s, "guide.add", json!({"frame": g, "vertical": true, "offset": 10}));
+    ok(&mut s, "guide.add", json!({"frame": g, "vertical": false, "offset": 20}));
+
+    // Move two, remove one by index, select one (the selection belongs to the session) and remove it, clear a frame's.
+    ok(&mut s, "guide.move", json!({"index": 1, "offset": 75}));
+    ok(&mut s, "guide.move", json!({"frame": f, "index": 0, "offset": 20}));
+    ok(&mut s, "guide.remove", json!({"frame": f, "index": 2}));
+    assert_eq!(ok(&mut s, "guide.select", json!({"frame": f, "index": 1}))["index"], 1);
+    ok(&mut s, "guide.remove", json!({}));
+    ok(&mut s, "guide.clear", json!({"frame": g}));
+    assert_eq!(guides(&s, page), [(true, 100.0), (false, 75.0)]);
+    assert_eq!(guides(&s, f), [(true, 20.0)]);
+    assert!(guides(&s, g).is_empty());
+    survives_save_and_reopen(&mut s, "guides");
+}
+
+#[test]
+fn prototype_interactions_flows_and_conditionals_survive_save_and_reopen() {
+    use kition_design_doc::NodeKind;
+    use kition_design_doc::proto::{Action, DeviceRotation, Flow};
+    let mut s = Session::new();
+    let interactions = |s: &Session, id: NodeId| serde_json::to_value(&stored(s, id).interactions).unwrap();
+    let home = node(&ok(&mut s, "frame.add", json!({"x": 0, "y": 0, "width": 375, "height": 812, "name": "Home"})));
+    let details = node(&ok(&mut s, "frame.add", json!({"x": 500, "y": 0, "width": 375, "height": 812, "name": "Details"})));
+    let menu = node(&ok(&mut s, "frame.add", json!({"x": 1000, "y": 0, "width": 200, "height": 300, "name": "Menu"})));
+    let btn = node(&ok(&mut s, "shape.rectangle", json!({"parent": home, "x": 20, "y": 700, "width": 335, "height": 48})));
+    let link = node(&ok(&mut s, "shape.rectangle", json!({"parent": home, "x": 20, "y": 20, "width": 40, "height": 40})));
+    ok(&mut s, "variable.addCollection", json!({"name": "State"}));
+    ok(&mut s, "variable.add", json!({"collection": "State", "name": "count", "kind": "number", "value": 0}));
+    ok(&mut s, "variable.add", json!({"collection": "State", "name": "open", "kind": "boolean", "value": false}));
+
+    // A click that navigates (the short form), then other triggers, actions, transitions and easings.
+    ok(&mut s, "proto.interaction.add", json!({"id": btn, "dest": details}));
+    ok(
+        &mut s,
+        "proto.interaction.add",
+        json!({"id": btn, "trigger": {"kind": "afterDelay", "delay": 800}, "action": {"kind": "openOverlay", "dest": menu, "closeOnOutside": false}, "transition": {"kind": "moveIn", "direction": "left"}, "duration": 400, "easing": "easeIn"}),
+    );
+    ok(&mut s, "proto.interaction.add", json!({"id": btn, "trigger": {"kind": "keyPress", "key": "Shift+K"}, "action": {"kind": "back"}}));
+    ok(
+        &mut s,
+        "proto.interaction.add",
+        json!({"id": link, "trigger": {"kind": "onHover"}, "action": {"kind": "openUrl", "url": "https://example.com"}}),
+    );
+    let list = interactions(&s, btn);
+    assert_eq!(list.as_array().map(Vec::len), Some(3), "{list}");
+    assert_eq!((list[0]["actions"][0]["kind"].clone(), list[0]["actions"][0]["dest"].clone()), (json!("navigate"), json!(details.0)), "{list}");
+    assert_eq!(
+        (list[1]["trigger"].clone(), list[1]["transition"]["kind"].clone(), list[1]["duration"].clone(), list[1]["easing"]["kind"].clone()),
+        (json!({"kind": "afterDelay", "delay": 800}), json!("moveIn"), json!(400), json!("easeIn")),
+        "{list}"
+    );
+    assert_eq!(list[1]["actions"][0]["closeOnOutside"], false, "{list}");
+    assert_eq!(list[2]["trigger"], json!({"kind": "keyPress", "key": "Shift+K"}), "{list}");
+    assert_eq!(interactions(&s, link)[0]["actions"][0]["url"], "https://example.com");
+
+    // Edit the first, remove the third, clear the link's.
+    ok(&mut s, "proto.interaction.set", json!({"id": btn, "index": 0, "duration": 450, "transition": {"kind": "dissolve"}}));
+    ok(&mut s, "proto.interaction.remove", json!({"id": btn, "index": 2}));
+    ok(&mut s, "proto.interaction.clear", json!({"ids": [link]}));
+    let list = interactions(&s, btn);
+    assert_eq!(
+        (list.as_array().map(Vec::len), list[0]["duration"].clone(), list[0]["transition"]["kind"].clone()),
+        (Some(2), json!(450), json!("dissolve")),
+        "{list}"
+    );
+    assert!(stored(&s, link).interactions.is_empty());
+
+    // Actions one at a time: a conditional after the navigate, with an else if and an else and actions in them.
+    let r = ok(
+        &mut s,
+        "proto.action.add",
+        json!({"id": btn, "index": 0, "action": {"kind": "conditional", "blocks": [{"expression": "count >= 3", "actions": []}]}}),
+    );
+    assert_eq!(r["path"], json!([1]));
+    ok(&mut s, "proto.conditional.addBlock", json!({"id": btn, "index": 0, "path": [1]}));
+    ok(&mut s, "proto.conditional.addBlock", json!({"id": btn, "index": 0, "path": [1], "else": true}));
+    ok(&mut s, "proto.conditional.addBlock", json!({"id": btn, "index": 0, "path": [1], "expression": "open == true"}));
+    ok(&mut s, "proto.conditional.setCondition", json!({"id": btn, "index": 0, "path": [1], "block": 1, "expression": "count < 10"}));
+    ok(&mut s, "proto.conditional.removeBlock", json!({"id": btn, "index": 0, "path": [1], "block": 2}));
+    ok(
+        &mut s,
+        "proto.action.add",
+        json!({"id": btn, "index": 0, "path": [1, 0, 0], "action": {"kind": "setVariable", "variable": "count", "expression": "count + 1"}}),
+    );
+    ok(&mut s, "proto.action.add", json!({"id": btn, "index": 0, "path": [1, 1, 0], "action": {"kind": "back"}}));
+    ok(&mut s, "proto.action.add", json!({"id": btn, "index": 0, "path": [1, 1, 1], "action": {"kind": "closeOverlay"}}));
+    ok(&mut s, "proto.action.remove", json!({"id": btn, "index": 0, "path": [1, 1, 0]}));
+    ok(&mut s, "proto.action.add", json!({"id": btn, "index": 0, "path": [1, 2, 0], "action": {"kind": "back"}}));
+    ok(&mut s, "proto.action.add", json!({"id": btn, "index": 0, "path": [1, 2, 1], "action": {"kind": "navigate", "dest": home}}));
+    assert_eq!(ok(&mut s, "proto.action.move", json!({"id": btn, "index": 0, "path": [1, 2, 1], "to": 0}))["path"], json!([1, 2, 0]));
+    ok(&mut s, "proto.action.set", json!({"id": btn, "index": 0, "path": [1, 2, 1], "action": {"kind": "closeOverlay"}}));
+    let actions = stored(&s, btn).interactions[0].actions.clone();
+    assert_eq!(actions[0], Action::Navigate { dest: details, preserve_scroll: false });
+    let Action::Conditional { blocks } = &actions[1] else { panic!("{actions:?}") };
+    let shown: Vec<Option<String>> = blocks.iter().map(|b| b.condition.as_ref().map(|c| c.display(&s.doc().unwrap().variables))).collect();
+    assert_eq!(shown, [Some("count >= 3".to_string()), Some("count < 10".to_string()), None]);
+    assert!(matches!(blocks[0].actions[..], [Action::SetVariable { .. }]), "{blocks:?}");
+    assert_eq!(blocks[1].actions, [Action::CloseOverlay]);
+    assert_eq!(blocks[2].actions, [Action::Navigate { dest: home, preserve_scroll: false }, Action::CloseOverlay]);
+
+    // Flows: two added, one renamed and described, one removed.
+    assert_eq!(ok(&mut s, "proto.flow.add", json!({"start": home, "name": "Onboarding"}))["name"], "Onboarding");
+    assert_eq!(ok(&mut s, "proto.flow.add", json!({"start": details}))["name"], "Flow 2");
+    ok(&mut s, "proto.flow.rename", json!({"start": home, "name": "Sign up", "description": "First run"}));
+    ok(&mut s, "proto.flow.remove", json!({"start": details}));
+    // Prototype settings: a device turned, its finish, a background, responsive frames.
+    ok(
+        &mut s,
+        "proto.settings",
+        json!({"device": "iPhone 16", "rotation": "landscape", "finish": "Teal", "background": {"rgb": "#101010"}, "responsive": true}),
+    );
+    let NodeKind::Page { flows, prototype, .. } = stored(&s, s.page().unwrap()).kind else { panic!("not a page") };
+    assert_eq!(flows, [Flow { name: "Sign up".into(), start: home, description: "First run".into() }]);
+    assert_eq!(
+        (prototype.device.as_str(), prototype.rotation, prototype.finish.as_str(), prototype.background.to_hex(), prototype.responsive),
+        ("iPhone 16", DeviceRotation::Landscape, "Teal", "101010".to_string(), true)
+    );
+
+    // proto.evaluate only reads: it answers the same after the reopen.
+    let value = ok(&mut s, "proto.evaluate", json!({"expression": "count + 1", "id": btn}));
+    assert!(!value["value"].is_null(), "{value}");
+    assert_eq!(ok(&mut reopened(&s), "proto.evaluate", json!({"expression": "count + 1", "id": btn})), value);
+    survives_save_and_reopen(&mut s, "prototype");
+}
+
+#[test]
+fn board_stickies_shapes_connectors_stamps_and_ink_survive_save_and_reopen() {
+    use kition_design_doc::{BoardItem, BoardShape, End, Routing, Side, Stamp, StrokeCap};
+    let mut s = Session::new();
+    ok(&mut s, "file.newBoard", json!({"name": "Ideas"}));
+    let item = |s: &Session, id: NodeId| stored(s, id).board.unwrap_or_else(|| panic!("{id} is not a board object"));
+    let connector = |s: &Session, id: NodeId| match item(s, id) {
+        BoardItem::Connector(c) => c,
+        other => panic!("not a connector: {other:?}"),
+    };
+    let text_in = |s: &Session, id: NodeId| stored(s, id).children.iter().find_map(|c| stored(s, *c).kind.text().cloned()).unwrap();
+
+    // A sticky, and the next one below it in the same colour.
+    let a = node(&ok(&mut s, "board.sticky", json!({"x": 0, "y": 0, "text": "Ship it", "color": {"rgb": "#FFD966"}, "author": "Ada"})));
+    assert_eq!(
+        (item(&s, a), first_fill(&s, a), text_in(&s, a).characters),
+        (BoardItem::Sticky { author: "Ada".into() }, "FFD966".to_string(), "Ship it".to_string())
+    );
+    let below = node(&ok(&mut s, "board.nextSticky", json!({"id": a, "side": "below"})));
+    assert!(matches!(item(&s, below), BoardItem::Sticky { .. }));
+    assert_eq!(first_fill(&s, below), "FFD966");
+    assert!(xy(&s, below).0 == xy(&s, a).0 && xy(&s, below).1 > xy(&s, a).1, "{:?}", xy(&s, below));
+
+    // A shape with text, joined to the sticky by a labelled elbow connector.
+    let shape = node(&ok(
+        &mut s,
+        "board.shape",
+        json!({"shape": "diamond", "x": 400, "y": 0, "width": 160, "height": 120, "text": "Decide", "color": {"rgb": "#A7C7E7"}}),
+    ));
+    assert_eq!((item(&s, shape), text_in(&s, shape).characters), (BoardItem::Shape { shape: BoardShape::Diamond }, "Decide".to_string()));
+    let joined = ok(&mut s, "board.connector", json!({"from": a, "to": shape, "style": "elbow", "label": "next"}));
+    let (k, label) = (node(&joined), id_of(&joined["label"]).unwrap_or_else(|| panic!("no label in {joined}")));
+    let c = connector(&s, k);
+    assert!(
+        matches!((c.from, c.to, c.routing), (End::Node { node: x, .. }, End::Node { node: y, .. }, Routing::Elbow) if x == a && y == shape),
+        "{c:?}"
+    );
+    assert_eq!(item(&s, label), BoardItem::Label { connector: k });
+
+    // A connector from a free point, reattached to the second sticky's top and labelled.
+    let free = node(&ok(&mut s, "board.connector", json!({"from": {"x": 0, "y": 600}, "to": {"x": 300, "y": 600}})));
+    ok(&mut s, "board.reattach", json!({"id": free, "end": "to", "target": below, "side": "top"}));
+    assert_eq!(connector(&s, free).to, End::Node { node: below, side: Side::Top });
+    assert!(matches!(connector(&s, free).from, End::Point { .. }));
+    let tag = id_of(&ok(&mut s, "board.label", json!({"id": free, "text": "then"}))["label"]).unwrap();
+    assert_eq!((item(&s, tag), text_in(&s, tag).characters), (BoardItem::Label { connector: free }, "then".to_string()));
+
+    // A stamp and a highlighter stroke.
+    let stamp = node(&ok(&mut s, "board.stamp", json!({"x": 700, "y": 300, "stamp": "heart"})));
+    assert!(matches!(item(&s, stamp), BoardItem::Stamp { stamp: Stamp::Heart, .. }));
+    let ink = node(&ok(&mut s, "board.ink", json!({"points": [[0, 800], [100, 850], [200, 800]], "highlighter": true, "color": {"rgb": "#FF6600"}})));
+    let drawn = stored(&s, ink);
+    assert_eq!((drawn.board, drawn.blend), (Some(BoardItem::Ink), kition_design_color::BlendMode::Multiply));
+    assert!(drawn.opacity < 1.0 && !drawn.strokes.is_empty());
+
+    // Colours and styles.
+    ok(&mut s, "board.setColor", json!({"ids": [a], "color": {"rgb": "#B4E7B0"}}));
+    assert_eq!(first_fill(&s, a), "B4E7B0");
+    let line = stored(&s, k).strokes;
+    ok(&mut s, "board.setColor", json!({"ids": [k], "color": {"rgb": "#7C5CFF"}}));
+    assert_ne!(stored(&s, k).strokes, line);
+    ok(&mut s, "board.setStyle", json!({"ids": [shape], "shape": "ellipse", "fontSize": 24}));
+    assert_eq!((item(&s, shape), text_in(&s, shape).style.font_size), (BoardItem::Shape { shape: BoardShape::Ellipse }, 24.0));
+    ok(&mut s, "board.setStyle", json!({"ids": [k], "style": "curved", "endCap": "circleFilled"}));
+    assert_eq!((connector(&s, k).routing, stored(&s, k).stroke.cap_end), (Routing::Curved, StrokeCap::CircleFilled));
+    survives_save_and_reopen(&mut s, "board-objects");
+}
+
+#[test]
+fn board_tables_templates_timers_and_votes_survive_save_and_reopen() {
+    use kition_design_doc::{BoardItem, BoardTimer};
+    let mut s = Session::new();
+    ok(&mut s, "file.newBoard", json!({"name": "Retro"}));
+    let texts = |s: &Session, r: &Value| -> Vec<Vec<String>> {
+        r["cells"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|row| row.as_array().unwrap().iter().map(|c| text_data(s, id_of(c).unwrap()).characters).collect())
+            .collect()
+    };
+
+    // A table, a column added, a row removed.
+    let t = ok(&mut s, "board.table", json!({"x": 0, "y": 0, "cells": [["Name", "Role"], ["Ada", "Lead"]], "rows": 3}));
+    let table = node(&t);
+    assert_eq!(stored(&s, table).board, Some(BoardItem::Table));
+    assert_eq!(texts(&s, &t), [["Name", "Role"], ["Ada", "Lead"], ["", ""]]);
+    let r = ok(&mut s, "board.tableEdit", json!({"id": table, "action": "addColumn"}));
+    assert_eq!(r["columns"], 3, "{r}");
+    let r = ok(&mut s, "board.tableEdit", json!({"id": table, "action": "removeRow", "index": 2}));
+    assert_eq!(texts(&s, &r), [["Name", "Role", ""], ["Ada", "Lead", ""]]);
+
+    // A template from the list.
+    let templates = ok(&mut s, "board.templates", json!({}));
+    let first = templates[0]["id"].as_str().unwrap_or_else(|| panic!("no template in {templates}")).to_string();
+    let placed = ok(&mut s, "board.template", json!({"name": first, "x": 2000, "y": 0}));
+    let ids: Vec<NodeId> = placed["ids"].as_array().unwrap().iter().map(|v| id_of(v).unwrap()).collect();
+    assert!(!ids.is_empty() && ids.iter().all(|i| s.doc().unwrap().contains(*i)), "{placed}");
+
+    // The timer: started and stopped, started again, paused, resumed, paused and given two more minutes.
+    assert_eq!(ok(&mut s, "board.timer", json!({"action": "start", "minutes": 3}))["state"], "running");
+    assert_eq!(ok(&mut s, "board.timer", json!({"action": "stop"}))["state"], "off");
+    ok(&mut s, "board.timer", json!({"action": "start", "minutes": 5}));
+    ok(&mut s, "board.timer", json!({"action": "pause"}));
+    ok(&mut s, "board.timer", json!({"action": "resume"}));
+    ok(&mut s, "board.timer", json!({"action": "pause"}));
+    assert_eq!(ok(&mut s, "board.timer", json!({"action": "add", "minutes": 2}))["state"], "paused");
+    let Some(BoardTimer::Paused { left }) = s.doc().unwrap().timer else { panic!("{:?}", s.doc().unwrap().timer) };
+    assert!(left > 6 * 60_000 && left <= 7 * 60_000, "{left}");
+
+    // A vote started and cleared; another on stickies, cast, retracted and ended.
+    let keep = node(&ok(&mut s, "board.sticky", json!({"x": 0, "y": 600, "text": "Keep", "author": "Ada"})));
+    let drop = node(&ok(&mut s, "board.sticky", json!({"x": 300, "y": 600, "text": "Drop", "author": "Ada"})));
+    ok(&mut s, "board.vote", json!({"action": "start"}));
+    ok(&mut s, "board.vote", json!({"action": "clear"}));
+    assert!(s.doc().unwrap().vote.is_none());
+    ok(&mut s, "board.vote", json!({"action": "start", "votes": 2, "on": "stickies"}));
+    for (voter, on) in [("Ada", keep), ("Ada", keep), ("Bo", drop)] {
+        ok(&mut s, "board.vote", json!({"action": "cast", "id": on, "voter": voter}));
+    }
+    ok(&mut s, "board.vote", json!({"action": "retract", "id": keep, "voter": "Ada"}));
+    ok(&mut s, "board.vote", json!({"action": "end"}));
+    let doc = s.doc().unwrap();
+    assert!(doc.vote.as_ref().is_some_and(|v| v.ended && v.per_person == 2), "{:?}", doc.vote);
+    assert_eq!((doc.votes.get("Ada"), doc.votes.get("Bo")), (Some(&vec![keep]), Some(&vec![drop])));
+
+    // board.templates, board.timerState and board.voteResults only read: they answer the same after the reopen.
+    let timer = ok(&mut s, "board.timerState", json!({}));
+    assert_eq!(timer["state"], "paused", "{timer}");
+    let results = ok(&mut s, "board.voteResults", json!({"voter": "Ada"}));
+    assert_eq!(results["state"], "ended", "{results}");
+    let mut again = reopened(&s);
+    assert_eq!(ok(&mut again, "board.templates", json!({})), templates);
+    assert_eq!(ok(&mut again, "board.timerState", json!({})), timer);
+    assert_eq!(ok(&mut again, "board.voteResults", json!({"voter": "Ada"})), results);
+    survives_save_and_reopen(&mut s, "board-tables-votes");
+}
+
+#[test]
+fn widgets_and_data_fills_survive_save_and_reopen() {
+    // The tally widget (it shows 1, and 2 after a click on `inc`) and a note widget made here:
+    // a `label` field and a `big` toggle in its menu, which redraws it small.
+    let mut s = crate::widgets_tests::session();
+    let look = |big: bool| {
+        let text = if big { "Big" } else { "Small" };
+        json!({"state": {"big": big}, "root": {"type": "frame", "name": "Note", "layout": "vertical", "padding": 10, "fill": "#FFFFFF", "children": [
+            {"type": "text", "name": "Label", "field": "label", "text": text, "size": 14, "width": 120, "color": "#111111"},
+        ]}, "menu": [{"item": "big", "label": "Big", "type": "toggle", "checked": big}]})
+    };
+    let mut w = crate::widgets_tests::W::default();
+    let (field, big) = (w.has(r#""field":"label""#), w.has(r#""menu":"big""#));
+    let (small, full) = (w.render(&look(false)), w.render(&look(true)));
+    let wasm = w.build(&format!("(if {field} (then (return (i32.const 0)))) (if {big} (then {small} (return (i32.const 0)))) {full}"));
+    let manifest = json!({"id": "org.test.note", "name": "Note", "version": "1.0.0", "main": "n.wasm", "api": 4, "widget": true, "permissions": {"access": "read"}});
+    crate::plugins_tests::install(&mut s, manifest, &wasm);
+
+    // Insert both, click the tally, pick the note's menu item and type in its field.
+    let (tally, _) = crate::widgets_tests::insert(&mut s);
+    assert_eq!(ok(&mut s, "widget.click", json!({"id": tally, "target": "inc"}))["state"], json!({"n": 2}));
+    let note = node(&ok(&mut s, "widget.insert", json!({"plugin": "org.test.note", "x": 300, "y": 60})));
+    assert_eq!(ok(&mut s, "widget.menu", json!({"id": note, "item": "big"}))["state"], json!({"big": false}));
+    let r = ok(&mut s, "widget.setText", json!({"id": note, "field": "label", "value": "Hello"}));
+    assert_eq!(r["state"], json!({"big": false, "label": "Hello"}), "{r}");
+    let label = stored(&s, note).children[0];
+    assert_eq!(text_data(&s, label).characters, "Hello");
+    let widgets = ok(&mut s, "widget.list", json!({}));
+    assert_eq!(widgets["widgets"].as_array().map(Vec::len), Some(2), "{widgets}");
+
+    // Fill copies of a post with rows of text, placed in a row to its right.
+    let post = node(&ok(&mut s, "frame.add", json!({"x": 0, "y": 400, "width": 200, "height": 100, "name": "Post"})));
+    ok(&mut s, "text.add", json!({"text": "Title", "x": 10, "y": 10, "parent": post, "props": {"name": "Title"}}));
+    let r = ok(&mut s, "data.fill", json!({"id": post, "rows": [{"name": "Post A", "Title": "Alpha"}, {"Title": "Beta"}], "gap": 50}));
+    let copies: Vec<NodeId> = r["ids"].as_array().unwrap().iter().map(|v| id_of(v).unwrap()).collect();
+    let title_of = |s: &Session, f: NodeId| {
+        let doc = s.doc().unwrap();
+        doc.subtree(f)
+            .into_iter()
+            .find_map(|i| doc.node(i).filter(|n| n.name == "Title").and_then(|n| n.kind.text()).map(|t| t.characters.clone()))
+            .unwrap()
+    };
+    assert_eq!(copies.iter().map(|c| title_of(&s, *c)).collect::<Vec<_>>(), ["Alpha", "Beta"]);
+    assert_eq!((stored(&s, copies[0]).name, xy(&s, copies[0])), ("Post A".to_string(), (250.0, 400.0)));
+    assert_eq!(title_of(&s, post), "Title", "the source is untouched");
+
+    // widget.list only reads: it answers the same after the reopen.
+    assert_eq!(ok(&mut reopened(&s), "widget.list", json!({})), widgets);
+    survives_save_and_reopen(&mut s, "widgets-data");
+}

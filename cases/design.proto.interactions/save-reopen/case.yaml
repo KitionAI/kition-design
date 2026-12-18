@@ -1,0 +1,17 @@
+format: 1
+id: design.proto.interactions/save-reopen
+feature: design.proto.interactions
+intent: >-
+  Prototype interactions with their triggers, actions, transitions and easings, edited and removed, conditionals built one action and block at a time, flows and the prototype's device settings survive saving and reopening the .kdesign file (same content, bytes and path).
+layer: gate
+source:
+  kind: synthetic
+  from: "crates/engine/engine/src/roundtrip_tests.rs"
+  license: Apache-2.0
+input: []
+steps:
+  - cargo-test: { package: "kition-design-engine", filter: "roundtrip_tests::prototype_interactions_flows_and_conditionals_survive_save_and_reopen" }
+expected:
+  - actual: out:exit
+    compare: exit
+since: "2026-12-18"

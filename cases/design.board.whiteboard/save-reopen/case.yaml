@@ -1,0 +1,19 @@
+format: 1
+id: design.board.whiteboard/save-reopen
+feature: design.board.whiteboard
+intent: >-
+  A board's sticky notes, shapes with text, connectors with labels, stamps, ink, colours and styles, tables, templates, its paused timer and an ended vote, and widgets with their clicks, fields and menus and copies filled with data survive saving and reopening the .kdesign file (same content, bytes and path).
+layer: gate
+source:
+  kind: synthetic
+  from: "crates/engine/engine/src/roundtrip_tests.rs"
+  license: Apache-2.0
+input: []
+steps:
+  - cargo-test: { package: "kition-design-engine", filter: "roundtrip_tests::board_stickies_shapes_connectors_stamps_and_ink_survive_save_and_reopen" }
+  - cargo-test: { package: "kition-design-engine", filter: "roundtrip_tests::board_tables_templates_timers_and_votes_survive_save_and_reopen" }
+  - cargo-test: { package: "kition-design-engine", filter: "roundtrip_tests::widgets_and_data_fills_survive_save_and_reopen" }
+expected:
+  - actual: out:exit
+    compare: exit
+since: "2026-12-18"

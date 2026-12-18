@@ -314,6 +314,7 @@ features:
     commands: [component.add, component.addMultiple, component.combineVariants, component.resetInstance, component.detach, component.goToMain, component.pushChanges, component.restoreMain, component.hideWhenPublishing, component.addVariant, component.exposeInstance, component.makeSlot, component.removeSlot, component.resetOverride, component.addProperty, component.editProperty, component.deleteProperty, component.bindProperty, component.properties, component.list, component.playground]
     paths: [crates/engine/engine/src/cmd/component.rs, crates/engine/engine/src/cmd/component/instance.rs, bindings/wasm/src/lists/menu.rs, crates/engine/engine/src/cmd/component/props.rs]
     target: "Figma"
+    cases: [design.component.manage/save-reopen]
     gap: "The engine has these commands; no case yet shows the area working end to end in the editor and surviving save and reopen."
     since: "2026-11-17"
   - id: design.component.instances
@@ -324,6 +325,7 @@ features:
     commands: [instance.add, instance.place, instance.exposed, instance.slotInsert, instance.resetSlot, instance.swap, instance.swapAt, instance.setProperties]
     paths: [crates/engine/engine/src/cmd/component.rs, crates/engine/engine/src/cmd/component/instance.rs, crates/engine/engine/src/assets/playground.rs, crates/engine/engine/src/content/templates/kit.rs]
     target: "Figma"
+    cases: [design.component.instances/save-reopen]
     gap: "The engine has these commands; no case yet shows the area working end to end in the editor and surviving save and reopen."
     since: "2026-11-17"
   - id: design.object.arrange
@@ -512,6 +514,7 @@ features:
     commands: [page.add, page.select, page.rename, page.delete, page.duplicate, page.move, page.setBackground, page.list]
     paths: [crates/engine/engine/src/cmd/page.rs, crates/engine/engine/src/content/templates/kit.rs]
     target: "Figma"
+    cases: [design.page.manage/save-reopen]
     gap: "The engine has these commands; no case yet shows the area working end to end in the editor and surviving save and reopen."
     since: "2026-11-17"
   - id: design.guide.manage
@@ -522,6 +525,7 @@ features:
     commands: [guide.add, guide.move, guide.remove, guide.select, guide.clear]
     paths: [crates/engine/engine/src/cmd/page.rs, crates/engine/engine/src/canvas/tools/keys.rs, bindings/wasm/src/lists/menu.rs]
     target: "Figma"
+    cases: [design.guide.manage/save-reopen]
     gap: "The engine has these commands; no case yet shows the area working end to end in the editor and surviving save and reopen."
     since: "2026-11-17"
   - id: design.style.manage
@@ -532,6 +536,7 @@ features:
     commands: [style.add, style.apply, style.detach, style.set, style.bind, style.duplicate, style.move, style.renameFolder, style.delete, style.list]
     paths: [crates/engine/engine/src/cmd/styles.rs, bindings/wasm/examples/conformance.rs, bindings/wasm/src/check.rs, bindings/wasm/src/files.rs]
     target: "Figma"
+    cases: [design.style.manage/save-reopen]
     gap: "The engine has these commands; no case yet shows the area working end to end in the editor and surviving save and reopen."
     since: "2026-11-17"
   - id: design.variable.manage
@@ -542,6 +547,7 @@ features:
     commands: [variable.addCollection, variable.addMode, variable.add, variable.set, variable.delete, variable.bind, variable.setMode, variable.list, variable.update, variable.duplicate, variable.renameMode, variable.removeMode, variable.moveMode, variable.renameCollection, variable.deleteCollection, variable.resetOverride, variable.export, variable.import]
     paths: [crates/engine/engine/src/cmd/styles.rs, crates/engine/engine/src/cmd/variables.rs, crates/engine/engine/src/content/templates/kit.rs, bindings/wasm/examples/conformance.rs]
     target: "Figma"
+    cases: [design.variable.manage/save-reopen]
     gap: "The engine has these commands; no case yet shows the area working end to end in the editor and surviving save and reopen."
     since: "2026-11-17"
   - id: design.library.publish
@@ -563,6 +569,7 @@ features:
     commands: [proto.interaction.add, proto.interaction.clear, proto.interaction.remove, proto.interaction.set, proto.flow.add, proto.flow.rename, proto.flow.remove, proto.settings, proto.present, proto.preview, proto.closePreview, proto.presentOptions, proto.linkNotice, proto.action.add, proto.action.set, proto.action.remove, proto.action.move, proto.conditional.addBlock, proto.conditional.setCondition, proto.conditional.removeBlock, proto.evaluate]
     paths: [crates/engine/engine/src/cmd/proto.rs, crates/engine/engine/src/cmd/proto_actions.rs, bindings/wasm/src/files.rs, bindings/wasm/examples/conformance.rs]
     target: "Figma"
+    cases: [design.proto.interactions/save-reopen]
     gap: "The engine has these commands; no case yet shows the area working end to end in the editor and surviving save and reopen."
     since: "2026-11-17"
   - id: design.comment.threads
@@ -584,6 +591,7 @@ features:
     commands: [widget.insert, widget.click, widget.setText, widget.menu, widget.list, data.fill, board.sticky, board.nextSticky, board.shape, board.connector, board.reattach, board.label, board.stamp, board.ink, board.setColor, board.setStyle, board.timer, board.timerState, board.vote, board.voteResults, board.table, board.tableEdit, board.template, board.templates]
     paths: [crates/engine/engine/src/boards/board.rs, bindings/wasm/src/commands.rs, crates/engine/engine/src/boards/board/tools.rs, crates/engine/engine/src/boards/board/items.rs]
     target: "Figma"
+    cases: [design.board.whiteboard/save-reopen]
     gap: "The engine has these commands; no case yet shows the area working end to end in the editor and surviving save and reopen."
     since: "2026-11-17"
   - id: design.object.frames-shapes-text

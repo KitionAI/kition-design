@@ -1,0 +1,18 @@
+format: 1
+id: design.component.manage/save-reopen
+feature: design.component.manage
+intent: >-
+  Components made from frames, variant sets with renamed properties, values and defaults, added variants, text, boolean and instance swap properties and their bindings, exposed nested instances, slots, names hidden from publishing, pushed changes, reset overrides, detached instances and mains restored from an instance survive saving and reopening the .kdesign file (same content, bytes and path).
+layer: gate
+source:
+  kind: synthetic
+  from: "crates/engine/engine/src/roundtrip_tests.rs"
+  license: Apache-2.0
+input: []
+steps:
+  - cargo-test: { package: "kition-design-engine", filter: "roundtrip_tests::components_variants_and_properties_survive_save_and_reopen" }
+  - cargo-test: { package: "kition-design-engine", filter: "roundtrip_tests::instance_overrides_resets_detaching_and_restored_mains_survive_save_and_reopen" }
+expected:
+  - actual: out:exit
+    compare: exit
+since: "2026-12-18"

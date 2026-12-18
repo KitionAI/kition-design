@@ -1,0 +1,18 @@
+format: 1
+id: design.variable.manage/save-reopen
+feature: design.variable.manage
+intent: >-
+  Variable collections and their modes (added, renamed, moved, removed), variables of each type with values, aliases, scopes and code syntax, duplicated and deleted variables, bindings, a frame's mode, overrides of an extended collection and imported variables survive saving and reopening the .kdesign file (same content, bytes and path).
+layer: gate
+source:
+  kind: synthetic
+  from: "crates/engine/engine/src/roundtrip_tests.rs"
+  license: Apache-2.0
+input: []
+steps:
+  - cargo-test: { package: "kition-design-engine", filter: "roundtrip_tests::variable_collections_modes_and_bindings_survive_save_and_reopen" }
+  - cargo-test: { package: "kition-design-engine", filter: "roundtrip_tests::extended_collection_overrides_and_imported_variables_survive_save_and_reopen" }
+expected:
+  - actual: out:exit
+    compare: exit
+since: "2026-12-18"
