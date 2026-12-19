@@ -3,7 +3,7 @@
 //! no change, none of the deleted or overwritten content); an unchanged design saves to the same
 //! bytes, and opened again it is the same objects under the same ids; a file opened without a
 //! store is the same document and takes edits; undo after a save takes back the last edit; and a
-//! file opens on top of a stored replica, whose line of changes continues.
+//! file opens on top of a stored KDM state, whose line of changes continues.
 //!
 //! The needles below are written once each and share no run of four characters with anything else
 //! in the design, so each stays literal in the KDM bytes that hold it: every test checks the
@@ -67,7 +67,7 @@ fn design_with_history() -> (DesignDocument, u64) {
     (doc, text)
 }
 
-/// [`design_with_history`] and the replica version it was created at (its changes follow it).
+/// [`design_with_history`] and the KDM state version it was created at (its changes follow it).
 fn design_with_changes() -> (DesignDocument, u64, Vec<u8>) {
     let mut doc = DesignDocument::create(FILE, 800, 600).unwrap();
     let created = doc.version().unwrap();
@@ -164,13 +164,13 @@ fn undo_after_a_save_takes_back_the_last_edit() {
 }
 
 #[test]
-fn a_file_opens_on_the_stored_replica_whose_line_of_changes_continues() {
+fn a_file_opens_on_the_stored_kdm_state_whose_line_of_changes_continues() {
     let (mut doc, text) = design_with_history();
     let bytes = host_save(&mut doc);
     let stored = doc.snapshot().unwrap();
     let blobs = doc.blobs().unwrap();
     // The file and the store agree: the store's version stays.
-    let mut same = DesignDocument::open_with_replica(FILE, &bytes, &stored, &blobs).unwrap();
+    let mut same = DesignDocument::open_with_kdm_state(FILE, &bytes, &stored, &blobs).unwrap();
     assert_eq!(same.doc_id(), doc.doc_id());
     assert_eq!(same.version().unwrap(), doc.version().unwrap(), "the stored line of changes, nothing added");
     assert_eq!(tree(&same), tree(&doc));
@@ -178,7 +178,7 @@ fn a_file_opens_on_the_stored_replica_whose_line_of_changes_continues() {
     let mut elsewhere = DesignDocument::open(FILE, &bytes).unwrap();
     elsewhere.execute("text.set", json!({ "id": text, "characters": "Saved elsewhere" })).unwrap();
     let newer = host_save(&mut elsewhere);
-    let mut taken = DesignDocument::open_with_replica(FILE, &newer, &stored, &blobs).unwrap();
+    let mut taken = DesignDocument::open_with_kdm_state(FILE, &newer, &stored, &blobs).unwrap();
     assert_eq!(taken.doc_id(), doc.doc_id());
     assert_eq!(characters(&taken, text), "Saved elsewhere");
     let (now, was) = (Version::decode(&taken.version().unwrap()).unwrap(), Version::decode(&doc.version().unwrap()).unwrap());

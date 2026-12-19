@@ -8,8 +8,8 @@ use kition_design_doc::{Document, NodeId};
 
 use crate::change::{Change, Prop};
 use crate::history::{BACK, BatchKind, FWD, Notice, Step, Touches};
+use crate::kdm_state::{KdmState, Mode};
 use crate::message::{Accepted, Access, CatchUp, ClientMsg, Hello, PROTOCOL, Peer, Presence, Processed, Resume, ServerMsg};
-use crate::replica::{Mode, Replica};
 use crate::{Diff, Error, NoRecompute, Recompute, diff};
 
 /// The most undo steps a client keeps by default.
@@ -44,11 +44,11 @@ pub struct Client {
     /// What this client resumes its id with (see [`Resume::secret`]).
     secret: u64,
     /// The server's state as of `seq`.
-    confirmed: Replica,
+    confirmed: KdmState,
     seq: u64,
     pending: VecDeque<Pending>,
     /// `confirmed` with the pending batches applied: what the user sees and edits.
-    view: Replica,
+    view: KdmState,
     next_batch: u64,
     /// Ids below this were handed out; rebuilding the view never hands them out again.
     next_id: NodeId,
@@ -89,7 +89,7 @@ impl Client {
         let ServerMsg::Welcome { session, client_id, seq, catch_up: CatchUp::Snapshot(snapshot), processed, peers, access, secret } = welcome else {
             return Err(Error::Protocol("expected a welcome with the document".into()));
         };
-        let mut confirmed = Replica::from_snapshot(&snapshot)?;
+        let mut confirmed = KdmState::from_snapshot(&snapshot)?;
         confirmed.document_mut().set_client_id(client_id);
         let next_id = confirmed.document().next_id();
         Ok(Client {
@@ -133,12 +133,12 @@ impl Client {
     }
 
     /// The optimistic state (document and positions).
-    pub fn view(&self) -> &Replica {
+    pub fn view(&self) -> &KdmState {
         &self.view
     }
 
     /// The last confirmed server state.
-    pub fn confirmed(&self) -> &Replica {
+    pub fn confirmed(&self) -> &KdmState {
         &self.confirmed
     }
 
@@ -211,11 +211,11 @@ impl Client {
             Some(label) => {
                 let id = self.next_step;
                 self.next_step += 1;
-                Some(Step::new(id, label, self.next_batch, &self.view, &d.replica, &d.changes)?)
+                Some(Step::new(id, label, self.next_batch, &self.view, &d.kdm_state, &d.changes)?)
             }
             None => None,
         };
-        self.view = d.replica;
+        self.view = d.kdm_state;
         self.keep_ids();
         let step_id = step.as_ref().map(|s| s.id);
         if let Some(s) = step {
@@ -289,7 +289,7 @@ impl Client {
             // with the undo when that goes out).
             let follow = self.recomputed(&self.view, before.document(), &applied.touched, recompute)?;
             if !follow.changes.is_empty() {
-                self.view = follow.replica;
+                self.view = follow.kdm_state;
                 self.keep_ids();
             }
             self.queue(follow.changes, BatchKind::FollowUp, Some(step.id));
@@ -580,7 +580,7 @@ impl Client {
                 }
             }
             CatchUp::Snapshot(snapshot) => {
-                let mut confirmed = Replica::from_snapshot(&snapshot)?;
+                let mut confirmed = KdmState::from_snapshot(&snapshot)?;
                 confirmed.document_mut().set_client_id(self.id);
                 self.confirmed = confirmed;
                 self.seq = seq;
@@ -658,7 +658,7 @@ impl Client {
 
     /// `base`'s document with derived data recomputed over `touched` (`before`: the state before
     /// the edit that touched them), as a diff from `base`.
-    fn recomputed(&self, base: &Replica, before: &Document, touched: &BTreeSet<NodeId>, recompute: &dyn Recompute) -> Result<Diff, Error> {
+    fn recomputed(&self, base: &KdmState, before: &Document, touched: &BTreeSet<NodeId>, recompute: &dyn Recompute) -> Result<Diff, Error> {
         let mut work = base.document().clone();
         // Ids the recompute makes must not collide with those of pending batches.
         work.reserve_ids(NodeId(self.next_id.0.saturating_sub(1)));
@@ -668,7 +668,7 @@ impl Client {
 
     /// This client's batch landed after someone else's: recompute derived data over what it
     /// touched and queue what changes (minus properties a later pending batch writes anyway).
-    fn repair(&mut self, before: &Replica, touched: &BTreeSet<NodeId>, recompute: &dyn Recompute) -> Result<(), Error> {
+    fn repair(&mut self, before: &KdmState, touched: &BTreeSet<NodeId>, recompute: &dyn Recompute) -> Result<(), Error> {
         let fix = self.recomputed(&self.confirmed, before.document(), touched, recompute)?;
         let later: BTreeSet<(NodeId, Prop)> = self
             .pending

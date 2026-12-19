@@ -240,8 +240,8 @@ fn build() -> Fixture {
 /// A `.kdesign`'s content, base64: the snapshot a saved version of the file carries (a content
 /// opens as a snapshot).
 fn file_version(bytes: &[u8]) -> String {
-    let file = kition_design_format::load_with_replica(bytes).unwrap();
-    let content = &file.replica.iter().find(|(name, _)| name == kition_design_kdm::file::CONTENT).unwrap().1;
+    let file = kition_design_format::load_with_kdm_state(bytes).unwrap();
+    let content = &file.kdm_state.iter().find(|(name, _)| name == kition_design_kdm::file::CONTENT).unwrap().1;
     base64::Engine::encode(&base64::engine::general_purpose::STANDARD, content)
 }
 
@@ -6650,7 +6650,7 @@ fn review_noop_text_paths_do_not_reflow_the_parent() {
         if command == "text.fit" {
             doc.execute("node.set", json!({"id":text.0,"props":{"width":200}})).unwrap();
         }
-        let mut file = kition_design_format::load_with_replica(&doc.save_file(None).unwrap()).unwrap();
+        let mut file = kition_design_format::load_with_kdm_state(&doc.save_file(None).unwrap()).unwrap();
         let width = file.doc.node(parent).unwrap().width;
         file.doc.get_mut(parent).unwrap().child_layout.min_w = Some(width + 100.0);
         let bytes = kition_design_format::save_edited(&file).unwrap();

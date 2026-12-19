@@ -46,7 +46,7 @@ async fn library_refresh_swap_and_prune_are_refused_to_an_agent() {
         let basis = f.basis().await;
         match change {
             "main" => {
-                let mut file = kition_design_format::load_with_replica(&f.bytes()).unwrap();
+                let mut file = kition_design_format::load_with_kdm_state(&f.bytes()).unwrap();
                 file.doc.get_mut(kition_design_doc::NodeId(lib["main"].as_u64().unwrap())).unwrap().width += 50.0;
                 let bytes = kition_design_format::save_edited(&file).unwrap();
                 std::fs::write(f.workspace.path().join(FILE), bytes).unwrap();
@@ -66,7 +66,7 @@ async fn library_refresh_swap_and_prune_are_refused_to_an_agent() {
 }
 
 fn board_file(f: &Fixture) {
-    let mut file = kition_design_format::load_with_replica(&f.bytes()).unwrap();
+    let mut file = kition_design_format::load_with_kdm_state(&f.bytes()).unwrap();
     file.doc.kind = kition_design_doc::FileKind::Board;
     let bytes = kition_design_format::save_edited(&file).unwrap();
     std::fs::write(f.workspace.path().join(FILE), bytes).unwrap();

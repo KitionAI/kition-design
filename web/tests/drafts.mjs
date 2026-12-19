@@ -1,5 +1,5 @@
 // An agent's draft and a restored version in the editor (Kit UI protocol sections 7d and 7m),
-// through the development host with the replica and checkpoints (`?replica=1&checkpoints=1`):
+// through the development host with the KDM state and checkpoints (`?replica=1&checkpoints=1`):
 // node tests/drafts.mjs [chromium|webkit]
 // a. The person adds a layer; the agent's draft adds another; the comparison lists the draft's
 //    layer and changes nothing in the document; the person adds a layer meanwhile; the person

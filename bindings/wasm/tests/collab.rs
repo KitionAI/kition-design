@@ -1,4 +1,4 @@
-//! Engine contract 2: the design as a KDM replica (`docs/features/kdm.md`), through `DesignDocument`.
+//! Engine contract 2: the design as a KDM state (`docs/features/kdm.md`), through `DesignDocument`.
 
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
@@ -31,9 +31,9 @@ fn agent_ellipse(doc: &mut DesignDocument, agent: &Origin) {
 }
 
 #[test]
-fn a_design_has_its_replica_from_the_start() {
+fn a_design_has_its_kdm_state_from_the_start() {
     let mut doc = DesignDocument::open("Design.kdesign", &fixture()).unwrap();
-    assert!(doc.has_replica());
+    assert!(doc.has_kdm_state());
     assert!(doc.doc_id().is_some());
     let version = doc.version().unwrap();
     assert_eq!(doc.version().unwrap(), version, "asking makes no change");
@@ -54,9 +54,9 @@ fn the_kdesign_keeps_the_documents_identity() {
     // The same objects under the same ids (the file holds no version: it opens on a new line).
     assert_eq!(b.state_json().unwrap(), a.state_json().unwrap());
     assert!(!b.dirty());
-    // A host's stored replica does not override the file's own.
+    // A host's stored KDM state does not override the file's own.
     let other = DesignDocument::create("Other.kdesign", 100, 100).unwrap().snapshot_of();
-    let c = DesignDocument::open_with_replica("Design.kdesign", &bytes, &other, &[]).unwrap();
+    let c = DesignDocument::open_with_kdm_state("Design.kdesign", &bytes, &other, &[]).unwrap();
     assert_eq!(c.doc_id(), Some(id));
 }
 
@@ -71,15 +71,15 @@ impl SnapshotOf for DesignDocument {
 }
 
 #[test]
-fn a_replica_opens_without_a_file_and_takes_changes_in_order() {
+fn a_kdm_state_opens_without_a_file_and_takes_changes_in_order() {
     let mut a = DesignDocument::open("Design.kdesign", &fixture()).unwrap();
     rect(&mut a, 200.0);
     let changes = a.export_changes(&[]).unwrap();
-    let mut b = DesignDocument::open_with_replica("Shared.kdesign", &[], &changes, &a.blobs().unwrap()).unwrap();
+    let mut b = DesignDocument::open_with_kdm_state("Shared.kdesign", &[], &changes, &a.blobs().unwrap()).unwrap();
     assert_eq!(b.doc_id(), a.doc_id());
     assert_eq!(b.state_json().unwrap(), a.state_json().unwrap());
     assert!(DesignDocument::open("Shared.kdesign", &b.save_file(None).unwrap()).is_ok());
-    assert!(DesignDocument::open_with_replica("Shared.kdesign", &[], b"not a replica", &[]).is_err());
+    assert!(DesignDocument::open_with_kdm_state("Shared.kdesign", &[], b"not a KDM state", &[]).is_err());
 
     // Edits on both sides, one after the other, each taken by the other side.
     rect(&mut a, 260.0);
@@ -98,13 +98,13 @@ fn a_replica_opens_without_a_file_and_takes_changes_in_order() {
 }
 
 #[test]
-fn a_stored_replica_that_does_not_open_never_stops_the_file() {
+fn a_stored_kdm_state_that_does_not_open_never_stops_the_file() {
     let bytes = fixture();
     for (snapshot, blobs) in [(&b"not a snapshot"[..], &[][..]), (&[][..], &[1u8, 2, 3][..])] {
-        let doc = DesignDocument::open_with_replica("Design.kdesign", &bytes, snapshot, blobs).unwrap();
-        assert!(doc.has_replica());
+        let doc = DesignDocument::open_with_kdm_state("Design.kdesign", &bytes, snapshot, blobs).unwrap();
+        assert!(doc.has_kdm_state());
     }
-    assert!(DesignDocument::open_with_replica("Design.kdesign", b"not a design", b"not a snapshot", &[]).is_err());
+    assert!(DesignDocument::open_with_kdm_state("Design.kdesign", b"not a design", b"not a snapshot", &[]).is_err());
 }
 
 #[test]
@@ -171,16 +171,16 @@ fn the_blob_bundles_are_empty_and_bytes_are_refused() {
     assert!(a.blobs_since(&[]).unwrap().is_empty());
     assert!(a.add_blobs(&[]).is_ok());
     assert!(a.add_blobs(&[1, 2, 3]).is_err());
-    assert!(DesignDocument::open_with_replica("Design.kdesign", &[], &a.export_changes(&[]).unwrap(), &[1]).is_err());
+    assert!(DesignDocument::open_with_kdm_state("Design.kdesign", &[], &a.export_changes(&[]).unwrap(), &[1]).is_err());
 }
 
 /// An image is a reference to the host's asset: its change carries the reference, never the
-/// bytes; the other replica asks for the bytes (`wantedAssets`) and is handed them (`addAsset`),
+/// bytes; the other KDM state asks for the bytes (`wantedAssets`) and is handed them (`addAsset`),
 /// and the saved file holds no image bytes either.
 #[test]
 fn images_travel_as_asset_references() {
     let mut a = DesignDocument::open("Design.kdesign", &fixture()).unwrap();
-    let mut b = DesignDocument::open_with_replica("Design.kdesign", &[], &a.snapshot().unwrap(), &[]).unwrap();
+    let mut b = DesignDocument::open_with_kdm_state("Design.kdesign", &[], &a.snapshot().unwrap(), &[]).unwrap();
     let mut png = Vec::new();
     image::RgbaImage::from_pixel(4, 4, image::Rgba([255, 0, 0, 255])).write_to(&mut std::io::Cursor::new(&mut png), image::ImageFormat::Png).unwrap();
     let data = base64::Engine::encode(&base64::engine::general_purpose::STANDARD, &png);
@@ -195,7 +195,7 @@ fn images_travel_as_asset_references() {
     assert!(!changes.windows(png.len()).any(|w| w == png.as_slice()) && !String::from_utf8_lossy(&changes).contains(&data), "and carries no bytes");
     b.import_changes(&changes).unwrap();
     assert_eq!(a.state_json().unwrap(), b.state_json().unwrap());
-    assert_eq!(b.wanted_assets(), std::slice::from_ref(&reference), "the other replica asks the host for the bytes");
+    assert_eq!(b.wanted_assets(), std::slice::from_ref(&reference), "the other KDM state asks the host for the bytes");
     assert!(b.add_asset(&reference, b"not the image").is_err(), "bytes that do not hash to the reference are refused");
     assert!(b.add_asset(&reference, &png).unwrap(), "the design shows the image once its bytes arrive");
     assert!(b.wanted_assets().is_empty());
@@ -274,19 +274,19 @@ fn sketch(extra: &[(&str, &[u8])]) -> Vec<u8> {
     out
 }
 
-/// Review #25b: only a design whose file really holds its replica opens with it; an import that
-/// merely has a `content.json` (a forged `.sketch`) opens on the host's stored replica.
+/// Review #25b: only a design whose file really holds its KDM state opens with it; an import that
+/// merely has a `content.json` (a forged `.sketch`) opens on the host's stored KDM state.
 #[test]
-fn only_a_files_own_replica_overrides_the_stored_one() {
+fn only_a_files_own_kdm_state_overrides_the_stored_one() {
     let mut stored = DesignDocument::open("Design.kdesign", &fixture()).unwrap();
     let (id, snapshot, blobs) = (stored.doc_id().unwrap(), stored.snapshot().unwrap(), stored.blobs().unwrap());
     let plain = sketch(&[]);
     let forged = sketch(&[("content.json", b"{\"kdm\":1,\"kit\":\"kit.design\"}")]);
     for bytes in [&plain, &forged] {
-        let doc = DesignDocument::open_with_replica("Shared.sketch", bytes, &snapshot, &blobs).unwrap();
-        assert_eq!(doc.doc_id(), Some(id.clone()), "the stored replica is the design's");
+        let doc = DesignDocument::open_with_kdm_state("Shared.sketch", bytes, &snapshot, &blobs).unwrap();
+        assert_eq!(doc.doc_id(), Some(id.clone()), "the stored KDM state is the design's");
     }
-    // A .kdesign with replica entries that do not open falls back to the stored replica too.
+    // A .kdesign with KDM state entries that do not open falls back to the stored KDM state too.
     let mut damaged = Vec::new();
     {
         use std::io::{Read, Write};
@@ -303,8 +303,8 @@ fn only_a_files_own_replica_overrides_the_stored_one() {
         }
         z.finish().unwrap();
     }
-    let doc = DesignDocument::open_with_replica("Design.kdesign", &damaged, &snapshot, &blobs).unwrap();
-    assert_eq!(doc.doc_id(), Some(id), "a damaged file replica gives way to the stored one");
+    let doc = DesignDocument::open_with_kdm_state("Design.kdesign", &damaged, &snapshot, &blobs).unwrap();
+    assert_eq!(doc.doc_id(), Some(id), "a damaged file KDM state gives way to the stored one");
 }
 
 /// The fixture's rectangle and where its left edge is on the canvas.
@@ -388,7 +388,7 @@ fn an_agents_edit_during_the_persons_interaction_is_its_own_step() {
 fn a_peers_change_during_an_interaction_keeps_it_one_step() {
     for cancel in [false, true] {
         let mut a = DesignDocument::open("Design.kdesign", &fixture()).unwrap();
-        let mut b = DesignDocument::open_with_replica("Design.kdesign", &[], &a.snapshot().unwrap(), &a.blobs().unwrap()).unwrap();
+        let mut b = DesignDocument::open_with_kdm_state("Design.kdesign", &[], &a.snapshot().unwrap(), &a.blobs().unwrap()).unwrap();
         let target = the_rect(&a);
         let before = layers(&a);
         let since = a.version().unwrap();
@@ -434,7 +434,7 @@ fn an_undo_in_a_batch_abandons_the_open_interaction() {
     assert_eq!(x_of(&doc, &rect), 10.0, "undoing the batch brings back the step, not the abandoned scrub");
 }
 
-/// `replica/restore` (`restoreState`): a host's checkpoint snapshot written over the design as one
+/// `kdm_state/restore` (`restoreState`): a host's checkpoint snapshot written over the design as one
 /// step of the person, which undo takes back; another document's snapshot is refused.
 #[test]
 fn a_checkpoints_snapshot_restores_as_one_undo_step() {
@@ -494,7 +494,7 @@ fn a_restore_through_the_host_keeps_the_name_the_publication_and_the_comments() 
     doc.execute("component.add", json!({ "ids": [card] })).unwrap();
     doc.execute("file.rename", json!({ "name": "Shop" })).unwrap();
     let saved = doc.snapshot().unwrap();
-    let then = DesignDocument::open_with_replica("Design.kdesign", &[], &saved, &doc.blobs().unwrap()).unwrap().state_json().unwrap();
+    let then = DesignDocument::open_with_kdm_state("Design.kdesign", &[], &saved, &doc.blobs().unwrap()).unwrap().state_json().unwrap();
 
     let added = doc.execute("shape.rectangle", json!({ "x": 200, "y": 150, "width": 30, "height": 30 })).unwrap();
     let added = new_id(&added);
@@ -538,14 +538,14 @@ fn a_restore_through_the_host_keeps_the_name_the_publication_and_the_comments() 
     assert_eq!(doc.query("history", &json!({})).unwrap(), steps, "no undo step");
 }
 
-/// `mergeChanges`: a draft (a replica of the design's taken from its snapshot) merges in as one
+/// `mergeChanges`: a draft (a KDM state of the design's taken from its snapshot) merges in as one
 /// step of the person's Undo: the engine's design follows, an edit made here meanwhile stays, the
 /// summary names what the merge did, and a refused merge changes nothing.
 #[test]
 fn a_draft_merges_in_as_one_undo_step_and_the_design_follows() {
     let mut doc = DesignDocument::open("Design.kdesign", &fixture()).unwrap();
     let base = doc.version().unwrap();
-    let mut draft = DesignDocument::open_with_replica("Design.kdesign", &[], &doc.snapshot().unwrap(), &doc.blobs().unwrap()).unwrap();
+    let mut draft = DesignDocument::open_with_kdm_state("Design.kdesign", &[], &doc.snapshot().unwrap(), &doc.blobs().unwrap()).unwrap();
     draft.execute("shape.ellipse", json!({ "x": 300, "y": 150, "width": 30, "height": 30 })).unwrap();
     let changes = draft.export_changes(&base).unwrap();
     doc.execute("file.rename", json!({ "name": "Meanwhile" })).unwrap();
@@ -569,14 +569,14 @@ fn a_draft_merges_in_as_one_undo_step_and_the_design_follows() {
 
 /// M12a: a draft an agent made (the host passes the agent's origin, kit-editor `draft/merge`)
 /// merges in as one undo step of the person who accepts it, while the person added a rectangle
-/// meanwhile (both sides added to the same layer tree: both are there). The replica and the
+/// meanwhile (both sides added to the same layer tree: both are there). The KDM state and the
 /// engine record it in the person's scope; the agent's Undo does not take it back; the person's
 /// one Undo gives back the exact state and view before the merge, and Redo the merged ones.
 #[test]
 fn an_agents_draft_merges_as_one_undo_step_of_the_person_and_undoes_exactly() {
     let mut doc = DesignDocument::open("Design.kdesign", &fixture()).unwrap();
     let base = doc.version().unwrap();
-    let mut draft = DesignDocument::open_with_replica("Design.kdesign", &[], &doc.snapshot().unwrap(), &doc.blobs().unwrap()).unwrap();
+    let mut draft = DesignDocument::open_with_kdm_state("Design.kdesign", &[], &doc.snapshot().unwrap(), &doc.blobs().unwrap()).unwrap();
     let ellipse = new_id(&draft.execute("shape.ellipse", json!({ "x": 300, "y": 150, "width": 30, "height": 30 })).unwrap());
     let changes = draft.export_changes(&base).unwrap();
     let meanwhile = new_id(&doc.execute("shape.rectangle", json!({ "x": 200, "y": 150, "width": 30, "height": 30 })).unwrap());
@@ -595,7 +595,7 @@ fn an_agents_draft_merges_as_one_undo_step_of_the_person_and_undoes_exactly() {
     assert!(history["undo"].as_array().unwrap().contains(&json!("Merge draft")), "the person's step: {history}");
     assert_eq!(doc.query("history", &json!({ "scope": "agent" })).unwrap()["undo"], json!([]), "not the agent's");
     let kdm = doc.session().kdm().unwrap();
-    assert!(kdm.can_undo_in(UndoScope::Person) && !kdm.can_undo_in(UndoScope::Agent), "the replica's history agrees");
+    assert!(kdm.can_undo_in(UndoScope::Person) && !kdm.can_undo_in(UndoScope::Agent), "the KDM state's history agrees");
 
     let _ = doc.execute_as("edit.undo", json!({}), &agent);
     assert_eq!(doc.state_json().unwrap(), merged, "the agent's Undo does not take the person's merge back");
@@ -621,7 +621,7 @@ fn a_merge_that_changes_nothing_records_no_step() {
     rect(&mut doc, 200.0);
     let start = doc.state_json().unwrap();
     let base = doc.version().unwrap();
-    let mut draft = DesignDocument::open_with_replica("Design.kdesign", &[], &doc.snapshot().unwrap(), &doc.blobs().unwrap()).unwrap();
+    let mut draft = DesignDocument::open_with_kdm_state("Design.kdesign", &[], &doc.snapshot().unwrap(), &doc.blobs().unwrap()).unwrap();
     let card = the_rect(&draft);
     let agent = Origin::agent("agent:drafter");
     draft.execute_as("edit.delete", json!({ "ids": [format!("shape:{card}")] }), &agent).unwrap();
@@ -632,7 +632,7 @@ fn a_merge_that_changes_nothing_records_no_step() {
     let history = doc.query("history", &json!({})).unwrap();
     let deletion = doc.inspect().unwrap()["undo"].clone();
     assert!(deletion.is_string() && deletion != json!("Merge draft"), "{deletion}");
-    let depth = doc.session().kdm().unwrap().replica().undo_depth(UndoScope::Person);
+    let depth = doc.session().kdm().unwrap().kdm_state().undo_depth(UndoScope::Person);
 
     let answer = doc.merge_changes(&changes, &agent).unwrap();
     assert_eq!(answer["scope"], Value::Null, "no step was recorded: {answer}");
@@ -640,7 +640,7 @@ fn a_merge_that_changes_nothing_records_no_step() {
     assert_eq!(doc.state_json().unwrap(), deleted, "the merge changes nothing");
     assert!(kition_design_kdm::same_content(&view(&doc), &deleted_view), "nor the engine's own design");
     assert_eq!(doc.version().unwrap(), version, "no change is logged");
-    assert_eq!(doc.session().kdm().unwrap().replica().undo_depth(UndoScope::Person), depth, "the replica records no step");
+    assert_eq!(doc.session().kdm().unwrap().kdm_state().undo_depth(UndoScope::Person), depth, "the KDM state records no step");
     assert_eq!(doc.query("history", &json!({})).unwrap(), history, "nor does the engine's history");
     assert_eq!(doc.inspect().unwrap()["undo"], deletion, "the next undo is named by the deletion");
 
@@ -655,7 +655,7 @@ fn a_merge_that_changes_nothing_records_no_step() {
 fn comparing_a_draft_changes_nothing_and_names_what_the_merge_does() {
     let mut doc = DesignDocument::open("Design.kdesign", &fixture()).unwrap();
     let base = doc.version().unwrap();
-    let mut draft = DesignDocument::open_with_replica("Design.kdesign", &[], &doc.snapshot().unwrap(), &doc.blobs().unwrap()).unwrap();
+    let mut draft = DesignDocument::open_with_kdm_state("Design.kdesign", &[], &doc.snapshot().unwrap(), &doc.blobs().unwrap()).unwrap();
     draft.execute("shape.ellipse", json!({ "x": 300, "y": 150, "width": 30, "height": 30 })).unwrap();
     let changes = draft.export_changes(&base).unwrap();
     let state = doc.state_json().unwrap();
@@ -719,7 +719,7 @@ fn a_reply_naming_one_layer_of_many_gives_its_tool_id() {
     let one = nodes[nodes.len() / 2].clone();
     let reply = json!({ "target": one, "list": [one] });
     let shown: Value = serde_json::from_str(&doc.model_reply(&reply.to_string()).unwrap()).unwrap();
-    let full = kition_kit::kdm::tool_ids::ToolIds::of_replica(doc.session().kdm().unwrap().replica());
+    let full = kition_kit::kdm::tool_ids::ToolIds::of_kdm_state(doc.session().kdm().unwrap().kdm_state());
     assert_eq!(shown, full.show_json(&reply), "the same ids as the whole document's table");
     assert_ne!(shown["target"], json!(one), "{shown}");
     let none = json!({ "note": "no layer named here", "count": 3, "rows": [{ "name": "Rectangle" }] });
@@ -743,12 +743,12 @@ fn the_object_model_members_describe_and_run_a_batch() {
     assert!(refused.contains("invalid-op"), "{refused}");
 }
 
-/// A commenter's thread lives in the stored replica alone (a read-only document's file is never
+/// A commenter's thread lives in the stored KDM state alone (a read-only document's file is never
 /// written, Kit UI protocol UI-R7): opened again with the `.kdesign` unchanged since
-/// (`fileUnchanged`), the replica's threads stay and the design opens clean; with a file changed
+/// (`fileUnchanged`), the KDM state's threads stay and the design opens clean; with a file changed
 /// since, the file wins, its comments with it.
 #[test]
-fn a_commenters_thread_in_the_stored_replica_stays_while_the_file_is_unchanged() {
+fn a_commenters_thread_in_the_stored_kdm_state_stays_while_the_file_is_unchanged() {
     let mut doc = DesignDocument::open("Design.kdesign", &fixture()).unwrap();
     let card = the_rect(&doc);
     let thread = |doc: &mut DesignDocument, body: &str| {
@@ -763,12 +763,12 @@ fn a_commenters_thread_in_the_stored_replica_stays_while_the_file_is_unchanged()
     let snapshot = commenter.snapshot().unwrap();
     let text = |doc: &DesignDocument, id: u64| view(doc).comment(id).map(|comment| comment.first.text.clone());
 
-    let kept = DesignDocument::open_with_replica_keeping("Design.kdesign", &bytes, &snapshot, &[], true).unwrap();
+    let kept = DesignDocument::open_with_kdm_state_keeping("Design.kdesign", &bytes, &snapshot, &[], true).unwrap();
     assert_eq!(text(&kept, ours).as_deref(), Some("In the file"));
     assert_eq!(text(&kept, theirs).as_deref(), Some("Can it wait?"));
     assert!(!kept.dirty(), "the file is unchanged: nothing to save");
 
-    let file_wins = DesignDocument::open_with_replica_keeping("Design.kdesign", &bytes, &snapshot, &[], false).unwrap();
+    let file_wins = DesignDocument::open_with_kdm_state_keeping("Design.kdesign", &bytes, &snapshot, &[], false).unwrap();
     assert_eq!(text(&file_wins, ours).as_deref(), Some("In the file"));
     assert_eq!(text(&file_wins, theirs), None);
 }

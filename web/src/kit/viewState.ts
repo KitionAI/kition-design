@@ -2,7 +2,7 @@
  * The person's view of the design (Kit UI protocol section 7n, capability `view-state`; G7): the
  * page shown, the camera (`x`, `y`: the view's top-left corner in page coordinates; `zoom`), and
  * which comment threads the person has read (G6: read state is each person's own), kept by the
- * host per person and device, never in the file or the replica. Read when the design opens, before
+ * host per person and device, never in the file or the KDM state. Read when the design opens, before
  * the canvas fits it (a remembered page that is gone leaves the first page; its camera too);
  * written a second after the view stops changing, when the page changes, when the page goes away
  * and after each save (`useKitSession`'s `viewState`). Copied from Kition Board's

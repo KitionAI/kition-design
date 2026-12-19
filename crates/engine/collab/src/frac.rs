@@ -3,7 +3,7 @@
 //! A parent's children are ordered by `(position key, id)`. A key can always be made between two
 //! others, so inserting or moving one layer writes one key and never renumbers its siblings, and two
 //! people inserting into the same frame at the same time don't conflict (equal keys fall back to the
-//! id order, which every replica agrees on).
+//! id order, which every KDM state agrees on).
 //!
 //! A key is an *integer part* followed by an optional *fraction*, all in base-62 digits
 //! (`0-9A-Za-z`, which sort the same as bytes). The integer part's first character gives its
@@ -19,7 +19,7 @@ use std::fmt;
 const DIGITS: &[u8; 62] = b"0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
 const BASE: usize = 62;
 
-/// Keys longer than this are refused (a replica re-spaces a parent's children before its keys get
+/// Keys longer than this are refused (a KDM state re-spaces a parent's children before its keys get
 /// this long; see [`KEY_RESPACE_LEN`]).
 pub const MAX_KEY_LEN: usize = 128;
 

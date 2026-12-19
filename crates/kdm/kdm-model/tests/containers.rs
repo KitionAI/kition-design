@@ -1,7 +1,7 @@
 //! The containers of schema 1: a text layer's `text`, a layer's `fills`,
 //! `strokes` and `effects` objects with their bindings, the ballots' keys and the read state kept
-//! out of the replica. Edits of a container made one after the other on two replicas of one line
-//! of changes all stay, and the replicas end identical.
+//! out of the KDM state. Edits of a container made one after the other on two KDM states of one line
+//! of changes all stay, and the KDM states end identical.
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::indexing_slicing)]
 
 use std::sync::Arc;
@@ -50,7 +50,7 @@ fn text_of(d: &mut Document, id: NodeId) -> &mut TextData {
     }
 }
 
-/// `from`'s changes taken into `to` (which has every change before them), then the replicas hold
+/// `from`'s changes taken into `to` (which has every change before them), then the KDM states hold
 /// one state and one view, which is what they read.
 fn relayed(from: &mut DesignSession, to: &mut DesignSession) {
     let since = to.version();
@@ -59,8 +59,8 @@ fn relayed(from: &mut DesignSession, to: &mut DesignSession) {
     assert_eq!(a.state_hash().unwrap(), b.state_hash().unwrap());
     assert!(same_content(a.document(), b.document()));
     for s in [&*a, &*b] {
-        let (back, _) = read_document(s.replica(), s.blobs()).unwrap();
-        assert!(same_content(&back, s.document()), "the view is what the replica holds");
+        let (back, _) = read_document(s.kdm_state(), s.blobs()).unwrap();
+        assert!(same_content(&back, s.document()), "the view is what the KDM state holds");
     }
 }
 
@@ -73,13 +73,13 @@ fn a_text_layer_is_a_text_field_with_marks() {
     t.set_para_lists(13, 13, |p| p.list = ListStyle::Bulleted);
     let (a, _) = pair(doc.clone());
     let object = a.ids().node_object(title).unwrap().clone();
-    assert_eq!(a.replica().text(&object, "text").unwrap(), "Hello world\nnext\n", "the characters and the final break");
-    let kind = a.replica().get(&object, "kind").unwrap();
+    assert_eq!(a.kdm_state().text(&object, "text").unwrap(), "Hello world\nnext\n", "the characters and the final break");
+    let kind = a.kdm_state().get(&object, "kind").unwrap();
     assert!(kind.get("characters").is_none() && kind.get("runs").is_none(), "kind keeps the box settings only: {kind}");
-    let runs = a.replica().text_delta(&object, "text").unwrap();
+    let runs = a.kdm_state().text_delta(&object, "text").unwrap();
     assert!(runs.iter().any(|r| r.insert.contains("world") && r.attributes.get("fontStyle") == Some(&json!("Bold"))), "{runs:?}");
     assert!(runs.last().unwrap().attributes.contains_key("list"), "the last paragraph's list is on the final break: {runs:?}");
-    let (back, _) = read_document(a.replica(), a.blobs()).unwrap();
+    let (back, _) = read_document(a.kdm_state(), a.blobs()).unwrap();
     assert!(same_content(&back, &doc));
 }
 
@@ -95,20 +95,20 @@ fn recolouring_a_paint_and_adding_one_keep_both() {
     relayed(&mut b, &mut a);
     assert_eq!(a.document().node(rect).unwrap().fills, vec![green, blue]);
     let object = a.ids().node_object(rect).unwrap().clone();
-    let items = a.replica().list(&object, "fills").unwrap();
+    let items = a.kdm_state().list(&object, "fills").unwrap();
     assert_eq!(items.len(), 2, "one Paint object per paint");
-    assert_eq!(a.replica().object_type(&items[0]).unwrap(), "Paint");
+    assert_eq!(a.kdm_state().object_type(&items[0]).unwrap(), "Paint");
 }
 
-/// The fills of `rect` as the replica holds them: each Paint object's colour binding.
+/// The fills of `rect` as the KDM state holds them: each Paint object's colour binding.
 fn fill_bindings(s: &DesignSession, rect: NodeId) -> Vec<Option<String>> {
     let object = s.ids().node_object(rect).unwrap().clone();
-    let paints = s.replica().list(&object, "fills").unwrap();
+    let paints = s.kdm_state().list(&object, "fills").unwrap();
     paints
         .iter()
         .map(|paint| {
-            assert_eq!(s.replica().object_type(paint).unwrap(), "Paint");
-            let bound = s.replica().map_entries(paint, "bound").unwrap();
+            assert_eq!(s.kdm_state().object_type(paint).unwrap(), "Paint");
+            let bound = s.kdm_state().map_entries(paint, "bound").unwrap();
             bound.iter().find(|(k, _)| k == "color").and_then(|(_, v)| v.as_str().map(str::to_owned))
         })
         .collect()
@@ -117,7 +117,7 @@ fn fill_bindings(s: &DesignSession, rect: NodeId) -> Vec<Option<String>> {
 /// The node's own bindings register holds no paint's binding: that is the Paint object's.
 fn no_paint_binding_on_the_node(s: &DesignSession, rect: NodeId) {
     let object = s.ids().node_object(rect).unwrap().clone();
-    let bindings = s.replica().get(&object, "bindings").unwrap_or(serde_json::Value::Null);
+    let bindings = s.kdm_state().get(&object, "bindings").unwrap_or(serde_json::Value::Null);
     assert!(bindings.get("bound").is_none(), "a paint's binding is the paint object's: {bindings}");
 }
 
@@ -148,10 +148,10 @@ fn a_binding_moves_with_its_paint_on_a_reorder_and_stays_on_a_recolour() {
     let blue = a.document().node(rect).unwrap().fills[1].clone();
     assert_eq!(fill_bindings(&a, rect), [None, Some("V:brand".to_owned())]);
     let object = a.ids().node_object(rect).unwrap().clone();
-    let mut objects = a.replica().list(&object, "fills").unwrap();
+    let mut objects = a.kdm_state().list(&object, "fills").unwrap();
     edit(&mut a, |d| swap_fills(d, rect));
     objects.reverse();
-    assert_eq!(a.replica().list(&object, "fills").unwrap(), objects, "the reorder moves the Paint objects");
+    assert_eq!(a.kdm_state().list(&object, "fills").unwrap(), objects, "the reorder moves the Paint objects");
     let n = a.document().node(rect).unwrap();
     assert_eq!(n.fills[0], blue);
     assert_eq!(n.bound.get("fills/0/color").map(String::as_str), Some("V:brand"), "the binding followed its paint: {:?}", n.bound);
@@ -195,8 +195,8 @@ fn a_draft_reordering_paints_while_the_person_rebinds_keeps_the_binding_on_its_p
     assert!(!n.bound.contains_key("fills/1/color"), "{:?}", n.bound);
     assert_eq!(fill_bindings(&a, rect), [Some("V:accent".to_owned()), None]);
     no_paint_binding_on_the_node(&a, rect);
-    let (back, _) = read_document(a.replica(), a.blobs()).unwrap();
-    assert!(same_content(&back, a.document()), "the view is what the replica holds");
+    let (back, _) = read_document(a.kdm_state(), a.blobs()).unwrap();
+    assert!(same_content(&back, a.document()), "the view is what the KDM state holds");
 }
 
 /// V13: a paint whose layer is gone. The person adds a paint to the box and takes it back; an
@@ -213,11 +213,11 @@ fn a_paint_redone_after_its_layer_was_deleted_goes_with_it() {
     d.remove(rect).unwrap();
     d.take_dirty();
     assert_eq!(a.record(&Origin::agent("agent:test"), &Arc::new(d)).unwrap(), 1);
-    let mut paints_before = a.replica().objects_of_type("Paint");
+    let mut paints_before = a.kdm_state().objects_of_type("Paint");
     paints_before.sort();
     assert!(a.redo_in(UndoScope::Person).unwrap(), "the redo makes the paint again");
     assert!(a.document().node(rect).is_none());
-    let r = a.replica();
+    let r = a.kdm_state();
     let listed: Vec<ObjectId> = r.objects_of_type("Node").iter().flat_map(|n| r.list(n, "fills").unwrap()).collect();
     let mut paints = r.objects_of_type("Paint");
     paints.sort();
@@ -241,7 +241,7 @@ fn every_ballot_is_its_own_key() {
     relayed(&mut b, &mut a);
     let votes = &a.document().votes;
     assert_eq!((votes.get("Ann"), votes.get("Bo")), (Some(&vec![title]), Some(&vec![rect])));
-    let settings = a.replica().map_entries(&root_id(), "settings").unwrap();
+    let settings = a.kdm_state().map_entries(&root_id(), "settings").unwrap();
     let keys: Vec<&str> = settings.iter().map(|(k, _)| k.as_str()).filter(|k| k.starts_with("votes")).collect();
     assert_eq!(keys, ["votes/Ann", "votes/Bo"], "one key per voter");
 }
@@ -263,8 +263,8 @@ fn who_has_read_a_thread_is_not_replicated() {
         read_by: Some(vec!["Ann".into()]),
     });
     let (mut a, mut b) = pair(doc);
-    let thread = a.replica().objects_of_type("CommentThread")[0].clone();
-    assert!(a.replica().get(&thread, "anchor").unwrap().get("readBy").is_none());
+    let thread = a.kdm_state().objects_of_type("CommentThread")[0].clone();
+    assert!(a.kdm_state().get(&thread, "anchor").unwrap().get("readBy").is_none());
     // Bo reads it: nothing is written.
     let before = a.version();
     let mut d = (**a.document()).clone();

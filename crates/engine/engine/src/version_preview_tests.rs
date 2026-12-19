@@ -1,4 +1,4 @@
-//! Viewing a saved version (the design at a replica version) on the canvas: read-only, restore
+//! Viewing a saved version (the design at a KDM state version) on the canvas: read-only, restore
 //! from it, back to the current version, and the document (and its unsaved state) untouched by
 //! the preview.
 

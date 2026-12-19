@@ -9,7 +9,7 @@ use crate::message::{
     ReportInfo, Resume, ServerMsg, Signal, Usage, WIRE_VERSION, decode, decode_json, encode, encode_json,
 };
 use crate::sim::Rng;
-use crate::{Error, Replica, diff};
+use crate::{Error, KdmState, diff};
 
 #[test]
 fn encoding_into_a_prefix_keeps_the_wire_body() {
@@ -27,7 +27,7 @@ fn moved_layer() -> ClientMsg {
     let page = doc.first_page().unwrap();
     doc.set_client_id(3);
     let r = doc.create(page, NodeKind::Rectangle, "Rectangle 1", 120.0, 80.0, 100.0, 60.0).unwrap();
-    let a = Replica::new(doc);
+    let a = KdmState::new(doc);
     let mut b = a.document().clone();
     b.get_mut(r).unwrap().transform = kition_design_geom::Affine::translate((164.5, 92.25));
     ClientMsg::Changes { base_seq: 1234, batch_id: 56, changes: diff(&a, &b).unwrap().changes }
@@ -61,7 +61,7 @@ fn samples() -> (Vec<ClientMsg>, Vec<ServerMsg>) {
         ClientMsg::Ack { seq: 9 },
         ClientMsg::Ping,
         ClientMsg::Manage(Manage { protocol: PROTOCOL, key: "k".into(), client_version: "0.3.1".into() }),
-        ClientMsg::Admin(Admin::Publish { name: "Café".into(), snapshot: Replica::new(Document::new("Up")).snapshot().unwrap() }),
+        ClientMsg::Admin(Admin::Publish { name: "Café".into(), snapshot: KdmState::new(Document::new("Up")).snapshot().unwrap() }),
         ClientMsg::Admin(Admin::Files),
         ClientMsg::Admin(Admin::Links { file: "f".into() }),
         ClientMsg::Admin(Admin::CreateLink { file: "f".into(), access: Access::View, label: "Review".into() }),
@@ -88,7 +88,7 @@ fn samples() -> (Vec<ClientMsg>, Vec<ServerMsg>) {
         ClientMsg::Admin(Admin::RemovePeer { file: "f".into(), client: 7 }),
         ClientMsg::Report { reason: "Spam ☕".into() },
     ];
-    let snapshot = Replica::new(Document::new("Snap")).snapshot().unwrap();
+    let snapshot = KdmState::new(Document::new("Snap")).snapshot().unwrap();
     let file = FileInfo { id: "f".into(), name: "Café".into(), created: 1, updated: 2, seq: 3, bytes: 4, people: 5 };
     let link = LinkInfo { id: "l".into(), file: "f".into(), access: Access::Edit, label: String::new(), created: 6 };
     let new_link = NewLink { link: link.clone(), token: "t".into() };

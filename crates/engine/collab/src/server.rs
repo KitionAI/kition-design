@@ -7,8 +7,8 @@ use kition_design_doc::{Document, NodeId};
 use serde::{Deserialize, Serialize};
 
 use crate::change::{Change, Entry, Prop, Target};
+use crate::kdm_state::{KdmState, Mode, create_change};
 use crate::message::{Accepted, Access, CatchUp, ClientMsg, Hello, PROTOCOL, Peer, Presence, Processed, Resume, ServerMsg, Signal, reads_signals};
-use crate::replica::{Mode, Replica, create_change};
 use crate::{Error, Limits, docprops, same_secret};
 
 /// A message for the transport to deliver.
@@ -44,7 +44,7 @@ pub enum Journal {
 pub struct Server {
     /// This session's identity (random): clients resume only into the session they were in.
     session: u64,
-    state: Replica,
+    state: KdmState,
     seq: u64,
     token: String,
     limits: Limits,
@@ -108,7 +108,7 @@ impl Server {
         let next_client = doc.highest_id_space().saturating_add(1);
         Server {
             session: new_session_id(),
-            state: Replica::new(doc),
+            state: KdmState::new(doc),
             seq: 0,
             token: token.into(),
             limits,
@@ -148,9 +148,9 @@ impl Server {
     /// reconnect with their ids). A log that doesn't lead up to the sequence number is dropped
     /// (clients then catch up with a snapshot).
     pub fn restore(state: SessionState, token: impl Into<String>, limits: Limits) -> Result<Server, Error> {
-        let replica = Replica::from_snapshot(&state.snapshot)?;
-        let mut server = Server::new(replica.document().clone(), token, limits);
-        server.state = replica;
+        let kdm_state = KdmState::from_snapshot(&state.snapshot)?;
+        let mut server = Server::new(kdm_state.document().clone(), token, limits);
+        server.state = kdm_state;
         server.session = state.session;
         server.seq = state.seq;
         server.next_client = server.next_client.max(state.next_client);
@@ -233,7 +233,7 @@ impl Server {
     }
 
     /// The authoritative state (document and positions).
-    pub fn replica(&self) -> &Replica {
+    pub fn kdm_state(&self) -> &KdmState {
         &self.state
     }
 

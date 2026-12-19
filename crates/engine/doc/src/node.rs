@@ -636,7 +636,7 @@ impl Serialize for Node {
 impl<'de> Deserialize<'de> for Node {
     /// The derived form, then a page's guides put back on the page: its kind and the node both
     /// name them `guides`, and the node's own field takes the key when a page is read, which left
-    /// the page with none (a page guide lost on open, and on an undo through the replica).
+    /// the page with none (a page guide lost on open, and on an undo through the KDM state).
     fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
         let mut node = Node::deserialize(deserializer)?;
         if let NodeKind::Page { guides, .. } = &mut node.kind

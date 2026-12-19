@@ -227,7 +227,7 @@ impl Scopes<'_> {
         }
     }
 
-    /// The scopes of everything else the command's transaction would write (G9): what the replica
+    /// The scopes of everything else the command's transaction would write (G9): what the KDM state
     /// would record from `after` ([`kition_design_kdm::DesignSession::planned_writes`]). Layers,
     /// their paints and effects, and comment threads take the scopes above (their page, their
     /// containers); every other existing object takes `object("design", id)` (styles, variables,

@@ -7,16 +7,16 @@ use kition_design_color::{Color, Paint};
 use kition_design_doc::{Comment, DevSnapshot, Document, ImageData, Message, Node, NodeId, NodeKind, Style, StyleKind};
 
 use crate::change::{Change, DocProp, Entry, Json, Prop};
-use crate::replica::{Mode, Replica};
+use crate::kdm_state::{KdmState, Mode};
 use crate::{Error, diff, message};
 
 /// `apply(diff(a, b), a) == b`, positions included, also after an encode/decode round trip.
-fn round_trip(a: &Replica, b: &Document) -> Vec<Change> {
+fn round_trip(a: &KdmState, b: &Document) -> Vec<Change> {
     let d = diff(a, b).unwrap();
     let mut r = a.clone();
     r.apply(&d.changes, Mode::Strict).unwrap();
     assert_eq!(r.document(), b, "{:#?}", d.changes);
-    assert_eq!(r, d.replica, "positions agree");
+    assert_eq!(r, d.kdm_state, "positions agree");
     let wire: Vec<Change> = message::decode(&message::encode(&d.changes).unwrap(), usize::MAX).unwrap();
     assert_eq!(wire, d.changes, "binary round trip");
     let json: Vec<Change> = message::decode_json(&message::encode_json(&d.changes).unwrap(), usize::MAX).unwrap();
@@ -28,12 +28,12 @@ fn rect(doc: &mut Document, parent: NodeId, name: &str) -> NodeId {
     doc.create(parent, NodeKind::Rectangle, name, 0.0, 0.0, 10.0, 10.0).unwrap()
 }
 
-fn setup() -> (Replica, NodeId, NodeId, Vec<NodeId>) {
+fn setup() -> (KdmState, NodeId, NodeId, Vec<NodeId>) {
     let mut doc = Document::new("File");
     let page = doc.first_page().unwrap();
     let frame = doc.create(page, NodeKind::Frame, "Frame", 0.0, 0.0, 200.0, 200.0).unwrap();
     let kids = (0..5).map(|i| rect(&mut doc, frame, &format!("R{i}"))).collect();
-    (Replica::new(doc), page, frame, kids)
+    (KdmState::new(doc), page, frame, kids)
 }
 
 #[test]
@@ -92,7 +92,7 @@ fn pages_add_reorder_and_delete() {
     b.pages = vec![p3, page, p2];
     let after = round_trip(&a, &b);
     assert!(after.iter().any(|c| matches!(c, Change::Create { id, parent: None, .. } if *id == p3)));
-    let a2 = diff(&a, &b).unwrap().replica;
+    let a2 = diff(&a, &b).unwrap().kdm_state;
     let mut c = b.clone();
     c.remove(page).unwrap();
     round_trip(&a2, &c);
@@ -142,7 +142,7 @@ fn document_level_data_round_trips() {
     b.dev_snapshots.insert(kids[0], Arc::new(snap));
     let changes = round_trip(&a, &b);
     assert!(changes.contains(&Change::SetDoc { prop: DocProp::Name, value: Json::of("Renamed").unwrap() }));
-    let a2 = diff(&a, &b).unwrap().replica;
+    let a2 = diff(&a, &b).unwrap().kdm_state;
     // Edit one style, remove one, reorder: per-entry changes plus the order.
     let mut c = b.clone();
     c.styles[0].name = "First".into();
@@ -155,7 +155,7 @@ fn document_level_data_round_trips() {
     assert!(changes.contains(&Change::Remove { entry: Entry::Image("hash".into()) }));
     assert!(changes.iter().any(|ch| matches!(ch, Change::SetDoc { prop: DocProp::StyleOrder, .. })));
     // Duplicate ids fall back to the whole list.
-    let a3 = diff(&a2, &c).unwrap().replica;
+    let a3 = diff(&a2, &c).unwrap().kdm_state;
     let mut d = c.clone();
     d.styles.push(style("s1"));
     let changes = round_trip(&a3, &d);
@@ -171,11 +171,11 @@ fn snapshots_rebuild_the_same_state() {
     b.reorder(frame, 0).unwrap();
     rect(&mut b, page, "Top");
     b.styles.push(style("s"));
-    let r = diff(&a, &b).unwrap().replica;
+    let r = diff(&a, &b).unwrap().kdm_state;
     let snap = r.snapshot().unwrap();
-    let back = Replica::from_snapshot(&snap).unwrap();
+    let back = KdmState::from_snapshot(&snap).unwrap();
     assert_eq!(back, r);
-    assert!(Replica::from_snapshot(&[]).is_err(), "a snapshot needs a page");
+    assert!(KdmState::from_snapshot(&[]).is_err(), "a snapshot needs a page");
 }
 
 #[test]
@@ -183,7 +183,7 @@ fn diffing_costs_the_size_of_the_edit() {
     let mut doc = Document::new("Big");
     let page = doc.first_page().unwrap();
     let ids: Vec<NodeId> = (0..20_000).map(|i| rect(&mut doc, page, &format!("R{i}"))).collect();
-    let a = Replica::new(doc);
+    let a = KdmState::new(doc);
     let mut b = a.document().clone();
     b.get_mut(ids[123]).unwrap().name = "Edited".into();
     let t = std::time::Instant::now();
@@ -207,7 +207,7 @@ fn keys_respace_before_they_grow_long() {
         let n = Node::new(b.alloc_id(), NodeKind::Rectangle, format!("N{i}"), 1.0, 1.0);
         b.insert(n, frame, Some(1)).unwrap();
         round_trip(&a, &b);
-        a = diff(&a, &b).unwrap().replica;
+        a = diff(&a, &b).unwrap().kdm_state;
     }
     assert!(a.positions().values().all(|k| k.len() <= crate::frac::KEY_RESPACE_LEN));
 }

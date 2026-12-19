@@ -17,8 +17,8 @@ lower layers, and no crate below L6 may depend on a UI toolkit or a networking c
 | L1 | `kition-design-doc` | Document model: pages, node tree in a persistent map (its own `pmap`: a copy-on-write B+ tree, stable ids), properties, components, styles, variables, prototype data, comments, versions. Serde everywhere |
 | L2 | `kition-design-layout` | Auto layout (horizontal, vertical, wrap, grid; hug/fill/fixed; min/max), constraints, layout grid geometry |
 | L2 | `kition-design-text` | Font database (optional embedded kition-fonts + system scan), shaping (harfrust), bidi, line layout, glyph outlines (skrifa), variable fonts |
-| L2 | `kition-design-collab` | The upstream application's own sync model and wire messages (synced objects, change sets, server ordering), used by the engine's `sharing/` modules, the library server and the plugin directory. It is off in Kition and not how people edit together: Kition's live editing is the KDM replica's ordered changes ([`kdm.md`](features/kdm.md), "Ordered editing") |
-| L2 | `kition-design-kdm` | Kition's own: the `kit.design` KDM schema and the bridge between the document and a KDM replica (diff writes, reads, repairs, the `.kdesign` replica entries); the engine's `kdm` module drives it (engine contract 2, [`kdm.md`](features/kdm.md)) |
+| L2 | `kition-design-collab` | The upstream application's own sync model and wire messages (synced objects, change sets, server ordering), used by the engine's `sharing/` modules, the library server and the plugin directory. It is off in Kition and not how people edit together: Kition's live editing is the KDM state's ordered changes ([`kdm.md`](features/kdm.md), "Ordered editing") |
+| L2 | `kition-design-kdm` | Kition's own: the `kit.design` KDM schema and the bridge between the document and a KDM state (diff writes, reads, repairs, the `.kdesign` KDM state entries); the engine's `kdm` module drives it (engine contract 2, [`kdm.md`](features/kdm.md)) |
 | L2 | `kition-design-plugin` | Plugin manifest and the WebAssembly sandbox (wasmi, metered, memory cap, no file system, network or clock) |
 | L2 | `kition-design-pathops` | Booleans (linesweeper), outline stroke with alignment, arrowheads |
 | L3 | `kition-design-render` | Scene → pixels on tiny-skia (CPU): isolated layers for opacity/blend/effects, clips, masks, shadows, blurs (uniform, progressive, background), noise, texture, glass, text; banded in parallel; retained rendering of only what changed; levels of detail when zoomed out |
@@ -73,7 +73,7 @@ raster images, clipboard content. Exports: PNG, JPG, WebP, SVG, PDF, code
 A `.kdesign` is the Kition document file of kition-sdk's `KitModel` (M25 to M27), read and written
 by kition-sdk's `kition-container` (`crates/formats/format/src/container.rs`): a stored `mimetype`
 (`application/vnd.kition.design+zip`) first, then `meta.json` (`format` `kition.design`, `kit`
-`kit.design`) and `content.json`, the `kit.design` replica's content. It holds no image bytes (an
+`kit.design`) and `content.json`, the `kit.design` KDM state's content. It holds no image bytes (an
 image is an asset reference, M30), no history and no thumbnail. Errors are `not-a-design`,
 `damaged` and `newer-version`. The same document saved again has the same entries, in the same
 order, with the same compression methods and the same uncompressed bytes; the compressed bytes

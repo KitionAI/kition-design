@@ -1,5 +1,5 @@
 //! The registers of each object type, from and back to the engine's serde form (the same form
-//! `document.json` holds, so the replica keeps exactly what a saved file keeps).
+//! `document.json` holds, so the KDM state keeps exactly what a saved file keeps).
 //!
 //! A node's registers group its fields by coupling (`docs/features/kdm.md` section 2.1): what is edited as
 //! one value is one register, so a merge never pairs one writer's position with another's size.
@@ -236,7 +236,7 @@ pub fn node_from(key: NodeId, registers: &BTreeMap<&str, Value>, parent: Option<
 /// value): when they do not read as a node, an unreadable `kind` reads as a frame (which holds
 /// any children) and every other register that does not read with the ones before it (in
 /// [`NODE_REGISTERS`] order) is left unset. Answers the registers it left out as well, so a
-/// writer can leave them as they are. The result depends on the registers alone: every replica
+/// writer can leave them as they are. The result depends on the registers alone: every KDM state
 /// reads the same node.
 pub fn node_from_lenient(
     key: NodeId,
@@ -400,7 +400,7 @@ pub fn thread_anchor(c: &Comment, object: &str) -> Value {
     anchor
 }
 
-/// A thread's `props`: the anchor layer's id when the replica holds no object for it (`layer`: the
+/// A thread's `props`: the anchor layer's id when the KDM state holds no object for it (`layer`: the
 /// object of the anchor layer, if any), so the anchor `ids` names the page and the layer is kept
 /// beside it; else unset.
 pub fn thread_props(c: &Comment, layer: Option<&str>) -> Value {

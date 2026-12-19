@@ -50,7 +50,7 @@ pub fn settle(from: &Path) -> Result<Vec<u8>, String> {
     } else {
         std::fs::read(from).map_err(|error| format!("{}: {error}", from.display()))?
     };
-    let loaded = kition_design_format::load_with_replica(&bytes).map_err(|error| error.to_string())?;
+    let loaded = kition_design_format::load_with_kdm_state(&bytes).map_err(|error| error.to_string())?;
     for issue in &loaded.issues {
         eprintln!("on opening: {issue}");
     }
@@ -74,15 +74,15 @@ fn saved(doc: &kition_design_doc::Document) -> Result<Vec<u8>, String> {
 /// The file the kit saves for `bytes` after opening them: their content written by the KDM (which
 /// keeps the document id), with the published library the file holds.
 pub fn resaved(bytes: &[u8]) -> Result<Vec<u8>, String> {
-    let loaded = kition_design_format::load_with_replica(bytes).map_err(|error| error.to_string())?;
+    let loaded = kition_design_format::load_with_kdm_state(bytes).map_err(|error| error.to_string())?;
     let content = loaded
-        .replica
+        .kdm_state
         .iter()
         .find(|(name, _)| name == kition_design_kdm::file::CONTENT)
         .map(|(_, content)| content.as_slice())
         .ok_or("the saved design has no content")?;
     let entries = kition_design_kdm::file::fork_entries(content).map_err(|error| error.to_string())?;
-    kition_design_format::save_bytes_with_replica(&loaded.doc, &entries).map_err(|error| error.to_string())
+    kition_design_format::save_bytes_with_kdm_state(&loaded.doc, &entries).map_err(|error| error.to_string())
 }
 
 fn main() -> Result<(), String> {

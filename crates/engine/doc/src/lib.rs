@@ -407,7 +407,7 @@ impl Document {
 
     /// Puts `nodes` in as they are (replacing nodes of the same ids), without fixing parents or
     /// children and without marking anything touched: for a document rebuilt from stored state
-    /// (a Kition KDM replica) whose tree the caller keeps consistent.
+    /// (a Kition KDM state) whose tree the caller keeps consistent.
     pub fn put_nodes_raw(&mut self, nodes: impl IntoIterator<Item = Arc<Node>>) {
         self.nodes.extend(nodes.into_iter().map(|n| (n.id, n)));
     }

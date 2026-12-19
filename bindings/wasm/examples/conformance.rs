@@ -238,7 +238,7 @@ fn truncated(doc: &mut DesignDocument) -> Result<(), String> {
 /// Rewrites a `.kdesign` file's document through `damage` (on the document's JSON, then saved as
 /// the same document, as another program's edit would).
 fn rewrite(bytes: &[u8], damage: Damage) -> Vec<u8> {
-    let mut file = kition_design_format::load_with_replica(bytes).unwrap();
+    let mut file = kition_design_format::load_with_kdm_state(bytes).unwrap();
     let mut json = kition_design_format::to_json(&file.doc).unwrap();
     damage(&mut json);
     let (mut doc, _) = kition_design_format::from_json(&json.to_string()).unwrap();

@@ -127,7 +127,7 @@ pub struct DesignDocument {
     viewport: bool,
     /// The prototype player, while one plays ([`player`]).
     pub(crate) player: Option<Box<player::Player>>,
-    /// The `kit.design` KDM schema the document's replica reads ([`collab`]).
+    /// The `kit.design` KDM schema the document's KDM state reads ([`collab`]).
     pub(crate) schema: Arc<kition_kit::kdm::Schema>,
     /// The library files the engine reads: what the editor lent, else the host's lent files
     /// ([`libraries`]).
@@ -148,7 +148,7 @@ pub struct DesignDocument {
     /// (`drag.autopan`, [`crate::tools`]).
     told_autopan: bool,
     removed_edits: u64,
-    /// The last inspected copy-on-write content and its revision, also for hosts without a replica.
+    /// The last inspected copy-on-write content and its revision, also for hosts without a KDM state.
     inspected_content: RefCell<(Weak<kition_design_doc::Document>, u64)>,
     /// The area the last tool event changed, for its answer's `damage` ([`damage`]).
     damage: Option<kition_kit::tools::ToolDamage>,
@@ -205,7 +205,7 @@ impl DesignDocument {
         schemas.get(command).map_or(Ok(()), |schema| kition_kit::schema::refuse_unknown(command, schema, params))
     }
 
-    /// The document of an opened session, with its KDM replica (engine contract 2, [`collab`]).
+    /// The document of an opened session, with its KDM state (engine contract 2, [`collab`]).
     fn from_session(mut session: Session) -> Result<Self, String> {
         let schema = kition_design_kdm::schema().map_err(engine_error)?;
         if let Ok(ds) = session.ds_mut() {
@@ -466,7 +466,7 @@ impl KitDocument for DesignDocument {
             return Err("invalid-params: params must be an object".into());
         }
         // Some selection commands change paints. A shared host may classify the whole
-        // select namespace as navigation. Refuse before a command reaches the replica.
+        // select namespace as navigation. Refuse before a command reaches the KDM state.
         if self.viewer && !(command == "file.properties" && params.get("set").is_none()) {
             let writes = kition_design_engine::find_command(command).is_some_and(|spec| commands::mutates(&self.session, spec));
             // Besides the writes: starting to type, previews, and reading threads (opening one
@@ -517,7 +517,7 @@ impl KitDocument for DesignDocument {
     /// The design's file read again (`self`) takes the editor states kept by the design it
     /// replaces, so the host can restore the previous editor state here and every active target
     /// is checked against the file as it is now.
-    fn carry_replica_objects(&mut self, previous: &Self) -> Result<(), String> {
+    fn carry_kdm_state_objects(&mut self, previous: &Self) -> Result<(), String> {
         self.viewer |= previous.viewer;
         self.share_kept(previous);
         Ok(())
@@ -534,15 +534,15 @@ impl KitDocument for DesignDocument {
         Ok(true)
     }
 
-    /// A copy for planning a guarded run: the same pages, layers and their ids, the same replica
+    /// A copy for planning a guarded run: the same pages, layers and their ids, the same KDM state
     /// identities and blobs, the editor state, clipboard, preferences and lent libraries; its own
-    /// replica, an empty undo history, no player and no file access.
+    /// KDM state, an empty undo history, no player and no file access.
     fn fork_for_premises(&self) -> Result<Self, String> {
-        let kdm = self.session.kdm().ok_or("premise planning needs the design's replica")?;
+        let kdm = self.session.kdm().ok_or("premise planning needs the design's KDM state")?;
         let snapshot = kdm.snapshot().map_err(engine_error)?;
         let blobs = kdm.blobs().clone();
         let mut copy = rests::scratch(self)?;
-        copy.session.attach_replica(&snapshot, blobs).map_err(engine_error)?;
+        copy.session.attach_kdm_state(&snapshot, blobs).map_err(engine_error)?;
         copy.session.enable_kdm();
         if let Ok(ds) = copy.session.ds_mut() {
             ds.history.undo.clear();
@@ -662,7 +662,7 @@ impl KitDocument for DesignDocument {
             .collect())
     }
 
-    /// The design as `.kdesign` bytes: its content (the replica's `content.json`: no version, no
+    /// The design as `.kdesign` bytes: its content (the KDM state's `content.json`: no version, no
     /// history, kition-sdk data model 7.4) and the images it uses. Other extensions are exports
     /// (`file.export`), not saves.
     fn save(&self, name: Option<&str>) -> Result<Vec<u8>, String> {

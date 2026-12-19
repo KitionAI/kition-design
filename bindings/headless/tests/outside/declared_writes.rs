@@ -179,7 +179,7 @@ async fn dev_resource_edits_and_a_document_wide_refit_are_refused_to_an_agent() 
 async fn reattaching_a_board_connector_is_refused_to_an_agent() {
     for change in ["fixed-end", "routing", "unrelated"] {
         let f = Fixture::new(Guard::Premise);
-        let mut file = kition_design_format::load_with_replica(&f.bytes()).unwrap();
+        let mut file = kition_design_format::load_with_kdm_state(&f.bytes()).unwrap();
         file.doc.kind = kition_design_doc::FileKind::Board;
         std::fs::write(f.workspace.path().join(FILE), kition_design_format::save_edited(&file).unwrap()).unwrap();
         let connector = rewrite(&f, |d| {

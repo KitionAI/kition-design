@@ -34,8 +34,8 @@ pub struct FileSnapshot {
     doc: Arc<Document>,
     /// The document as last saved when the snapshot was taken: another save since makes it stale.
     saved: Arc<Document>,
-    /// The document's replica entries (`meta.json`, `content.json`), when it has a replica.
-    replica: Vec<(String, Vec<u8>)>,
+    /// The document's KDM state entries (`meta.json`, `content.json`), when it has a KDM state.
+    kdm_state: Vec<(String, Vec<u8>)>,
     /// The file's entries this build does not know, written back.
     kept: Vec<(String, Vec<u8>)>,
 }
@@ -48,14 +48,14 @@ impl FileSnapshot {
             path: ds.path.clone(),
             doc: ds.doc.clone(),
             saved: ds.saved_doc.clone(),
-            replica: ds.replica_entries()?,
+            kdm_state: ds.kdm_state_entries()?,
             kept: ds.kept_entries.clone(),
         })
     }
 
     /// The file's bytes.
     pub fn encode(&self) -> Result<Vec<u8>> {
-        kition_design_format::save_with_entries(&self.doc, &self.replica, &self.kept).map_err(|e| EngineError::Other(e.to_string()))
+        kition_design_format::save_with_entries(&self.doc, &self.kdm_state, &self.kept).map_err(|e| EngineError::Other(e.to_string()))
     }
 
     /// Write `bytes` (this snapshot's [`encode`](Self::encode)) to the document's file: it is saved
@@ -70,7 +70,7 @@ impl FileSnapshot {
         write(path, bytes)?;
         ds.note_on_disk();
         ds.saved_doc = self.doc;
-        ds.saved_replica();
+        ds.saved_kdm_state();
         ds.revision += 1;
         Ok(true)
     }
@@ -120,8 +120,8 @@ fn save_to(s: &mut Session, path: Option<String>) -> Result<Value> {
     }
     let (origin, bridged) = (s.origin(), s.kdm_enabled());
     let ds = s.ds_mut()?;
-    // What is committed is in the replica before its content is written (without the bridge there
-    // is no replica: the file gets a new one).
+    // What is committed is in the KDM state before its content is written (without the bridge there
+    // is no KDM state: the file gets a new one).
     if bridged {
         ds.sync_kdm(&origin);
     }

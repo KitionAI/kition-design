@@ -9,7 +9,7 @@ const h = await openHand('live-editor', which, {
     const post = MessagePort.prototype.postMessage
     window.sent = []
     MessagePort.prototype.postMessage = function (message, ...rest) {
-      if (['replica/changed', 'host/leaseAcquire', 'host/leaseRelease', 'host/notify'].includes(message?.method)) {
+      if (['kdmState/changed', 'host/leaseAcquire', 'host/leaseRelease', 'host/notify'].includes(message?.method)) {
         window.sent.push([message.method, message.params])
       }
       return post.call(this, message, ...rest)
@@ -127,8 +127,8 @@ try {
     await mod.default()
     await conn.save()
     const path = [...window.devHost.files.keys()].find(p => p.endsWith('Sample.kdesign'))
-    const full = window.devHost.history.replica(path)
-    const peer = mod.DesignDocument.openWithReplica('Shared.kdesign', new Uint8Array(), new Uint8Array(full.snapshot), new Uint8Array(full.blobs))
+    const full = window.devHost.history.kdmState(path)
+    const peer = mod.DesignDocument.openWithKdmState('Shared.kdesign', new Uint8Array(), new Uint8Array(full.snapshot), new Uint8Array(full.blobs))
     peer.startLive(1n)
     let seq = 1
     window.remoteEdit = async (id, value) => {
@@ -210,13 +210,13 @@ try {
     assert(await until(() => designKit(() => window.sent.some(([m, p]) => m === 'host/notify' && p.title.includes('removed')))), 'remote deletion tells the editor why typing ended')
     assert.equal((await h.inspect()).editing, 'none')
   })
-  assert(await designKit(() => window.sent.some(([method]) => method === 'replica/changed')), 'editing sent a change notification')
+  assert(await designKit(() => window.sent.some(([method]) => method === 'kdmState/changed')), 'editing sent a change notification')
   await page.evaluate(() => window.devHost.connection().save())
   const saved = await designKit(async () => Array.from(await window.designKit.invoke('snapshot')))
   await page.evaluate(() => window.devHost.reload())
   assert(await until(() => designKit(() => !!window.designKit?.doc)))
   assert.deepEqual(await designKit(async () => Array.from(await window.designKit.invoke('snapshot'))), saved)
-  assert.equal(await designKit(() => window.sent.filter(([m]) => m === 'replica/changed').length), 0)
+  assert.equal(await designKit(() => window.sent.filter(([m]) => m === 'kdmState/changed').length), 0)
   await h.finish()
 } catch (error) {
   await h.finish(error)

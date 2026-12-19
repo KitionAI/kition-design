@@ -2,7 +2,7 @@
 //! around one, following the layers, removed, undoable, copied with what they measure, refused on
 //! bad input, synced, saved (old files without them still open) and allowed in Dev Mode.
 
-use kition_design_collab::{Change, Prop, Replica};
+use kition_design_collab::{Change, KdmState, Prop};
 use kition_design_doc::NodeId;
 use serde_json::{Value, json};
 
@@ -146,7 +146,7 @@ fn measurements_sync_save_and_old_files_open() {
     ok(&mut s, "devMode.addMeasurement", json!({"from": a, "to": b}));
     ok(&mut s, "devMode.addMeasurement", json!({"from": b, "side": "right"}));
     // A change collaborators receive.
-    let d = kition_design_collab::diff(&Replica::new(before), s.doc().unwrap()).unwrap();
+    let d = kition_design_collab::diff(&KdmState::new(before), s.doc().unwrap()).unwrap();
     assert!(d.changes.iter().any(|c| matches!(c, Change::Set { id, prop: Prop::Measurements, .. } if *id == a)), "{:?}", d.changes);
     // What agents inspect.
     assert_eq!(crate::inspect::node_json(s.doc().unwrap(), b, 0)["measurements"], json!([{"side": "right"}]));

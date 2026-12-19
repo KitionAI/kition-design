@@ -2,7 +2,7 @@
 //! people editing the same file at once all end up with the server's document.
 
 use kition_design_collab::sim::{Rng, Sim};
-use kition_design_collab::{Mode, NoRecompute, Recompute, Replica, diff};
+use kition_design_collab::{KdmState, Mode, NoRecompute, Recompute, diff};
 use kition_design_doc::{Document, NodeId, NodeKind};
 use serde_json::{Value, json};
 
@@ -97,7 +97,7 @@ fn every_command_edit_round_trips_through_its_changes() {
     for seed in 0..6 {
         let mut rng = Rng::new(seed);
         let mut s = Session::with_document(base());
-        let mut replica = Replica::new(s.doc().unwrap().clone());
+        let mut kdm_state = KdmState::new(s.doc().unwrap().clone());
         let mut edits = 0;
         for _ in 0..150 {
             let (cmd, params) = random_command(s.doc().unwrap(), &mut rng, true);
@@ -105,17 +105,17 @@ fn every_command_edit_round_trips_through_its_changes() {
                 continue;
             }
             let doc = s.doc().unwrap();
-            let d = diff(&replica, doc).unwrap();
-            let mut applied = replica.clone();
+            let d = diff(&kdm_state, doc).unwrap();
+            let mut applied = kdm_state.clone();
             applied.apply(&d.changes, Mode::Strict).unwrap_or_else(|e| panic!("seed {seed}, {cmd} {params}: {e}\n{:#?}", d.changes));
             assert_eq!(applied.document(), doc, "seed {seed}: {cmd} {params}");
-            assert_eq!(applied, d.replica, "seed {seed}: {cmd} positions");
+            assert_eq!(applied, d.kdm_state, "seed {seed}: {cmd} positions");
             edits += usize::from(!d.changes.is_empty());
-            replica = d.replica;
+            kdm_state = d.kdm_state;
         }
         assert!(edits > 50, "seed {seed}: only {edits} edits");
-        let back = Replica::from_snapshot(&replica.snapshot().unwrap()).unwrap();
-        assert_eq!(back, replica, "seed {seed}: snapshot");
+        let back = KdmState::from_snapshot(&kdm_state.snapshot().unwrap()).unwrap();
+        assert_eq!(back, kdm_state, "seed {seed}: snapshot");
     }
 }
 

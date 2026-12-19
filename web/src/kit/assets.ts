@@ -1,6 +1,6 @@
 /**
  * The design's images in the host's asset store (Kit UI protocol section 7k, `asset.put` and
- * `asset.get`; the kit asset standard). The replica, its changes and the `.kdesign` file name an
+ * `asset.get`; the kit asset standard). The KDM state, its changes and the `.kdesign` file name an
  * image `kition-asset:<sha256>` and never hold its bytes: the host keeps them (on the person's
  * machine in the workspace's `.kition/objects/`, on Kition One in its object store).
  *

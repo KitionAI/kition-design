@@ -1,6 +1,6 @@
 //! Tool ids (KitObjectModel OM9): the object model names every page `page:<n>` and every other
 //! layer `shape:<n>` (`Node.key`, the id the kit's inspect lists and its commands take), so receipts, queries, batches and commands speak one id space. The ids are written by
-//! the kit's own write path and survive a rename, a reorder, a reparent and a new replica made from
+//! the kit's own write path and survive a rename, a reorder, a reparent and a new KDM state made from
 //! the saved state.
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
@@ -10,7 +10,7 @@ use std::sync::Arc;
 use kition_design_doc::{Document, NodeId, NodeKind};
 use kition_design_kdm::{DesignSession, schema};
 use kition_kit::kdm::tool_ids::ToolIds;
-use kition_kit::kdm::{Origin, Replica};
+use kition_kit::kdm::{KdmState, Origin};
 
 fn sample() -> Document {
     let mut doc = Document::new("Sample");
@@ -26,8 +26,8 @@ fn sample() -> Document {
 
 /// Every layer's tool id, by its layer id.
 fn named(session: &DesignSession) -> BTreeMap<NodeId, String> {
-    let replica: &Replica = session.replica();
-    let tools = ToolIds::of_replica(replica);
+    let kdm_state: &KdmState = session.kdm_state();
+    let tools = ToolIds::of_kdm_state(kdm_state);
     session
         .ids()
         .nodes
@@ -63,7 +63,7 @@ fn layers_and_pages_are_named_by_the_ids_the_kit_lists() {
 }
 
 #[test]
-fn the_ids_survive_a_rename_a_reorder_a_reparent_and_a_new_replica() {
+fn the_ids_survive_a_rename_a_reorder_a_reparent_and_a_new_kdm_state() {
     let doc = Arc::new(sample());
     let mut session = DesignSession::create(&doc, &Origin::system("create")).unwrap();
     let mut after = (**session.document()).clone();
@@ -76,5 +76,5 @@ fn the_ids_survive_a_rename_a_reorder_a_reparent_and_a_new_replica() {
     session.record(&Origin::person("person:test"), &Arc::new(after)).unwrap();
     assert_eq!(named(&session), expected(session.document()));
     let reopened = DesignSession::open(&session.snapshot().unwrap(), &[], session.blobs().clone()).unwrap();
-    assert_eq!(named(&reopened), expected(&doc), "a new replica names every layer and page as before");
+    assert_eq!(named(&reopened), expected(&doc), "a new KDM state names every layer and page as before");
 }

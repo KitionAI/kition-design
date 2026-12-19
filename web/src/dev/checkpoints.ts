@@ -1,7 +1,7 @@
 /**
  * Saved versions are the host's checkpoints (Kit UI protocol section 7m): labelled snapshots of the
- * design's replica the host keeps beside the file. Nothing about them is in the `.kdesign` or the
- * replica. The editor lists, names and deletes them with the host, and shows or restores one by
+ * design's KDM state the host keeps beside the file. Nothing about them is in the `.kdesign` or the
+ * KDM state. The editor lists, names and deletes them with the host, and shows or restores one by
  * handing the engine its blobs and the snapshot the checkpoint carries (`version.preview`,
  * `version.restore`), from which the engine reads the design it holds.
  */
@@ -16,10 +16,10 @@ export type { KitCheckpoint }
 /** Labelled checkpoints asked per page (at most `CHECKPOINT_LIST_LIMIT`). */
 export const CHECKPOINT_PAGE = 50
 
-/** Whether the host keeps saved versions: checkpoints, served with the replica. */
+/** Whether the host keeps saved versions: checkpoints, served with the KDM state. */
 export function hasCheckpoints(designKit: Pick<DesignKit, 'editor'>): boolean {
   const capabilities = designKit.editor.host.init.capabilities
-  return capabilities.includes('checkpoints') && capabilities.includes('replica')
+  return capabilities.includes('checkpoints') && capabilities.includes('kdm-state')
 }
 
 /** Whether the person may rename or delete `checkpoint`: only the kit's own (the host's are read-only). */

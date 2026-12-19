@@ -2,7 +2,7 @@ format: 1
 id: design.agent.ids/kdm-tool-ids
 feature: design.agent.ids
 intent: >-
-  The object model names every layer and page by its numeric layer id (Node.key as the KitObjectModel OM9 tool id, read-only to batches), through a rename, a reorder, a reparent and a new replica, so receipts, queries and batches speak the ids inspect lists and commands take.
+  The object model names every layer and page by its numeric layer id (Node.key as the KitObjectModel OM9 tool id, read-only to batches), through a rename, a reorder, a reparent and a new KDM state, so receipts, queries and batches speak the ids inspect lists and commands take.
 layer: gate
 source:
   kind: synthetic

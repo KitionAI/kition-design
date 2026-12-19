@@ -130,7 +130,7 @@ fn compare_changes_takes_any_saved_version_as_the_before() {
 
     // Any frame, ready for dev or not.
     let c = ex(&mut s, "dev.compare", json!({"id": screen, "snapshot": v1}));
-    assert_eq!(c["version"], json!(crate::cmd::file::snapshot_version("test", &v1).unwrap()), "the replica version of the snapshot");
+    assert_eq!(c["version"], json!(crate::cmd::file::snapshot_version("test", &v1).unwrap()), "the KDM state version of the snapshot");
     assert_eq!(
         (c["changed"].as_bool(), c["added"].as_u64(), c["removed"].as_u64(), c["modified"].as_u64()),
         (Some(true), Some(1), Some(1), Some(1)),

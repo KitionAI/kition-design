@@ -1,9 +1,9 @@
 //! Saved versions: the host keeps them (Kit UI protocol section 7m, checkpoints), never the engine
 //! or the file. A saved version is a checkpoint that carries its own snapshot of the design's
-//! replica; the engine reads the design it holds ([`content_at`]) to show it (`version.preview`),
+//! KDM state; the engine reads the design it holds ([`content_at`]) to show it (`version.preview`),
 //! restore it (`version.restore`) or compare with it (`dev.compare`).
 
-use kition_design_kdm::kition_kit::kdm::{ActorId, Replica};
+use kition_design_kdm::kition_kit::kdm::{ActorId, KdmState};
 
 use super::*;
 
@@ -13,21 +13,21 @@ fn snapshot_bytes(cmd: &str, snapshot: &str) -> Result<Vec<u8>> {
     base64::engine::general_purpose::STANDARD.decode(snapshot.trim()).map_err(|_| bad(cmd, "`snapshot` is a KDM snapshot in base64"))
 }
 
-/// The replica version `snapshot` holds (base64): what names a saved version shown or compared.
+/// The KDM state version `snapshot` holds (base64): what names a saved version shown or compared.
 pub fn snapshot_version(cmd: &str, snapshot: &str) -> Result<String> {
     let bytes = snapshot_bytes(cmd, snapshot)?;
     let schema = kition_design_kdm::schema().map_err(|e| EngineError::Other(e.to_string()))?;
-    let replica = Replica::load(schema, &bytes, ActorId::random()).map_err(|e| bad(cmd, format!("`snapshot` is not a design's snapshot: {e}")))?;
-    Ok(base64::engine::general_purpose::STANDARD.encode(replica.version().encode()))
+    let kdm_state = KdmState::load(schema, &bytes, ActorId::random()).map_err(|e| bad(cmd, format!("`snapshot` is not a design's snapshot: {e}")))?;
+    Ok(base64::engine::general_purpose::STANDARD.encode(kdm_state.version().encode()))
 }
 
 /// The design saved version `snapshot` holds (a KDM snapshot or a file's content, base64, as the
 /// host's checkpoint carries it), with the pictures the document holds (a host adds the ones a
-/// checkpoint needs first, `addBlobs`). Refused when the document has no replica or the snapshot
+/// checkpoint needs first, `addBlobs`). Refused when the document has no KDM state or the snapshot
 /// is not this design's (`not-this-document`) or does not load.
 pub fn content_at(cmd: &str, ds: &DocState, snapshot: &str) -> Result<Arc<Document>> {
     let bytes = snapshot_bytes(cmd, snapshot)?;
-    let kdm = ds.kdm().ok_or_else(|| EngineError::Disabled(cmd.into(), "the design has no history here (no replica)".into()))?;
+    let kdm = ds.kdm().ok_or_else(|| EngineError::Disabled(cmd.into(), "the design has no history here (no KDM state)".into()))?;
     let doc = kdm.document_at(&bytes).map_err(|e| EngineError::Disabled(cmd.into(), format!("the saved version does not open here ({e})")))?;
     Ok(Arc::new(doc))
 }
@@ -47,9 +47,9 @@ pub(super) fn preview_version(s: &mut Session, p: &Value) -> Result<Value> {
 }
 
 /// `version.restore`: the design takes the content a saved version holds, as one undoable
-/// edit (a new change of the replica, so it reaches everyone editing the design). The file name,
+/// edit (a new change of the KDM state, so it reaches everyone editing the design). The file name,
 /// what the file published and the comments stay. A host's restore (`restoreState`, Kit UI
-/// protocol `replica/restore`) runs this command too, so a restore behaves one way however it
+/// protocol `kdm_state/restore`) runs this command too, so a restore behaves one way however it
 /// is started. Nothing changes (no undo step, `changed: false`) when the design already holds
 /// what the restore would give.
 pub(super) fn restore_version(s: &mut Session, p: &Value) -> Result<Value> {
@@ -88,9 +88,9 @@ pub(super) fn restore_version(s: &mut Session, p: &Value) -> Result<Value> {
     Ok(json!({"restored": true, "changed": true, "version": version}))
 }
 
-/// The design's replica snapshot now, as the host's checkpoint of a version saved now carries it
+/// The design's KDM state snapshot now, as the host's checkpoint of a version saved now carries it
 /// (base64): what a test passes to `version.preview`, `version.restore` and `dev.compare`. Turns
-/// the bridge on, so the replica follows every edit after it.
+/// the bridge on, so the KDM state follows every edit after it.
 #[cfg(test)]
 pub(crate) fn saved_version(s: &mut Session) -> String {
     s.enable_kdm();

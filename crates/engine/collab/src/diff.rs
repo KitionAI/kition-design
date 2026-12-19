@@ -1,4 +1,4 @@
-//! Diffing: the changes between a replica's document and an edited version of it.
+//! Diffing: the changes between a KDM state's document and an edited version of it.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -6,25 +6,25 @@ use kition_design_doc::{Document, NodeId};
 
 use crate::change::{Change, Json, Prop};
 use crate::frac::{self, FIRST_KEY, KEY_RESPACE_LEN};
-use crate::replica::{Replica, create_change};
+use crate::kdm_state::{KdmState, create_change};
 use crate::{Error, docprops};
 
-/// The result of [`diff`]: the changes, and the replica of the edited document (with the position
+/// The result of [`diff`]: the changes, and the KDM state of the edited document (with the position
 /// keys the changes give it).
 #[derive(Clone, Debug)]
 pub struct Diff {
     /// One batch: field writes, creations (parents first), moves, deletions, then document-level
     /// changes. Empty when nothing synced changed.
     pub changes: Vec<Change>,
-    /// The edited document as a replica: what applying `changes` to the original gives.
-    pub replica: Replica,
+    /// The edited document as a KDM state: what applying `changes` to the original gives.
+    pub kdm_state: KdmState,
 }
 
 /// The changes that turn `from`'s document into `to` (an edited version of it, e.g. after a
 /// command), at property granularity. Only nodes whose `Arc` differs from `from`'s are looked at,
 /// so the cost follows the size of the edit, not of the document. Children that were added, moved
 /// or reordered get new position keys; their siblings keep theirs.
-pub fn diff(from: &Replica, to: &Document) -> Result<Diff, Error> {
+pub fn diff(from: &KdmState, to: &Document) -> Result<Diff, Error> {
     let a = from.document();
     let ids = to.changed_ids(a, usize::MAX).unwrap_or_default();
     let mut positions = from.positions().clone();
@@ -83,14 +83,14 @@ pub fn diff(from: &Replica, to: &Document) -> Result<Diff, Error> {
             positions.insert(*id, FIRST_KEY.to_string());
         }
     }
-    let replica = {
+    let kdm_state = {
         let mut doc = to.clone();
         doc.published = None;
         doc.take_dirty();
         for r in &removed {
             positions.remove(r);
         }
-        Replica::from_parts(doc, positions)
+        KdmState::from_parts(doc, positions)
     };
     let mut changes = fields;
     let new: BTreeSet<NodeId> = added.iter().copied().collect();
@@ -98,7 +98,7 @@ pub fn diff(from: &Replica, to: &Document) -> Result<Diff, Error> {
     added.sort_by_cached_key(|id| (depth(to, *id), *id));
     for id in &added {
         if let Some(n) = to.node(*id) {
-            changes.push(create_change(n, replica.key(*id))?);
+            changes.push(create_change(n, kdm_state.key(*id))?);
         }
     }
     for (c, k) in &rekeyed {
@@ -118,7 +118,7 @@ pub fn diff(from: &Replica, to: &Document) -> Result<Diff, Error> {
         }
     }
     docprops::diff(a, to, &mut changes)?;
-    Ok(Diff { changes, replica })
+    Ok(Diff { changes, kdm_state })
 }
 
 /// Depth of `id` in `doc` (pages are 0).

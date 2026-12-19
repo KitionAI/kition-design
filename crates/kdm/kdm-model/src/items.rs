@@ -76,7 +76,7 @@ pub fn items(n: &Node, field: &str) -> KdmResult<Vec<Item>> {
     Ok(out)
 }
 
-/// A paint as the replica stores it: a pattern's `source` is the layer's `key` (`shape:<n>`), as
+/// A paint as the KDM state stores it: a pattern's `source` is the layer's `key` (`shape:<n>`), as
 /// every other reference to a layer, where the engine holds its number.
 fn stored_paint(mut value: Value) -> Value {
     if value.get("kind").and_then(Value::as_str) == Some("pattern")
@@ -87,7 +87,7 @@ fn stored_paint(mut value: Value) -> Value {
     value
 }
 
-/// A paint read from the replica in the engine's form: a pattern's `source` key (`shape:<n>`) as
+/// A paint read from the KDM state in the engine's form: a pattern's `source` key (`shape:<n>`) as
 /// the layer's number ([`stored_paint`] the other way).
 pub fn engine_paint(value: &Value) -> Value {
     let mut value = value.clone();
@@ -99,7 +99,7 @@ pub fn engine_paint(value: &Value) -> Value {
     value
 }
 
-/// Adds the bindings of items read from the replica to `n` (as the engine names them).
+/// Adds the bindings of items read from the KDM state to `n` (as the engine names them).
 pub fn bind(n: &mut Node, field: &str, items: &[Item]) {
     for (index, item) in items.iter().enumerate() {
         for (inner, variable) in &item.bound {

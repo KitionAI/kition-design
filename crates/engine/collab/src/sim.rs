@@ -11,7 +11,7 @@ use kition_design_doc::Document;
 use crate::change::{Change, Target};
 use crate::history::Touches;
 use crate::message::{self, Accepted, ClientMsg, Hello, ServerMsg};
-use crate::{BatchKind, Client, Error, Limits, Outgoing, Recompute, Replica, Server};
+use crate::{BatchKind, Client, Error, KdmState, Limits, Outgoing, Recompute, Server};
 
 /// A small deterministic random number generator (SplitMix64) for simulations and fuzzing.
 #[derive(Clone, Debug)]
@@ -81,7 +81,7 @@ pub struct Sim {
     max_delay: u64,
     limits: Limits,
     /// The server's state after each sequence number (index: the sequence number).
-    states: Vec<Replica>,
+    states: Vec<KdmState>,
     /// What each accepted batch wrote (index: sequence number − 1).
     log: Vec<Logged>,
     /// Per client: the batches it only got as part of a snapshot (`(after, upto]`).
@@ -110,7 +110,7 @@ impl Sim {
     pub fn with_limits(doc: Document, n: usize, seed: u64, max_delay: u64, limits: Limits) -> Result<Sim, Error> {
         let server = Server::new(doc, "secret", limits);
         let mut sim = Sim {
-            states: vec![server.replica().clone()],
+            states: vec![server.kdm_state().clone()],
             server,
             clients: Vec::new(),
             ids: Vec::new(),
@@ -360,7 +360,7 @@ impl Sim {
             self.check(acc, base);
         }
         self.log.push(Logged { author: acc.author, touches: Touches::of(&acc.changes) });
-        self.states.push(self.server.replica().clone());
+        self.states.push(self.server.kdm_state().clone());
     }
 
     /// The sequence number and author of the last batch for which `hit` holds.
@@ -440,7 +440,7 @@ impl Sim {
     /// Whether every client is connected, caught up with the server and holds exactly its state;
     /// the first difference otherwise.
     pub fn converged(&self) -> Result<(), String> {
-        let server: &Replica = self.server.replica();
+        let server: &KdmState = self.server.kdm_state();
         for (i, c) in self.clients.iter().enumerate() {
             if !self.is_online(i) {
                 return Err(format!("client {} is offline", c.id()));
@@ -456,8 +456,8 @@ impl Sim {
     }
 }
 
-/// The first difference between two replicas, for test failures.
-pub fn describe(a: &Replica, b: &Replica) -> String {
+/// The first difference between two KDM states, for test failures.
+pub fn describe(a: &KdmState, b: &KdmState) -> String {
     let (da, db) = (a.document(), b.document());
     if let Some(&id) = db.changed_ids(da, usize::MAX).unwrap_or_default().first() {
         return match (da.node(id), db.node(id)) {

@@ -292,7 +292,7 @@ fn dev_focus_compare_and_the_playground_picture() {
     assert!(is_png(&doc.dev_compare_render(&json!({ "id": frame, "side": "before" })).unwrap()));
     assert!(doc.dev_compare_render(&json!({ "id": frame, "side": "middle" })).unwrap_err().starts_with("invalid-params"));
     // Against a saved version (the host's checkpoint carries its snapshot; the answer names its
-    // replica version).
+    // KDM state version).
     let vid = json!(base64::Engine::encode(&base64::engine::general_purpose::STANDARD, doc.version().unwrap()));
     let snapshot = base64::Engine::encode(&base64::engine::general_purpose::STANDARD, doc.snapshot().unwrap());
     let c = doc.query("dev.compare", &json!({ "id": frame, "snapshot": snapshot })).unwrap();

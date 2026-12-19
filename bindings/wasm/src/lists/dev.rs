@@ -48,7 +48,7 @@ type Compared = (NodeId, Option<String>, Comparison, Option<Arc<Document>>, Arc<
 
 /// The two documents a compare view shows for layer `id` and `snapshot` (a saved version's KDM
 /// snapshot, base64, as the host's checkpoint carries it; none: the snapshot from when it was
-/// marked ready for dev), with the comparison and the replica version of the snapshot compared.
+/// marked ready for dev), with the comparison and the KDM state version of the snapshot compared.
 fn compared(doc: &DesignDocument, params: &Value) -> Result<Compared, String> {
     let ds = doc.ds()?;
     let id = super::target(doc, params)?;
@@ -86,7 +86,7 @@ fn shot(d: &Document, id: NodeId, max_side: f64) -> Option<(kition_design_geom::
 ///
 /// ```text
 /// { …Comparison,          // the engine's dev.compare: id, name, changed, snapshot, changes: [{ id, name, kind, change, depth, layers, properties }], added, removed, modified, truncated
-///   version,              // the replica version of the snapshot compared with, or null
+///   version,              // the KDM state version of the snapshot compared with, or null
 ///   before: Side or null, // null: the before is not known (no snapshot)
 ///   after: Side or null }
 /// Side = { area: { x, y, width, height } (page space), scale, width, height (the picture's pixels),

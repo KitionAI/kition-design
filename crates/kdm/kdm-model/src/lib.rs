@@ -1,14 +1,14 @@
-//! Bridges the Design engine's [`Document`] ([`kition_design_doc`]) to a `kit.design` KDM replica
+//! Bridges the Design engine's [`Document`] ([`kition_design_doc`]) to a `kit.design` KDM state
 //! (`docs/features/kdm.md`).
 //!
-//! - [`write_document`] writes a whole document into a replica's creating transaction and
+//! - [`write_document`] writes a whole document into a KDM state's creating transaction and
 //!   [`write_changes`] writes only what differs between two documents (the engine's command
 //!   bridge: the engine edits its own document and the difference is the transaction);
-//! - [`read_document`] reads a replica back into a document, reusing every node of a previous
+//! - [`read_document`] reads a KDM state back into a document, reusing every node of a previous
 //!   view whose object did not change ([`read_with`]);
 //! - [`validate`] is the deterministic repair after a merge (`docs/features/kdm.md` section 5);
-//! - [`DesignSession`] is one document's replica, its view and its blobs, for the engine;
-//! - [`file`] keeps the replica's content in a `.kdesign` file (`meta.json`, `content.json`).
+//! - [`DesignSession`] is one document's KDM state, its view and its blobs, for the engine;
+//! - [`file`] keeps the KDM state's content in a `.kdesign` file (`meta.json`, `content.json`).
 //!
 //! **What lives where** (`model/schema.json`): every layer of every page is a `Node` object named
 //! by one node of the `Design.nodes` tree (pages are its roots), and the library store's layers by
@@ -21,7 +21,7 @@
 //! document-level value is one key of the `Design.settings` map.
 //!
 //! **Ids are data.** The engine's ids (node ids, style, variable, collection and mode ids, comment
-//! ids) are stored in the objects (`key`), so every replica reads the same ids and every reference
+//! ids) are stored in the objects (`key`), so every KDM state reads the same ids and every reference
 //! inside a register means the same layer everywhere. New ids come from the session's own id
 //! space ([`Document::set_client_id`]), which the engine's bridge sets.
 #![forbid(unsafe_code)]
@@ -74,7 +74,7 @@ pub fn schema() -> Result<Arc<Schema>> {
     PARSED.get_or_init(|| Schema::parse(SCHEMA_JSON).map(Arc::new).map_err(|error| error.to_string())).clone().map_err(KitError::Kit)
 }
 
-/// The `Design` object's id: one per replica, made with [`kition_kit::kdm::Tx::create_with_id`] so
+/// The `Design` object's id: one per KDM state, made with [`kition_kit::kdm::Tx::create_with_id`] so
 /// every reader finds it without an index.
 pub(crate) fn root_id() -> ObjectId {
     ObjectId::from_string("design")
@@ -88,7 +88,7 @@ pub(crate) fn kdm_err(error: impl std::fmt::Display) -> KdmError {
     KdmError::Engine(error.to_string())
 }
 
-/// The part of `doc` a replica holds is all of it but what the file keeps for itself (the
+/// The part of `doc` a KDM state holds is all of it but what the file keeps for itself (the
 /// published library) and the editing person's own state (the current page, the id counter): the
 /// writer skips those, so no copy is needed.
 pub fn same_content(a: &Document, b: &Document) -> bool {

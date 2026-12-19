@@ -269,7 +269,7 @@ fn node_thumbnails_and_the_eyedropper_sample() {
 }
 
 #[test]
-fn comment_refresh_follows_document_changes_without_a_host_replica() {
+fn comment_refresh_follows_document_changes_without_a_host_kdm_state() {
     let (mut doc, _, rect) = design();
     let revision = |doc: &DesignDocument| doc.inspect().unwrap()["contentRevision"].as_u64().unwrap();
     let initial = revision(&doc);

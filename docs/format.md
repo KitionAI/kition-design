@@ -44,7 +44,7 @@ below. Every member is lower camel case and every word value lower camel case (`
 value that is one of several shapes names its shape by `kind`; a member that is not set is left out.
 An object id is a KDM id; a layer, style, variable, collection, mode or image is named inside a
 value by its `key` (the id the kit's tools and commands use), so a reference means the same layer on
-every replica.
+every KDM state.
 
 **Layers.** Every layer of every page is a `Node` object named by one node of the `Design.nodes`
 tree (pages are its roots, children follow their parent in order); the copies of library
@@ -152,7 +152,7 @@ and its libraries `Library` objects. A link to a `.kdesign` names its place with
 the kit's views take (`file.render`'s `target`): `id` (a page's id, `page:<n>`, or a layer's,
 `shape:<n>`), or a check's target as `design_check` gives it, `part` (the page's id) with `path`
 (the layer's id), and `area` (`{x, y, width, height}` in page coordinates, on the page named).
-Every id is stable for the layer's lifetime and the same on every replica.
+Every id is stable for the layer's lifetime and the same on every KDM state.
 
 ## Round trip
 

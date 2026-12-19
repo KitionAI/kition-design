@@ -195,7 +195,7 @@ function CompareWindow({ id, snapshot }: { id: number; snapshot: string | null }
   }, [])
   const before = useSidePicture(id, against, 'before', cmp?.before != null)
   const after = useSidePicture(id, against, 'after', cmp?.after != null)
-  // The saved versions (the host's checkpoints); the one compared with is named by its replica version.
+  // The saved versions (the host's checkpoints); the one compared with is named by its KDM state version.
   const versions = useCheckpoints(true).list
   const comparedWith = against && cmp?.version ? versions.find((v) => v.version === cmp.version) : undefined
   const versionName = against ? (comparedWith?.label ?? t('Saved version')) : null

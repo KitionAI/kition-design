@@ -14,7 +14,7 @@ const TABLE: &[(&str, u8)] = &[
     ("pathops", 2),
     ("collab", 2),
     ("plugin", 2),
-    // The `kit.design` KDM bridge: the document (L1) as a replica.
+    // The `kit.design` KDM bridge: the document (L1) as a KDM state.
     ("kdm", 2),
     ("render", 3),
     ("format", 3),

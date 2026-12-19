@@ -1,5 +1,5 @@
-//! Where each engine object lives in the replica: its KDM object (and, for a layer, its tree
-//! node). The engine's ids are data in the replica (`key` registers), so every replica has the
+//! Where each engine object lives in the KDM state: its KDM object (and, for a layer, its tree
+//! node). The engine's ids are data in the KDM state (`key` registers), so every KDM state has the
 //! same keys; these maps are local and rebuilt on every read.
 
 use std::collections::{HashMap, HashSet};

@@ -2,7 +2,7 @@
 //! component's instances, checked as web links (never fetched), saved, synced, undoable and in
 //! what agents inspect.
 
-use kition_design_collab::{Change, Prop, Replica};
+use kition_design_collab::{Change, KdmState, Prop};
 use kition_design_doc::NodeId;
 use serde_json::{Value, json};
 
@@ -127,7 +127,7 @@ fn links_save_sync_and_show_in_inspect() {
     let before = s.doc().unwrap().clone();
     ok(&mut s, "devResource.add", json!({"id": r, "url": "https://example.com/spec", "name": "Spec"}));
     // A change the collaboration layer syncs.
-    let d = kition_design_collab::diff(&Replica::new(before), s.doc().unwrap()).unwrap();
+    let d = kition_design_collab::diff(&KdmState::new(before), s.doc().unwrap()).unwrap();
     assert!(d.changes.iter().any(|c| matches!(c, Change::Set { id, prop: Prop::DevResources, .. } if *id == r)), "{:?}", d.changes);
     // What agents inspect (MCP get_node / inspect_document).
     let j = crate::inspect::node_json(s.doc().unwrap(), r, 0);

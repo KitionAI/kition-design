@@ -48,7 +48,7 @@ fn damaged(message: impl Into<String>) -> ContainerError {
     ContainerError::Damaged(message.into())
 }
 
-/// Whether `name` is an entry of the earlier layout (the replica under `kdm/`, image bytes under
+/// Whether `name` is an entry of the earlier layout (the KDM state under `kdm/`, image bytes under
 /// `images/` or `library/images/`, the library snapshot as `library/document.json`): a file that
 /// has one is damaged, never read as another layout's.
 fn old_layout(name: &str) -> bool {

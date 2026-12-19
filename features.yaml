@@ -207,10 +207,10 @@ features:
     priority: P1
     status: has
     paths: [bindings/headless/src/lib.rs, bindings/headless/src/main.rs, crates/kdm/kdm-model/src/file.rs, crates/formats/format/src/lib.rs, crates/formats/format/src/library.rs, kit.json]
-    cases: [design.platform.document-identity/fork, design.platform.document-identity/no-replica]
+    cases: [design.platform.document-identity/fork, design.platform.document-identity/no-kdm-state]
     since: "2026-11-20"
   - id: design.file.content-only
-    title: "A .kdesign holds the design's content, not its history: the replica's content.json and the images it uses; no document.json, change log, saved versions, branches or thumbnail (kition-sdk data model 7.4)"
+    title: "A .kdesign holds the design's content, not its history: the KDM state's content.json and the images it uses; no document.json, change log, saved versions, branches or thumbnail (kition-sdk data model 7.4)"
     dimension: [platform, data-safety]
     priority: P0
     status: has
@@ -227,7 +227,7 @@ features:
     cases: [design.collab.live/ordered-writers, design.collab.live/peer-colours, design.collab.live/lease-commit, design.collab.live/planned-scopes, regressions/issue-agent-create-undo]
     since: "2026-12-01"
   - id: design.file.assets
-    title: "Images are references to the host's assets: no image bytes in the replica, its changes, the .kdesign or a published library"
+    title: "Images are references to the host's assets: no image bytes in the KDM state, its changes, the .kdesign or a published library"
     dimension: [conversion, collab, data-safety]
     priority: P0
     status: has
@@ -485,14 +485,14 @@ features:
     gap: "The engine has these commands; no case yet shows the area working end to end in the editor and surviving save and reopen."
     since: "2026-11-17"
   - id: design.version.history
-    title: "Saved versions through the host's checkpoints: save, list (newest first, paged), rename, delete, preview, restore as one undoable edit, compare in Dev Mode; nothing about versions in the file or the replica"
+    title: "Saved versions through the host's checkpoints: save, list (newest first, paged), rename, delete, preview, restore as one undoable edit, compare in Dev Mode; nothing about versions in the file or the KDM state"
     dimension: [collab, function]
     priority: P1
     status: partial
     commands: [file.saveVersion, file.versionHistory, version.restore, version.preview, version.exitPreview]
     paths: [web/src/dev/VersionHistory.tsx, web/src/dev/checkpoints.ts, web/src/dev/DevHost.tsx, crates/engine/engine/src/cmd/file/version.rs, crates/engine/engine/src/cmd/file.rs, crates/kdm/kdm-model/src/session.rs, bindings/wasm/src/rests/resolve.rs, bindings/wasm/src/rests/edit.rs, web/tests/versions.mjs]
     target: "Figma"
-    gap: "A host with the checkpoints capability keeps them (Kition, the development host); elsewhere the panel says it keeps none. The checkpoint's version is the replica's when the host asks after the file write, so an edit made during that wait is in the version saved (kition-sdk). Versions are not compared with each other."
+    gap: "A host with the checkpoints capability keeps them (Kition, the development host); elsewhere the panel says it keeps none. The checkpoint's version is the KDM state's when the host asks after the file write, so an edit made during that wait is in the version saved (kition-sdk). Versions are not compared with each other."
     cases: [design.version.history/checkpoints, design.version.history/restore-premises, regressions/issue-restore-one-behaviour]
     since: "2026-11-17"
   - id: design.page.manage

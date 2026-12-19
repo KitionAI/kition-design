@@ -258,7 +258,7 @@ fn undoing_the_store_keeps_the_copies_another_person_added() {
     lend(&mut a);
     let system = a.execute("library.add", json!({ "path": "Design System.kdesign" })).unwrap()["id"].as_str().unwrap().to_owned();
     let icon_lib = a.execute("library.add", json!({ "path": "Icons.kdesign" })).unwrap()["id"].as_str().unwrap().to_owned();
-    let mut b = DesignDocument::open_with_replica("Design.kdesign", &[], &a.snapshot().unwrap(), &a.blobs().unwrap()).unwrap();
+    let mut b = DesignDocument::open_with_kdm_state("Design.kdesign", &[], &a.snapshot().unwrap(), &a.blobs().unwrap()).unwrap();
     lend(&mut b);
     a.execute("library.place", json!({ "library": system, "component": "Button", "x": 100, "y": 100 })).unwrap();
     sync(&mut a, &mut b);
@@ -362,7 +362,7 @@ fn a_draft_placing_the_component_the_person_placed_meanwhile_keeps_one_copy() {
     let other = a.execute("shape.rectangle", json!({ "x": 600, "y": 300, "width": 40, "height": 40 })).unwrap();
     let other = other.get("id").cloned().unwrap_or_else(|| other["ids"][0].clone());
     let base = a.version().unwrap();
-    let mut draft = DesignDocument::open_with_replica("Design.kdesign", &[], &a.snapshot().unwrap(), &a.blobs().unwrap()).unwrap();
+    let mut draft = DesignDocument::open_with_kdm_state("Design.kdesign", &[], &a.snapshot().unwrap(), &a.blobs().unwrap()).unwrap();
     lend(&mut draft);
 
     let picker = a.query("variables.pickFor", &json!({ "ids": [frame], "field": "fill", "kind": "color" })).unwrap();
@@ -436,7 +436,7 @@ fn a_draft_placing_the_label_twice() -> (DesignDocument, Vec<u8>, Vec<Value>, St
     let icon_lib = a.execute("library.add", json!({ "path": "Icons.kdesign" })).unwrap()["id"].as_str().unwrap().to_owned();
     a.execute("library.place", json!({ "library": icon_lib, "component": "Icon", "x": 500, "y": 100 })).unwrap();
     let base = a.version().unwrap();
-    let mut draft = DesignDocument::open_with_replica("Design.kdesign", &[], &a.snapshot().unwrap(), &a.blobs().unwrap()).unwrap();
+    let mut draft = DesignDocument::open_with_kdm_state("Design.kdesign", &[], &a.snapshot().unwrap(), &a.blobs().unwrap()).unwrap();
     lend(&mut draft);
     let mut instances = Vec::new();
     for (doc, x) in [(&mut draft, 300), (&mut a, 100)] {
@@ -464,7 +464,7 @@ fn label_copy_text(doc: &DesignDocument, library: &str) -> Vec<String> {
 /// Regression (`docs/features/kdm.md` section 5, V12; kition-sdk regressions/issue-merge-repair-reads-text):
 /// the repair reads the merged copies' text, so it ran as a separate `system` step after the merge
 /// and the person's one Undo of the merge left the repair's copy behind. It now runs inside the
-/// merge's step (`Replica::merge_changes_repaired`, reading text through `Tx::text_delta`): one
+/// merge's step (`KdmState::merge_changes_repaired`, reading text through `Tx::text_delta`): one
 /// copy with the library's text, one Undo gives back the exact state before the merge and one Redo
 /// the exact repaired state.
 #[test]
@@ -499,7 +499,7 @@ fn a_drafts_preview_shows_the_repaired_merge() {
     let (mut a, changes, _, library) = a_draft_placing_the_label_twice();
     let kdm = a.session().kdm().unwrap();
     let (version, hash) = (kdm.version(), kdm.state_hash().unwrap());
-    let unrepaired = kdm.replica().merged_state(&changes).unwrap();
+    let unrepaired = kdm.kdm_state().merged_state(&changes).unwrap();
     let previewed = kdm.merged_state(&changes).unwrap();
     assert_ne!(previewed, unrepaired, "the repair changes this merge");
     let compared = a.compare_changes(&changes).unwrap();
@@ -507,6 +507,6 @@ fn a_drafts_preview_shows_the_repaired_merge() {
     assert_eq!((kdm.version(), kdm.state_hash().unwrap()), (version, hash), "a preview changes nothing");
     let merged = a.merge_changes(&changes, &kition_kit::kdm::Origin::agent("agent:drafter")).unwrap();
     assert_eq!(merged["summary"], compared, "the comparison is what accepting changed: {merged}");
-    assert_eq!(a.session().kdm().unwrap().replica().state_json().unwrap(), previewed, "the preview is the merge");
+    assert_eq!(a.session().kdm().unwrap().kdm_state().state_json().unwrap(), previewed, "the preview is the merge");
     assert_eq!(label_copy_text(&a, &library), ["Sign in"]);
 }

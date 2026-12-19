@@ -211,7 +211,7 @@ pub fn apply_runs(t: &mut TextData, runs: &[TextRun]) {
     t.paragraphs = if paras.iter().all(|p| *p == plain) { Vec::new() } else { paras };
 }
 
-/// `t` as the replica holds it: the same characters, styles and paragraphs in the bridge's one form
+/// `t` as the KDM state holds it: the same characters, styles and paragraphs in the bridge's one form
 /// (runs only where the style differs from the base, merged; paragraphs spelled out unless all
 /// are plain), for comparing a view with the engine's document.
 pub fn canonical(t: &TextData) -> TextData {

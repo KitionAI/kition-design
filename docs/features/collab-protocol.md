@@ -9,7 +9,7 @@ commands on top of it (`crates/engine/engine/src/sharing`). **What it does not h
 transport, a session host or a server. The engine reaches the network only through a `LiveLink`,
 and nothing here installs one, so the commands answer that live sessions aren't available; the
 kit's bindings also leave the `collab.*` commands out (`bindings/wasm/src/commands.rs`), and the
-editor's Share button is disabled. In Kition, people co-edit a design through its KDM replica,
+editor's Share button is disabled. In Kition, people co-edit a design through its KDM state,
 which the host relays ([`kdm.md`](kdm.md)). The sections below say what is built; where a message
 needs a server to answer it, only the message types and the engine's side exist here; the transport, hosting, the server and
 their user interface are outside this repository.
@@ -94,7 +94,7 @@ fit Kition Design's architecture:
 
 ## The document as objects and properties
 
-*Built* (`kition_design_collab::{Change, Prop, DocProp, Entry, Replica}`).
+*Built* (`kition_design_collab::{Change, Prop, DocProp, Entry, KdmState}`).
 
 Every synced thing is an **object** with an id, a type and a set of **properties**:
 
@@ -120,7 +120,7 @@ As built:
   annotations). `children` is not a property: it follows from the children's `parent` and
   `position`. The build fails when `Node` gains a field that isn't listed.
 - **Positions** are fractional keys (`kition_design_collab::frac`: base-62 digits after a length-coded
-  integer part, so appending keeps keys short; deterministic; never ending in `0`). A replica
+  integer part, so appending keeps keys short; deterministic; never ending in `0`). A KDM state
   orders every parent's children, and the pages, by `(key, id)`; equal keys from simultaneous
   inserts fall back to id order. Existing documents get keys in their current order on first sync.
   A diff gives new keys only to the children that need them (the longest run of old keys that is
@@ -141,10 +141,10 @@ As built:
   differ from a new node of that kind), `Set {id, prop, value}`, `Delete {id}` (the subtree; a
   delete of something already gone does nothing), and for document-level data
   `SetDoc {prop, value}`, `Put {entry, value}` and `Remove {entry}`. Values are JSON.
-- **Diff** (`kition_design_collab::diff(replica, edited_document)`): only nodes whose `Arc` differs are
+- **Diff** (`kition_design_collab::diff(kdm_state, edited_document)`): only nodes whose `Arc` differs are
   visited (the persistent map skips shared structure), so the cost follows the size of the edit. A
   batch lists field writes, creations (parents first), moves, deletions (one per subtree, after
-  the moves out of it), then document-level changes. `Replica::apply` applies a batch strictly
+  the moves out of it), then document-level changes. `KdmState::apply` applies a batch strictly
   (stop at the first invalid change, then check the result: the server's mode) or leniently (skip
   what no longer applies: a client replaying its pending edits). For random edits made by real
   engine commands, `apply(diff(a, b), a) == b`, positions included (tested).

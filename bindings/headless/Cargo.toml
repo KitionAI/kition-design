@@ -13,7 +13,7 @@ workspace = true
 [dependencies]
 kition-design-kit = { workspace = true }
 kition-headless = { workspace = true }
-# The design container's replica (`DesignFiles`, file.identity): its entries, schema and error type.
+# The design container's KDM state (`DesignFiles`, file.identity): its entries, schema and error type.
 kition-design-format = { workspace = true }
 kition-design-kdm = { workspace = true }
 kition-kit = { workspace = true }

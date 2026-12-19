@@ -3,8 +3,8 @@
 use kition_design_doc::{Document, Node, NodeId, NodeKind};
 
 use crate::change::{Change, Json, Prop};
+use crate::kdm_state::Mode;
 use crate::message::{ClientMsg, Hello, PROTOCOL, Presence, ServerMsg};
-use crate::replica::Mode;
 use crate::{Client, Limits, NoRecompute, Outgoing, Server};
 
 fn hello(token: &str) -> Hello {
@@ -60,7 +60,7 @@ fn joining_checks_protocol_token_and_room() {
     assert!(matches!(s.join(hello("tok")), Err(ServerMsg::Refused { .. })), "full");
     assert_ne!(a.id(), b_id);
     assert_eq!(a.document(), s.document(), "the welcome carries the document");
-    assert_eq!(a.view(), s.replica());
+    assert_eq!(a.view(), s.kdm_state());
     // Leaving frees the seat and tells the others.
     assert_eq!(s.leave(b_id), vec![Outgoing::Others(b_id, ServerMsg::PeerLeft { client_id: b_id })]);
     assert!(s.leave(b_id).is_empty());
@@ -94,8 +94,8 @@ fn batches_are_ordered_echoed_and_rebroadcast() {
         b.receive(m, &NoRecompute).unwrap();
     }
     assert_eq!(a.pending(), 0);
-    assert_eq!(a.view(), s.replica());
-    assert_eq!(b.view(), s.replica());
+    assert_eq!(a.view(), s.kdm_state());
+    assert_eq!(b.view(), s.kdm_state());
     // The new node's id is in a's space.
     let r = s.document().node(frame).unwrap().children[0];
     assert_eq!(r.0 >> 32, u64::from(a.id()));
@@ -123,9 +123,9 @@ fn next_batch() -> u64 {
 
 fn rejected(s: &mut Server, from: u32, changes: Vec<Change>) -> (String, Vec<Change>) {
     let batch = next_batch();
-    let before = s.replica().clone();
+    let before = s.kdm_state().clone();
     let out = s.receive(from, ClientMsg::Changes { base_seq: s.seq(), batch_id: batch, changes });
-    assert_eq!(s.replica(), &before, "nothing applied");
+    assert_eq!(s.kdm_state(), &before, "nothing applied");
     match out.as_slice() {
         [Outgoing::To(to, ServerMsg::Reject { batch_id, reason, fixes })] if *to == from && *batch_id == batch => (reason.clone(), fixes.clone()),
         other => panic!("not rejected: {other:?}"),
@@ -169,8 +169,8 @@ fn deleted_nodes_can_come_back_but_ids_are_never_handed_out_twice() {
     let mut s = Server::new(d, "tok", Limits::default());
     let mut a = join(&mut s);
     let b = join(&mut s);
-    let gone = s.replica().clone();
-    let snap = crate::replica::create_change(gone.document().node(frame).unwrap(), gone.key(frame)).unwrap();
+    let gone = s.kdm_state().clone();
+    let snap = crate::kdm_state::create_change(gone.document().node(frame).unwrap(), gone.key(frame)).unwrap();
     // b deletes the frame (an old id); a brings it back, as undo would.
     let out = s.receive(b.id(), ClientMsg::Changes { base_seq: 0, batch_id: 1, changes: vec![Change::Delete { id: frame }] });
     assert!(matches!(out.as_slice(), [Outgoing::All(ServerMsg::Changes(..))]));
@@ -213,8 +213,8 @@ fn fixes_roll_a_rejected_client_back_to_the_server_state() {
         b.receive(m, &NoRecompute).unwrap();
     }
     assert_eq!(a.pending(), 0);
-    assert_eq!(a.view(), s.replica());
-    assert_eq!(b.view(), s.replica());
+    assert_eq!(a.view(), s.kdm_state());
+    assert_eq!(b.view(), s.kdm_state());
 }
 
 #[test]
@@ -241,8 +241,8 @@ fn remote_batches_apply_under_pending_ones() {
     for m in for_client(&out_b, b.id()).into_iter().chain(for_client(&out_a, b.id())) {
         b.receive(m, &NoRecompute).unwrap();
     }
-    assert_eq!(a.view(), s.replica());
-    assert_eq!(b.view(), s.replica());
+    assert_eq!(a.view(), s.kdm_state());
+    assert_eq!(b.view(), s.kdm_state());
     // Messages out of order are protocol errors.
     let stale = ServerMsg::Changes(crate::Accepted { seq: 1, author: b.id(), batch_id: 1, changes: vec![] });
     assert!(a.receive(stale, &NoRecompute).is_err());

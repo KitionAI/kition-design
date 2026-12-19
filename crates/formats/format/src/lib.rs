@@ -2,7 +2,7 @@
 //!
 //! A zip archive ([`container`]: a stored `mimetype` first, then `meta.json` naming the document and
 //! `content.json`) holding the document's **content** (kition-sdk data model 7.3, rule M16b): its
-//! `kit.design` replica's content (kition-sdk data model 7.4; [`kition_design_kdm::file`]). Entries
+//! `kit.design` KDM state's content (kition-sdk data model 7.4; [`kition_design_kdm::file`]). Entries
 //! this build does not know are kept and written back. No image bytes: an image is a reference to
 //! the host's asset (`kition-asset:<sha256>`, the kit asset standard). No history: no change log, no saved versions (the
 //! host's history store keeps checkpoints), no branches (a copy of the file is a new document),
@@ -65,21 +65,21 @@ pub fn clip(s: &str, max: usize) -> String {
     s.chars().take(max).collect()
 }
 
-/// A file as read: the document, the repairs made and its replica entries.
+/// A file as read: the document, the repairs made and its KDM state entries.
 #[derive(Debug)]
 pub struct Loaded {
     pub doc: Document,
     pub issues: Vec<String>,
-    /// The file's replica entries (`meta.json`, `content.json`): the content the document was read
-    /// from, which the engine's bridge opens as the document's replica.
-    pub replica: Vec<(String, Vec<u8>)>,
+    /// The file's KDM state entries (`meta.json`, `content.json`): the content the document was read
+    /// from, which the engine's bridge opens as the document's KDM state.
+    pub kdm_state: Vec<(String, Vec<u8>)>,
     /// The file's entries this build does not know, by name, written back as they are.
     pub extra: Vec<(String, Vec<u8>)>,
 }
 
 impl From<Document> for Loaded {
     fn from(doc: Document) -> Self {
-        Self { doc, issues: Vec::new(), replica: Vec::new(), extra: Vec::new() }
+        Self { doc, issues: Vec::new(), kdm_state: Vec::new(), extra: Vec::new() }
     }
 }
 
@@ -432,13 +432,13 @@ pub(crate) fn json_options() -> zip::write::SimpleFileOptions {
     zip::write::SimpleFileOptions::default().compression_method(zip::CompressionMethod::Deflated).compression_level(Some(JSON_LEVEL))
 }
 
-/// Write a `.kdesign` archive to bytes: `doc`'s content in a new replica (a new document id; the
-/// engine saves its own replica's content with [`save_bytes_with_replica`]).
+/// Write a `.kdesign` archive to bytes: `doc`'s content in a new KDM state (a new document id; the
+/// engine saves its own KDM state's content with [`save_bytes_with_kdm_state`]).
 pub fn save_bytes(doc: &Document) -> Result<Vec<u8>, FormatError> {
-    save_bytes_with_replica(doc, &[])
+    save_bytes_with_kdm_state(doc, &[])
 }
 
-/// The content entries of `doc` when no replica holds it: a new replica of it. Numbers
+/// The content entries of `doc` when no KDM state holds it: a new KDM state of it. Numbers
 /// that are not finite are written as 0, as `document.json` used to write them.
 fn content_of(doc: &Document) -> Result<Vec<(String, Vec<u8>)>, FormatError> {
     let mut json = Vec::new();
@@ -449,24 +449,24 @@ fn content_of(doc: &Document) -> Result<Vec<(String, Vec<u8>)>, FormatError> {
     kition_design_kdm::file::content_entries(&Arc::new(clean)).map_err(io_err)
 }
 
-/// A `.kdesign` holding `replica` (the entries of the document's replica,
-/// `kition_design_kdm::file::save`) as its content; with none, `doc`'s content in a new replica;
+/// A `.kdesign` holding `kdm_state` (the entries of the document's KDM state,
+/// `kition_design_kdm::file::save`) as its content; with none, `doc`'s content in a new KDM state;
 /// and `doc`'s published library. No image bytes.
-pub fn save_bytes_with_replica(doc: &Document, replica: &[(String, Vec<u8>)]) -> Result<Vec<u8>, FormatError> {
-    save_with_entries(doc, replica, &[])
+pub fn save_bytes_with_kdm_state(doc: &Document, kdm_state: &[(String, Vec<u8>)]) -> Result<Vec<u8>, FormatError> {
+    save_with_entries(doc, kdm_state, &[])
 }
 
-/// [`save_bytes_with_replica`] writing back `kept` too: the entries a file had that this build
+/// [`save_bytes_with_kdm_state`] writing back `kept` too: the entries a file had that this build
 /// does not know ([`Loaded::extra`]), byte for byte.
-pub fn save_with_entries(doc: &Document, replica: &[(String, Vec<u8>)], kept: &[(String, Vec<u8>)]) -> Result<Vec<u8>, FormatError> {
+pub fn save_with_entries(doc: &Document, kdm_state: &[(String, Vec<u8>)], kept: &[(String, Vec<u8>)]) -> Result<Vec<u8>, FormatError> {
     let made;
-    let replica = if replica.is_empty() {
+    let kdm_state = if kdm_state.is_empty() {
         made = content_of(doc)?;
         &made[..]
     } else {
-        replica
+        kdm_state
     };
-    let entry = |name: &str| replica.iter().find(|(n, _)| n == name).map(|(_, bytes)| bytes);
+    let entry = |name: &str| kdm_state.iter().find(|(n, _)| n == name).map(|(_, bytes)| bytes);
     let meta = entry(kition_design_kdm::file::META).ok_or_else(|| FormatError::Io("no meta.json to write".into()))?;
     let meta: container::Meta = serde_json::from_slice(meta).map_err(io_err)?;
     let content = entry(kition_design_kdm::file::CONTENT).ok_or_else(|| FormatError::Io("no content.json to write".into()))?.clone();
@@ -479,19 +479,19 @@ pub fn save_with_entries(doc: &Document, replica: &[(String, Vec<u8>)], kept: &[
 }
 
 /// The file `loaded` (as read) holding its document as it is now (`loaded.doc`, edited by
-/// another program): the same document, its replica taking the edit as one `import` transaction
+/// another program): the same document, its KDM state taking the edit as one `import` transaction
 /// ([`kition_design_kdm::file::rewrite`]).
 pub fn save_edited(loaded: &Loaded) -> Result<Vec<u8>, FormatError> {
-    if loaded.replica.is_empty() {
+    if loaded.kdm_state.is_empty() {
         return save_bytes(&loaded.doc);
     }
-    let entries = kition_design_kdm::file::rewrite(&loaded.replica, &Arc::new(loaded.doc.clone())).map_err(io_err)?;
+    let entries = kition_design_kdm::file::rewrite(&loaded.kdm_state, &Arc::new(loaded.doc.clone())).map_err(io_err)?;
     save_with_entries(&loaded.doc, &entries, &loaded.extra)
 }
 
 /// Read a `.kdesign` archive from bytes. Returns the document and any repairs made.
 pub fn load_bytes(bytes: &[u8]) -> Result<(Document, Vec<String>), FormatError> {
-    load_with_replica(bytes).map(|l| (l.doc, l.issues))
+    load_with_kdm_state(bytes).map(|l| (l.doc, l.issues))
 }
 
 /// Read archive member `name`, refusing members larger than `limit` bytes.
@@ -518,17 +518,17 @@ fn container_error(e: container::ContainerError) -> FormatError {
     }
 }
 
-/// Read a `.kdesign` archive with its replica entries. Its images read with their size and no
+/// Read a `.kdesign` archive with its KDM state entries. Its images read with their size and no
 /// bytes: the bytes are the host's assets, which the editor hands over. Entries this build does
 /// not know are kept ([`Loaded::extra`]).
-pub fn load_with_replica(bytes: &[u8]) -> Result<Loaded, FormatError> {
+pub fn load_with_kdm_state(bytes: &[u8]) -> Result<Loaded, FormatError> {
     let parts = container::read(bytes).map_err(container_error)?;
     let mut issues = Vec::new();
-    let replica = vec![
+    let kdm_state = vec![
         (kition_design_kdm::file::META.to_owned(), serde_json::to_vec_pretty(&parts.meta).map_err(io_err)?),
         (kition_design_kdm::file::CONTENT.to_owned(), parts.content),
     ];
-    let mut doc = kition_design_kdm::file::read_content(&replica, MemoryBlobs::default()).map_err(|e| content_error(&e))?;
+    let mut doc = kition_design_kdm::file::read_content(&kdm_state, MemoryBlobs::default()).map_err(|e| content_error(&e))?;
     // New ids continue after the highest one the document holds.
     doc.set_client_id(0);
     match library::read(&parts.extra, u64::MAX) {
@@ -536,7 +536,7 @@ pub fn load_with_replica(bytes: &[u8]) -> Result<Loaded, FormatError> {
         Err(e) => issues.push(format!("the published library was skipped: {e}")),
     }
     let extra = parts.extra.into_iter().filter(|(name, _)| !library::is_library_entry(name)).collect();
-    Ok(Loaded { doc, issues, replica, extra })
+    Ok(Loaded { doc, issues, kdm_state, extra })
 }
 
 /// A content that does not open, as a format error.
@@ -549,10 +549,10 @@ fn content_error(e: &impl std::fmt::Display) -> FormatError {
     }
 }
 
-/// The replica entries (`meta.json`, `content.json`) of a `.kdesign` file, read without the
+/// The KDM state entries (`meta.json`, `content.json`) of a `.kdesign` file, read without the
 /// document (`file.identity`): none for bytes that do not start like a `.kdesign` (a file the
-/// engine imports). A damaged `.kdesign` is an error, never an empty replica.
-pub fn replica_entries(bytes: &[u8]) -> Result<Vec<(String, Vec<u8>)>, FormatError> {
+/// engine imports). A damaged `.kdesign` is an error, never an empty KDM state.
+pub fn kdm_state_entries(bytes: &[u8]) -> Result<Vec<(String, Vec<u8>)>, FormatError> {
     if !container::is_container(bytes) {
         return Ok(Vec::new());
     }
@@ -565,12 +565,12 @@ pub fn replica_entries(bytes: &[u8]) -> Result<Vec<(String, Vec<u8>)>, FormatErr
     }
 }
 
-/// `bytes` (a `.kdesign` file) as the file of a new document (`file.fork`): `replica` (the new
+/// `bytes` (a `.kdesign` file) as the file of a new document (`file.fork`): `kdm_state` (the new
 /// document's `meta.json` and `content.json`) in place of the file's. Every other entry (the
 /// published library, entries this build does not know) is kept as it is.
-pub fn replace_replica(bytes: &[u8], replica: &[(String, Vec<u8>)]) -> Result<Vec<u8>, FormatError> {
+pub fn replace_kdm_state(bytes: &[u8], kdm_state: &[(String, Vec<u8>)]) -> Result<Vec<u8>, FormatError> {
     let mut parts = container::read(bytes).map_err(container_error)?;
-    let entry = |name: &str| replica.iter().find(|(n, _)| n == name).map(|(_, bytes)| bytes);
+    let entry = |name: &str| kdm_state.iter().find(|(n, _)| n == name).map(|(_, bytes)| bytes);
     let meta = entry(kition_design_kdm::file::META).ok_or_else(|| FormatError::Io("no meta.json to write".into()))?;
     parts.meta = serde_json::from_slice(meta).map_err(io_err)?;
     parts.content = entry(kition_design_kdm::file::CONTENT).ok_or_else(|| FormatError::Io("no content.json to write".into()))?.clone();
@@ -719,9 +719,9 @@ mod tests {
         let mut parts = container::read(&bytes).unwrap();
         parts.extra.push(("later/notes.json".into(), b"{\"kept\":true}".to_vec()));
         let with_extra = container::write(&parts).unwrap();
-        let loaded = load_with_replica(&with_extra).unwrap();
+        let loaded = load_with_kdm_state(&with_extra).unwrap();
         assert_eq!(loaded.extra, [("later/notes.json".to_owned(), b"{\"kept\":true}".to_vec())]);
-        let again = save_with_entries(&loaded.doc, &loaded.replica, &loaded.extra).unwrap();
+        let again = save_with_entries(&loaded.doc, &loaded.kdm_state, &loaded.extra).unwrap();
         assert_eq!(container::read(&again).unwrap().extra, loaded.extra, "written back");
         assert_eq!(again, with_extra, "the same file again");
         let old = zip_files([("kdm/meta.json", b"{}".as_slice()), ("kdm/content.json", b"{}".as_slice())]).unwrap();

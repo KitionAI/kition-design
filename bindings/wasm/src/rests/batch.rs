@@ -1,5 +1,5 @@
 //! Batch premises follow execution order, including the editor state and step references that
-//! earlier steps produce. Replay owns cloned documents, no replica, no live connection and no
+//! earlier steps produce. Replay owns cloned documents, no KDM state, no live connection and no
 //! file access. Spatial covers remain conservative: the batch has no covered-place replay.
 
 use std::collections::BTreeSet;

@@ -64,14 +64,14 @@ fn a_viewer_sees_everything_and_changes_nothing() {
         d.create(page, NodeKind::Rectangle, "Card", 0.0, 0.0, 10.0, 10.0).unwrap();
     });
     send(&mut s, editor.id(), m, &mut [&mut editor, &mut viewer]);
-    assert_eq!(viewer.view(), s.replica());
+    assert_eq!(viewer.view(), s.kdm_state());
     // The viewer's edit is refused with the reason, and rolled back.
     let seq = s.seq();
     let m = edit(&mut viewer, |d| d.node_mut(page).unwrap().name = "Mine".into());
     let out = send(&mut s, viewer.id(), m, &mut [&mut editor, &mut viewer]);
     assert!(matches!(out.as_slice(), [Outgoing::To(_, ServerMsg::Reject { reason, .. })] if reason == VIEW_ONLY));
     assert_eq!(s.seq(), seq, "nothing accepted");
-    assert_eq!(viewer.view(), s.replica(), "the viewer's copy is the server's again");
+    assert_eq!(viewer.view(), s.kdm_state(), "the viewer's copy is the server's again");
     assert!(viewer.take_notices().iter().any(|n| n.message().contains("view")), "the viewer is told why");
     // Presence still goes both ways.
     let out = s.receive(viewer.id(), ClientMsg::Presence(Default::default()));
@@ -128,7 +128,7 @@ fn the_journal_replayed_over_the_last_state_restores_the_server() {
     for j in journal.iter().cloned() {
         r.replay(j).unwrap();
     }
-    assert_eq!(r.replica(), s.replica());
+    assert_eq!(r.kdm_state(), s.kdm_state());
     assert_eq!(r.seq(), s.seq());
     let mut live = s.state().unwrap();
     let mut back = r.state().unwrap();
@@ -141,7 +141,7 @@ fn the_journal_replayed_over_the_last_state_restores_the_server() {
     for j in journal {
         r.replay(j).unwrap();
     }
-    assert_eq!(r.replica(), s.replica());
+    assert_eq!(r.kdm_state(), s.kdm_state());
     assert!(r.take_journal().is_empty(), "replays aren't journaled");
     // Every client resumes into the restarted server with nothing to send again, and a newcomer
     // gets an id nobody had.
@@ -151,7 +151,7 @@ fn the_journal_replayed_over_the_last_state_restores_the_server() {
         let (id, out) = r.join(h).unwrap();
         assert_eq!(id, c.id());
         assert!(deliver(c, &out).is_empty());
-        assert_eq!(c.view(), r.replica());
+        assert_eq!(c.view(), r.kdm_state());
     }
     let n = join_as(&mut r, Access::Edit);
     assert!(n.id() > b.id());

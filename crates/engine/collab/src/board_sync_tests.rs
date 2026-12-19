@@ -4,7 +4,7 @@
 use kition_design_doc::{BoardItem, Connector, Document, End, FileKind, NodeKind, Routing, Side};
 
 use crate::change::{Change, DocProp, Prop};
-use crate::replica::{Mode, Replica};
+use crate::kdm_state::{KdmState, Mode};
 use crate::{diff, message};
 
 #[test]
@@ -14,11 +14,11 @@ fn a_boards_kind_and_its_objects_metadata_sync() {
     let page = doc.first_page().unwrap();
     let a = doc.create(page, NodeKind::Frame, "Sticky", 0.0, 0.0, 200.0, 200.0).unwrap();
     doc.node_mut(a).unwrap().board = Some(BoardItem::Sticky { author: "Ada".into() });
-    let host = Replica::new(doc);
+    let host = KdmState::new(doc);
     // A joiner's copy, built from the snapshot, is a board with the sticky's metadata.
     let snap = host.snapshot().unwrap();
     assert!(snap.iter().any(|c| matches!(c, Change::SetDoc { prop: DocProp::Kind, .. })));
-    let joiner = Replica::from_snapshot(&snap).unwrap();
+    let joiner = KdmState::from_snapshot(&snap).unwrap();
     assert_eq!(joiner.document().kind, FileKind::Board);
     assert_eq!(joiner.document().node(a).unwrap().board, host.document().node(a).unwrap().board);
     // Re-attaching a connector's end is one property write, the same after the wire.

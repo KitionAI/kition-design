@@ -3,14 +3,14 @@
 //! optimistic state, and the wire messages. Pure library: no networking, no UI (the WebSocket
 //! transport comes on top). The design is `docs/features/collab-protocol.md`.
 //!
-//! - A [`Replica`] is one copy of the synced state: the document plus each node's fractional
+//! - A [`KdmState`] is one copy of the synced state: the document plus each node's fractional
 //!   position key ([`frac`]).
 //! - [`diff`] turns an edit (the document before and after a command) into a batch of
-//!   [`Change`]s at property granularity; [`Replica::apply`] applies a batch.
+//!   [`Change`]s at property granularity; [`KdmState::apply`] applies a batch.
 //! - A [`Server`] orders batches (one sequence number each), validates them and rebroadcasts them;
 //!   a [`Client`] applies its own edits at once and reconciles when the server confirms, rejects or
 //!   orders someone else's batch first. Conflicting writes to one property resolve last-writer-wins
-//!   in server order, so every replica converges to the server's state.
+//!   in server order, so every KDM state converges to the server's state.
 //! - The client keeps the user's own undo history ([`Client::undo`], [`Client::redo`]): an undo
 //!   writes back what the user's step replaced where nobody else wrote since. Refused batches
 //!   leave the history with a [`Notice`]. Offline, batches queue; on reconnect the server sends
@@ -26,8 +26,8 @@ mod diff;
 mod docprops;
 pub mod frac;
 mod history;
+pub mod kdm_state;
 pub mod message;
-pub mod replica;
 pub mod server;
 pub mod sim;
 
@@ -38,9 +38,9 @@ pub use change::{Change, DocProp, Entry, Json, Prop};
 pub use client::{Client, HISTORY_LIMIT};
 pub use diff::{Diff, diff};
 pub use history::{BatchKind, Notice};
+pub use kdm_state::{Applied, KdmState, Mode};
 pub use kition_design_doc::{Document, NodeId};
 pub use message::{Accepted, Access, CatchUp, ClientMsg, EditingText, Hello, Peer, Presence, Processed, Resume, ServerMsg, Signal};
-pub use replica::{Applied, Mode, Replica};
 pub use server::{Journal, Outgoing, Server, SessionState, VIEW_ONLY};
 
 /// Compare secrets (tokens, keys, their hashes) without stopping at the first difference.

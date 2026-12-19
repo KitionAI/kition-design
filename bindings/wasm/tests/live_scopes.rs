@@ -14,7 +14,7 @@ fn design() -> DesignDocument {
     doc.execute("shape.rectangle", json!({ "x": 40, "y": 40, "width": 120, "height": 80 })).unwrap();
     let bytes = doc.save_file(None).unwrap();
     let doc = DesignDocument::open("Design.kdesign", &bytes).unwrap();
-    assert!(doc.has_replica());
+    assert!(doc.has_kdm_state());
     doc
 }
 

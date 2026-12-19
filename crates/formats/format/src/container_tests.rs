@@ -43,7 +43,7 @@ fn the_content_is_content_json_deflated_and_a_file_without_it_is_damaged() {
     assert!(matches!(read(&old), Err(ContainerError::Damaged(_))), "a file with content.bin and no content.json is damaged");
 }
 
-/// The old layout (no `mimetype`, the replica under `kdm/`, image bytes under `images/`, the
+/// The old layout (no `mimetype`, the KDM state under `kdm/`, image bytes under `images/`, the
 /// library snapshot as `library/document.json`) is refused as damaged: it is not read, migrated or
 /// written back.
 #[test]

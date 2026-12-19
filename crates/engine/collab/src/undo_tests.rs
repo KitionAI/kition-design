@@ -63,25 +63,25 @@ fn undo_reverts_only_your_own_writes() {
 fn creates_and_deletes_invert() {
     let mut sim = Sim::new(base(), 2, 2, 5).unwrap();
     let (f, _) = frame(&sim);
-    let start = sim.server.replica().clone();
+    let start = sim.server.kdm_state().clone();
     edit(&mut sim, 0, |d| {
         d.create(f, NodeKind::Rectangle, "New", 1.0, 1.0, 5.0, 5.0).unwrap();
     });
     settle(&mut sim);
-    let created = sim.server.replica().clone();
+    let created = sim.server.kdm_state().clone();
     sim.undo(0, &NoRecompute).unwrap();
     settle(&mut sim);
     assert_eq!(sim.server.document(), start.document(), "the creation is undone");
     sim.redo(0, &NoRecompute).unwrap();
     settle(&mut sim);
-    assert_eq!(sim.server.replica(), &created, "redo brings it back with its id and position");
+    assert_eq!(sim.server.kdm_state(), &created, "redo brings it back with its id and position");
     // Deleting a frame with layers: undo brings the subtree back whole, in place.
     edit(&mut sim, 1, |d| d.remove(f).unwrap());
     settle(&mut sim);
     assert!(!sim.server.document().contains(f));
     sim.undo(1, &NoRecompute).unwrap();
     settle(&mut sim);
-    assert_eq!(sim.server.replica(), &created);
+    assert_eq!(sim.server.kdm_state(), &created);
     sim.redo(1, &NoRecompute).unwrap();
     settle(&mut sim);
     assert!(!sim.server.document().contains(f));

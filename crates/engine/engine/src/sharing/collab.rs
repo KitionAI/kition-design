@@ -4,7 +4,7 @@
 use std::collections::BTreeSet;
 use std::sync::Arc;
 
-use kition_design_collab::{Recompute, Replica, diff, message};
+use kition_design_collab::{KdmState, Recompute, diff, message};
 use kition_design_doc::{Document, NodeId};
 use serde_json::{Value, json};
 
@@ -45,7 +45,7 @@ fn diff_cmd(s: &mut Session, p: &Value) -> Result<Value> {
         "saved" => ds.saved_doc.clone(),
         other => return Err(bad("collab.diff", format!("`against` is \"undo\" or \"saved\", not {other:?}"))),
     };
-    let base = Replica::new((*from).clone());
+    let base = KdmState::new((*from).clone());
     let d = diff(&base, &ds.doc).map_err(|e| EngineError::Other(e.to_string()))?;
     let bytes = message::encode(&d.changes).map_err(|e| EngineError::Other(e.to_string()))?.len();
     Ok(json!({"changes": d.changes, "count": d.changes.len(), "bytes": bytes}))

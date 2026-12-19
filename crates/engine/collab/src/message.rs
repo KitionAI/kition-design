@@ -224,7 +224,7 @@ impl Processed {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum CatchUp {
-    /// The whole document ([`Replica::snapshot`](crate::Replica::snapshot)): a new participant,
+    /// The whole document ([`KdmState::snapshot`](crate::KdmState::snapshot)): a new participant,
     /// or one whose missed batches are no longer in the server's log.
     Snapshot(Vec<Change>),
     /// The batches a reconnecting client missed, in order.
@@ -245,7 +245,7 @@ pub struct Manage {
 #[serde(rename_all = "camelCase")]
 pub enum Admin {
     /// Keep a document as a new file: its name and its snapshot
-    /// ([`Replica::snapshot`](crate::Replica::snapshot)). The reply has a new edit link and a new
+    /// ([`KdmState::snapshot`](crate::KdmState::snapshot)). The reply has a new edit link and a new
     /// view link for it.
     Publish { name: String, snapshot: Vec<Change> },
     /// The files kept.

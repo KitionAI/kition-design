@@ -792,18 +792,18 @@ fn every_stored_value() -> (Document, Made) {
 }
 
 /// The content of `bytes` (a `.kdesign`'s `content.json` or `library/content.json`) loaded as a
-/// replica, as a file opens it before any repair.
-fn replica_of(bytes: &[u8]) -> kition_design_kdm::kition_kit::kdm::Replica {
-    use kition_design_kdm::kition_kit::kdm::{ActorId, Replica};
-    Replica::load(kition_design_kdm::schema().unwrap(), bytes, ActorId::random()).unwrap()
+/// KDM state, as a file opens it before any repair.
+fn kdm_state_of(bytes: &[u8]) -> kition_design_kdm::kition_kit::kdm::KdmState {
+    use kition_design_kdm::kition_kit::kdm::{ActorId, KdmState};
+    KdmState::load(kition_design_kdm::schema().unwrap(), bytes, ActorId::random()).unwrap()
 }
 
-/// What the conformance check reports of `replica`, and whether it is clean: the schema describes
+/// What the conformance check reports of `kdm_state`, and whether it is clean: the schema describes
 /// every value (a comment thread's `anchor` too: the shared `kdm.CommentAnchor`,
 /// `kition_kdm::comment::COMMENT_THREAD_TYPE_DESCRIBED_JSON`), every type it names resolves, and
 /// the content holds what it describes (`KitModel` M31).
-fn conforms(replica: &kition_design_kdm::kition_kit::kdm::Replica) -> (bool, String) {
-    let report = kition_design_kdm::kition_kit::kdm::testing::conformance(replica).unwrap();
+fn conforms(kdm_state: &kition_design_kdm::kition_kit::kdm::KdmState) -> (bool, String) {
+    let report = kition_design_kdm::kition_kit::kdm::testing::conformance(kdm_state).unwrap();
     let clean = report.undescribed.is_empty() && report.unresolved.is_empty() && report.violations.is_empty();
     (clean, report.to_string())
 }
@@ -816,10 +816,10 @@ fn a_design_using_every_feature_conforms_to_the_schema() {
     use kition_design_kdm::kition_kit::kdm::Origin;
     let (d, made) = every_stored_value();
     let parts = container::read(&save_bytes(&d).unwrap()).unwrap();
-    let (clean, report) = conforms(&replica_of(&parts.content));
+    let (clean, report) = conforms(&kdm_state_of(&parts.content));
     assert!(clean, "{report}");
     let library = &parts.extra.iter().find(|(name, _)| name == "library/content.json").unwrap().1;
-    let (clean, report) = conforms(&replica_of(library));
+    let (clean, report) = conforms(&kdm_state_of(library));
     assert!(clean, "library/content.json:\n{report}");
 
     let mut session = kition_design_kdm::DesignSession::create(&Arc::new(d.clone()), &Origin::system("create")).unwrap();
@@ -832,7 +832,7 @@ fn a_design_using_every_feature_conforms_to_the_schema() {
     n.fills.swap(0, 1);
     n.strokes.clear();
     session.record(&Origin::person("person:test"), &Arc::new(edited)).unwrap();
-    let (clean, report) = conforms(session.replica());
+    let (clean, report) = conforms(session.kdm_state());
     assert!(clean, "after an edit:\n{report}");
 }
 
@@ -883,10 +883,10 @@ fn every_committed_design_conforms_to_the_schema() {
     assert!(files.len() >= 36, "the committed designs: {files:?}");
     for file in files {
         let parts = container::read(&std::fs::read(&file).unwrap()).unwrap_or_else(|e| panic!("{}: {e}", file.display()));
-        let (clean, report) = conforms(&replica_of(&parts.content));
+        let (clean, report) = conforms(&kdm_state_of(&parts.content));
         assert!(clean, "{}:\n{report}", file.display());
         if let Some((_, library)) = parts.extra.iter().find(|(name, _)| name == "library/content.json") {
-            let (clean, report) = conforms(&replica_of(library));
+            let (clean, report) = conforms(&kdm_state_of(library));
             assert!(clean, "{} library/content.json:\n{report}", file.display());
         }
     }

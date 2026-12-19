@@ -75,7 +75,7 @@ pub(crate) fn rows(libs: &Libraries) -> KdmResult<Vec<Row>> {
     Ok(out)
 }
 
-/// Puts records read from the replica (kind, serde form; in list order) into `libs`. A record that
+/// Puts records read from the KDM state (kind, serde form; in list order) into `libs`. A record that
 /// does not read is left out.
 pub(crate) fn set_rows(libs: &mut Libraries, rows: Vec<(String, Value)>) {
     libs.components.clear();

@@ -13,7 +13,7 @@
 //!   20).
 //!
 //! The cases name layers by their ids, so the commands run on the engine's session of the new
-//! design, without the replica a `DesignDocument` makes, and in a fixed id space (the created
+//! design, without the KDM state a `DesignDocument` makes, and in a fixed id space (the created
 //! design comes with its session's random one):
 //! the screens' layers are 3, 4 and 5, the note's text is 3, and the app's are made in the id space
 //! [`APP_CLIENT`] (Box `0x1EF1E2_0000_0001`, Pricing `…0002`, Plan `…0003`, Pro `…0004`).

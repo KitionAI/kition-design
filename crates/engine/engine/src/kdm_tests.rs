@@ -1,5 +1,5 @@
 //! The KDM bridge ([`crate::kdm`]): commands become transactions, undo works per scope, another
-//! session takes the changes in order, and a `.kdesign` carries its replica's content.
+//! session takes the changes in order, and a `.kdesign` carries its KDM state's content.
 
 use super::*;
 use kition_design_kdm::kition_kit::kdm::{Origin, UndoScope, Version};
@@ -20,8 +20,8 @@ fn rect(s: &mut Session, x: f64, name: &str) -> NodeId {
 fn view_matches(s: &mut Session) {
     let ds = s.ds().unwrap();
     let kdm = ds.kdm().unwrap();
-    let (read, _) = kition_design_kdm::read_document(kdm.replica(), kdm.blobs()).unwrap();
-    assert!(kition_design_kdm::same_content(&read, &ds.doc), "the view differs from the replica");
+    let (read, _) = kition_design_kdm::read_document(kdm.kdm_state(), kdm.blobs()).unwrap();
+    assert!(kition_design_kdm::same_content(&read, &ds.doc), "the view differs from the KDM state");
 }
 
 fn peer(s: &mut Session) -> Session {
@@ -42,7 +42,7 @@ fn relay(from: &mut Session, to: &mut Session) {
 }
 
 #[test]
-fn commands_reach_the_replica_and_undo_follows_it() {
+fn commands_reach_the_kdm_state_and_undo_follows_it() {
     let mut s = session();
     let before = s.version().unwrap();
     let id = rect(&mut s, 10.0, "One");
@@ -123,7 +123,7 @@ fn file_bytes(s: &mut Session) -> Vec<u8> {
 }
 
 #[test]
-fn a_kdesign_carries_its_replicas_content() {
+fn a_kdesign_carries_its_kdm_states_content() {
     let mut s = session();
     rect(&mut s, 0.0, "Saved");
     let id = s.doc_id().unwrap();
@@ -136,22 +136,22 @@ fn a_kdesign_carries_its_replicas_content() {
     let data = base64::Engine::encode(&base64::engine::general_purpose::STANDARD, &bytes);
     // Opened under its own name (another name renames the document, an import of one change).
     t.execute("file.open", &json!({ "name": "Untitled.kdesign", "data": data })).unwrap();
-    assert_eq!(t.doc_id(), Some(id.clone()), "the file's replica keeps the document's identity");
+    assert_eq!(t.doc_id(), Some(id.clone()), "the file's KDM state keeps the document's identity");
     assert_eq!(t.state_hash().unwrap(), state, "the same objects under the same ids");
     view_matches(&mut t);
 
     // A second save holds the content as it is now, and still no history.
     rect(&mut s, 100.0, "Later");
     let again = file_bytes(&mut s);
-    let loaded = kition_design_format::load_with_replica(&again).unwrap();
-    let names: Vec<&str> = loaded.replica.iter().map(|(n, _)| n.as_str()).collect();
+    let loaded = kition_design_format::load_with_kdm_state(&again).unwrap();
+    let names: Vec<&str> = loaded.kdm_state.iter().map(|(n, _)| n.as_str()).collect();
     assert_eq!(names, [kition_design_kdm::file::META, kition_design_kdm::file::CONTENT]);
     assert!(loaded.doc.nodes().any(|n| n.name == "Later"));
     let _ = Version::empty();
 }
 
 #[test]
-fn the_examples_round_trip_through_a_replica() {
+fn the_examples_round_trip_through_a_kdm_state() {
     let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../examples");
     for entry in std::fs::read_dir(dir).unwrap() {
         let path = entry.unwrap().path();
@@ -163,7 +163,7 @@ fn the_examples_round_trip_through_a_replica() {
         s.enable_kdm();
         let data = base64::Engine::encode(&base64::engine::general_purpose::STANDARD, &bytes);
         s.execute("file.open", &json!({ "name": "x.kdesign", "data": data })).unwrap();
-        assert!(s.kdm().is_some(), "{} got no replica", path.display());
+        assert!(s.kdm().is_some(), "{} got no KDM state", path.display());
         view_matches(&mut s);
         let mut b = peer(&mut s);
         assert_eq!(s.state_hash().unwrap(), b.state_hash().unwrap(), "{}", path.display());
@@ -176,10 +176,10 @@ fn guides_of(s: &Session, owner: NodeId) -> Vec<(bool, f64)> {
     s.doc().unwrap().node(owner).unwrap().guides().iter().map(|g| (g.vertical, g.offset)).collect()
 }
 
-/// Undoing a ruler guide's move through the replica puts it back where it was, a page's guide as
+/// Undoing a ruler guide's move through the KDM state puts it back where it was, a page's guide as
 /// a frame's (regressions/issue-hand-page-guide-undo: a page guide moved and undone was gone).
 #[test]
-fn undoing_a_guide_move_through_the_replica_puts_it_back() {
+fn undoing_a_guide_move_through_the_kdm_state_puts_it_back() {
     let mut s = session();
     let f = s.execute("frame.add", &json!({ "x": 0, "y": 0, "width": 400, "height": 300 })).unwrap();
     let f = NodeId(f["id"].as_u64().unwrap());

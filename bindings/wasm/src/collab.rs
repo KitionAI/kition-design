@@ -1,14 +1,14 @@
 //! Kition's collaboration members (engine contract 2; `docs/features/kdm.md`): the design as a KDM
-//! replica.
+//! KDM state.
 //!
-//! The engine keeps its own `Session` (the command bridge to each document's replica,
+//! The engine keeps its own `Session` (the command bridge to each document's KDM state,
 //! `kition_design_engine::kdm`), not a `kition_kit::session::KitSession`, so
 //! `kition_kit::export_kit_session!` does not apply; these members are added by hand with the JS
 //! names and shapes of kition-sdk's `session::web`, as Kition Vector and Design do, so Kition's
 //! host code is the same for every kit. The wasm bindings are in [`web`].
 //!
-//! A `.kdesign` file carries its replica's content (`meta.json` and `content.json`: the state alone,
-//! no history); the history is the replica the host stores (`snapshot`), never the file. The members below still answer `replica/*` so a host can relay changes
+//! A `.kdesign` file carries its KDM state's content (`meta.json` and `content.json`: the state alone,
+//! no history); the history is the KDM state the host stores (`snapshot`), never the file. The members below still answer `kdm_state/*` so a host can relay changes
 //! between people editing the same design. A change carries no image bytes: an image is a reference
 //! to the host's asset (`kition-asset:<sha256>`, the kit asset standard), so the blob bundles of the
 //! SDK's contract (`blobs`, `blobsSince`, `addBlobs`) are always empty. The editor keeps the
@@ -35,29 +35,29 @@ fn decode_version(bytes: &[u8]) -> Result<Version, String> {
 }
 
 impl DesignDocument {
-    /// Opens a file with the replica a host stored for it (the Kit UI protocol's `replica`
+    /// Opens a file with the KDM state a host stored for it (the Kit UI protocol's `kdm_state`
     /// capability: the document's history). A `.kdesign` of the same document is taken into the
-    /// stored replica (`kition_kit::session::take_file`): nothing when the replica holds the file's
+    /// stored KDM state (`kition_kit::session::take_file`): nothing when the KDM state holds the file's
     /// state; otherwise its state, as one change keyed by object id, so the stored line of changes
     /// continues. A `.kdesign` of another document opens with its
-    /// own content. Any other file opens on the stored replica, with the file recorded on top as
-    /// one `import` transaction when the replica does not hold it; a stored replica that does not
+    /// own content. Any other file opens on the stored KDM state, with the file recorded on top as
+    /// one `import` transaction when the KDM state does not hold it; a stored KDM state that does not
     /// open is ignored and the file opens as [`KitDocument::open`] opens it; a file that does not
-    /// open gives way to the stored replica. Empty `bytes` mean there is no file yet, only the
-    /// replica (a sync room's snapshot): the design is the replica's alone, and a replica that
+    /// open gives way to the stored KDM state. Empty `bytes` mean there is no file yet, only the
+    /// KDM state (a sync room's snapshot): the design is the KDM state's alone, and a KDM state that
     /// does not open is an error. The `.kdesign` file wins in the comments too:
-    /// [`Self::open_with_replica_keeping`] keeps the stored ones when the file is unchanged since.
-    pub fn open_with_replica(name: &str, bytes: &[u8], snapshot: &[u8], blobs: &[u8]) -> Result<Self, String> {
-        Self::open_with_replica_keeping(name, bytes, snapshot, blobs, false)
+    /// [`Self::open_with_kdm_state_keeping`] keeps the stored ones when the file is unchanged since.
+    pub fn open_with_kdm_state(name: &str, bytes: &[u8], snapshot: &[u8], blobs: &[u8]) -> Result<Self, String> {
+        Self::open_with_kdm_state_keeping(name, bytes, snapshot, blobs, false)
     }
 
-    /// [`Self::open_with_replica`], with `file_unchanged` (the frame's `fileUnchanged`, the fifth
-    /// argument of `openWithReplica`): the file is as it was when the replica was stored, so the
-    /// replica's comment threads and comments are the document's and stay
+    /// [`Self::open_with_kdm_state`], with `file_unchanged` (the frame's `fileUnchanged`, the fifth
+    /// argument of `openWithKdmState`): the file is as it was when the KDM state was stored, so the
+    /// KDM state's comment threads and comments are the document's and stay
     /// (`kition_kit::session::take_file_keeping_comments`). A commenter's live there alone, since
     /// a read-only document's file is never written (Kit UI protocol UI-R7). A file changed since
     /// wins whole, its comments with it.
-    pub fn open_with_replica_keeping(name: &str, bytes: &[u8], snapshot: &[u8], blobs: &[u8], file_unchanged: bool) -> Result<Self, String> {
+    pub fn open_with_kdm_state_keeping(name: &str, bytes: &[u8], snapshot: &[u8], blobs: &[u8], file_unchanged: bool) -> Result<Self, String> {
         if bytes.is_empty() {
             let mut session = Session::empty();
             check_no_blobs(blobs)?;
@@ -69,7 +69,7 @@ impl DesignDocument {
         }
         let mut session = match crate::open_session(name, bytes) {
             Ok(session) => session,
-            // A file that does not open (its content is damaged) gives way to the stored replica.
+            // A file that does not open (its content is damaged) gives way to the stored KDM state.
             Err(error) => {
                 let mut session = Session::empty();
                 return match check_no_blobs(blobs).and_then(|()| session.open_snapshot(snapshot, MemoryBlobs::default()).map_err(engine_error)) {
@@ -78,13 +78,13 @@ impl DesignDocument {
                 };
             }
         };
-        if session.ds().is_ok_and(kition_design_engine::DocState::has_file_replica) {
+        if session.ds().is_ok_and(kition_design_engine::DocState::has_file_kdm_state) {
             let doc = Self::from_session(session)?;
-            if doc.session.ds().is_ok_and(kition_design_engine::DocState::on_file_replica) {
+            if doc.session.ds().is_ok_and(kition_design_engine::DocState::on_file_kdm_state) {
                 let stored = kition_design_kdm::schema().ok().and_then(|schema| {
-                    kition_design_kdm::kition_kit::kdm::Replica::load(schema, snapshot, kition_design_kdm::kition_kit::kdm::ActorId::random()).ok()
+                    kition_design_kdm::kition_kit::kdm::KdmState::load(schema, snapshot, kition_design_kdm::kition_kit::kdm::ActorId::random()).ok()
                 });
-                let file = doc.session.kdm().map(kition_design_kdm::DesignSession::replica);
+                let file = doc.session.kdm().map(kition_design_kdm::DesignSession::kdm_state);
                 let (Some(mut stored), Some(file)) = (stored, file) else { return Ok(doc) };
                 if stored.doc_id() != file.doc_id() {
                     // Another document's file: its own content.
@@ -100,32 +100,32 @@ impl DesignDocument {
                 let mut session = crate::open_session(name, bytes)?;
                 check_no_blobs(blobs)?;
                 if file_unchanged {
-                    // The replica holds the file's content and the comments the file lacks.
-                    session.adopt_replica(&merged, MemoryBlobs::default()).map_err(engine_error)?;
+                    // The KDM state holds the file's content and the comments the file lacks.
+                    session.adopt_kdm_state(&merged, MemoryBlobs::default()).map_err(engine_error)?;
                 } else {
-                    session.attach_replica(&merged, MemoryBlobs::default()).map_err(engine_error)?;
+                    session.attach_kdm_state(&merged, MemoryBlobs::default()).map_err(engine_error)?;
                 }
                 return Self::from_session(session);
             }
-            // The file's replica entries do not open: the stored replica is the design's.
+            // The file's KDM state entries do not open: the stored KDM state is the design's.
             session = crate::open_session(name, bytes)?;
         }
         let attached = (|| -> Result<Self, String> {
             check_no_blobs(blobs)?;
-            session.attach_replica(snapshot, MemoryBlobs::default()).map_err(engine_error)?;
+            session.attach_kdm_state(snapshot, MemoryBlobs::default()).map_err(engine_error)?;
             Self::from_session(session)
         })();
         attached.or_else(|_| Self::open(name, bytes))
     }
 
-    /// Whether the design has its replica (it always does once open, unless the replica refused
+    /// Whether the design has its KDM state (it always does once open, unless the KDM state refused
     /// it: [`DesignDocument::kdm_resets`]).
-    pub fn has_replica(&self) -> bool {
+    pub fn has_kdm_state(&self) -> bool {
         self.session.kdm().is_some()
     }
 
-    /// The replica's own document id (stable across saves, the same on every replica of the
-    /// design), for the Kit UI protocol's `replica/info`.
+    /// The KDM state's own document id (stable across saves, the same on every KDM state of the
+    /// design), for the Kit UI protocol's `kdm_state/info`.
     pub fn doc_id(&self) -> Option<String> {
         self.session.doc_id()
     }
@@ -141,7 +141,7 @@ impl DesignDocument {
     }
 
     /// Imports a peer's (or stored) changes; add their blobs first with
-    /// [`DesignDocument::add_blobs`]. Only the replica's repair follows: no auto layout, text fit or
+    /// [`DesignDocument::add_blobs`]. Only the KDM state's repair follows: no auto layout, text fit or
     /// instance propagation runs because of someone else's edit (`docs/features/kdm.md` section 4.1).
     /// An interaction the editor holds open stays open across it, one step of the person's
     /// ([`DesignDocument::aside`]).
@@ -199,7 +199,7 @@ impl DesignDocument {
         self.session.undo_depth_in(UndoScope::Person).1 > 0 || self.session.pen_history().1
     }
 
-    /// Runs a command as `origin` (a person, an agent): the replica records it as theirs, and it
+    /// Runs a command as `origin` (a person, an agent): the KDM state records it as theirs, and it
     /// undoes in their scope (an agent's `edit.undo` takes back only the agent's steps). Contract
     /// 1's [`KitDocument::execute`] is this with the local person.
     ///
@@ -217,7 +217,7 @@ impl DesignDocument {
     }
 
     /// Restores a saved version (`snapshot`: a KDM snapshot or this document's content, as a
-    /// host's checkpoint keeps it; the Kit UI protocol's `replica/restore`, as `kition-sdk`'s
+    /// host's checkpoint keeps it; the Kit UI protocol's `kdm_state/restore`, as `kition-sdk`'s
     /// `export_kit_session!` answers `restoreState`) through the kit's own `version.restore`, so a
     /// restore behaves one way however it is started: the design takes the content the version
     /// holds, and the file name, what the file published and the comments stay. One undo step of
@@ -236,54 +236,54 @@ impl DesignDocument {
         Ok(if after == before { Damage::None } else { Damage::Full })
     }
 
-    /// Takes a draft's changes (from a replica forked from this one) in as one undo step of the
+    /// Takes a draft's changes (from a KDM state forked from this one) in as one undo step of the
     /// person (`mergeChanges`, as `export_kit_session!` answers it; M12a: the person accepts the
     /// draft, also one an agent made, `origin`): the engine's design follows, and the person's one
     /// Undo takes the whole draft back. Add the draft's blobs first. Answers `{"damage",
     /// "summary", "scope"}`, `scope` the undo scope the merge's step went to (`"person"`, `null`
     /// for no step), `summary` what the merge and the repair after it changed (`StateDiff`, read
-    /// only at the objects they wrote, `Replica::diff_since`). A refused merge changes nothing and
+    /// only at the objects they wrote, `KdmState::diff_since`). A refused merge changes nothing and
     /// fails with the KDM's message.
     pub fn merge_changes(&mut self, bytes: &[u8], origin: &Origin) -> Result<Value, String> {
         let (wrote, since, scope) = self.aside(|doc| doc.session.merge_draft(bytes, origin).map_err(engine_error))?;
-        let kdm = self.session.kdm().ok_or("the design left its replica")?;
-        let summary = kdm.replica().diff_since(&since).map_err(engine_error)?;
+        let kdm = self.session.kdm().ok_or("the design left its KDM state")?;
+        let summary = kdm.kdm_state().diff_since(&since).map_err(engine_error)?;
         let damage = if wrote { Damage::Full } else { Damage::None };
         Ok(json!({ "damage": damage, "summary": summary.to_json(), "scope": scope.map(UndoScope::as_str) }))
     }
 
     /// What merging a draft's changes would change in the design now, as `StateDiff` JSON, read
     /// only at the objects the merge and its repair would write (`DesignSession::compare_changes`,
-    /// `Replica::compare_changes_repaired`), so the preview is what accepting the draft gives;
+    /// `KdmState::compare_changes_repaired`), so the preview is what accepting the draft gives;
     /// nothing changes. Refuses what [`DesignDocument::merge_changes`] refuses.
     pub fn compare_changes(&self, bytes: &[u8]) -> Result<Value, String> {
-        let kdm = self.session.kdm().ok_or("the design has no replica, so no draft of it")?;
+        let kdm = self.session.kdm().ok_or("the design has no KDM state, so no draft of it")?;
         Ok(kdm.compare_changes(bytes).map_err(engine_error)?.to_json())
     }
 
-    /// What changed since the version `since` (empty bytes: since the replica began), a receipt as
+    /// What changed since the version `since` (empty bytes: since the KDM state began), a receipt as
     /// `export_kit_session!`'s `changesSince` answers it: `{"changes": StateDiff}`, or
-    /// `{"changes": null, "unavailable": "<why>"}` when the replica's log does not hold `since`
-    /// (or there is no replica), never an empty change set in its place.
+    /// `{"changes": null, "unavailable": "<why>"}` when the KDM state's log does not hold `since`
+    /// (or there is no KDM state), never an empty change set in its place.
     pub fn changes_since(&self, since: &[u8]) -> Value {
-        let Some(kdm) = self.session.kdm() else { return json!({ "changes": null, "unavailable": "the design has no replica" }) };
-        let replica = kdm.replica();
+        let Some(kdm) = self.session.kdm() else { return json!({ "changes": null, "unavailable": "the design has no KDM state" }) };
+        let kdm_state = kdm.kdm_state();
         let since = if since.is_empty() { Ok(Version::empty()) } else { Version::decode(since) };
-        match since.and_then(|since| replica.changes_since(&since)) {
-            Ok(changes) => json!({ "changes": changes.to_recorded_json(replica.schema()) }),
+        match since.and_then(|since| kdm_state.changes_since(&since)) {
+            Ok(changes) => json!({ "changes": changes.to_recorded_json(kdm_state.schema()) }),
             Err(error) => json!({ "changes": null, "unavailable": error.to_string() }),
         }
     }
 
     /// An agent's reply (JSON text) with every object id it holds as a value or a key named as
-    /// the tool interface names it (its tool id, KitObjectModel OM9); unchanged without a replica,
+    /// the tool interface names it (its tool id, KitObjectModel OM9); unchanged without a KDM state,
     /// when the schema declares no tool ids or when it names no object. Only the objects the
     /// reply names are read (`ToolIds::show_reply`), never the whole document's tool ids: the
     /// editor sends every `ai/inspect`, `document/check` and `ai/run` reply through it.
     pub fn model_reply(&self, value: &str) -> Result<String, String> {
         let value: Value = serde_json::from_str(value).map_err(|error| format!("the reply is not JSON: {error}"))?;
         let Some(kdm) = self.session.kdm() else { return Ok(value.to_string()) };
-        Ok(kition_kit::kdm::tool_ids::ToolIds::show_reply(kdm.replica(), &value).to_string())
+        Ok(kition_kit::kdm::tool_ids::ToolIds::show_reply(kdm.kdm_state(), &value).to_string())
     }
 
     /// `model/describe` (`KitObjectModel 1.0`) as JSON, through the change exchange `kition-design`
@@ -302,7 +302,7 @@ impl DesignDocument {
     }
 
     /// The blobs a change needs: none, an empty bundle. An image is a reference to an asset the
-    /// host keeps, and every replica reads the bytes by hash from the host
+    /// host keeps, and every KDM state reads the bytes by hash from the host
     /// ([`DesignDocument::add_asset`]).
     pub fn blobs(&mut self) -> Result<Vec<u8>, String> {
         Ok(Vec::new())
@@ -321,7 +321,7 @@ impl DesignDocument {
 
     /// Every image the design names as its asset reference, `[{"asset", "mime"}]` (M30), sorted by reference
     /// (`kition-asset:<sha256>`). The editor keeps each in the host's asset store (`asset.put`, with
-    /// [`DesignDocument::asset_bytes`]), so other replicas and later sessions read it from there.
+    /// [`DesignDocument::asset_bytes`]), so other KDM states and later sessions read it from there.
     pub fn assets(&mut self) -> Result<Value, String> {
         let assets = self.session.assets().map_err(engine_error)?;
         Ok(Value::Array(assets.into_iter().map(|asset| json!(asset)).collect()))
@@ -355,23 +355,23 @@ impl DesignDocument {
         self.session.add_blobs(&blobs).map_err(engine_error)
     }
 
-    /// How many times the design left its replica because it refused a write or an undo; the
-    /// next edit makes a fresh replica, which collaborators must resync. Hosts watch this.
+    /// How many times the design left its KDM state because it refused a write or an undo; the
+    /// next edit makes a fresh KDM state, which collaborators must resync. Hosts watch this.
     pub fn kdm_resets(&self) -> u32 {
         u32::try_from(self.session.kdm_resets()).unwrap_or(u32::MAX)
     }
 
-    /// The schema version the replica reads (`kit.json` `model.schemaVersion`).
+    /// The schema version the KDM state reads (`kit.json` `model.schemaVersion`).
     pub fn schema_version(&self) -> u32 {
         self.schema.schema_version
     }
 
-    /// The newest schema version any of the replica's changes was written under (rule M5a).
+    /// The newest schema version any of the KDM state's changes was written under (rule M5a).
     pub fn author_schema_version(&self) -> Option<u32> {
-        self.session.kdm().and_then(|kdm| kdm.replica().author_schema_version())
+        self.session.kdm().and_then(|kdm| kdm.kdm_state().author_schema_version())
     }
 
-    /// The canonical state (`Replica::state_json`), for tests and the convergence suite.
+    /// The canonical state (`KdmState::state_json`), for tests and the convergence suite.
     pub fn state_json(&mut self) -> Result<Value, String> {
         self.session.state_json().map_err(engine_error)
     }
@@ -389,7 +389,7 @@ fn check_no_blobs(blobs: &[u8]) -> Result<(), String> {
 /// The object model (`KitObjectModel 1.0`, namespace `Design`) over the document's change exchange:
 /// `kition-design` serves `model.describe` and `model.batch` headless through
 /// `kition_kit::session::model::Exchange`.
-impl kition_kit::session::model::ReplicaPort for DesignDocument {
+impl kition_kit::session::model::KdmStatePort for DesignDocument {
     fn model_schema(&self) -> Arc<kition_kit::kdm::Schema> {
         self.schema.clone()
     }
@@ -419,9 +419,9 @@ impl kition_kit::session::model::ReplicaPort for DesignDocument {
     }
 
     /// A shared design with no file yet (a server's headless kit opening a sync room): the
-    /// replica alone, failing rather than falling back to an empty design.
-    fn model_open_replica(name: &str, snapshot: &[u8], blobs: &[u8]) -> Result<Self, String> {
-        Self::open_with_replica(name, &[], snapshot, blobs)
+    /// KDM state alone, failing rather than falling back to an empty design.
+    fn model_open_kdm_state(name: &str, snapshot: &[u8], blobs: &[u8]) -> Result<Self, String> {
+        Self::open_with_kdm_state(name, &[], snapshot, blobs)
     }
 }
 
@@ -507,7 +507,7 @@ pub mod web {
         }
 
         /// `origin` is the KDM's commit form, the JSON array `[kind, principal, label]`; answers the
-        /// damage JSON (Kit UI protocol `replica/restore`).
+        /// damage JSON (Kit UI protocol `kdm_state/restore`).
         #[wasm_bindgen(js_name = restoreState)]
         pub fn restore_state(&mut self, snapshot: &[u8], origin: &str) -> Result<String, JsError> {
             let origin = origin_of(origin)?;
@@ -529,7 +529,7 @@ pub mod web {
         }
 
         /// What changed since the version `since` (a receipt): `{"changes": StateDiff}`, or
-        /// `{"changes": null, "unavailable"}` when the replica's log does not hold it.
+        /// `{"changes": null, "unavailable"}` when the KDM state's log does not hold it.
         #[wasm_bindgen(js_name = changesSince)]
         pub fn changes_since(&self, since: &[u8]) -> String {
             self.0.changes_since(since).to_string()
@@ -614,22 +614,22 @@ pub mod web {
             self.0.state_json().map(|state| state.to_string()).map_err(error)
         }
 
-        /// `fileUnchanged`: the file is as it was when the replica was stored, so the replica's
+        /// `fileUnchanged`: the file is as it was when the KDM state was stored, so the KDM state's
         /// comments (a commenter's among them) stay.
-        #[wasm_bindgen(js_name = openWithReplica)]
-        pub fn open_with_replica(
+        #[wasm_bindgen(js_name = openWithKdmState)]
+        pub fn open_with_kdm_state(
             name: &str,
             bytes: &[u8],
             snapshot: &[u8],
             blobs: &[u8],
             file_unchanged: Option<bool>,
         ) -> Result<WebDocument, JsError> {
-            crate::DesignDocument::open_with_replica_keeping(name, bytes, snapshot, blobs, file_unchanged == Some(true)).map(Self).map_err(error)
+            crate::DesignDocument::open_with_kdm_state_keeping(name, bytes, snapshot, blobs, file_unchanged == Some(true)).map(Self).map_err(error)
         }
 
-        #[wasm_bindgen(getter, js_name = hasReplica)]
-        pub fn has_replica(&self) -> bool {
-            self.0.has_replica()
+        #[wasm_bindgen(getter, js_name = hasKdmState)]
+        pub fn has_kdm_state(&self) -> bool {
+            self.0.has_kdm_state()
         }
 
         #[wasm_bindgen(getter, js_name = docId)]

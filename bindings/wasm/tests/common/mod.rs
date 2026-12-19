@@ -1,5 +1,5 @@
 //! Kition Design as the performance mode drives it (kition-sdk `kition-convergence`, `KitAdapter`):
-//! replicas are `DesignDocument`s edited through the engine's own commands.
+//! KDM states are `DesignDocument`s edited through the engine's own commands.
 
 #![allow(dead_code, clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
@@ -14,7 +14,7 @@ use serde_json::{Value, json};
 
 pub const NAME: &str = "Design.kdesign";
 
-/// The library files every replica is lent (synthetic: one component each), for the random
+/// The library files every KDM state is lent (synthetic: one component each), for the random
 /// edits that add and remove library links (`Design.libraries`) and place their components (the
 /// library store `Design.libraryStore` and the records `Design.libraryCopies`).
 pub const LIBRARIES: &[&str] = &["libraries/Buttons.kdesign", "libraries/Icons.kdesign"];
@@ -37,7 +37,7 @@ fn library_files() -> &'static [Vec<u8>] {
     })
 }
 
-/// Lends every replica the same library files, as an editor lends what it read from the host.
+/// Lends every KDM state the same library files, as an editor lends what it read from the host.
 fn lend_libraries(d: &mut DesignDocument) -> Result<()> {
     for (path, bytes) in LIBRARIES.iter().zip(library_files()) {
         d.lend_library(path, Some(bytes)).map_err(err)?;
@@ -59,7 +59,7 @@ fn doc(d: &DesignDocument) -> Arc<Document> {
     d.session().ds().map(|ds| ds.doc.clone()).unwrap_or_default()
 }
 
-/// The layers of the current page's tree, pages left out, in id order (the same on every replica
+/// The layers of the current page's tree, pages left out, in id order (the same on every KDM state
 /// with the same state).
 fn layers(d: &DesignDocument) -> Vec<NodeId> {
     let doc = doc(d);
@@ -164,8 +164,8 @@ impl KitAdapter for DesignKit {
     }
 
     fn join(&self, snapshot: &[u8], blobs: &Blobs) -> Result<DesignDocument> {
-        // Changes and replicas carry no image bytes: the joining editor is handed the host's assets.
-        let mut d = DesignDocument::open_with_replica(NAME, &[], snapshot, &[])?;
+        // Changes and KDM states carry no image bytes: the joining editor is handed the host's assets.
+        let mut d = DesignDocument::open_with_kdm_state(NAME, &[], snapshot, &[])?;
         self.add_blobs(&mut d, blobs)?;
         lend_libraries(&mut d)?;
         Ok(d)
@@ -350,9 +350,9 @@ impl KitAdapter for DesignKit {
 
     fn check_view(&self, d: &mut DesignDocument) -> Result<()> {
         let ds = d.session().ds().map_err(err)?;
-        let kdm = ds.kdm().ok_or("no replica")?;
-        let (read, _) = kition_design_kdm::read_document(kdm.replica(), kdm.blobs()).map_err(err)?;
-        if kition_design_kdm::same_content(&read, &ds.doc) { Ok(()) } else { Err("the view differs from its replica".into()) }
+        let kdm = ds.kdm().ok_or("no KDM state")?;
+        let (read, _) = kition_design_kdm::read_document(kdm.kdm_state(), kdm.blobs()).map_err(err)?;
+        if kition_design_kdm::same_content(&read, &ds.doc) { Ok(()) } else { Err("the view differs from its KDM state".into()) }
     }
 
     /// The image bytes this design's editor holds: what the host's asset store keeps for it

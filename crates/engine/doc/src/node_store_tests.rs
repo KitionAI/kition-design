@@ -208,7 +208,7 @@ fn client_id_allocation_continues_after_the_highest_id_of_its_space() {
     let c = d.create(page, NodeKind::Rectangle, "c", 0.0, 0.0, 1.0, 1.0).unwrap();
     assert_eq!(a.0 >> 32, 7);
     assert_eq!(c.0 >> 32, 9);
-    // A fresh replica of the same file, joining as client 7 again, continues after `b`.
+    // A fresh KDM state of the same file, joining as client 7 again, continues after `b`.
     let mut e = d.clone();
     e.set_client_id(0);
     e.set_client_id(7);

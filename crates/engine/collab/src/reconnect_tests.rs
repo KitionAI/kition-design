@@ -68,7 +68,7 @@ fn a_batch_whose_confirmation_was_lost_is_confirmed_by_the_catch_up() {
     let resend = come_back(&mut s, &mut a);
     assert!(resend.is_empty(), "nothing is sent twice: {resend:?}");
     assert_eq!(a.pending(), 0);
-    assert_eq!(a.view(), s.replica());
+    assert_eq!(a.view(), s.kdm_state());
     assert!(a.can_undo(), "the confirmed edit stays undoable");
 }
 
@@ -97,8 +97,8 @@ fn a_batch_refused_while_offline_is_dropped_with_a_reason() {
     let out = s.receive(a.id(), resend.into_iter().next().unwrap());
     deliver(&mut a, &out);
     deliver(&mut b, &out);
-    assert_eq!(a.view(), s.replica());
-    assert_eq!(b.view(), s.replica());
+    assert_eq!(a.view(), s.kdm_state());
+    assert_eq!(b.view(), s.kdm_state());
     assert_eq!(s.document().node(page).unwrap().name, "Page A");
 }
 
@@ -119,7 +119,7 @@ fn a_long_absence_catches_up_with_a_snapshot() {
     let (_, out) = s.join(h).unwrap();
     assert!(matches!(&out[0], Outgoing::To(_, ServerMsg::Welcome { catch_up: CatchUp::Snapshot(_), .. })));
     deliver(&mut a, &out);
-    assert_eq!(a.view(), s.replica());
+    assert_eq!(a.view(), s.kdm_state());
     // A short absence gets the missed batches only.
     a.disconnect();
     s.leave(a.id());
@@ -130,7 +130,7 @@ fn a_long_absence_catches_up_with_a_snapshot() {
     let (_, out) = s.join(h).unwrap();
     assert!(matches!(&out[0], Outgoing::To(_, ServerMsg::Welcome { catch_up: CatchUp::Delta(d), .. }) if d.len() == 1));
     deliver(&mut a, &out);
-    assert_eq!(a.view(), s.replica());
+    assert_eq!(a.view(), s.kdm_state());
 }
 
 #[test]
@@ -167,7 +167,7 @@ fn after_a_snapshot_undo_leaves_what_others_changed_meanwhile() {
     deliver(&mut a, &out);
     assert_eq!(s.document().node(page).unwrap().name, "Page 1");
     assert_eq!(s.document().node(f).unwrap().name, "B frame 3");
-    assert_eq!(a.view(), s.replica());
+    assert_eq!(a.view(), s.kdm_state());
 }
 
 #[test]
@@ -188,7 +188,7 @@ fn a_copy_sent_again_is_ignored_and_a_stale_connection_is_taken_over() {
     let resend = come_back(&mut tight, &mut b);
     assert!(resend.is_empty());
     assert_eq!(tight.peers().count(), 1);
-    assert_eq!(b.view(), tight.replica());
+    assert_eq!(b.view(), tight.kdm_state());
 }
 
 #[test]
@@ -207,7 +207,7 @@ fn an_unknown_client_joins_as_new_and_its_queue_is_dropped() {
     assert!(a.receive(welcome, &NoRecompute).unwrap().is_empty());
     assert_eq!(a.id(), id);
     assert_eq!(a.pending(), 0);
-    assert_eq!(a.view(), other.replica());
+    assert_eq!(a.view(), other.kdm_state());
     assert!(matches!(a.take_notices().as_slice(), [Notice::Lost { batches: 1 }]));
 }
 
@@ -226,7 +226,7 @@ fn the_session_state_survives_a_restart() {
     let json = message::encode_json(&state).unwrap();
     let state = message::decode_json::<crate::SessionState>(&json, usize::MAX).unwrap();
     let mut restarted = Server::restore(state, "tok", Limits::default()).unwrap();
-    assert_eq!(restarted.replica(), s.replica());
+    assert_eq!(restarted.kdm_state(), s.kdm_state());
     assert_eq!(restarted.seq(), s.seq());
     // The client-id counter carries on: a new participant never gets an id handed out before.
     let b = join(&mut restarted);
@@ -235,7 +235,7 @@ fn the_session_state_survives_a_restart() {
     a.disconnect();
     let resend = come_back(&mut restarted, &mut a);
     assert!(resend.is_empty());
-    assert_eq!(a.view(), restarted.replica());
+    assert_eq!(a.view(), restarted.kdm_state());
 }
 
 #[test]

@@ -131,10 +131,10 @@ fn it_is_synced_like_any_edit() {
     // What a live session sends is the change between two documents: the rename is one.
     let mut s = Session::new();
     let a = component(&mut s, "Button", 0.0);
-    let mut replica = kition_design_collab::Replica::new(s.doc().unwrap().clone());
+    let mut kdm_state = kition_design_collab::KdmState::new(s.doc().unwrap().clone());
     ex(&mut s, CMD, json!({"ids": [a]}));
-    let d = kition_design_collab::diff(&replica, s.doc().unwrap()).unwrap();
+    let d = kition_design_collab::diff(&kdm_state, s.doc().unwrap()).unwrap();
     assert!(!d.changes.is_empty(), "the change is one a session sends");
-    replica.apply(&d.changes, kition_design_collab::Mode::Strict).unwrap();
-    assert_eq!(replica.document().node(a).unwrap().name, ".Button");
+    kdm_state.apply(&d.changes, kition_design_collab::Mode::Strict).unwrap();
+    assert_eq!(kdm_state.document().node(a).unwrap().name, ".Button");
 }

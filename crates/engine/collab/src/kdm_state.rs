@@ -1,4 +1,4 @@
-//! A replica: one copy of the synced document state (the document plus every node's fractional
+//! A KDM state: one copy of the synced document state (the document plus every node's fractional
 //! position), and applying changes to it.
 
 use std::collections::BTreeSet;
@@ -19,23 +19,23 @@ pub const MAX_COORD: f64 = 1e9;
 /// always ordered by `(key, id)` (pages too, as children of the document), so applying the same
 /// changes in the same order gives the same document everywhere. Cloning is cheap (persistent maps).
 #[derive(Clone, Debug, PartialEq)]
-pub struct Replica {
+pub struct KdmState {
     doc: Document,
     positions: Positions,
 }
 
-/// How strictly [`Replica::apply`] treats a change it can't apply.
+/// How strictly [`KdmState::apply`] treats a change it can't apply.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Mode {
     /// Stop at the first invalid change and also check the result (types, numbers, tree rules).
-    /// The replica is left partly changed: apply to a clone and keep it only on success.
+    /// The KDM state is left partly changed: apply to a clone and keep it only on success.
     Strict,
     /// Skip changes that can't be applied (a client replaying its own unconfirmed edits on top of
     /// newer server state).
     Lenient,
 }
 
-/// What [`Replica::apply`] did.
+/// What [`KdmState::apply`] did.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Applied {
     /// Nodes added, edited or removed (as the document's dirty set records them).
@@ -46,10 +46,10 @@ pub struct Applied {
     pub skipped: usize,
 }
 
-impl Replica {
+impl KdmState {
     /// Start syncing `doc`: every node gets a position key in its current order (pages by the
-    /// page list). The published library isn't synced and is dropped from the replica.
-    pub fn new(mut doc: Document) -> Replica {
+    /// page list). The published library isn't synced and is dropped from the KDM state.
+    pub fn new(mut doc: Document) -> KdmState {
         let mut positions = Positions::new();
         let mut assign = |ids: &[NodeId]| {
             for (id, k) in ids.iter().zip(frac::n_between(None, None, ids.len()).unwrap_or_default()) {
@@ -67,12 +67,12 @@ impl Replica {
         }
         doc.published = None;
         doc.take_dirty();
-        Replica { doc, positions }
+        KdmState { doc, positions }
     }
 
-    /// Rebuild a replica from a [`snapshot`](Self::snapshot).
-    pub fn from_snapshot(changes: &[Change]) -> Result<Replica, Error> {
-        let mut r = Replica { doc: Document::without_pages(""), positions: Positions::new() };
+    /// Rebuild a KDM state from a [`snapshot`](Self::snapshot).
+    pub fn from_snapshot(changes: &[Change]) -> Result<KdmState, Error> {
+        let mut r = KdmState { doc: Document::without_pages(""), positions: Positions::new() };
         r.apply(changes, Mode::Strict)?;
         if r.doc.pages.is_empty() {
             return Err(Error::Invalid("a snapshot needs a page".into()));
@@ -135,8 +135,8 @@ impl Replica {
         }
     }
 
-    pub(crate) fn from_parts(doc: Document, positions: Positions) -> Replica {
-        Replica { doc, positions }
+    pub(crate) fn from_parts(doc: Document, positions: Positions) -> KdmState {
+        KdmState { doc, positions }
     }
 
     /// Where `id` with `key` goes among `siblings` (sorted by `(key, id)`; `id` itself skipped):

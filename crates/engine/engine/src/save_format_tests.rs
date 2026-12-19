@@ -147,7 +147,7 @@ fn fig_save_as_keeps_native_path_dirty_state_and_history() {
     s.execute("file.save", &json!({})).unwrap();
     assert!(!s.ds().unwrap().is_dirty());
     assert_eq!(s.ds().unwrap().path.as_deref(), native.to_str());
-    let persisted = kition_design_format::load_with_replica(&std::fs::read(&native).unwrap()).unwrap();
+    let persisted = kition_design_format::load_with_kdm_state(&std::fs::read(&native).unwrap()).unwrap();
     assert!(persisted.doc.nodes().any(|n| n.name == "New rectangle"));
     assert_eq!(std::fs::read(&copy).unwrap().len(), result["bytes"].as_u64().unwrap() as usize);
 }
@@ -300,7 +300,7 @@ fn native_save_from_version_preview_writes_current_document() {
         assert!(!s.ds().unwrap().is_dirty());
         assert_eq!(s.ds().unwrap().history.undo.len(), undo);
         assert_eq!(s.ds().unwrap().path.as_deref(), native.to_str());
-        let loaded = kition_design_format::load_with_replica(&std::fs::read(&native).unwrap()).unwrap();
+        let loaded = kition_design_format::load_with_kdm_state(&std::fs::read(&native).unwrap()).unwrap();
         assert!(loaded.doc.nodes().any(|n| n.name == "A"));
         assert!(loaded.doc.nodes().any(|n| n.name == "B"));
         let version = crate::cmd::file::content_at("test", s.ds().unwrap(), &a_only).unwrap();
@@ -336,7 +336,7 @@ fn implicit_save_protects_legacy_fig_destination() {
         assert!(s.ds().unwrap().preview.is_none());
         assert!(!s.ds().unwrap().is_dirty());
         assert_eq!(s.ds().unwrap().path.as_deref(), native.to_str());
-        let loaded = kition_design_format::load_with_replica(&std::fs::read(&native).unwrap()).unwrap();
+        let loaded = kition_design_format::load_with_kdm_state(&std::fs::read(&native).unwrap()).unwrap();
         assert!(loaded.doc.nodes().any(|n| n.name == "A"));
         assert!(loaded.doc.nodes().any(|n| n.name == "B"));
         rect(&mut s, "C");

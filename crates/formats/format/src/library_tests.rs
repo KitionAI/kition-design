@@ -119,7 +119,7 @@ fn oversized_members_are_refused() {
 fn library_survives_a_save_and_reopen() {
     let (d, tile, hash) = published();
     let bytes = crate::save_bytes(&d).unwrap();
-    let loaded = crate::load_with_replica(&bytes).unwrap();
+    let loaded = crate::load_with_kdm_state(&bytes).unwrap();
     assert!(loaded.issues.is_empty(), "{:?}", loaded.issues);
     let lib = loaded.doc.published.clone().unwrap();
     assert_eq!((lib.manifest.id.as_str(), lib.manifest.version), ("kit-1", 3));

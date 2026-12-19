@@ -22,7 +22,7 @@ function room(t) {
   let seq = 0n
   first.startLive(seq)
   const join = (pair = checkpoint(first)) => {
-    const doc = DesignDocument.openWithReplica(name, ...pair)
+    const doc = DesignDocument.openWithKdmState(name, ...pair)
     docs.push(doc)
     sameBytes(doc.version(), first.version(), 'joining preserves the saved version')
     sameBytes(doc.snapshot(), first.snapshot(), 'joining preserves the entire snapshot')
@@ -47,7 +47,7 @@ function room(t) {
 test('two writers keep distinct edits and a multi-layer Undo belongs to the author', t => {
   const { first, join, submit, docs, a, b, c } = room(t)
   const second = join()
-  const history = DesignDocument.openWithReplica(name, ...checkpoint(first))
+  const history = DesignDocument.openWithKdmState(name, ...checkpoint(first))
   t.after(() => history.free())
   const names = [a, b].map(id => node(first, id).name)
   run(first, 'object.rename', { ids: [a, b], name: 'Pair' })
@@ -133,7 +133,7 @@ test('three writers converge through concurrent commands, late join and cold reo
   }
   const pair = checkpoint(first)
   const cold = join(pair)
-  sameBytes(cold.exportChanges(empty), first.exportChanges(empty), 'full cold replica export')
+  sameBytes(cold.exportChanges(empty), first.exportChanges(empty), 'full cold KDM state export')
   sameBytes(cold.save(name), pair[0], 'cold saved file')
   sameBytes(cold.blobs(), pair[2], 'cold blobs')
 })

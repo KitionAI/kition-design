@@ -11,8 +11,8 @@ pub struct HistoryEntry {
     /// Whose step it is: the person's, or an agent's ([`Session::execute_as`]); undo and redo work
     /// in one scope at a time (KitModel M12a).
     pub scope: UndoScope,
-    /// How many of the document's KDM replica undo steps this step took ([`crate::kdm`]): 0 for
-    /// a step the replica never saw.
+    /// How many of the document's KDM state undo steps this step took ([`crate::kdm`]): 0 for
+    /// a step the KDM state never saw.
     pub steps: u32,
     /// Which push made it ([`History::pushed`] then): the KDM bridge finds the steps a command
     /// pushed, and those it dropped, by it.
@@ -118,7 +118,7 @@ pub struct DocState {
     /// The file on disk as this tab last read or wrote it: a save refuses to replace what another
     /// app wrote to it since.
     pub(crate) on_disk: Option<library::Stamp>,
-    /// The document's KDM replica, once the bridge is on ([`crate::kdm`]).
+    /// The document's KDM state, once the bridge is on ([`crate::kdm`]).
     pub(crate) link: crate::kdm::Link,
 }
 
@@ -131,7 +131,7 @@ pub struct VersionPreview {
     pub name: String,
     /// When the version was saved (milliseconds since the Unix epoch, as the host keeps it).
     pub time: u64,
-    /// The replica version it shows (base64, as the host names it).
+    /// The KDM state version it shows (base64, as the host names it).
     pub version: String,
     pub(crate) doc: Arc<Document>,
     pub(crate) selection: Vec<NodeId>,
@@ -218,7 +218,7 @@ impl DocState {
         self.preview.as_ref().map(|p| &p.doc).or(self.text_preview.as_ref()).unwrap_or(&self.doc)
     }
 
-    /// Takes the parts of the file that are not the replica's from `fresh`, the same file read
+    /// Takes the parts of the file that are not the KDM state's from `fresh`, the same file read
     /// again: the file stamp.
     pub(crate) fn take_file_parts(&mut self, fresh: &Self) {
         self.on_disk.clone_from(&fresh.on_disk);
@@ -240,7 +240,7 @@ impl DocState {
         !Arc::ptr_eq(self.document_itself(), &self.saved_doc)
     }
 
-    /// Show saved version `doc` (checkpoint `id`, named `name`, at replica version `version`) in
+    /// Show saved version `doc` (checkpoint `id`, named `name`, at KDM state version `version`) in
     /// place of the document (or switch to it from another preview).
     pub fn start_preview(&mut self, id: &str, name: &str, time: u64, version: &str, doc: Arc<Document>) {
         self.end_preview();
@@ -286,7 +286,7 @@ impl DocState {
 
     pub fn mark_saved(&mut self) {
         self.saved_doc = self.doc.clone();
-        self.saved_replica();
+        self.saved_kdm_state();
     }
 
     pub fn doc_mut(&mut self) -> &mut Document {

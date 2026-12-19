@@ -155,7 +155,7 @@ impl Room {
         for (i, p) in self.people.iter().enumerate() {
             let c = p.s.live().client().unwrap();
             assert_eq!(c.pending(), 0, "person {i}");
-            assert!(c.view() == self.server.replica(), "person {i}: {}", kition_design_collab::sim::describe(self.server.replica(), c.view()));
+            assert!(c.view() == self.server.kdm_state(), "person {i}: {}", kition_design_collab::sim::describe(self.server.kdm_state(), c.view()));
             assert!(*p.s.doc().unwrap() == *self.server.document(), "person {i}: the canvas shows the session's document");
         }
     }
@@ -193,14 +193,14 @@ fn edits_sync_and_undo_takes_back_only_your_own() {
     room.check();
     assert_eq!(room.server.document().node(r).unwrap().name, "Mine");
     // Deleting a frame with layers and undoing it brings it back whole.
-    let before = room.server.replica().clone();
+    let before = room.server.kdm_state().clone();
     room.s(1).execute("edit.delete", &json!({"ids": [f]})).unwrap();
     room.settle();
     assert!(!room.server.document().contains(f));
     room.s(1).execute("edit.undo", &json!({})).unwrap();
     room.settle();
     room.check();
-    assert!(room.server.replica() == &before);
+    assert!(room.server.kdm_state() == &before);
     // In a live session the snapshot comparison of `collab.diff` doesn't apply.
     assert!(room.s(0).execute("collab.diff", &json!({})).is_err());
     assert!(room.s(0).execute("collab.diff", &json!({"against": "saved"})).is_ok());
@@ -244,7 +244,7 @@ fn a_gesture_is_one_step() {
 fn a_group_of_commands_syncs_as_one_step() {
     let mut room = Room::new(base(), 2, 3);
     let (f, r) = frame_and_rect(room.server.document());
-    let start = room.server.replica().clone();
+    let start = room.server.kdm_state().clone();
     let cmds = vec![
         crate::BatchStep::new("node.set", json!({"id": r, "props": {"name": "A"}})),
         crate::BatchStep::new("node.set", json!({"id": f, "props": {"name": "B"}})),
@@ -259,7 +259,7 @@ fn a_group_of_commands_syncs_as_one_step() {
     room.s(0).execute("edit.undo", &json!({})).unwrap();
     room.settle();
     room.check();
-    assert!(room.server.replica() == &start, "all three are taken back");
+    assert!(room.server.kdm_state() == &start, "all three are taken back");
 }
 
 #[test]
@@ -267,7 +267,7 @@ fn an_undo_waits_for_its_edit_and_shows_at_once() {
     let mut room = Room::new(base(), 2, 6);
     let (_, r) = frame_and_rect(room.server.document());
     let old = room.server.document().node(r).unwrap().name.clone();
-    let start = room.server.replica().clone();
+    let start = room.server.kdm_state().clone();
     room.s(0).execute("node.set", &json!({"id": r, "props": {"name": "Quick"}})).unwrap();
     room.s(0).execute("edit.undo", &json!({})).unwrap();
     assert_eq!(room.s(0).doc().unwrap().node(r).unwrap().name, old, "shown at once");
@@ -275,7 +275,7 @@ fn an_undo_waits_for_its_edit_and_shows_at_once() {
     assert_eq!(room.people[0].up.len(), 1, "only the edit goes out until it is confirmed");
     room.settle();
     room.check();
-    assert!(room.server.replica() == &start);
+    assert!(room.server.kdm_state() == &start);
 }
 
 #[test]

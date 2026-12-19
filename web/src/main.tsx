@@ -44,11 +44,11 @@ const alone = window.setTimeout(() => {
   root.render(<div className="kui-alone">{t('noHost')}</div>)
 }, 3000)
 
-// `replica`: engine contract 2. The `.kdesign` file carries the design's content; the host keeps its
-// history (the replica) and relays changes between people editing one design (Kit UI protocol
+// `kdm-state`: engine contract 2. The `.kdesign` file carries the design's content; the host keeps its
+// history (the KDM state) and relays changes between people editing one design (Kit UI protocol
 // section 7). `checkpoints`: saved versions are the host's checkpoints of that history (section 7m).
 // The SDK announces live-editing after opening the engine against a host that offers it.
-void connectHost({ id: 'kit.design', version: manifest.version, capabilities: ['ai', 'replica', 'checkpoints', 'presence', 'lease', 'history-authors'], brand: manifest.ui?.brand, display: manifest.ui?.display, ui: KIT_UI, exports: manifest.exports, exportData: manifest.agent.export.data, agent: manifest.agent }).then(async (host) => {
+void connectHost({ id: 'kit.design', version: manifest.version, capabilities: ['ai', 'kdm-state', 'checkpoints', 'presence', 'lease', 'history-authors'], brand: manifest.ui?.brand, display: manifest.ui?.display, ui: KIT_UI, exports: manifest.exports, exportData: manifest.agent.export.data, agent: manifest.agent }).then(async (host) => {
   window.clearTimeout(alone)
   const show = async (locale: string) => {
     const strings = await loadStrings(locale)

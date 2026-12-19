@@ -118,7 +118,7 @@ impl Session {
         self.undo_in(scope)
     }
 
-    /// Undo the newest step of `scope` (KitModel M12a): with a replica, wherever it is in the
+    /// Undo the newest step of `scope` (KitModel M12a): with a KDM state, wherever it is in the
     /// history, keeping the other scope's later steps ([`crate::kdm`]); without one, only when it
     /// is the newest step of all.
     pub fn undo_in(&mut self, scope: UndoScope) -> Result<bool> {

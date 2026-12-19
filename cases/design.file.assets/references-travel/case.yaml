@@ -2,7 +2,7 @@ format: 1
 id: design.file.assets/references-travel
 feature: design.file.assets
 intent: >-
-  A placed image's change names its asset and carries no bytes; the other replica asks for the
+  A placed image's change names its asset and carries no bytes; the other KDM state asks for the
   bytes, refuses bytes that do not hash to the reference and draws the image once it is handed
   them; the blob bundles are empty and a bundle with bytes is refused.
 layer: gate

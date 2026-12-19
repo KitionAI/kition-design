@@ -53,10 +53,10 @@ fn the_schema_declares_the_reserved_comment_types() {
 }
 
 #[test]
-fn a_document_round_trips_through_a_replica() {
+fn a_document_round_trips_through_a_kdm_state() {
     let doc = Arc::new(sample());
     let session = DesignSession::create(&doc, &Origin::system("create")).unwrap();
-    let (back, _) = read_document(session.replica(), session.blobs()).unwrap();
+    let (back, _) = read_document(session.kdm_state(), session.blobs()).unwrap();
     assert!(same_content(&back, &doc), "{:#?}\n---\n{:#?}", back, doc);
 }
 
@@ -74,7 +74,7 @@ fn structure_edits_round_trip_and_undo_keeps_the_other_scope() {
     d.take_dirty();
     let moved = Arc::new(d);
     s.record(&person(), &moved).unwrap();
-    let (back, _) = read_document(s.replica(), s.blobs()).unwrap();
+    let (back, _) = read_document(s.kdm_state(), s.blobs()).unwrap();
     assert!(same_content(&back, &moved));
 
     // The agent renames the page.
@@ -97,7 +97,7 @@ fn structure_edits_round_trip_and_undo_keeps_the_other_scope() {
 }
 
 #[test]
-fn the_file_entries_reopen_the_replica() {
+fn the_file_entries_reopen_the_kdm_state() {
     let doc = Arc::new(sample());
     let mut s = DesignSession::create(&doc, &Origin::system("create")).unwrap();
     let mut d = (**s.document()).clone();
@@ -131,7 +131,7 @@ fn the_document_at_a_saved_version_is_read_from_its_snapshot() {
     assert_eq!(s.document_at(&before).unwrap().node(page).unwrap().name, was, "the design as it was then");
     assert_eq!(s.document_at(&s.snapshot().unwrap()).unwrap().node(page).unwrap().name, "Edited");
     // A file's content (no version) reads too.
-    assert_eq!(s.document_at(&s.replica().content_snapshot().unwrap()).unwrap().node(page).unwrap().name, "Edited");
+    assert_eq!(s.document_at(&s.kdm_state().content_snapshot().unwrap()).unwrap().node(page).unwrap().name, "Edited");
     assert_eq!(s.state_hash().unwrap(), hash, "reading a version changes nothing");
     // Another document's snapshot is refused.
     let other = DesignSession::create(&doc, &Origin::system("create")).unwrap();
@@ -168,7 +168,7 @@ fn library_links_are_objects() {
     assert_eq!(ids.len(), 2, "{ids:?}");
     assert!(ids.contains(&"lib-a") && ids.contains(&"lib-b"));
     assert!(same_content(a.document(), b.document()));
-    let (back, _) = read_document(a.replica(), a.blobs()).unwrap();
+    let (back, _) = read_document(a.kdm_state(), a.blobs()).unwrap();
     assert_eq!(back.libraries.enabled, a.document().libraries.enabled);
     assert_eq!(back.libraries.enabled.iter().find(|l| l.id == "lib-a").map(|l| l.path.as_str()), Some("../libraries/A.kdesign"));
 
@@ -187,14 +187,14 @@ fn library_links_are_objects() {
     assert!(links.iter().all(|l| l.id != "lib-a"));
     assert_eq!(links.iter().find(|l| l.id == "lib-b").map(|l| l.path.as_str()), Some("moved/B.kdesign"));
     // The settings register no longer holds the links.
-    let settings = a.replica().map_entries(&crate::root_id(), "settings").unwrap();
+    let settings = a.kdm_state().map_entries(&crate::root_id(), "settings").unwrap();
     assert!(settings.iter().all(|(k, v)| k != "libraries" || v.get("enabled").is_none_or(|e| e.as_array().is_some_and(Vec::is_empty))));
 }
 
-/// A change written straight to the replica by a peer that does not run the engine (a headless
+/// A change written straight to the KDM state by a peer that does not run the engine (a headless
 /// agent's `model.batch`, another build): the state of `s`, plus what `f` writes.
 fn peer_write(s: &DesignSession, f: impl FnOnce(&mut kition_kit::kdm::Tx<'_>) -> crate::KdmResult<()>) -> Vec<u8> {
-    let mut peer = kition_kit::kdm::Replica::load(schema().unwrap(), &s.snapshot().unwrap(), kition_kit::kdm::ActorId::random()).unwrap();
+    let mut peer = kition_kit::kdm::KdmState::load(schema().unwrap(), &s.snapshot().unwrap(), kition_kit::kdm::ActorId::random()).unwrap();
     let since = peer.version();
     peer.transact(&Origin::agent("agent:test"), f).unwrap();
     peer.export_changes(&since).unwrap()
@@ -206,7 +206,7 @@ fn named(s: &DesignSession, name: &str) -> NodeId {
 
 /// Node registers are `json`, so the KDM takes any value. A register (or a setting)
 /// the engine cannot read leaves that register unset in the view and the rest of the document as
-/// it is, for every replica, instead of failing the whole read (which dropped the replica).
+/// it is, for every KDM state, instead of failing the whole read (which dropped the KDM state).
 #[test]
 fn a_register_that_does_not_read_leaves_the_rest_of_the_document() {
     let doc = Arc::new(sample());
@@ -226,7 +226,7 @@ fn a_register_that_does_not_read_leaves_the_rest_of_the_document() {
     let f = v.node(frame).unwrap();
     assert!(matches!(f.kind, NodeKind::Frame) && f.children.contains(&rect), "an unreadable kind reads as a frame: {:?}", f.kind);
     assert_eq!(v.name, "Sample");
-    // The replica reopens (a saved file with the value), and reads the same everywhere.
+    // The KDM state reopens (a saved file with the value), and reads the same everywhere.
     let back = DesignSession::open(&s.snapshot().unwrap(), &[], s.blobs().clone()).unwrap();
     assert!(same_content(back.document(), &v));
     // Local edits keep recording.
@@ -303,18 +303,18 @@ fn a_thread_anchor_holds_only_the_shared_keys() {
     let object = |id: NodeId| s.ids().node_object(id).unwrap().as_str().to_owned();
     for (id, on, node) in [(7, object(frame), None), (1007, object(page), None), (1008, object(page), Some(999_999))] {
         let thread = &s.ids().threads.get(&id).unwrap().object;
-        assert_eq!(s.replica().get(thread, "key").unwrap().as_u64(), Some(id));
-        let anchor = s.replica().get(thread, "anchor").unwrap();
+        assert_eq!(s.kdm_state().get(thread, "key").unwrap().as_u64(), Some(id));
+        let anchor = s.kdm_state().get(thread, "anchor").unwrap();
         let keys: Vec<&str> = anchor.as_object().unwrap().keys().map(String::as_str).collect();
         assert_eq!(keys, ["ids", "page", "point"], "thread {id}: {anchor}");
         assert_eq!(anchor["ids"], serde_json::json!([on]), "thread {id}");
         assert_eq!(anchor["page"], serde_json::json!(page.0.to_string()), "thread {id}");
         assert_eq!((anchor["point"]["x"].as_f64(), anchor["point"]["y"].as_f64()), (Some(10.0), Some(20.0)), "thread {id}");
-        let props = s.replica().get(thread, "props").unwrap();
+        let props = s.kdm_state().get(thread, "props").unwrap();
         assert_eq!(props.get("node").and_then(serde_json::Value::as_u64), node, "thread {id}: {props}");
         assert!(node.is_some() || props.is_null(), "thread {id}: no props without a lost layer");
     }
-    let (back, _) = read_document(s.replica(), s.blobs()).unwrap();
+    let (back, _) = read_document(s.kdm_state(), s.blobs()).unwrap();
     let mut anchors: Vec<(u64, Option<NodeId>)> = back.comments.iter().map(|c| (c.id, c.anchor)).collect();
     anchors.sort();
     assert_eq!(anchors, vec![(7, Some(frame)), (1007, None), (1008, Some(NodeId(999_999)))]);
@@ -343,17 +343,17 @@ fn a_thread_quote_is_in_its_anchor_and_reads_back() {
     }
     let doc = Arc::new(doc);
     let s = DesignSession::create(&doc, &Origin::system("create")).unwrap();
-    let anchor = |id: u64| s.replica().get(&s.ids().threads.get(&id).unwrap().object, "anchor").unwrap();
+    let anchor = |id: u64| s.kdm_state().get(&s.ids().threads.get(&id).unwrap().object, "anchor").unwrap();
     assert_eq!(anchor(7)["quote"], serde_json::json!("open at nine"));
     assert!(anchor(8).get("quote").is_none(), "{}", anchor(8));
-    let (back, _) = read_document(s.replica(), s.blobs()).unwrap();
+    let (back, _) = read_document(s.kdm_state(), s.blobs()).unwrap();
     let quotes: Vec<(u64, &str)> = back.comments.iter().map(|c| (c.id, c.quote.as_str())).collect();
     assert_eq!(quotes, vec![(7, "open at nine"), (8, "")]);
 }
 
 /// Limit closed (F18): two replies by one author within one second keep their own
 /// objects by their message ids. A deletes the first, then B edits the second: the second keeps
-/// B's edit and the first is gone, on both replicas.
+/// B's edit and the first is gone, on both KDM states.
 #[test]
 fn same_second_replies_by_one_author_keep_their_own_objects() {
     let mut doc = sample();
@@ -586,7 +586,7 @@ fn a_layer_created_without_a_key_gets_one() {
     assert_eq!(reopened.state_hash().unwrap(), s.state_hash().unwrap(), "the repair is done once");
 }
 
-/// A draft of `doc`'s replica (a replica of its snapshot) and the version it was made at.
+/// A draft of `doc`'s KDM state (a KDM state of its snapshot) and the version it was made at.
 fn draft_of(doc: &DesignSession) -> (DesignSession, Version) {
     (DesignSession::open(&doc.snapshot().unwrap(), &[], doc.blobs().clone()).unwrap(), doc.version())
 }
@@ -614,8 +614,8 @@ fn a_draft_deleting_the_other_of_the_last_two_pages_leaves_one_page() {
     assert!(!pages.contains(&v.pages[0]), "a new page: {:?}", v.pages);
     let page = v.node(v.pages[0]).unwrap();
     assert!(page.is_page() && page.children.is_empty() && !v.is_divider(page.id));
-    let (back, _) = read_document(a.replica(), a.blobs()).unwrap();
-    assert!(same_content(&back, v), "the view is what the replica holds");
+    let (back, _) = read_document(a.kdm_state(), a.blobs()).unwrap();
+    assert!(same_content(&back, v), "the view is what the KDM state holds");
     // The page is a layer like any other: a later repair leaves it alone.
     let hash = a.state_hash().unwrap();
     let reopened = DesignSession::open(&a.snapshot().unwrap(), &[], a.blobs().clone()).unwrap();
@@ -637,7 +637,7 @@ fn a_draft_adding_a_library_the_document_added_meanwhile_keeps_one_link() {
     a.merge_changes(&draft.export_changes(&base).unwrap(), &person()).unwrap().1.unwrap();
     let links = &a.document().libraries.enabled;
     assert_eq!(links.iter().map(|l| (l.id.as_str(), l.path.as_str())).collect::<Vec<_>>(), [("lib-c", "C.kdesign")], "{links:?}");
-    let r = a.replica();
+    let r = a.kdm_state();
     assert_eq!(r.list(&crate::root_id(), "libraries").unwrap().len(), 1);
     assert_eq!(r.objects_of_type("Library").len(), 1, "the other link object is deleted");
 }

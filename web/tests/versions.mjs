@@ -1,9 +1,9 @@
 // Saved versions through the host's checkpoints, in a real browser: node tests/versions.mjs [chromium|webkit]
-// The development host keeps the replica and its checkpoints (`?checkpoints=1`, Kit UI protocol
+// The development host keeps the KDM state and its checkpoints (`?checkpoints=1`, Kit UI protocol
 // section 7m). Saves two versions, reloads the document (both are still listed: nothing about them
-// is in the file or the replica), renames, deletes by identity (two versions with one title),
+// is in the file or the KDM state), renames, deletes by identity (two versions with one title),
 // restores one (the content is what it was) and undoes the restore. A file opened without its
-// stored replica still lists and shows its versions: each checkpoint carries its own snapshot.
+// stored KDM state still lists and shows its versions: each checkpoint carries its own snapshot.
 import { chromium, webkit } from 'playwright'
 import { createServer } from 'vite'
 import { evidence } from './evidence.mjs'
@@ -87,7 +87,7 @@ try {
   step('the design changed between the versions', first.includes('Version A') && second.includes('Version B') && !first.includes('Version B'), JSON.stringify(second))
   step('saves a second version', await save('Second'))
   const recorded = await labelled()
-  step('both are the kit\'s, newest first, at the replica versions saved', recorded.length === 2 && recorded[0].label === 'Second' && recorded[1].label === 'First' && recorded.every((c) => c.origin === 'kit' && c.version), JSON.stringify(recorded))
+  step('both are the kit\'s, newest first, at the KDM state versions saved', recorded.length === 2 && recorded[0].label === 'Second' && recorded[1].label === 'First' && recorded.every((c) => c.origin === 'kit' && c.version), JSON.stringify(recorded))
   const names = await page.evaluate((path) => {
     // The file's members (a zip's central directory): nothing about versions.
     const data = new Uint8Array(window.devHost.files.get(path).bytes)
@@ -146,7 +146,7 @@ try {
   await fromEdit('edit.redo')
   step('and redo restores it again', await until(async () => JSON.stringify(await layers()) === JSON.stringify(first)))
 
-  // The file opened without its stored replica: the checkpoint carries its own snapshot, so the
+  // The file opened without its stored KDM state: the checkpoint carries its own snapshot, so the
   // version is still listed and shows the content it holds.
   await page.evaluate((path) => window.devHost.open(path, window.devHost.files.get(path).bytes.slice(0)), PATH)
   await ready()

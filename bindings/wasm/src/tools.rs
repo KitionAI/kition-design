@@ -191,7 +191,7 @@ impl DesignDocument {
 
     /// The answer after an event: what the host must do, the overlays, the cursor.
     pub(crate) fn respond(&mut self, tool_before: ToolId, zoom: f64) -> ToolResponse {
-        // What the event changed goes to the document's replica now (engine contract 2).
+        // What the event changed goes to the document's KDM state now (engine contract 2).
         self.session.sync_kdm();
         if !self.session.tool.busy() {
             self.held = None;

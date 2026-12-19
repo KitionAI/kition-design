@@ -15,7 +15,7 @@ fn command_carries_import_bytes(id: &str, params: &Value) -> bool {
 
 impl Session {
     /// Run a command by id. Mutations become one undo step; a failure or panic leaves the document
-    /// as it was. At the top level, what it changed is then written to the document's replica
+    /// as it was. At the top level, what it changed is then written to the document's KDM state
     /// ([`crate::kdm`]).
     pub fn execute(&mut self, id: &str, params: &Value) -> Result<Value> {
         self.kdm_depth += 1;

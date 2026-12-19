@@ -11,21 +11,21 @@ use kition_kit::kdm::Origin;
 use serde_json::json;
 
 fn model(doc: &mut DesignDocument) -> serde_json::Value {
-    kition_kit::session::model::Exchange::new().replica(doc).unwrap().state_json().unwrap()
+    kition_kit::session::model::Exchange::new().kdm_state(doc).unwrap().state_json().unwrap()
 }
 
 #[test]
-fn deleting_a_parent_records_its_children_without_resetting_the_replica() {
+fn deleting_a_parent_records_its_children_without_resetting_the_kdm_state() {
     let mut doc = DesignDocument::create("Delete.kdesign", 320, 240).unwrap();
     let frame = doc.inspect().unwrap()["tree"][0]["id"].as_u64().unwrap();
     for x in 0..5 {
         doc.execute("node.add", json!({"kind":"rectangle","parent":frame,"x":x*20,"y":10,"width":10,"height":10})).unwrap();
     }
     let before = doc.session().ds().unwrap().doc.clone();
-    let mut replica = DesignSession::create(&before, &Origin::system("fixture")).unwrap();
+    let mut kdm_state = DesignSession::create(&before, &Origin::system("fixture")).unwrap();
     let mut after = (*before).clone();
     after.remove(NodeId(frame)).unwrap();
-    replica.record(&Origin::agent("delete"), &Arc::new(after)).unwrap();
+    kdm_state.record(&Origin::agent("delete"), &Arc::new(after)).unwrap();
     let identity = doc.doc_id();
     doc.execute("edit.delete", json!({"ids":[frame]})).unwrap();
     assert_eq!(doc.session().kdm_resets(), 0);
@@ -62,10 +62,10 @@ fn command_receipts_equal_the_saved_files_difference_on_fixtures() {
         for (command, params) in commands {
             let before = model(&mut doc);
             let mut exchange = kition_kit::session::model::Exchange::new();
-            let since = exchange.replica(&mut doc).unwrap().version();
+            let since = exchange.kdm_state(&mut doc).unwrap().version();
             exchange.batch(&mut doc, &json!({"ops":[{"op":"command","id":command,"params":params}]}), false).unwrap();
             // Public receipts omit the journal's private $was deletion snapshots.
-            let receipt = exchange.replica(&mut doc).unwrap().changes_since(&since).unwrap().without_texts().to_json();
+            let receipt = exchange.kdm_state(&mut doc).unwrap().changes_since(&since).unwrap().without_texts().to_json();
             let memory = model(&mut doc);
             let engine_memory = doc.session().doc().unwrap().clone();
             let bytes = doc.save_file(None).unwrap();

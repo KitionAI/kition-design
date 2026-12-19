@@ -1,4 +1,4 @@
-//! Replica to `Document`: the view the engine edits.
+//! KDM state to `Document`: the view the engine edits.
 //!
 //! [`read_with`] reuses a previous view: a layer whose object did not change and whose place in
 //! the tree is the same keeps its `Arc` (and the caches the renderer hangs on it); one whose
@@ -12,7 +12,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::sync::Arc;
 
 use kition_design_doc::{Comment, DevSnapshot, Document, ImageData, LibraryLink, Node, NodeId, NodeKind, Style, Variable, Variables};
-use kition_kit::kdm::{KdmError, ObjectId, Replica};
+use kition_kit::kdm::{KdmError, KdmState, ObjectId};
 use kition_kit::session::BlobSource;
 use serde_json::{Map, Value, json};
 
@@ -32,16 +32,16 @@ pub struct Reuse<'a> {
 }
 
 /// Reads the whole document.
-pub fn read_document(replica: &Replica, blobs: &dyn BlobSource) -> KdmResult<(Document, Ids)> {
-    read_with(replica, blobs, None)
+pub fn read_document(kdm_state: &KdmState, blobs: &dyn BlobSource) -> KdmResult<(Document, Ids)> {
+    read_with(kdm_state, blobs, None)
 }
 
-fn registers<'f>(replica: &Replica, object: &ObjectId, names: &[&'f str]) -> KdmResult<BTreeMap<&'f str, Value>> {
-    names.iter().map(|name| Ok((*name, replica.get(object, name)?))).collect()
+fn registers<'f>(kdm_state: &KdmState, object: &ObjectId, names: &[&'f str]) -> KdmResult<BTreeMap<&'f str, Value>> {
+    names.iter().map(|name| Ok((*name, kdm_state.get(object, name)?))).collect()
 }
 
-/// `doc` without what the replica does not hold (the current page, the published library, who has
-/// read the comments) and with its texts in the one form the replica gives them, for comparing a
+/// `doc` without what the KDM state does not hold (the current page, the published library, who has
+/// read the comments) and with its texts in the one form the KDM state gives them, for comparing a
 /// view with the engine's document.
 pub(crate) fn comparable(doc: &Document) -> Document {
     let mut d = doc.clone();
@@ -50,7 +50,7 @@ pub(crate) fn comparable(doc: &Document) -> Document {
     for c in &mut d.comments {
         c.read_by = None;
     }
-    // The replica lists only the images the design uses, by hash: their bytes are the host's
+    // The KDM state lists only the images the design uses, by hash: their bytes are the host's
     // (a hash names one content), so whether the engine holds them yet is no difference.
     let used = kition_design_doc::used_images(&d);
     d.images.retain(|hash, _| used.contains(hash));
@@ -74,16 +74,16 @@ pub(crate) fn comparable(doc: &Document) -> Document {
 
 /// A layer's paint and effect objects and items, list by list ([`LISTS`]): the live objects in
 /// order, each once.
-fn read_items(replica: &Replica, object: &ObjectId) -> KdmResult<[Vec<(ObjectId, Item)>; 3]> {
+fn read_items(kdm_state: &KdmState, object: &ObjectId) -> KdmResult<[Vec<(ObjectId, Item)>; 3]> {
     let mut out: [Vec<(ObjectId, Item)>; 3] = Default::default();
     for (slot, (field, _, value_field)) in LISTS.iter().enumerate() {
         let mut seen = BTreeSet::new();
-        for o in replica.list(object, field)? {
-            if !replica.exists(&o) || !seen.insert(o.clone()) {
+        for o in kdm_state.list(object, field)? {
+            if !kdm_state.exists(&o) || !seen.insert(o.clone()) {
                 continue;
             }
-            let value = replica.get(&o, value_field)?;
-            let bound: BTreeMap<String, Value> = replica.map_entries(&o, BOUND)?.into_iter().collect();
+            let value = kdm_state.get(&o, value_field)?;
+            let bound: BTreeMap<String, Value> = kdm_state.map_entries(&o, BOUND)?.into_iter().collect();
             if let Some(list) = out.get_mut(slot) {
                 list.push((o, Item { value, bound }));
             }
@@ -96,14 +96,14 @@ fn read_items(replica: &Replica, object: &ObjectId) -> KdmResult<[Vec<(ObjectId,
 /// layer, its ready-for-dev snapshot and its item objects (those of a list that did not read are
 /// left out).
 pub(crate) fn read_node(
-    replica: &Replica,
+    kdm_state: &KdmState,
     object: &ObjectId,
     key: NodeId,
     parent: Option<NodeId>,
     kids: Vec<NodeId>,
 ) -> KdmResult<(Node, Option<Value>, [Vec<ObjectId>; 3])> {
-    let mut regs = registers(replica, object, NODE_REGISTERS)?;
-    let lists = read_items(replica, object)?;
+    let mut regs = registers(kdm_state, object, NODE_REGISTERS)?;
+    let lists = read_items(kdm_state, object)?;
     for ((field, _, _), list) in LISTS.iter().zip(&lists) {
         if !list.is_empty() {
             regs.insert(*field, Value::Array(list.iter().map(|(_, item)| items::engine_paint(&item.value)).collect()));
@@ -122,21 +122,21 @@ pub(crate) fn read_node(
         }
     }
     if let NodeKind::Text(t) = &mut node.kind {
-        let runs = replica.text_delta(object, "text")?;
+        let runs = kdm_state.text_delta(object, "text")?;
         text::apply_runs(t, &runs);
     }
     Ok((node, snapshot, objects))
 }
 
 /// Reads the document, reusing `reuse`'s view where its objects did not change.
-pub fn read_with(replica: &Replica, blobs: &dyn BlobSource, reuse: Option<Reuse<'_>>) -> KdmResult<(Document, Ids)> {
+pub fn read_with(kdm_state: &KdmState, blobs: &dyn BlobSource, reuse: Option<Reuse<'_>>) -> KdmResult<(Document, Ids)> {
     let root = root_id();
     let mut ids = Ids::default();
 
     // Settings: the document's own values (the ballots gathered from their keys).
     let mut shell: Map<String, Value> = Map::new();
     let mut ballots: Map<String, Value> = Map::new();
-    for (key, value) in replica.map_entries(&root, "settings")? {
+    for (key, value) in kdm_state.map_entries(&root, "settings")? {
         match key.strip_prefix(VOTES) {
             Some(voter) => {
                 ballots.insert(voter.to_owned(), value);
@@ -166,15 +166,15 @@ pub fn read_with(replica: &Replica, blobs: &dyn BlobSource, reuse: Option<Reuse<
     let items_changed: BTreeSet<NodeId> =
         reuse.as_ref().map(|r| r.changed.iter().filter_map(|o| r.ids.item_owner.get(o).copied()).collect()).unwrap_or_default();
     let changed = |o: &ObjectId| reuse.as_ref().is_none_or(|r| r.changed.contains(o) || r.ids.node_of(o).is_some_and(|k| items_changed.contains(&k)));
-    let entries = replica.tree(&root, "nodes")?;
-    let store_entries = replica.tree(&root, STORE_TREE)?;
+    let entries = kdm_state.tree(&root, "nodes")?;
+    let store_entries = kdm_state.tree(&root, STORE_TREE)?;
     let mut parent_of: HashMap<NodeId, Option<NodeId>> = HashMap::with_capacity(entries.len() + store_entries.len());
     let mut children: HashMap<NodeId, Vec<NodeId>> = HashMap::new();
     let mut roots: Vec<NodeId> = Vec::new();
     let mut order: Vec<(NodeId, ObjectId)> = Vec::with_capacity(entries.len() + store_entries.len());
     // The store's root: the setting's id; one the repair gives (V10) when its layers outlive the
     // setting.
-    let has_store_layers = store_entries.iter().any(|e| replica.exists(&e.object));
+    let has_store_layers = store_entries.iter().any(|e| kdm_state.exists(&e.object));
     let store = match doc.libraries.store {
         Some(s) => Some(s),
         None if has_store_layers || store_page.is_some() => Some(store::repair_store_key()),
@@ -188,13 +188,13 @@ pub fn read_with(replica: &Replica, blobs: &dyn BlobSource, reuse: Option<Reuse<
         for entry in tree {
             // A layer whose object was deleted (a delete merged with a concurrent edit): skipped with
             // everything under it.
-            if !replica.exists(&entry.object) {
+            if !kdm_state.exists(&entry.object) {
                 continue;
             }
             let known = reuse.as_ref().filter(|_| !changed(&entry.object)).and_then(|r| r.ids.node_of(&entry.object));
             let key = match known {
                 Some(k) => k,
-                None => match crate::ids::key_node(&replica.get(&entry.object, "key")?) {
+                None => match crate::ids::key_node(&kdm_state.get(&entry.object, "key")?) {
                     Some(k) => k,
                     None => continue,
                 },
@@ -260,7 +260,7 @@ pub fn read_with(replica: &Replica, blobs: &dyn BlobSource, reuse: Option<Reuse<
                 }
             }
             None => {
-                let (node, snapshot, objects) = read_node(replica, object, *key, parent, kids)?;
+                let (node, snapshot, objects) = read_node(kdm_state, object, *key, parent, kids)?;
                 ids.set_items(*key, objects);
                 if let Some(s) = snapshot.and_then(|s| serde_json::from_value::<DevSnapshot>(s).ok()) {
                     doc.dev_snapshots.insert(*key, Arc::new(s));
@@ -282,18 +282,18 @@ pub fn read_with(replica: &Replica, blobs: &dyn BlobSource, reuse: Option<Reuse<
     doc.pages = roots.iter().copied().filter(|r| Some(*r) != store && page_kind.contains(r)).collect();
     doc.put_nodes_raw(nodes);
 
-    doc.styles = read_styles(replica, &mut ids)?;
-    doc.variables = read_variables(replica, &mut ids)?;
-    doc.images = read_images(replica, blobs, &mut ids, reuse.as_ref().map(|r| r.view))?;
-    doc.comments = read_comments(replica, &mut ids)?;
+    doc.styles = read_styles(kdm_state, &mut ids)?;
+    doc.variables = read_variables(kdm_state, &mut ids)?;
+    doc.images = read_images(kdm_state, blobs, &mut ids, reuse.as_ref().map(|r| r.view))?;
+    doc.comments = read_comments(kdm_state, &mut ids)?;
     if let Some(view) = reuse.as_ref().map(|r| r.view) {
         keep_read_state(&mut doc.comments, &view.comments);
     }
-    let links = read_libraries(replica, &mut ids)?;
+    let links = read_libraries(kdm_state, &mut ids)?;
     if links != doc.libraries.enabled {
         doc.libraries_mut().enabled = links;
     }
-    let copies = read_copies(replica, &mut ids)?;
+    let copies = read_copies(kdm_state, &mut ids)?;
     if !copies.is_empty() {
         store::set_rows(doc.libraries_mut(), copies);
     }
@@ -329,14 +329,14 @@ fn settings_from(shell: Map<String, Value>) -> KdmResult<Document> {
     serde_json::from_value(Value::Object(kept)).map_err(|e| kdm_err(format!("document settings: {e}")))
 }
 
-fn read_styles(replica: &Replica, ids: &mut Ids) -> KdmResult<Vec<Style>> {
+fn read_styles(kdm_state: &KdmState, ids: &mut Ids) -> KdmResult<Vec<Style>> {
     let mut out = Vec::new();
-    for object in replica.list(&root_id(), "styles")? {
-        let Some(key) = replica.get(&object, "key")?.as_str().map(str::to_owned) else { continue };
+    for object in kdm_state.list(&root_id(), "styles")? {
+        let Some(key) = kdm_state.get(&object, "key")?.as_str().map(str::to_owned) else { continue };
         if ids.styles.contains_key(&key) {
             continue;
         }
-        let regs = registers(replica, &object, &["name", "value", "props"])?;
+        let regs = registers(kdm_state, &object, &["name", "value", "props"])?;
         let Ok(style) = fields::style_from(&key, &regs) else { continue };
         ids.styles.insert(key, object);
         out.push(style);
@@ -344,22 +344,22 @@ fn read_styles(replica: &Replica, ids: &mut Ids) -> KdmResult<Vec<Style>> {
     Ok(out)
 }
 
-fn read_variables(replica: &Replica, ids: &mut Ids) -> KdmResult<Variables> {
+fn read_variables(kdm_state: &KdmState, ids: &mut Ids) -> KdmResult<Variables> {
     let mut vars = Variables::default();
-    for object in replica.list(&root_id(), "collections")? {
-        let Some(key) = replica.get(&object, "key")?.as_str().map(str::to_owned) else { continue };
+    for object in kdm_state.list(&root_id(), "collections")? {
+        let Some(key) = kdm_state.get(&object, "key")?.as_str().map(str::to_owned) else { continue };
         if ids.collections.contains_key(&key) {
             continue;
         }
-        let regs = registers(replica, &object, &["name", "props"])?;
+        let regs = registers(kdm_state, &object, &["name", "props"])?;
         let mut entry = CollectionIds { object: object.clone(), modes: HashMap::new() };
         let mut modes = Vec::new();
-        for mode in replica.list(&object, "modes")? {
-            let Some(id) = replica.get(&mode, "key")?.as_str().map(str::to_owned) else { continue };
+        for mode in kdm_state.list(&object, "modes")? {
+            let Some(id) = kdm_state.get(&mode, "key")?.as_str().map(str::to_owned) else { continue };
             if entry.modes.contains_key(&id) {
                 continue;
             }
-            let name = replica.get(&mode, "name")?.as_str().unwrap_or_default().to_owned();
+            let name = kdm_state.get(&mode, "name")?.as_str().unwrap_or_default().to_owned();
             entry.modes.insert(id.clone(), mode);
             modes.push((id, name));
         }
@@ -367,13 +367,13 @@ fn read_variables(replica: &Replica, ids: &mut Ids) -> KdmResult<Variables> {
         ids.collections.insert(key, entry);
         vars.collections.push(collection);
     }
-    for object in replica.list(&root_id(), "variables")? {
-        let Some(key) = replica.get(&object, "key")?.as_str().map(str::to_owned) else { continue };
+    for object in kdm_state.list(&root_id(), "variables")? {
+        let Some(key) = kdm_state.get(&object, "key")?.as_str().map(str::to_owned) else { continue };
         if ids.variables.contains_key(&key) {
             continue;
         }
-        let regs = registers(replica, &object, &["name", "collection", "resolvedType", "props"])?;
-        let values = replica.map_entries(&object, "values")?;
+        let regs = registers(kdm_state, &object, &["name", "collection", "resolvedType", "props"])?;
+        let values = kdm_state.map_entries(&object, "values")?;
         let Ok(variable): Result<Variable, KdmError> = fields::variable_from(&key, &regs, values) else { continue };
         ids.variables.insert(key, object);
         vars.variables.push(variable);
@@ -381,21 +381,21 @@ fn read_variables(replica: &Replica, ids: &mut Ids) -> KdmResult<Variables> {
     Ok(vars)
 }
 
-/// The images the replica lists, each by its key (the id paints name it by). Their bytes are the
+/// The images the KDM state lists, each by its key (the id paints name it by). Their bytes are the
 /// host's assets, named by the image's `asset` reference: those the session's store holds
 /// (`blobs`, handed over by the editor) are read; one it does not hold yet reads with empty bytes
 /// and its pixel size, so the design keeps it (and draws nothing there) until the bytes arrive.
-fn read_images(replica: &Replica, blobs: &dyn BlobSource, ids: &mut Ids, view: Option<&Document>) -> KdmResult<BTreeMap<String, ImageData>> {
+fn read_images(kdm_state: &KdmState, blobs: &dyn BlobSource, ids: &mut Ids, view: Option<&Document>) -> KdmResult<BTreeMap<String, ImageData>> {
     let mut out = BTreeMap::new();
-    for object in replica.list(&root_id(), "images")? {
-        let Some(key) = replica.get(&object, "key")?.as_str().map(str::to_owned) else { continue };
+    for object in kdm_state.list(&root_id(), "images")? {
+        let Some(key) = kdm_state.get(&object, "key")?.as_str().map(str::to_owned) else { continue };
         ids.images.insert(key.clone(), object.clone());
         if let Some(img) = view.and_then(|v| v.images.get(&key)).filter(|img| !img.bytes.is_empty()) {
             out.insert(key, img.clone());
             continue;
         }
-        let dim = |k: &str| replica.get(&object, k).ok().and_then(|v| v.as_u64()).and_then(|v| u32::try_from(v).ok()).unwrap_or(0);
-        let asset: Option<crate::asset::AssetRef> = serde_json::from_value(replica.get(&object, "asset")?).ok();
+        let dim = |k: &str| kdm_state.get(&object, k).ok().and_then(|v| v.as_u64()).and_then(|v| u32::try_from(v).ok()).unwrap_or(0);
+        let asset: Option<crate::asset::AssetRef> = serde_json::from_value(kdm_state.get(&object, "asset")?).ok();
         let hash = asset.as_ref().and_then(|a| a.hash()).unwrap_or(&key);
         let bytes = blobs.get(hash).map(|b| b.to_vec()).unwrap_or_default();
         out.insert(key, ImageData { bytes: Arc::new(bytes), pixel_width: dim("pixelWidth"), pixel_height: dim("pixelHeight") });
@@ -424,11 +424,11 @@ fn read_store(id: NodeId, page: Option<&Value>, children: Vec<NodeId>, view: Opt
 }
 
 /// The records of the copies taken from libraries, in order (a kind and local id once: the first).
-fn read_copies(replica: &Replica, ids: &mut Ids) -> KdmResult<Vec<(String, Value)>> {
+fn read_copies(kdm_state: &KdmState, ids: &mut Ids) -> KdmResult<Vec<(String, Value)>> {
     let mut out = Vec::new();
-    for object in replica.list(&root_id(), COPIES)? {
+    for object in kdm_state.list(&root_id(), COPIES)? {
         let (Some(kind), Some(local)) =
-            (replica.get(&object, "kind")?.as_str().map(str::to_owned), replica.get(&object, "local")?.as_str().map(str::to_owned))
+            (kdm_state.get(&object, "kind")?.as_str().map(str::to_owned), kdm_state.get(&object, "local")?.as_str().map(str::to_owned))
         else {
             continue;
         };
@@ -436,21 +436,21 @@ fn read_copies(replica: &Replica, ids: &mut Ids) -> KdmResult<Vec<(String, Value
         if ids.copies.contains_key(&id) {
             continue;
         }
-        out.push((kind, replica.get(&object, "record")?));
+        out.push((kind, kdm_state.get(&object, "record")?));
         ids.copies.insert(id, object);
     }
     Ok(out)
 }
 
 /// The library links, in order (a library id once: the first).
-fn read_libraries(replica: &Replica, ids: &mut Ids) -> KdmResult<Vec<LibraryLink>> {
+fn read_libraries(kdm_state: &KdmState, ids: &mut Ids) -> KdmResult<Vec<LibraryLink>> {
     let mut out = Vec::new();
-    for object in replica.list(&root_id(), "libraries")? {
-        let Some(key) = replica.get(&object, "key")?.as_str().map(str::to_owned) else { continue };
+    for object in kdm_state.list(&root_id(), "libraries")? {
+        let Some(key) = kdm_state.get(&object, "key")?.as_str().map(str::to_owned) else { continue };
         if ids.libraries.contains_key(&key) {
             continue;
         }
-        let regs = registers(replica, &object, &["name", "path", "version"])?;
+        let regs = registers(kdm_state, &object, &["name", "path", "version"])?;
         out.push(fields::library_from(&key, &regs));
         ids.libraries.insert(key, object);
     }
@@ -477,19 +477,19 @@ pub(crate) fn keep_read_state(comments: &mut [Comment], view: &[Comment]) {
 
 /// The comment threads: free-standing `CommentThread` objects (KitModel M23: a commenter's change
 /// touches only comment objects, so no list of the root holds them), in the order of their object
-/// ids (made in time order: the order they were started in), every replica the same.
-fn read_comments(replica: &Replica, ids: &mut Ids) -> KdmResult<Vec<Comment>> {
+/// ids (made in time order: the order they were started in), every KDM state the same.
+fn read_comments(kdm_state: &KdmState, ids: &mut Ids) -> KdmResult<Vec<Comment>> {
     let mut out = Vec::new();
-    for object in replica.objects_of_type("CommentThread") {
-        let anchor = replica.get(&object, "anchor")?;
-        let props = replica.get(&object, "props")?;
-        let Some(key) = replica.get(&object, "key")?.as_u64() else { continue };
-        let resolved = replica.get(&object, "resolved")?.as_bool().unwrap_or(false);
+    for object in kdm_state.objects_of_type("CommentThread") {
+        let anchor = kdm_state.get(&object, "anchor")?;
+        let props = kdm_state.get(&object, "props")?;
+        let Some(key) = kdm_state.get(&object, "key")?.as_u64() else { continue };
+        let resolved = kdm_state.get(&object, "resolved")?.as_bool().unwrap_or(false);
         let mut messages = Vec::new();
         let mut objects = Vec::new();
-        for m in replica.list(&object, "comments")? {
-            let regs = registers(replica, &m, &["author", "name", "created", "edited", "reactions", "key"])?;
-            let body = replica.text(&m, "body")?;
+        for m in kdm_state.list(&object, "comments")? {
+            let regs = registers(kdm_state, &m, &["author", "name", "created", "edited", "reactions", "key"])?;
+            let body = kdm_state.text(&m, "body")?;
             messages.push(fields::message_from(&regs, body));
             objects.push(m);
         }

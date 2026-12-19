@@ -1,7 +1,7 @@
 //! The agent's drafts without an open editor (KHP A12 to A15; kition-kits `drafts.rs`, the path
 //! `kition mcp` and `kition gateway` take): `kit.json` declares `agent.drafts`, so the kit offers
 //! the draft tools, and the `kition-design` executable holds the draft over the Kit Process
-//! Protocol. The draft forks from the file's replica (`model.export`, then `model.open`), takes
+//! Protocol. The draft forks from the file's KDM state (`model.export`, then `model.open`), takes
 //! the agent's commands while the file stays as it was, is compared object by object
 //! (`model.describe`) with both sides drawn, and is merged (`model.save` of the draft) or
 //! discarded; a draft whose file changed since it forked is not merged over that change.
@@ -110,13 +110,13 @@ async fn a_draft_forks_compares_merges_and_discards_through_the_headless_kit() {
     let home = page_names(&original).iter().find(|(_, name)| name == "Home").map(|(id, _)| *id).unwrap();
     let second = page_names(&original).iter().find(|(_, name)| name == "Second").map(|(id, _)| *id).unwrap();
 
-    // The agent's edit goes to its draft, a replica the headless kit forked; the file is as it was.
+    // The agent's edit goes to its draft, a KDM state the headless kit forked; the file is as it was.
     let ran = f.rename_in_draft(home, "Drafted").await;
     assert_eq!(ran["draft"], true, "{ran}");
     assert_eq!(f.file(), original, "a draft leaves the file as it is");
     let listed = drafts::list(f.workspace.path());
     assert_eq!(listed.len(), 1, "{listed:?}");
-    assert_eq!(listed[0]["mode"], "replica", "the draft is a fork of the file's replica: {listed:?}");
+    assert_eq!(listed[0]["mode"], "replica", "the draft is a fork of the file's KDM state: {listed:?}");
     assert_eq!(listed[0]["stale"], false, "{listed:?}");
     assert_eq!(name_of(&f.inspected_names(true).await, home), "Drafted");
     assert_eq!(name_of(&f.inspected_names(false).await, home), "Home", "the file's design is unchanged");

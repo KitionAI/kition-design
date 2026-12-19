@@ -1,9 +1,9 @@
 //! The repair after a merge, an undo or a redo (engine contract 2 E14; `docs/features/kdm.md` section 5).
 //!
 //! Every rule depends on the state alone (never on who wrote what or in which order), so every
-//! replica writes the same repair and recognises another's as done. A repair drops, clears,
+//! KDM state writes the same repair and recognises another's as done. A repair drops, clears,
 //! renames or moves; it inserts only under an object id derived from the state (V8, V12), so
-//! replicas repairing one state make one object.
+//! KDM states repairing one state make one object.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
@@ -42,7 +42,7 @@ pub(crate) fn free_repair_key(text: &str, taken: impl Fn(NodeId) -> bool) -> Nod
 }
 
 /// Numeric tool ids share one namespace at the guard. Older documents can have a thread and
-/// layer with the same id. Repair before creating their first replica, using the saved id
+/// layer with the same id. Repair before creating their first KDM state, using the saved id
 /// (not a freshly allocated KDM object id) so independent imports agree.
 pub fn repair_comment_ids(doc: &mut Document) {
     let mut taken: BTreeSet<u64> = doc.ids().map(|n| n.0).chain(doc.comments.iter().map(|c| c.id)).collect();
@@ -96,7 +96,7 @@ pub fn validate(tx: &mut Tx<'_>, _changed: &BTreeSet<ObjectId>) -> Result<bool> 
 }
 
 /// The rules in a transaction: the repair of an open, an import, an undo or a redo in its own
-/// `system` transaction, and of a merge inside the merge's step (`Replica::merge_changes_repaired`,
+/// `system` transaction, and of a merge inside the merge's step (`KdmState::merge_changes_repaired`,
 /// so one undo takes both back). They read text fields through the transaction (V12 copies them).
 pub(crate) fn repair(tx: &mut Tx<'_>) -> KdmResult<bool> {
     let mut wrote = false;
@@ -312,7 +312,7 @@ fn roots_into_a_page(tx: &mut Tx<'_>, entries: Option<&[kition_kit::kdm::TreeEnt
 /// V10: layers in the library store but no store root named in the settings (an undo of the edit
 /// that made the store while another person added copies to it). The setting names a root under
 /// a key derived from nothing but the rule ([`store::repair_store_key`]), with the engine's new
-/// store's registers, so replicas repairing at once write the same values.
+/// store's registers, so KDM states repairing at once write the same values.
 fn keep_the_store(tx: &mut Tx<'_>, store_entries: &[kition_kit::kdm::TreeEntry]) -> KdmResult<bool> {
     if !store_entries.iter().any(|e| tx.exists(&e.object)) {
         return Ok(false);

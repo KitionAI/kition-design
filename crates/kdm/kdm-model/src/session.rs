@@ -1,17 +1,17 @@
-//! [`DesignSession`]: one document's replica, its view and its blobs, for the engine's command
+//! [`DesignSession`]: one document's KDM state, its view and its blobs, for the engine's command
 //! bridge (`docs/features/kdm.md` section 4).
 //!
 //! It is `kition_kit::session::KitSession`'s flow on concrete parts, as Kition Vector's and
-//! Design's sessions are: transactions with an origin, the replica's undo in scopes, the change
+//! Design's sessions are: transactions with an origin, the KDM state's undo in scopes, the change
 //! exchange, the repair after an import, an undo or a redo (and inside a merge's step), and the
-//! view patched from the replica. Edits are diff-bridged: the engine changes its own [`Document`] and
+//! view patched from the KDM state. Edits are diff-bridged: the engine changes its own [`Document`] and
 //! [`DesignSession::record`] writes what changed as one transaction, then adopts it as the view.
 
 use std::collections::BTreeSet;
 use std::sync::Arc;
 
 use kition_design_doc::Document;
-use kition_kit::kdm::{ActorId, DocId, KdmError, ObjectId, Origin, OriginKind, Replica, Tx, UndoOutcome, UndoScope, Version};
+use kition_kit::kdm::{ActorId, DocId, KdmError, KdmState, ObjectId, Origin, OriginKind, Tx, UndoOutcome, UndoScope, Version};
 use kition_kit::session::{BlobSource, KitError, MemoryBlobs};
 
 use crate::ids::Ids;
@@ -27,20 +27,20 @@ pub struct Planned {
     pub settings: Vec<String>,
 }
 
-/// One open document as a KDM replica and the engine's view of it.
+/// One open document as a KDM state and the engine's view of it.
 pub struct DesignSession {
-    replica: Replica,
+    kdm_state: KdmState,
     ordered: bool,
     view: Arc<Document>,
     ids: Ids,
     /// The image bytes this session holds, by hash: the host's assets, handed over by the editor
-    /// or brought by an import. Never in the replica, a change or a file.
+    /// or brought by an import. Never in the KDM state, a change or a file.
     blobs: MemoryBlobs,
 }
 
 impl std::fmt::Debug for DesignSession {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("DesignSession").field("doc", &self.replica.doc_id()).field("actor", &self.replica.actor()).finish_non_exhaustive()
+        f.debug_struct("DesignSession").field("doc", &self.kdm_state.doc_id()).field("actor", &self.kdm_state.actor()).finish_non_exhaustive()
     }
 }
 
@@ -50,10 +50,10 @@ pub fn undoable(origin: &Origin) -> bool {
     !matches!(origin.kind, OriginKind::System | OriginKind::Import)
 }
 
-/// [`Replica::transact`] with a kit error kept aside (the KDM's closure fails with a [`KdmError`]).
-fn transact(replica: &mut Replica, origin: &Origin, f: impl FnOnce(&mut Tx<'_>) -> Result<bool>) -> Result<bool> {
+/// [`KdmState::transact`] with a kit error kept aside (the KDM's closure fails with a [`KdmError`]).
+fn transact(kdm_state: &mut KdmState, origin: &Origin, f: impl FnOnce(&mut Tx<'_>) -> Result<bool>) -> Result<bool> {
     let mut kit_error = None;
-    let result = replica.transact(origin, |tx| {
+    let result = kdm_state.transact(origin, |tx| {
         f(tx).map_err(|error| match error {
             KitError::Kdm(error) => error,
             other => {
@@ -71,12 +71,12 @@ fn transact(replica: &mut Replica, origin: &Origin, f: impl FnOnce(&mut Tx<'_>) 
 
 /// The repair (rules V1 to V13) in a `system` transaction labelled `repair`, written only when
 /// there is something to repair: after an open, an import, an undo or a redo.
-fn repair(replica: &mut Replica) -> Result<()> {
+fn repair(kdm_state: &mut KdmState) -> Result<()> {
     let everything = BTreeSet::new();
-    transact(replica, &Origin::system("repair"), |tx| validate(tx, &everything)).map(|_| ())
+    transact(kdm_state, &Origin::system("repair"), |tx| validate(tx, &everything)).map(|_| ())
 }
 
-/// The repair as a merge runs it inside its transaction (`Replica::merge_changes_repaired`,
+/// The repair as a merge runs it inside its transaction (`KdmState::merge_changes_repaired`,
 /// `compare_changes_repaired`, `merged_state_repaired`): its writes are part of the merge's one
 /// step, so one undo gives back the exact state before the merge and one redo the repaired one.
 fn in_merge(tx: &mut Tx<'_>, _changed: &BTreeSet<ObjectId>) -> std::result::Result<(), KdmError> {
@@ -91,30 +91,30 @@ pub fn blobs_of(doc: &Document) -> MemoryBlobs {
 }
 
 impl DesignSession {
-    /// A new replica holding `document`, written in one creating transaction of `origin` (a
+    /// A new KDM state holding `document`, written in one creating transaction of `origin` (a
     /// `system` or `import` one: never an undo step). The view is `document` itself.
     pub fn create(document: &Arc<Document>, origin: &Origin) -> Result<Self> {
         let mut blobs = MemoryBlobs::default();
         let mut ids = Ids::default();
-        let (mut replica, ()) =
-            Replica::create_with(schema()?, DocId::new(), ActorId::random(), origin, |tx| write_document(tx, document, &mut ids, &mut blobs))
+        let (mut kdm_state, ()) =
+            KdmState::create_with(schema()?, DocId::new(), ActorId::random(), origin, |tx| write_document(tx, document, &mut ids, &mut blobs))
                 .map_err(kit_err)?;
-        replica.take_changed();
-        Ok(Self { replica, ordered: false, view: document.clone(), ids, blobs })
+        kdm_state.take_changed();
+        Ok(Self { kdm_state, ordered: false, view: document.clone(), ids, blobs })
     }
 
     /// Opens a snapshot (or a full change export) and the changes logged after it, in order, as
-    /// a new replica of a fresh actor; `blobs` holds what they reference. The state is repaired
+    /// a new KDM state of a fresh actor; `blobs` holds what they reference. The state is repaired
     /// once, so a file a merge left inconsistent opens consistent.
     pub fn open(snapshot: &[u8], changes: &[Vec<u8>], blobs: MemoryBlobs) -> Result<Self> {
-        let mut replica = Replica::load(schema()?, snapshot, ActorId::random()).map_err(kit_err)?;
+        let mut kdm_state = KdmState::load(schema()?, snapshot, ActorId::random()).map_err(kit_err)?;
         for change in changes {
-            replica.import_changes(change).map_err(kit_err)?;
+            kdm_state.import_changes(change).map_err(kit_err)?;
         }
-        repair(&mut replica)?;
-        replica.take_changed();
-        let (doc, ids) = read_document(&replica, &blobs).map_err(kit_err)?;
-        Ok(Self { replica, ordered: false, view: Arc::new(doc), ids, blobs })
+        repair(&mut kdm_state)?;
+        kdm_state.take_changed();
+        let (doc, ids) = read_document(&kdm_state, &blobs).map_err(kit_err)?;
+        Ok(Self { kdm_state, ordered: false, view: Arc::new(doc), ids, blobs })
     }
 
     /// The document a saved version holds (Kit UI protocol 7m: the host's checkpoint carries its
@@ -122,12 +122,16 @@ impl DesignSession {
     /// session's blobs. Refuses bytes that are not this document's (another docId) or do not load.
     /// Never changes this session.
     pub fn document_at(&self, snapshot: &[u8]) -> Result<Document> {
-        let mut replica = Replica::load(schema()?, snapshot, ActorId::random()).map_err(kit_err)?;
-        if replica.doc_id() != self.replica.doc_id() {
-            return Err(KitError::new(format!("not-this-document: the version is of document {}, not {}", replica.doc_id(), self.replica.doc_id())));
+        let mut kdm_state = KdmState::load(schema()?, snapshot, ActorId::random()).map_err(kit_err)?;
+        if kdm_state.doc_id() != self.kdm_state.doc_id() {
+            return Err(KitError::new(format!(
+                "not-this-document: the version is of document {}, not {}",
+                kdm_state.doc_id(),
+                self.kdm_state.doc_id()
+            )));
         }
-        repair(&mut replica)?;
-        let (doc, _) = read_document(&replica, &self.blobs).map_err(kit_err)?;
+        repair(&mut kdm_state)?;
+        let (doc, _) = read_document(&kdm_state, &self.blobs).map_err(kit_err)?;
         Ok(doc)
     }
 
@@ -146,14 +150,14 @@ impl DesignSession {
     /// unchanged.
     pub fn record(&mut self, origin: &Origin, after: &Arc<Document>) -> Result<u32> {
         let mut ids = self.ids.clone();
-        let before = self.replica.version();
+        let before = self.kdm_state.version();
         let (view, blobs) = (&self.view, &mut self.blobs);
-        let result = transact(&mut self.replica, origin, |tx| write_changes(tx, view, after, &mut ids, blobs).map_err(KitError::Kdm));
-        self.replica.take_changed();
+        let result = transact(&mut self.kdm_state, origin, |tx| write_changes(tx, view, after, &mut ids, blobs).map_err(KitError::Kdm));
+        self.kdm_state.take_changed();
         result?;
         self.view = after.clone();
         self.ids = ids;
-        let wrote = self.replica.version() != before;
+        let wrote = self.kdm_state.version() != before;
         Ok(u32::from(wrote && undoable(origin)))
     }
 
@@ -161,17 +165,17 @@ impl DesignSession {
     /// transaction would change or delete, with their types, and the `Design.settings` keys it
     /// would set or delete. The live session's leases are planned from it (`bindings/wasm`
     /// `live.rs`): every object and every setting a command writes is a scope. The diff is the one
-    /// [`DesignSession::record`] writes, made on a draft of the replica that is then dropped;
+    /// [`DesignSession::record`] writes, made on a draft of the KDM state that is then dropped;
     /// objects the transaction creates are left out (no one else can hold them).
     pub fn planned_writes(&self, after: &Document) -> Result<Planned> {
-        let mut draft = self.replica.fork(ActorId::random()).map_err(kit_err)?;
+        let mut draft = self.kdm_state.fork(ActorId::random()).map_err(kit_err)?;
         let mut ids = self.ids.clone();
         let mut sink = MemoryBlobs::default();
         let view = &self.view;
         transact(&mut draft, &Origin::system("plan"), |tx| write_changes(tx, view, after, &mut ids, &mut sink).map_err(KitError::Kdm))?;
         let mut objects = Vec::new();
         for id in draft.take_changed() {
-            if let Ok(ty) = self.replica.object_type(&id) {
+            if let Ok(ty) = self.kdm_state.object_type(&id) {
                 objects.push((id, ty));
             }
         }
@@ -183,7 +187,7 @@ impl DesignSession {
     }
 
     /// Makes `document` the view when it holds exactly the view's content (the engine's own undo
-    /// snapshot of what the replica now holds), keeping its `Arc`s. Answers whether it did.
+    /// snapshot of what the KDM state now holds), keeping its `Arc`s. Answers whether it did.
     pub fn adopt_equal(&mut self, document: &Arc<Document>) -> bool {
         if Arc::ptr_eq(document, &self.view) {
             return true;
@@ -195,16 +199,16 @@ impl DesignSession {
         true
     }
 
-    /// Whether the replica holds `document`'s content (written to a scratch replica and read back,
+    /// Whether the KDM state holds `document`'s content (written to a scratch KDM state and read back,
     /// so both go through the same form).
     pub fn holds(&self, document: &Arc<Document>) -> Result<bool> {
         let scratch = Self::create(document, &Origin::system("compare"))?;
-        let (theirs, _) = read_document(&scratch.replica, &scratch.blobs).map_err(kit_err)?;
-        let (mine, _) = read_document(&self.replica, &self.blobs).map_err(kit_err)?;
+        let (theirs, _) = read_document(&scratch.kdm_state, &scratch.blobs).map_err(kit_err)?;
+        let (mine, _) = read_document(&self.kdm_state, &self.blobs).map_err(kit_err)?;
         Ok(crate::same_content(&theirs, &mine))
     }
 
-    /// Undoes this replica's last step of `scope` (never an import or a repair), repairs the result
+    /// Undoes this KDM state's last step of `scope` (never an import or a repair), repairs the result
     /// and patches the view. Answers whether there was one.
     pub fn undo_in(&mut self, scope: UndoScope) -> Result<bool> {
         Ok(self.step_in(scope, true)?.is_done())
@@ -214,22 +218,22 @@ impl DesignSession {
         Ok(self.step_in(scope, false)?.is_done())
     }
 
-    /// Undoes (`undo`) or redoes this replica's last step of `scope`, repairs the result and patches
-    /// the view. Answers which steps the replica took off its stack ([`UndoOutcome`]: the steps it
+    /// Undoes (`undo`) or redoes this KDM state's last step of `scope`, repairs the result and patches
+    /// the view. Answers which steps the KDM state took off its stack ([`UndoOutcome`]: the steps it
     /// passed over, their objects gone since, and the one it took back), so a history kept beside
     /// it stays in step.
     pub fn step_in(&mut self, scope: UndoScope, undo: bool) -> Result<UndoOutcome> {
-        let can = if undo { self.replica.can_undo_in(scope) } else { self.replica.can_redo_in(scope) };
+        let can = if undo { self.kdm_state.can_undo_in(scope) } else { self.kdm_state.can_redo_in(scope) };
         if !can {
             return Ok(UndoOutcome::default());
         }
-        let outcome = if undo { self.replica.undo_in(scope) } else { self.replica.redo_in(scope) }.map_err(kit_err)?;
+        let outcome = if undo { self.kdm_state.undo_in(scope) } else { self.kdm_state.redo_in(scope) }.map_err(kit_err)?;
         self.settle()?;
         Ok(outcome)
     }
 
-    /// Takes a draft's changes (made on a fork of this replica) in as one transaction of `origin`
-    /// with the repair of the merged state in it (`Replica::merge_changes_repaired`): one undo step
+    /// Takes a draft's changes (made on a fork of this KDM state) in as one transaction of `origin`
+    /// with the repair of the merged state in it (`KdmState::merge_changes_repaired`): one undo step
     /// of the person (KitModel M12a, also for an agent's `origin`) unless `origin` is a `system` or
     /// `import` one, and that one step's undo gives back the exact state before the merge. Patches
     /// the view as an import does; add the draft's blobs first ([`DesignSession::add_blobs`]). A
@@ -237,46 +241,46 @@ impl DesignSession {
     /// undo scope the merge's step was recorded in (`DraftMerge::scope`, `None` for no step) and
     /// whether the view read the merged state: a merge whose view failed is still taken in.
     pub fn merge_changes(&mut self, bytes: &[u8], origin: &Origin) -> Result<(Option<UndoScope>, Result<()>)> {
-        let merged = self.replica.merge_changes_repaired(bytes, origin, in_merge).map_err(kit_err)?;
-        let changed = self.replica.take_changed();
+        let merged = self.kdm_state.merge_changes_repaired(bytes, origin, in_merge).map_err(kit_err)?;
+        let changed = self.kdm_state.take_changed();
         let read = if changed.is_empty() { Ok(()) } else { self.refresh(&changed) };
         Ok((merged.scope, read))
     }
 
     /// What merging a draft's changes would change in the design now, the repair included as
-    /// [`DesignSession::merge_changes`] runs it (`Replica::compare_changes_repaired`), so a draft's
+    /// [`DesignSession::merge_changes`] runs it (`KdmState::compare_changes_repaired`), so a draft's
     /// preview is what accepting it gives. Nothing changes; refuses what the merge refuses.
     pub fn compare_changes(&self, bytes: &[u8]) -> Result<kition_kit::kdm::diff::StateDiff> {
-        self.replica.compare_changes_repaired(bytes, in_merge).map_err(kit_err)
+        self.kdm_state.compare_changes_repaired(bytes, in_merge).map_err(kit_err)
     }
 
     /// The canonical state merging a draft's changes would give, the repair included
-    /// (`Replica::merged_state_repaired`, see [`DesignSession::compare_changes`]); nothing changes.
+    /// (`KdmState::merged_state_repaired`, see [`DesignSession::compare_changes`]); nothing changes.
     pub fn merged_state(&self, bytes: &[u8]) -> Result<serde_json::Value> {
-        self.replica.merged_state_repaired(bytes, in_merge).map_err(kit_err)
+        self.kdm_state.merged_state_repaired(bytes, in_merge).map_err(kit_err)
     }
 
     pub fn can_undo_in(&self, scope: UndoScope) -> bool {
-        self.replica.can_undo_in(scope)
+        self.kdm_state.can_undo_in(scope)
     }
 
     pub fn can_redo_in(&self, scope: UndoScope) -> bool {
-        self.replica.can_redo_in(scope)
+        self.kdm_state.can_redo_in(scope)
     }
 
     /// Imports remote or stored changes (their blobs added first, [`DesignSession::add_blobs`]),
     /// repairs the merged state and patches the view. Only the repair runs: no derived edit (auto
     /// layout, text fit, instance propagation) follows a merge (`docs/features/kdm.md` section 4.1).
     pub fn import_changes(&mut self, bytes: &[u8]) -> Result<()> {
-        self.replica.import_changes(bytes).map_err(kit_err)?;
+        self.kdm_state.import_changes(bytes).map_err(kit_err)?;
         self.settle()
     }
 
     /// Apply the SDK's routed ordered operation and refresh only a changed view.
     pub fn import_live(&mut self, request: kition_kit::kdm::live_port::LiveRequest) -> Result<bool> {
-        request.apply(&mut self.replica, in_merge).map_err(kit_err)?;
+        request.apply(&mut self.kdm_state, in_merge).map_err(kit_err)?;
         self.ordered = true;
-        let changed = self.replica.take_changed();
+        let changed = self.kdm_state.take_changed();
         if changed.is_empty() {
             return Ok(false);
         }
@@ -288,9 +292,9 @@ impl DesignSession {
         self.ordered
     }
 
-    /// Whether the replica's state reads as a document.
+    /// Whether the KDM state's state reads as a document.
     pub fn view_loaded(&self) -> bool {
-        read_document(&self.replica, &self.blobs).is_ok()
+        read_document(&self.kdm_state, &self.blobs).is_ok()
     }
 
     /// The images the design names, as their asset references (each `Image` object's `asset`, M30)
@@ -300,7 +304,7 @@ impl DesignSession {
             .ids
             .images
             .values()
-            .filter_map(|object| serde_json::from_value::<crate::asset::AssetRef>(self.replica.get(object, "asset").ok()?).ok())
+            .filter_map(|object| serde_json::from_value::<crate::asset::AssetRef>(self.kdm_state.get(object, "asset").ok()?).ok())
             .filter(crate::asset::AssetRef::is_valid)
             .collect();
         out.sort_by(|a, b| a.asset.cmp(&b.asset));
@@ -329,28 +333,28 @@ impl DesignSession {
     }
 
     pub fn export_changes(&self, since: &Version) -> Result<Vec<u8>> {
-        self.replica.export_changes(since).map_err(kit_err)
+        self.kdm_state.export_changes(since).map_err(kit_err)
     }
 
     pub fn version(&self) -> Version {
-        self.replica.version()
+        self.kdm_state.version()
     }
 
     pub fn snapshot(&self) -> Result<Vec<u8>> {
-        self.replica.snapshot().map_err(kit_err)
+        self.kdm_state.snapshot().map_err(kit_err)
     }
 
-    /// SHA-256 of the replicated state: equal on replicas that converged.
+    /// SHA-256 of the replicated state: equal on KDM states that converged.
     pub fn state_hash(&self) -> Result<String> {
-        self.replica.state_hash().map_err(kit_err)
+        self.kdm_state.state_hash().map_err(kit_err)
     }
 
     pub fn doc_id(&self) -> DocId {
-        self.replica.doc_id()
+        self.kdm_state.doc_id()
     }
 
-    pub fn replica(&self) -> &Replica {
-        &self.replica
+    pub fn kdm_state(&self) -> &KdmState {
+        &self.kdm_state
     }
 
     /// Every blob the store holds.
@@ -360,7 +364,7 @@ impl DesignSession {
 
     /// Adds image bytes by hash (the host's assets, as the editor reads them). Answers whether the
     /// view changed: images the design names whose bytes were missing are read again. Not an edit:
-    /// nothing is written to the replica.
+    /// nothing is written to the KDM state.
     pub fn add_blobs(&mut self, blobs: &MemoryBlobs) -> Result<bool> {
         let mut added = Vec::new();
         for (hash, bytes) in &blobs.0 {
@@ -373,15 +377,15 @@ impl DesignSession {
         if !late {
             return Ok(false);
         }
-        let changed: BTreeSet<ObjectId> = self.replica.objects_of_type("Image").into_iter().collect();
+        let changed: BTreeSet<ObjectId> = self.kdm_state.objects_of_type("Image").into_iter().collect();
         self.refresh(&changed)?;
         Ok(true)
     }
 
-    /// Whether an image the replica lists is missing from the view and now has its bytes.
+    /// Whether an image the KDM state lists is missing from the view and now has its bytes.
     fn missing_images(&self, added: &[String]) -> bool {
-        self.replica.list(&crate::root_id(), "images").unwrap_or_default().iter().any(|o| {
-            self.replica
+        self.kdm_state.list(&crate::root_id(), "images").unwrap_or_default().iter().any(|o| {
+            self.kdm_state
                 .get(o, "key")
                 .ok()
                 .and_then(|k| k.as_str().map(str::to_owned))
@@ -391,19 +395,19 @@ impl DesignSession {
 
     /// Repairs what an import, undo or redo left, then patches the view with both.
     fn settle(&mut self) -> Result<()> {
-        let mut changed = self.replica.take_changed();
+        let mut changed = self.kdm_state.take_changed();
         if changed.is_empty() {
             return Ok(());
         }
-        let repaired = repair(&mut self.replica);
-        changed.extend(self.replica.take_changed());
+        let repaired = repair(&mut self.kdm_state);
+        changed.extend(self.kdm_state.take_changed());
         self.refresh(&changed)?;
         repaired
     }
 
     fn refresh(&mut self, changed: &BTreeSet<ObjectId>) -> Result<()> {
         let blobs: &dyn BlobSource = &self.blobs;
-        let (doc, ids) = read_with(&self.replica, blobs, Some(Reuse { view: &self.view, ids: &self.ids, changed })).map_err(kit_err)?;
+        let (doc, ids) = read_with(&self.kdm_state, blobs, Some(Reuse { view: &self.view, ids: &self.ids, changed })).map_err(kit_err)?;
         self.view = Arc::new(doc);
         self.ids = ids;
         Ok(())

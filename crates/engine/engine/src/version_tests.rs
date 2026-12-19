@@ -1,5 +1,5 @@
 //! Saved versions are the host's checkpoints, each with its own snapshot: the engine reads the
-//! design a snapshot holds to restore it (one undo step, a change of the replica), preview it and
+//! design a snapshot holds to restore it (one undo step, a change of the KDM state), preview it and
 //! compare with it; nothing about versions is kept in the session's document or its file; bad
 //! snapshots and another design's are refused.
 
@@ -40,7 +40,7 @@ fn restore_takes_the_content_at_a_version_as_one_undo_step() {
     assert_eq!(count(&s), one);
     assert_eq!(s.doc().unwrap().name, "Shop v2");
     assert!(s.selection().is_empty());
-    assert!(s.version().unwrap().includes(&before) && s.version().unwrap() != before, "a restore is a new change of the replica");
+    assert!(s.version().unwrap().includes(&before) && s.version().unwrap() != before, "a restore is a new change of the KDM state");
     s.execute("edit.undo", &json!({})).unwrap();
     assert_eq!(count(&s), three);
     s.execute("edit.redo", &json!({})).unwrap();

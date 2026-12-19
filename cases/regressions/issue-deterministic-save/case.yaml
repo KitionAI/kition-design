@@ -4,9 +4,9 @@ feature: design.agent.act
 intent: >-
   A document built by the same commands saves the same bytes in a reproducible build (a showcase
   sample, a gating test): with kition-kit's reproducible-ids feature (dev-dependencies only) and
-  KITION_REPRODUCIBLE_IDS set, the document id, the replica's actor and new objects' ids are
+  KITION_REPRODUCIBLE_IDS set, the document id, the KDM state's actor and new objects' ids are
   counted from that seed (SOURCE_DATE_EPOCH alone no longer changes ids), and
-  the replica writes JSON objects in key order.
+  the KDM state writes JSON objects in key order.
   Before, every build of a sample saved other layer ids, a docId, version and snapshot.
 layer: gate
 source:

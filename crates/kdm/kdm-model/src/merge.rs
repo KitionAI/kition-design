@@ -3,7 +3,7 @@
 //!
 //! The rule reads the state alone. The copies of one component (the `LibraryCopy` records of one
 //! library and asset whose root layer is in the store) are replaced by one new copy, made by the
-//! repair under object ids derived from the merged records' ids (KitModel M8, M22), so replicas
+//! repair under object ids derived from the merged records' ids (KitModel M8, M22), so KDM states
 //! that merge one state at once make the same objects and the KDM keeps one of each (V7 their
 //! tree nodes). The new copy is the copy of the lowest library version (then the record whose id
 //! sorts first), so an update stays offered when any copy was older. Its layers get keys in the

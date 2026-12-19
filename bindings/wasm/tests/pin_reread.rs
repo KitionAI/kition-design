@@ -33,7 +33,7 @@ fn the_file_read_again_restores_the_previous_selection_and_page() {
     live.execute("select.set", json!({"ids":[a]})).unwrap();
     let saved = live.editor_state();
     let mut fresh = saved_elsewhere(&mut live, |_| {});
-    fresh.carry_replica_objects(&live).unwrap();
+    fresh.carry_kdm_state_objects(&live).unwrap();
     fresh.restore_editor_state(&saved).unwrap();
     assert_eq!(fresh.inspect().unwrap()["selection"], json!([a]));
     assert_eq!(fresh.inspect().unwrap()["page"], live.inspect().unwrap()["page"]);
@@ -48,7 +48,7 @@ fn the_file_read_again_refuses_a_deleted_active_target_and_changes_nothing() {
     let mut fresh = saved_elsewhere(&mut live, |writer| {
         writer.execute("edit.delete", json!({"ids":[a]})).unwrap();
     });
-    fresh.carry_replica_objects(&live).unwrap();
+    fresh.carry_kdm_state_objects(&live).unwrap();
     let before = fresh.inspect().unwrap();
     let error = fresh.restore_editor_state(&saved).unwrap_err();
     assert!(error.contains("deleted active target"), "{error}");
@@ -90,7 +90,7 @@ fn a_planning_copy_restores_the_editor_state_it_was_made_with() {
     let mut copy = live.fork_for_premises().unwrap();
     copy.restore_editor_state(&saved).unwrap();
     assert_eq!(copy.inspect().unwrap()["selection"], json!([a]));
-    assert_eq!(copy.doc_id(), live.doc_id(), "the copy keeps the replica's identity");
+    assert_eq!(copy.doc_id(), live.doc_id(), "the copy keeps the KDM state's identity");
     copy.execute("edit.delete", json!({"ids":[a]})).unwrap();
     assert_eq!(x_of(&live, &a), 20.0, "the copy is isolated");
 }

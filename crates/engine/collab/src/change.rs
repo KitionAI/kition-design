@@ -19,7 +19,7 @@ impl Json {
         serde_json::to_value(v).map(Json).map_err(|e| Error::Encode(e.to_string()))
     }
 
-    /// Read the value as a `T` (what [`apply`](crate::Replica::apply) does to check a value's type).
+    /// Read the value as a `T` (what [`apply`](crate::KdmState::apply) does to check a value's type).
     pub fn read<'a, T: Deserialize<'a>>(&'a self, what: &str) -> Result<T, Error> {
         T::deserialize(&self.0).map_err(|e| Error::Invalid(format!("{what}: {e}")))
     }

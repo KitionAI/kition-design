@@ -1,4 +1,4 @@
-# Design on the Kit Data Model: schema `kit.design` 1, the `.kdesign` replica, engine contract 2
+# Design on the Kit Data Model: schema `kit.design` 1, the `.kdesign` KDM state, engine contract 2
 
 > Status: implemented; the "Decisions taken" list (section 9) names each point and the precedent
 > it follows. Normative text:
@@ -6,26 +6,26 @@
 > (engine contract 2, E11 to E14a, P1 to P5), `reference/object-model.md` (KitObjectModel),
 > `kits/levels.md` (L6) and Kition `docs/kits.md` section 5 item 2b and section 7
 > ("Collaboration budgets"). Precedents, closest first: kition-vector (an upstream app's document
-> bridged to the KDM: an engine document view plus diff writes), kition-layout (the replica in
+> bridged to the KDM: an engine document view plus diff writes), kition-layout (the KDM state in
 > its own file, DE notes), kition-board and kition-photo.
 
 ## 1. Overview
 
 The engine keeps its `Document` (`crates/engine/doc`) and every command as they are. The crate
 `crates/kdm/kdm-model` (`kition-design-kdm`) bridges that document to a `kit.design` KDM
-replica: it writes a whole document into a new replica, writes only what a command changed
-(a diff of two `Document`s), reads a replica back into a `Document`, and repairs a merged state.
-The engine's session (`crates/engine/engine/src/kdm.rs`) holds one replica per open document
+KDM state: it writes a whole document into a new KDM state, writes only what a command changed
+(a diff of two `Document`s), reads a KDM state back into a `Document`, and repairs a merged state.
+The engine's session (`crates/engine/engine/src/kdm.rs`) holds one KDM state per open document
 once the binding turns the bridge on (`Session::enable_kdm`; the engine's own tests run
-without it), writes each new history step as one transaction, and steps the replica on undo and
+without it), writes each new history step as one transaction, and steps the KDM state on undo and
 redo. The bindings answer engine contract 2 (`contractVersion` 2, the session members,
-`openWithReplica`, the object model) and `kition-design` serves `model.*` headless.
+`openWithKdmState`, the object model) and `kition-design` serves `model.*` headless.
 
 ## 2. Schema `kit.design` 1
 
 Schema version 1 is the first release's: every collection a
 person edits piece by piece is a container from the start (a text, a list of objects, a map),
-since an object type can never gain a container field later. A replica of an earlier schema
+since an object type can never gain a container field later. A KDM state of an earlier schema
 (the development versions 1 to 4, which kept a text and the paint lists as registers) does not
 open (no migration).
 
@@ -100,17 +100,17 @@ existing type later).
 
 - Every object has a KDM id the KDM generates (UUID v7, M8); the root is `design`.
 - **The engine's ids are stored as data** (`Node.key`, `Style.key`, `Collection.key`,
-  `Mode.key`, `Variable.key`, `CommentThread.key`): every replica reads the same
+  `Mode.key`, `Variable.key`, `CommentThread.key`): every KDM state reads the same
   `NodeId`, `StyleId`, `VariableId`, `CollectionId` and `ModeId` for the same object. So every
   reference inside a register (a prototype link's destination, an instance's main component, an
   instance swap property's default and preferred components, a measurement's other layer, a
   board connector's ends, a pattern paint's source layer, a flow's start, a style link, a variable
   binding or alias, a chosen mode, a comment's page and anchor, the library maps) means the same
-  thing on every replica with no translation layer.
+  thing on every KDM state with no translation layer.
 - **New ids are made in this session's own id space.** The engine's ids are made for
   collaboration: `Document::set_client_id` hands out node ids as `client << 32 | counter`, and
   style, variable, collection, mode and comment ids from the same allocator (`ids.rs`). When the
-  bridge makes or opens a replica it gives the document a client id drawn from the replica's
+  bridge makes or opens a KDM state it gives the document a client id drawn from the KDM state's
   random actor id, in `1..2^21` (so every id stays below 2^53, M4b), avoiding the id spaces the
   document already uses. Two sessions that edit at the same time pick the same space with odds
   of 1 in 2^21 per pair; the repair (section 5, V3) makes even that deterministic.
@@ -122,14 +122,14 @@ existing type later).
   and `Image` expose their string `key`; `CommentThread` exposes its integer `key` (the engine's
   comment id). Keys are read-only. Command reference declarations name the resolved type;
   raw integer parameters are not implicitly object ids. Thread/node number collisions are
-  repaired deterministically before a first import and during replica validation. Individual
+  repaired deterministically before a first import and during KDM state validation. Individual
   messages remain nested in thread bodies; category/preset records are held by settings selectors.
 - **Premises:** `Node.frame` is positional. `~area` and `~hierarchy` are derived facts,
   computed from the same document/picker as the engine. The binding's `place.rs` narrows
   property, transform, index, connector, component and point-swap calls; unhandled families
   retain SDK defaults. The current limits and exact families are in `agent/guide.md`.
 - **Saved records:** saved versions are the host's checkpoints, never the engine's: a restore
-  names its replica `version`, whose content never changes, and holds the whole design it
+  names its KDM state `version`, whose content never changes, and holds the whole design it
   replaces. `assets` holds publishable identities and `published` the current publication
   manifest and content fingerprint. These are guard facts, not new persisted formats.
 
@@ -159,7 +159,7 @@ refused to an agent in every cell).
 | Images/presets, export settings | Yes: `cmd/image`, export setters | Preset name selectors added; node export settings retain target defaults, no object ids inside those settings. Output rendering is outside this write table. |
 | Library placement | Yes: `cmd/library`, import and drop helpers | Shared component resolution and drop replay, including omitted coordinates and reused local mains. External library bytes are outside the current file's revision. |
 | Library publish/refresh/swap/prune | Yes: handlers, library mutators and `library_swap` | Publish holds identities/definitions and previous publication content. Holds local copy records, copy/instance dependency graphs, styles/variables, and root `~libraryUsage` for reference membership including added/deleted users. Conservative across libraries; external bytes remain a separate limit. |
-| Saved versions | Yes: `cmd/file/version` | A restore names its replica version (immutable content) and holds the design/resources it replaces; comments stay. Saving, renaming and deleting versions are the host's (checkpoints), not engine commands. |
+| Saved versions | Yes: `cmd/file/version` | A restore names its KDM state version (immutable content) and holds the design/resources it replaces; comments stay. Saving, renaming and deleting versions are the host's (checkpoints), not engine commands. |
 | Clipboard/paste, file lifecycle and import | Yes: `cmd/edit` and `edit/clipboard`, `cmd/file` and `file/open`, `create::place_image`, library `adopt_pasted`/`merge_store`. `merge_components`, `sync_instance`, `duplicate_into`, the SVG importer and `file/load`/`file/export` skimmed | paste holds copied mains and instance mains, clipboard style/variable ids, library links/copies/store and images, and the paste parent; a repeated `edit.duplicate` without `dx`/`dy` holds the last sources/copies. `file.import` holds root resources and library records, but commands naming files are not offered to the agent. The clipboard is session state: a headless run cannot carry it across another program's save, so paste and repeat-duplicate are checked through `under` only. `image.place` `target` is a typed object parameter (held whole by default). `file.revert` is not offered. |
 | Templates, data fill, text fit, variable import/export | Yes: `content/templates`, `content/datafill`, `content/textfit`, `cmd/variables_io` | `data.fill` holds the source subtree and its component graph (layers are found by name); `variable.import` holds root collections/variables/library records (matched by name, absent names cannot be named by id). `text.fit` is held by the text family; `variable.export` and `file.newFromTemplate` do not write the open document. |
 | Dev status, code links/resources, measurements and playground | Yes: `dev/annotations`, `code_connect`, `dev_measurements`, `cmd/section`, `playground`; `dev_resources`, `devinspect`, `props` dev status and `derived::mark_dev_changes` in part; codegen grepped | marking ready-for-dev and `dev.resolveChange` hold the whole subtree they bless; `codeConnect.set/remove` hold the owning set/main and its graph; `codeConnect.import` holds every component/set and root tree membership; measurements hold `from` and, without `to`, its parent. Inspection, codegen, compare/focus and playground do not write the file. |
@@ -259,7 +259,7 @@ making `Node.kind` optional would misstate the model. All 100 generated tasks ea
   different modes merge per key. Aliases name variable keys.
 - **Images** are references to the host's assets (the kit asset standard): one `Image` object per
   image hash the design uses (its layers, the library store's and its paint styles), its `asset`
-  `kition-asset:<sha256>` with its `mime` and pixel `size`. No replica, change or file holds image
+  `kition-asset:<sha256>` with its `mime` and pixel `size`. No KDM state, change or file holds image
   bytes: the editor keeps every image in the host's store (`asset.put`) and hands the engine the
   bytes of those it names and lacks (`assets`, `assetBytes`, `wantedAssets`, `addAsset`;
   `web/src/kit/assets.ts`), which keeps them by hash for the session. An image no layer uses any
@@ -316,7 +316,7 @@ making `Node.kind` optional would misstate the model. All 100 generated tasks ea
   author, as the engine marks it). Read state is personal state like the page and the camera: it
   is kept in the person's view state of the document (`web/src/kit/viewState.ts`: the threads read
   with their message count; a thread with a message since reads unread), which the host keeps per person, never in
-  the `.kdesign` file and never in the replica.
+  the `.kdesign` file and never in the KDM state.
 - **Comment commands of a commenter**: `kit.json` `collaboration.comments.commands` lists the
   commands that write only `CommentThread` and `Comment` objects (`comment.add`, `reply`, `edit`,
   `react`, `resolve`, `move`, `delete`); the editor passes them on as the engine manifest's
@@ -347,22 +347,22 @@ A text layer's characters are its `Node.text`, a KDM `text` with marks
 ## 3. The `.kdesign` file under the KDM
 
 A `.kdesign` holds the design's **content**, not its history (kition-sdk data model 7.3, rule
-M16b, 7.4): the replica's content (`Replica::content_snapshot`) is
+M16b, 7.4): the KDM state's content (`KdmState::content_snapshot`) is
 the one authority for what the design holds. The history (every change, deleted content, who did what) is the
-replica the host stores (`.kition/docs/<docId>/`, the Kit UI protocol's `host/replicaRead` and
-`host/replicaWrite`), never the file. Inside its zip:
+KDM state the host stores (`.kition/docs/<docId>/`, the Kit UI protocol's `host/kdmStateRead` and
+`host/kdmStateWrite`), never the file. Inside its zip:
 
 | Entry | Content |
 | --- | --- |
 | `mimetype` | first, stored, no extra field: `application/vnd.kition.design+zip` |
 | `meta.json` | `{ "format": "kition.design", "formatVersion": 1, "kit": "kit.design", "kdm": 1, "schemaVersion": 1, "docId" }`: what identifies the content, nothing else |
-| `content.json` | the replica's content (`Replica::content_snapshot`, kition-sdk data model 7.4): its state as canonical JSON, one object per line, no version and no change; DEFLATE at level 6 |
+| `content.json` | the KDM state's content (`KdmState::content_snapshot`, kition-sdk data model 7.4): its state as canonical JSON, one object per line, no version and no change; DEFLATE at level 6 |
 | `library/manifest.json`, `library/content.json` | the published library, when the file was published: its manifest, and its snapshot as KDM content of its own (the same encoding; its images are asset references) |
 
 Any other entry with a safe name is kept byte for byte and written back by every save
 (`kition_design_format::container`, copied from the `.kboard` container). The reader refuses, opening
 nothing: no `mimetype` first entry naming the design MIME, or a `meta.json` of another format
-(`not-a-design`); the old layout (the replica under `kdm/`, image bytes under `images/` or
+(`not-a-design`); the old layout (the KDM state under `kdm/`, image bytes under `images/` or
 `library/images/`, `library/document.json`), a missing `meta.json` or `content.json`, an unsafe or
 duplicate entry name, an encrypted entry, ZIP64, more than 100,000 entries, an entry over 512 MiB or
 an archive over 2 GiB uncompressed (`damaged`); a newer `formatVersion` (`newer-version`).
@@ -374,35 +374,35 @@ the editor saves one with `saveCheckpoint`, lists, renames and deletes them with
 shows or restores one by giving the engine the snapshot it carries
 (`version.preview`, `version.restore`, `dev.compare` take `snapshot`, base64), from which the
 engine reads the design it holds (`DesignSession::document_at`; another design's snapshot is
-refused). A restore is one undoable change of the replica that keeps the file name, what the file
-published and the comments; a host's `replica/restore` (`restoreState`) runs the same
+refused). A restore is one undoable change of the KDM state that keeps the file name, what the file
+published and the comments; a host's `kdm_state/restore` (`restoreState`) runs the same
 `version.restore`, so a restore behaves one way however it is started. Files with `branches/` or
 `thumbnail.png` from before are not read for them.
 
 - **Open**: load `content.json` (refused as damaged when it is missing or `meta.json` names
   another docId), repair once, read the document from it. The engine's bridge opens the same
-  content as the document's replica: the same docId and object ids, on a new line of changes.
-- **Save**: the save writes the replica's content, the same bytes while the state is unchanged
-  (`kition_design_kdm::file::save`); the session's committed edits are in the replica after every
+  content as the document's KDM state: the same docId and object ids, on a new line of changes.
+- **Save**: the save writes the KDM state's content, the same bytes while the state is unchanged
+  (`kition_design_kdm::file::save`); the session's committed edits are in the KDM state after every
   command and event. Code that holds a document saves with `DesignDocument::save_file`. A document
   the bridge never held (the engine's own tests, `kition_design_format::save_bytes`) is written as
-  a new replica of it.
-- `openWithReplica(name, bytes, snapshot, blobs)`: a `.kdesign` of the same document as the
-  host's stored replica is taken into it (`kition_kit::session::take_file`): nothing when the
-  replica holds the file's state, else its state as one change keyed by object id. The stored
+  a new KDM state of it.
+- `openWithKdmState(name, bytes, snapshot, blobs)`: a `.kdesign` of the same document as the
+  host's stored KDM state is taken into it (`kition_kit::session::take_file`): nothing when the
+  KDM state holds the file's state, else its state as one change keyed by object id. The stored
   line of changes continues. A `.kdesign` of another document opens with its own content; a file that does not open
-  gives way to the stored replica; any other file opens on the stored replica, recorded on top as
-  one `import` transaction; empty `bytes` open the replica alone (a sync room's snapshot).
-- **Identity and forks** (Kit Process Protocol 5.6, KitModel M7a; `kition_design_kdm::file::embedded_replica`
-  and `fork_entries`, `kition_design_format::replica_entries` and `replace_replica`, served as
+  gives way to the stored KDM state; any other file opens on the stored KDM state, recorded on top as
+  one `import` transaction; empty `bytes` open the KDM state alone (a sync room's snapshot).
+- **Identity and forks** (Kit Process Protocol 5.6, KitModel M7a; `kition_design_kdm::file::embedded_kdm_state`
+  and `fork_entries`, `kition_design_format::kdm_state_entries` and `replace_kdm_state`, served as
   `file.identity` and `file.fork`): a byte copy of a file is the same document; its
   identity is the content's docId. A fork writes the copy's content under a new docId; the
   published library and unknown entries are copied as they are.
 - **Another program's edit**: `kition_design_format::save_edited` writes a `.kdesign` read and
-  edited as a document as the same document, its replica taking the edit as one `import`
+  edited as a document as the same document, its KDM state taking the edit as one `import`
   transaction (`kition_design_kdm::file::rewrite`).
 - **Read again after another program saved it** (kition-sdk `reconcile_reread`): a clean design
-  keeps its replica, its undo histories and its editor state. What the file holds differently is
+  keeps its KDM state, its undo histories and its editor state. What the file holds differently is
   written as one `import` transaction (`file reread`), outside both undo scopes, so each undo step
   still takes back only its own change; the published library is the file's, the saved versions
   the host's. The editor state saved before the reread must resolve on the file as read again: a
@@ -413,7 +413,7 @@ published and the comments; a host's `replica/restore` (`restoreState`) runs the
 
 - **Writes (E12).** Commands, tools and keys run on the engine's `Document`. At the end
   of every top-level call (a command, a committed interaction, a group, a tool event the binding
-  forwards) the bridge writes what the committed document changed since the replica last saw it:
+  forwards) the bridge writes what the committed document changed since the KDM state last saw it:
   one transaction per history step pushed since, in order, using each step's snapshot as the
   state between them; a change that pushed no step goes to the step on top. A diff walks only the
   nodes whose `Arc` changed (the engine's documents share every untouched node), so a one-layer
@@ -432,12 +432,12 @@ published and the comments; a host's `replica/restore` (`restoreState`) runs the
   read as the engine's node reads with an unreadable `kind` as a frame (it holds any children) and
   every other register that does not read (with those before it, in schema order) unset; a
   setting that does not read (with the keys before it, in key order) is left out. Nothing is
-  rewritten: the value stays in the replica until someone edits that field, and every replica
+  rewritten: the value stays in the KDM state until someone edits that field, and every KDM state
   reads the same view (`fields::node_from_lenient`, `read::settings_from`).
 - **Imports (E13).** `.fig`, `.sketch` and REST JSON imports, templates and new files are written
-  in the replica's creating transaction (`create_with`, P2), never as undo steps.
-- A replica that refuses a write or an undo is left (`kdmResets()`), as kition-vector does: the
-  document keeps working on its own history and the next edit makes a fresh replica.
+  in the KDM state's creating transaction (`create_with`, P2), never as undo steps.
+- A KDM state that refuses a write or an undo is left (`kdmResets()`), as kition-vector does: the
+  document keeps working on its own history and the next edit makes a fresh KDM state.
 
 ### 4.1 Derived edits only in local commands
 
@@ -445,7 +445,7 @@ The engine's `normalize` (after every command) keeps derived values consistent: 
 resize to their content, groups and boolean operations wrap their children, instances follow
 their main components (and record overrides), auto layout re-flows, variable bindings and style
 links feed node values, ready-for-dev frames record changes. **These run only inside a local
-command's transaction, never after a merge, an undo or a redo**: two replicas re-flowing or
+command's transaction, never after a merge, an undo or a redo**: two KDM states re-flowing or
 re-propagating the same merge would each write the result, and derived writes made after a merge
 would be attributed to whoever merged. A merged state that is not settled (A changed a frame's
 padding while B added a child) is shown as merged; the next local command touching it settles it
@@ -454,7 +454,7 @@ component, so peers receive the propagated instance layers as ordinary changes.
 
 ### Ordered editing
 
-The editor and the headless kit use the SDK's ordered replica operations on the active design.
+The editor and the headless kit use the SDK's ordered KDM state operations on the active design.
 The host starts each writer from the same checkpoint and sequence. It delivers accepted batches
 in order and acknowledges the bytes of each accepted submission. Design emits no axis moves.
 An author-history query starts on the checkpoint preceding the batches being inspected.
@@ -473,7 +473,7 @@ An author-history query starts on the checkpoint preceding the batches being ins
 | Change a document setting (document colours, colour profile, image presets, annotation categories, the timer, the vote, a ballot) | `{"type":"object","page":"design","id":"settings/<key>"}` for each `Design.settings` key the transaction would set or delete. |
 
 The scopes are planned from what the command's trial run on the planning copy would write: the
-engine runs it there, and the replica's draft records the difference without keeping it
+engine runs it there, and the KDM state's draft records the difference without keeping it
 (`DesignSession::planned_writes`). A trial run that writes an existing object no scope names
 cannot be coordinated: `collaborationScopes` fails, and the editor refuses the edit with a notice
 instead of running it unleased (L4). Long-held grants (a drag, vector edit mode, a rename box, a
@@ -491,7 +491,7 @@ layer, the selection drops it. Removing the active text frame closes its editor,
 
 ## 5. Validation and repair (E14)
 
-Replicas take changes in order; the states the table
+KDM states take changes in order; the states the table
 names arise from a draft merged with what the document changed meanwhile (data model 6.6, rules
 D1 to D9: the merge applies when the two sides changed different fields, list items or tree
 nodes), from an undo or redo carried over later changes, and from what a file, an import or an
@@ -499,7 +499,7 @@ agent's batch holds. The tests name each rule's state and how it arises.
 
 Run after open, every import, undo and redo, in one `system` transaction labelled `repair`,
 only when something is wrong. A draft's merge runs it inside the merge's transaction
-(`Replica::merge_changes_repaired`; the rules read text through the transaction, `Tx::text_delta`),
+(`KdmState::merge_changes_repaired`; the rules read text through the transaction, `Tx::text_delta`),
 so the repair is part of the merge's one undo step: one Undo gives back the exact state before the
 merge, one Redo the repaired state. A draft's preview (`compareChanges`) runs it on its copy, so
 it shows what accepting the draft gives. Every rule depends on the state alone. A repair drops, clears,
@@ -527,11 +527,11 @@ both trees, `Design.nodes` and
 Not repaired: references to deleted objects inside registers (section 2.2), a missing blob
 (it may arrive late; the image reads as missing until it does), and a register or setting the
 engine cannot read (section 4: it reads as unset; the repair never rewrites it, so a value a
-newer build writes survives older replicas).
+newer build writes survives older KDM states).
 
-Repairs that create objects under derived ids (V8, V12) share one limit of the KDM: replicas
-that make the same object concurrently keep one replica's object whole, so an edit of a
-repair-made object made on a replica before it receives another replica's identical repair can
+Repairs that create objects under derived ids (V8, V12) share one limit of the KDM: KDM states
+that make the same object concurrently keep one KDM state's object whole, so an edit of a
+repair-made object made on a KDM state before it receives another KDM state's identical repair can
 be lost. For V12 that is accepting a library update in that moment; the update is then offered
 again. As KitModel M12 has it, a repair's write survives the undo of an earlier step; V12 writes
 a mirrored layer's pointer only in its own register (`mirrors`, F18), so undoing an edit of that
@@ -540,14 +540,14 @@ layer made before the merge (a blend mode) still takes it back.
 ## 6. Undo scopes (E14a, M12a)
 
 - Every history step remembers its undo scope (`person` or `agent`, from the origin the command
-  ran as: `executeAs` with an `agent` origin is the agent's) and how many replica undo steps it
+  ran as: `executeAs` with an `agent` origin is the agent's) and how many KDM state undo steps it
   took.
 - `edit.undo` and `edit.redo` take an optional `scope` (`"person"` or `"agent"`, read with
   `kition_kit::session::history_scope`); without it they work in the scope of the origin they
   run as. They take back the newest step **of that scope**, wherever it is in the history: the
-  replica steps back that many transactions in that scope (`undo_in`), and the document becomes
-  the replica's result, which keeps every later change of the other scope and of other replicas
-  (M12). When the step was the newest of all and the replica holds exactly its snapshot, the
+  KDM state steps back that many transactions in that scope (`undo_in`), and the document becomes
+  the KDM state's result, which keeps every later change of the other scope and of other KDM states
+  (M12). When the step was the newest of all and the KDM state holds exactly its snapshot, the
   snapshot is the document (the engine's own undo, ids, caches and saved state unchanged).
 - `undo()`, `redo()`, `canUndo()`, `canRedo()` and `inspect()`'s `canUndo`/`canRedo` are the
   person's. A new step clears only its own scope's redo steps.
@@ -559,7 +559,7 @@ layer made before the merge (a blend mode) still takes it back.
 version), `collaboration` (ordered live editing with page and object leases) and `objectModel: { "namespace": "Design" }`; `agent.objectModel` is `true` and
 `kition-design` runs `kition_headless::run_manifest_model` with the features `model.open`,
 `model.import`, `model.export`, `model.save`, `model.describe` and `model.batch`
-(`ReplicaPort`: the object model over the document's change exchange, as kition-vector).
+(`KdmStatePort`: the object model over the document's change exchange, as kition-vector).
 `design_query` reads objects by type and field; `design_batch` edits registers or runs commands. In the
 editor the kit answers `model/*` itself (`export_kit_session!`), so a batch is one undo step of
 the agent. Headless, `kition-design` answers the object model over the change exchange (platform rule
@@ -572,7 +572,7 @@ holds describe it. `LibraryCopy` is read-only and declares none.
 
 ## 8. Performance
 
-The ordered editing tests drive two and three replicas, including concurrent commands, late joins and byte-identical cold reopens. `bindings/wasm/tests/perf.rs` measures
+The ordered editing tests drive two and three KDM states, including concurrent commands, late joins and byte-identical cold reopens. `bindings/wasm/tests/perf.rs` measures
 the collaboration budgets through kition-sdk's `kition-convergence` performance mode
 (`KitAdapter`, `bindings/wasm/tests/common/mod.rs`) on an example design with many layers
 (`examples/dashboard.kdesign`, the dashboard template), a keystroke being one edit and the repaint of a
@@ -580,7 +580,7 @@ the collaboration budgets through kition-sdk's `kition-convergence` performance 
 
 Measured on an Apple M-series machine (release build, other builds running):
 
-| Objects, snapshot | Open | 1,000 remote changes | Keystroke p50 / p95 | Memory per replica |
+| Objects, snapshot | Open | 1,000 remote changes | Keystroke p50 / p95 | Memory per KDM state |
 | --- | --- | --- | --- | --- |
 | 285, 160 KB | 9.2 ms (budget 50) | 2.4 s (budget 10 s) | 4.4 / 6.0 ms (budget p95 50) | 3.4 MB (budget 16) |
 
@@ -593,13 +593,13 @@ Measured on an Apple M-series machine (release build, other builds running):
 | F1 | One document-level node tree, pages as roots (the library store in its own tree, F16) | kition-vector `Drawing.nodes`, kition-layout `Layout.items` |
 | F2 | Registers by coupling as in section 2.1, unknown keys into `props` | kition-vector `Node` registers, design note M3 table |
 | F3 | A text layer's characters are `Node.text`, a KDM `text` with one mark per style field (absolute values) and the list mark on each paragraph's break, the final break included (section 2.4); `kind` keeps the box settings. Superseded: the characters, runs and paragraphs in the `kind` register (two people typing kept one text) | kition-layout (`Story.text` with marks, the final break) |
-| F4 | Engine ids are data, minted in a per-session id space; no translation of references | deviation from kition-vector (which translates ids); the engine's own collaboration ids (`set_client_id`) make it safe, and a missed reference site cannot point at the wrong layer on another replica |
+| F4 | Engine ids are data, minted in a per-session id space; no translation of references | deviation from kition-vector (which translates ids); the engine's own collaboration ids (`set_client_id`) make it safe, and a missed reference site cannot point at the wrong layer on another KDM state |
 | F5 | Comments on M23's reserved types | M23, kition-layout (comments declared up front) |
-| F6 | The `.kdesign` file is the shared native container: `mimetype`, `meta.json` and `content.json` (the replica's content; no `document.json`, no history, no image bytes: images are the host's assets), unknown entries written back; the history is the host's stored replica | kition-board `.kboard` (content file), kition-sdk data model 7.3 (M16b) |
+| F6 | The `.kdesign` file is the shared native container: `mimetype`, `meta.json` and `content.json` (the KDM state's content; no `document.json`, no history, no image bytes: images are the host's assets), unknown entries written back; the history is the host's stored KDM state | kition-board `.kboard` (content file), kition-sdk data model 7.3 (M16b) |
 | F7 | Derived edits (auto layout, text fit, group fit, instance propagation, bindings) only in local commands | design note 4.4 (autoflow never after a merge) |
 | F8 | Undo steps carry their scope; an undo of one scope keeps the other's later work | M12a |
-| F9 | The bridge is off in the engine's own tests and on in the bindings | kition-vector (replica made by the binding's calls) |
-| F10 | Leave the replica on a refused write (`kdmResets`) | kition-vector |
+| F9 | The bridge is off in the engine's own tests and on in the bindings | kition-vector (KDM state made by the binding's calls) |
+| F10 | Leave the KDM state on a refused write (`kdmResets`) | kition-vector |
 | F11 | Ordered editing uses page and object leases. Text insertions use the marked text field. | SDK live editing rules L1–L9 |
 | F12 | kition-sdk is pinned by one commit for all its crates (the plain model, undo scopes, `history_scope`, `kition-convergence`'s performance mode and `run_manifest_model`) | Cargo.toml |
 | F13 | `contractVersion()` stays 1: kition-sdk's export macro answers `CONTRACT_VERSION` 1 and `@kition/sdk/editor` and Kition refuse a higher number; the kit is contract 2 by its manifest and its session members, as platform `kits/engine.md` allows | kition-vector, kition-layout |
@@ -608,7 +608,7 @@ Measured on an Apple M-series machine (release build, other builds running):
 | F16 | The schema declares the library store's layers as their own tree (`Design.libraryStore`) and each copy's record as a `LibraryCopy` object (`Design.libraryCopies`). The store root is no object (its id and registers are settings both writers write alike), so concurrent placements never make two roots, and a root of `Design.nodes` is always a page. Rejected: a store root under an id derived from the state (as V8's page): the KDM refuses to create an object again under the id of one deleted earlier, so placing a component after undoing the first placement would fail; and a store root per person merged by a repair would drop the other copies when its maker undid it | M5 (container fields up front, a new schema version), M8 and M22 (deterministic ids, considered), kition-layout (comments declared up front) |
 | F17 | Copies of one component placed at once become one copy the repair makes under ids derived from the merged records (V12), with no schema change (the record's `merged` aliases are engine data in its `record` json). Rejected: keeping one of the copies (the lowest object id): each copy is one person's placement, and its maker's undo would delete the kept copy and leave the other person's instances without a main (the repair's own objects are no one's undo step, M12); and keeping both with an update count per component only, which leaves two copies in the store | M22 and M8 (objects under ids derived from what they are about, kept once when made concurrently), V8 |
 | F19 | Paints and effects are `Paint` and `Effect` objects in their layer's lists, each with its value and the bindings of its own fields (`bound`, a map); the writer pairs the engine's paints with objects by equality, then place. Superseded: the lists as `json` registers and bindings by index in `Node.bound` (a concurrent reorder moved a binding to another paint) | kition-sheet (cells as objects), kition-slide (`TextBody` lists) |
-| F20 | Who has read a comment thread (`readBy`) is each person's own and never replicated; each voter's ballot is its own settings key (`votes/<voter>`) | M2 (private state stays out of the replica) |
+| F20 | Who has read a comment thread (`readBy`) is each person's own and never replicated; each voter's ballot is its own settings key (`votes/<voter>`) | M2 (private state stays out of the KDM state) |
 | F18 | The schema keeps a mirrored layer's pointer (`source`, the main component's layer it mirrors) in its own register `Node.mirrors`, not in `props`, so V12 rewrites only that register and the undo of a person's or agent's earlier `props` edit (a blend mode set before the merge) still reverts it. Rejected: keeping `source` in `props` and accepting the M12 limit (an undo that silently does nothing), and writing the repair's value as a split of `props` keys (registers are last-writer-wins as a whole) | M5 (a register field on an existing type under a new schema version), M12 (a repair's write survives the undo of an earlier step), F2 (registers by coupling) |
 
 ## 10. Known gaps
@@ -616,8 +616,8 @@ Measured on an Apple M-series machine (release build, other builds running):
 - A paint's value (and an effect's) is one register: two people changing one paint's colour and
   its opacity at once keep one of the two (the paint is a property bag, split later without a
   container).
-- A saved version's replica version is the one the host asks for after the file write
-  (`replica/version`): an edit the person makes while that write is on its way is in the version
+- A saved version's KDM state version is the one the host asks for after the file write
+  (`kdm_state/version`): an edit the person makes while that write is on its way is in the version
   saved. The fix belongs in kition-sdk (the version taken with the saved bytes).
 - `current_page` (the page the editor shows) is not in the file either: the editor keeps the page,
   the camera and the threads the person read in the host's view state of the document (Kit UI
@@ -632,4 +632,4 @@ Measured on an Apple M-series machine (release build, other builds running):
   methods (`model.liveStart`, `model.liveReceive`, `model.liveAccept`) through kition-sdk, which
   does not list them yet.
 - An edit of an object a repair made under a derived id (V8's page, V12's copy) made before the
-  replica receives another replica's identical repair can be lost (section 5).
+  KDM state receives another KDM state's identical repair can be lost (section 5).

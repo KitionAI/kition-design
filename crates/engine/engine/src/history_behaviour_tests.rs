@@ -398,7 +398,7 @@ fn comments_survive_saving_and_stay_put_on_copy_paste() {
     let mut t = Session::empty();
     ex(&mut t, "file.open", json!({"path": path}));
     // Who has read a thread is each person's own, not the file's; a thread whose id is a layer's
-    // gets one of its own when the file opens (the replica's repair, V3).
+    // gets one of its own when the file opens (the KDM state's repair, V3).
     let unread = |comments: &[kition_design_doc::Comment]| {
         comments
             .iter()
@@ -496,7 +496,7 @@ fn comments_and_restores_in_a_live_session() {
         assert_eq!(mine.as_ref(), room.s(1).doc().unwrap().comment(c), "{why}");
     }
     assert_eq!(room.s(1).doc().unwrap().comment(c).unwrap().anchor, Some(f), "the pin is on the same frame for everyone");
-    // A version saved now (the host's checkpoint of this replica's version).
+    // A version saved now (the host's checkpoint of this KDM state's version).
     let v = crate::cmd::file::saved_version(room.s(0));
     ex(room.s(1), "transform.move", json!({"ids": [f], "dx": 40, "dy": 0}));
     let d = ex(room.s(1), "comment.add", json!({"anchor": {"ids": [], "point": {"x": 900, "y": 900}}, "body": "Later", "author": "Sam"}))["id"]

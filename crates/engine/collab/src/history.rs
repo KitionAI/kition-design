@@ -10,7 +10,7 @@ use kition_design_doc::NodeId;
 
 use crate::Error;
 use crate::change::{Change, DocProp, Entry, Family, Json, Prop, Target};
-use crate::replica::{Mode, Replica, create_change};
+use crate::kdm_state::{KdmState, Mode, create_change};
 
 /// Index of the state before a step in its two-sided records.
 pub(crate) const BACK: usize = 0;
@@ -88,7 +88,7 @@ pub(crate) struct Step {
 
 /// What `changes` (a batch that turned `pre` into `post`) wrote, oriented `[pre, post]`; with
 /// `same`, also the targets it wrote that kept their value.
-fn capture(pre: &Replica, post: &Replica, changes: &[Change], same: bool) -> Result<(Writes, Nodes), Error> {
+fn capture(pre: &KdmState, post: &KdmState, changes: &[Change], same: bool) -> Result<(Writes, Nodes), Error> {
     let (a, b) = (pre.document(), post.document());
     let mut writes = Writes::new();
     let mut nodes = Nodes::new();
@@ -129,7 +129,7 @@ fn capture(pre: &Replica, post: &Replica, changes: &[Change], same: bool) -> Res
 
 impl Step {
     /// The step for batch `batch` that turned `pre` into `post` with `changes`.
-    pub fn new(id: u64, label: &str, batch: u64, pre: &Replica, post: &Replica, changes: &[Change]) -> Result<Step, Error> {
+    pub fn new(id: u64, label: &str, batch: u64, pre: &KdmState, post: &KdmState, changes: &[Change]) -> Result<Step, Error> {
         let (writes, nodes) = capture(pre, post, changes, false)?;
         Ok(Step {
             id,
@@ -151,7 +151,7 @@ impl Step {
     /// `post`. The edit's nodes become those it now creates and deletes (a layer someone put
     /// inside a layer it deletes comes back with an undo); an undo or redo only updates the nodes
     /// of the step (what it takes with it beyond them was someone else's).
-    pub fn refresh(&mut self, pre: &Replica, post: &Replica, changes: &[Change], kind: BatchKind) -> Result<(), Error> {
+    pub fn refresh(&mut self, pre: &KdmState, post: &KdmState, changes: &[Change], kind: BatchKind) -> Result<(), Error> {
         let (writes, nodes) = capture(pre, post, changes, true)?;
         let (p, q) = if kind == BatchKind::Undo { (FWD, BACK) } else { (BACK, FWD) };
         for (t, [x, y]) in writes {
@@ -233,7 +233,7 @@ impl Step {
 
     /// The batches since this step are unknown (a reconnect brought a snapshot): every target
     /// whose value in `state` isn't the one the step's confirmed batch wrote was changed by others.
-    pub fn verify(&mut self, state: &Replica) -> Result<(), Error> {
+    pub fn verify(&mut self, state: &KdmState) -> Result<(), Error> {
         let side = if self.settled_forward { FWD } else { BACK };
         for (t, v) in &self.writes {
             if !self.taken.contains(t) && state.value(t)? != v[side] {
@@ -248,7 +248,7 @@ impl Step {
     /// the other side deleted. Leaves out targets others wrote since, nodes that no longer fit
     /// (a parent gone) and created nodes others have put layers into. Every change of the result
     /// applies (validated in order).
-    pub fn toward(&self, side: usize, view: &Replica) -> Result<Vec<Change>, Error> {
+    pub fn toward(&self, side: usize, view: &KdmState) -> Result<Vec<Change>, Error> {
         let other = 1 - side;
         let mut work = view.clone();
         let mut out = Vec::new();
@@ -328,7 +328,7 @@ impl Step {
 
 /// Apply `todo` to `work` change by change, keeping in `out` those that apply; changes that don't
 /// are retried while others still go in (a move back can depend on another move back).
-fn apply_all(work: &mut Replica, out: &mut Vec<Change>, mut todo: Vec<Change>) {
+fn apply_all(work: &mut KdmState, out: &mut Vec<Change>, mut todo: Vec<Change>) {
     loop {
         let before = todo.len();
         let mut left = Vec::new();

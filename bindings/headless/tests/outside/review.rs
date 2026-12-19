@@ -121,7 +121,7 @@ async fn library_point_writes_over_a_local_main_are_refused_to_an_agent() {
             .unwrap();
             let basis = f.basis().await;
             if necessary {
-                let mut file = kition_design_format::load_with_replica(&f.bytes()).unwrap();
+                let mut file = kition_design_format::load_with_kdm_state(&f.bytes()).unwrap();
                 file.doc.get_mut(kition_design_doc::NodeId(local)).unwrap().width += 50.0;
                 let bytes = kition_design_format::save_edited(&file).unwrap();
                 std::fs::write(f.workspace.path().join(FILE), bytes).unwrap();
@@ -572,8 +572,8 @@ async fn pinned_sdk_root_position_hold_also_conflicts_with_parent_size() {
 /// The saved version a checkpoint of the file would carry: the file's content (a KDM content
 /// opens as a snapshot), base64.
 fn file_version(f: &Fixture) -> String {
-    let file = kition_design_format::load_with_replica(&f.bytes()).unwrap();
-    let content = &file.replica.iter().find(|(name, _)| name == kition_design_kdm::file::CONTENT).unwrap().1;
+    let file = kition_design_format::load_with_kdm_state(&f.bytes()).unwrap();
+    let content = &file.kdm_state.iter().find(|(name, _)| name == kition_design_kdm::file::CONTENT).unwrap().1;
     base64::Engine::encode(&base64::engine::general_purpose::STANDARD, content)
 }
 
@@ -629,7 +629,7 @@ async fn publishing_over_a_previous_snapshot_is_refused_to_an_agent() {
         });
         let basis = f.basis().await;
         if necessary {
-            let mut file = kition_design_format::load_with_replica(&f.bytes()).unwrap();
+            let mut file = kition_design_format::load_with_kdm_state(&f.bytes()).unwrap();
             let publication = std::sync::Arc::make_mut(file.doc.published.as_mut().unwrap());
             let snapshot = std::sync::Arc::make_mut(&mut publication.doc);
             snapshot.styles.iter_mut().find(|s| json!(s.id) == f.style).unwrap().name = "Replaced snapshot".into();

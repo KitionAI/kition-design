@@ -1,4 +1,4 @@
-//! `Document` to replica: a full write (a new replica) and a diff (the engine's command bridge)
+//! `Document` to KDM state: a full write (a new KDM state) and a diff (the engine's command bridge)
 //! that writes only what changed. A full write is a diff from nothing.
 //!
 //! 1. images: one object per content hash the design uses, a reference to the host's asset
@@ -85,14 +85,14 @@ pub(crate) fn settings(doc: &Document) -> KdmResult<Map<String, Value>> {
     Ok(map)
 }
 
-/// Writes a whole document into a fresh replica's creating transaction.
+/// Writes a whole document into a fresh KDM state's creating transaction.
 pub fn write_document(tx: &mut Tx<'_>, doc: &Document, ids: &mut Ids, blobs: &mut dyn BlobSink) -> KdmResult<()> {
     tx.create_with_id("Design", &root_id(), Map::new())?;
     *ids = Ids::default();
     Writer { tx, ids, blobs, wrote: true }.write(None, doc).map(|_| ())
 }
 
-/// Writes only what differs between `before` (the document `ids` describe, as the replica holds
+/// Writes only what differs between `before` (the document `ids` describe, as the KDM state holds
 /// it) and `after`. Answers whether it wrote anything.
 pub fn write_changes(tx: &mut Tx<'_>, before: &Document, after: &Document, ids: &mut Ids, blobs: &mut dyn BlobSink) -> KdmResult<bool> {
     Writer { tx, ids, blobs, wrote: false }.write(Some(before), after)
@@ -184,10 +184,10 @@ impl Writer<'_, '_> {
         Ok(())
     }
 
-    /// The images the replica lists: one `Image` object per image the design uses (its layers, the
+    /// The images the KDM state lists: one `Image` object per image the design uses (its layers, the
     /// library store's and its paint styles), each its `key` (the id paints name it by), its
     /// `asset` (the shared asset reference to the host's bytes, M30) and its `pixelWidth` and
-    /// `pixelHeight`. The bytes go to the session's store, never into the replica; an image no longer
+    /// `pixelHeight`. The bytes go to the session's store, never into the KDM state; an image no longer
     /// used loses its object (the bytes stay the host's, and an undo that uses it again lists it
     /// again).
     fn images(&mut self, after: &Document) -> KdmResult<()> {
@@ -263,7 +263,7 @@ impl Writer<'_, '_> {
     }
 
     /// A layer's containers: its text ([`crate::text`]) and its paint and effect objects
-    /// ([`crate::items`]), from `old` (the layer as the replica holds it; `None` for a new
+    /// ([`crate::items`]), from `old` (the layer as the KDM state holds it; `None` for a new
     /// object) to `new`.
     fn containers(&mut self, object: &ObjectId, id: NodeId, old: Option<&Node>, new: &Node) -> KdmResult<()> {
         match (old.and_then(|o| o.kind.text()), new.kind.text()) {
