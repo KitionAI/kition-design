@@ -187,9 +187,9 @@ async function showPanel(shown) {
   await until(async () => (await visible(panel)) === shown, 30)
 }
 async function openDocument(role) {
-  // `replica=1`: the development host keeps each document's KDM state, as a real host does; a
+  // `kdm-state=1`: the development host keeps each document's KDM state, as a real host does; a
   // commenter's comments live there alone (a read-only document's file is never written).
-  const search = new URLSearchParams({ locale: 'en-US', replica: '1', ...(role ? { role } : {}) })
+  const search = new URLSearchParams({ locale: 'en-US', 'kdm-state': '1', ...(role ? { role } : {}) })
   if (page.url().startsWith(origin)) {
     await page.evaluate(async (s) => {
       history.replaceState(null, '', `${location.pathname}?${s}`)

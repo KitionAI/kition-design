@@ -1,5 +1,5 @@
 // An agent's draft and a restored version in the editor (Kit UI protocol sections 7d and 7m),
-// through the development host with the KDM state and checkpoints (`?replica=1&checkpoints=1`):
+// through the development host with the KDM state and checkpoints (`?kdm-state=1&checkpoints=1`):
 // node tests/drafts.mjs [chromium|webkit]
 // a. The person adds a layer; the agent's draft adds another; the comparison lists the draft's
 //    layer and changes nothing in the document; the person adds a layer meanwhile; the person
@@ -70,7 +70,7 @@ const NAMES = ['Person A', 'Person B', 'From the draft', 'After the version']
 let failures = 0
 
 try {
-  await page.goto(`http://127.0.0.1:${server.httpServer.address().port}/dev.html?locale=en-US&replica=1&checkpoints=1`)
+  await page.goto(`http://127.0.0.1:${server.httpServer.address().port}/dev.html?locale=en-US&kdm-state=1&checkpoints=1`)
   await page.waitForFunction(() => document.getElementById('status')?.textContent?.includes(' open in '), null, { timeout: 60000 })
   await until(async () => (await designKit(() => Boolean(window.designKit?.canvas.current?.view()))) === true, 'the canvas is up')
 

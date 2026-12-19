@@ -116,14 +116,14 @@ async fn a_draft_forks_compares_merges_and_discards_through_the_headless_kit() {
     assert_eq!(f.file(), original, "a draft leaves the file as it is");
     let listed = drafts::list(f.workspace.path());
     assert_eq!(listed.len(), 1, "{listed:?}");
-    assert_eq!(listed[0]["mode"], "replica", "the draft is a fork of the file's KDM state: {listed:?}");
+    assert_eq!(listed[0]["mode"], "kdmState", "the draft is a fork of the file's KDM state: {listed:?}");
     assert_eq!(listed[0]["stale"], false, "{listed:?}");
     assert_eq!(name_of(&f.inspected_names(true).await, home), "Drafted");
     assert_eq!(name_of(&f.inspected_names(false).await, home), "Home", "the file's design is unchanged");
 
     // The review: object by object, by the ids inspect lists, with both sides drawn.
     let compared = f.compare().await;
-    assert_eq!(compared["mode"], "replica", "{compared}");
+    assert_eq!(compared["mode"], "kdmState", "{compared}");
     assert_eq!(compared["stale"], false, "{compared}");
     assert!(compared.get("diffUnavailable").is_none(), "{compared}");
     let changed = compared["diff"]["changed"].as_array().unwrap_or_else(|| panic!("a changed list: {compared}"));
