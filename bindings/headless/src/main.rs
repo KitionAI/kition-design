@@ -26,7 +26,8 @@ fn main() -> ExitCode {
             return ExitCode::from(2);
         }
     };
-    let backend =
-        Headless::<kition_design_kit::DesignDocument>::with_kdm_state_port(kit.clone()).with_file_identity(FileIdentity::Embedded(Arc::new(files)));
+    let backend = Headless::<kition_design_kit::DesignDocument>::with_kdm_state_port(kit.clone())
+        .with_comment_members()
+        .with_file_identity(FileIdentity::Embedded(Arc::new(files)));
     kition_headless::serve_backend(&kit, backend)
 }
