@@ -14,7 +14,7 @@
 use std::sync::Arc;
 
 use kition_design_doc::Document;
-use kition_kit::kdm::{ActorId, KDM_VERSION, KdmError, KdmState, Origin, OriginKind, Version};
+use kition_kit::kdm::{ActorId, KDM_VERSION, KdmError, KdmState, Origin, OriginKind, Version, comment};
 use kition_kit::session::{KitError, MemoryBlobs};
 
 use crate::{DesignSession, KIT, Result, kit_err};
@@ -181,4 +181,22 @@ pub fn fork_entries(snapshot: &[u8]) -> Result<Entries> {
     let meta = meta_of(&kdm_state);
     let content = kdm_state.content_snapshot().map_err(kit_err)?;
     entries_of(&meta, content)
+}
+
+/// A file's KDM state entries without its comment threads (`KitTemplates 1.0` TI5: a design made
+/// from a template holds none of the template author's comments unless the caller keeps them):
+/// the same document id and every other object, or `None` when the entries hold no KDM state or
+/// no thread (the file then stays as it is).
+pub fn without_comments(entries: &[(String, Vec<u8>)]) -> Result<Option<Entries>> {
+    let Some(content) = embedded_kdm_state(entries)? else { return Ok(None) };
+    let mut kdm_state = KdmState::load(crate::schema()?, &content, ActorId::random()).map_err(damaged)?;
+    let threads = kdm_state.objects_of_type(comment::COMMENT_THREAD_TYPE);
+    if threads.is_empty() {
+        return Ok(None);
+    }
+    kdm_state
+        .transact(&Origin::system("template.instantiate"), |tx| threads.iter().try_for_each(|thread| comment::delete_thread(tx, thread)))
+        .map_err(kit_err)?;
+    let meta = meta_of(&kdm_state);
+    entries_of(&meta, kdm_state.content_snapshot().map_err(kit_err)?).map(Some)
 }

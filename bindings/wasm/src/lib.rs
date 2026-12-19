@@ -676,6 +676,45 @@ impl KitDocument for DesignDocument {
         kition_design_engine::cmd::file::file_bytes(ds).map_err(engine_error)
     }
 
+    /// A `.kdesign` as a new document (`KitTemplates 1.0` TI1): its KDM state copied under a new
+    /// id with no history, through the functions the headless executable's `file.identity` and
+    /// `file.fork` use (`DesignFiles`), so a page forks as headless does. An import holds no KDM
+    /// state and comes back as it was.
+    fn fork_file(bytes: &[u8], _format: &str) -> Result<Vec<u8>, String> {
+        let schema = kition_design_kdm::schema().map_err(|error| format!("the kit.design schema: {error}"))?;
+        kition_kit::session::fork_embedded(
+            bytes,
+            schema,
+            |file| {
+                let entries = kition_design_format::kdm_state_entries(file).map_err(|error| error.to_string())?;
+                kition_design_kdm::file::embedded_kdm_state(&entries).map_err(|error| error.to_string())
+            },
+            |file, snapshot| {
+                let entries = kition_design_kdm::file::fork_entries(snapshot).map_err(|error| error.to_string())?;
+                kition_design_format::replace_kdm_state(file, &entries).map_err(|error| error.to_string())
+            },
+        )
+    }
+
+    /// A design made from a template (`KitTemplates 1.0` TI5): a `.kdesign` keeps its comment
+    /// threads in its KDM state, so they are left out unless the caller keeps them. The file has
+    /// no template format, no times, no revision and no properties: everything else stays.
+    fn instantiate_format(
+        bytes: &[u8],
+        format: &str,
+        params: &kition_kit::template::InstantiateFormatParams,
+    ) -> Result<kition_kit::template::InstantiatedFormat, kition_kit::template::TemplateError> {
+        if params.comments == kition_kit::template::TemplateComments::Keep {
+            return Ok(kition_kit::template::InstantiatedFormat::unchanged(bytes, format));
+        }
+        let entries = kition_design_format::kdm_state_entries(bytes).map_err(|error| error.to_string())?;
+        let bytes = match kition_design_kdm::file::without_comments(&entries).map_err(|error| error.to_string())? {
+            Some(entries) => kition_design_format::replace_kdm_state(bytes, &entries).map_err(|error| error.to_string())?,
+            None => bytes.to_vec(),
+        };
+        Ok(kition_kit::template::InstantiatedFormat::unchanged(&bytes, format))
+    }
+
     fn exports() -> Vec<&'static str> {
         let mut formats = kition_design_engine::cmd::file::EXPORT_FORMATS.to_vec();
         formats.push("mp4");
