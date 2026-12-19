@@ -426,6 +426,38 @@ impl kition_kit::session::model::KdmStatePort for DesignDocument {
 }
 
 /// The wasm-bindgen members of the JavaScript class (`DesignDocument`).
+/// The comments with ids of their own, as `comment.list {}` gives them, and what a `mirror`
+/// comments part gives back to them (`kition_kit::comments::reconcile_own`): a Design message's id
+/// is its own number, a token the part keeps as it is.
+impl kition_kit::comments::OwnComments for DesignDocument {
+    fn comment_list(&self) -> kition_kit::session::Result<Value> {
+        self.session
+            .doc()
+            .map(kition_design_engine::cmd::comment::own_comments)
+            .map_err(|error| kition_kit::session::KitError::new(error.to_string()))
+    }
+
+    fn restore_comments(&mut self, restorations: &[kition_kit::comments::Restoration]) -> kition_kit::session::Result<()> {
+        self.session.restore_comments(restorations).map_err(|error| kition_kit::session::KitError::new(error.to_string()))
+    }
+}
+
+/// The comment members (`reconcileComments`, `setCommentRole`), exported by
+/// `kition_kit::export_comment_members!` beside `export_kit_document!`.
+impl kition_kit::comments::CommentMembers for DesignDocument {
+    /// Gives the comments the user ids the comments part the host stored holds (Kit UI protocol
+    /// UI-R8): a design file holds its comments, so its part is a mirror. Answers the damage.
+    fn reconcile_comments(&mut self, part: &kition_kit::kdm::comments_part::KitionComments) -> Result<Value, String> {
+        let changed = kition_kit::comments::reconcile_own(self, part)?;
+        Ok(serde_json::to_value(if changed { Damage::Full } else { Damage::None }).unwrap_or(Value::Null))
+    }
+
+    /// What the person the editor serves may do with comments (KitCommon CM-C12).
+    fn set_comment_role(&mut self, role: kition_kit::comments::Role) {
+        self.session.comment_role = role;
+    }
+}
+
 #[cfg(target_arch = "wasm32")]
 pub mod web {
     use kition_kit::wasm_bindgen::prelude::*;
@@ -486,15 +518,6 @@ pub mod web {
 
         pub fn redo(&mut self) -> Result<String, JsError> {
             self.0.redo().map(|(done, damage)| json!({ "done": done, "damage": damage }).to_string()).map_err(error)
-        }
-
-        /// `setCommentRole(role)`: what the person the editor serves may do with comments, `edit`,
-        /// `comment` or `view` (KitCommon CM-C12), as `export_kit_session!` answers it.
-        #[wasm_bindgen(js_name = setCommentRole)]
-        pub fn set_comment_role(&mut self, role: &str) -> Result<(), JsError> {
-            self.0.session.comment_role =
-                kition_kit::comments::Role::parse(role).ok_or_else(|| error(format!("{role:?} is not a comment role: edit, comment or view")))?;
-            Ok(())
         }
 
         #[wasm_bindgen(js_name = canUndo)]

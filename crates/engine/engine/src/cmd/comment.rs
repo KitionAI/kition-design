@@ -457,6 +457,19 @@ fn message_json(m: &Message, index: usize) -> Value {
     v
 }
 
+/// The comments of `doc` with ids of their own, as `comment.list {}` gives them (`{ threads: [{
+/// comments: [{ id, author, name?, body, mentions? }] }] }`), for `kition_kit::comments::OwnComments`:
+/// a message from a file without ids (`m<index>`, its place in its thread, the same in every
+/// thread) names no one comment, so it is left out.
+pub fn own_comments(doc: &Document) -> Value {
+    let threads: Vec<Value> = doc
+        .comments
+        .iter()
+        .map(|c| json!({ "comments": c.messages().enumerate().filter(|(_, m)| m.id != 0).map(|(i, m)| message_json(m, i)).collect::<Vec<_>>() }))
+        .collect();
+    json!({ "threads": threads })
+}
+
 /// A thread as `comment.list` answers it (KitCommon 3.1): `id`, `anchor` (CM-C3: `ids`, `page`,
 /// `point` in the anchor layer's space, else the page's, `quote`, the words of the layer's text it
 /// is about, if any, and `label`, the frame's or the page's name), `resolved` and `comments`; and design's own keys, as `user` sees it: the pin on its page

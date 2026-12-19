@@ -689,6 +689,49 @@ impl Session {
         result.map_err(kdm_error).map(|()| (true, before, scope))
     }
 
+    /// Gives the active document's comments back what a `mirror` comments part restores
+    /// (`kition_kit::comments::reconcile_own`): each named message's author's user id and its
+    /// mentioned people's ids, by the id `comment.list` gives it, as one `system` change labelled
+    /// `comments`, outside both undo scopes. A document that was clean stays clean. Errs, changing
+    /// nothing, without a KDM state, when a restoration names no message, or while a gesture or a
+    /// preview is open.
+    pub fn restore_comments(&mut self, restorations: &[kition_design_kdm::kition_kit::comments::Restoration]) -> Result<()> {
+        if restorations.is_empty() {
+            return Ok(());
+        }
+        let origin = self.origin();
+        let ds = self.ds_mut()?;
+        if ds.interaction.is_some() || ds.text_preview.is_some() || ds.preview.is_some() {
+            return Err(EngineError::Other("comments are not restored while a gesture or a preview is open".into()));
+        }
+        ds.sync_kdm(&origin);
+        let kdm = ds.link.kdm.as_mut().ok_or_else(no_kdm_state)?;
+        let mut after = (**kdm.document()).clone();
+        for restored in restorations {
+            let message = after
+                .comments
+                .iter_mut()
+                .find_map(|c| {
+                    let index = c.messages().enumerate().position(|(i, m)| m.id != 0 && crate::cmd::comment::comment_id(m, i) == restored.id)?;
+                    c.message_mut(index)
+                })
+                .ok_or_else(|| EngineError::Other(format!("no comment {:?}", restored.id)))?;
+            if let Some(author) = &restored.author {
+                message.author.clone_from(author);
+            }
+            if let Some(mentions) = &restored.mentions {
+                message.mentions = serde_json::to_value(mentions).map_err(|error| EngineError::Other(error.to_string()))?;
+            }
+        }
+        kdm.record(&Origin::system("comments"), &Arc::new(after)).map_err(kdm_error)?;
+        let was_saved = Arc::ptr_eq(&ds.doc, &ds.saved_doc);
+        ds.follow_kdm();
+        if was_saved {
+            ds.saved_doc = ds.doc.clone();
+        }
+        Ok(())
+    }
+
     /// Takes in what another program saved to the active document's file while the document was
     /// clean (kition-sdk `KitDocument::reconcile_reread`); `fresh` is that file read again. Only
     /// what it holds differently is written, as one `import` transaction: that is outside both

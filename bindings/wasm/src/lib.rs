@@ -845,6 +845,7 @@ impl DesignDocument {
 }
 
 kition_kit::export_kit_document!(DesignDocument as "DesignDocument");
+kition_kit::export_comment_members!(__kition_kit_export::WebDocument as "DesignDocument");
 kition_kit::export_kit_tools!(DesignDocument as "DesignDocument");
 
 /// Lays out and draws text with the fonts built into the kit alone (the kition-fonts faces the
