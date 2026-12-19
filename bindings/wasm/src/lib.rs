@@ -168,6 +168,19 @@ fn engine_error(error: impl std::fmt::Display) -> String {
     error.to_string()
 }
 
+/// The KDM state a `.kdesign` file embeds, or `None` for an import: the function headless
+/// `DesignFiles` reads a file's identity with.
+fn kdm_state_of(file: &[u8]) -> Result<Option<Vec<u8>>, String> {
+    let entries = kition_design_format::kdm_state_entries(file).map_err(|error| error.to_string())?;
+    kition_design_kdm::file::embedded_kdm_state(&entries).map_err(|error| error.to_string())
+}
+
+/// `file` holding the KDM state `snapshot` in place of its own, as headless `DesignFiles` writes it.
+fn with_kdm_state(file: &[u8], snapshot: &[u8]) -> Result<Vec<u8>, String> {
+    let entries = kition_design_kdm::file::fork_entries(snapshot).map_err(|error| error.to_string())?;
+    kition_design_format::replace_kdm_state(file, &entries).map_err(|error| error.to_string())
+}
+
 /// The lower-case extension of `name`.
 pub(crate) fn extension(name: &str) -> String {
     std::path::Path::new(name).extension().map(|ext| ext.to_string_lossy().to_ascii_lowercase()).unwrap_or_default()
@@ -682,18 +695,7 @@ impl KitDocument for DesignDocument {
     /// state and comes back as it was.
     fn fork_file(bytes: &[u8], _format: &str) -> Result<Vec<u8>, String> {
         let schema = kition_design_kdm::schema().map_err(|error| format!("the kit.design schema: {error}"))?;
-        kition_kit::session::fork_embedded(
-            bytes,
-            schema,
-            |file| {
-                let entries = kition_design_format::kdm_state_entries(file).map_err(|error| error.to_string())?;
-                kition_design_kdm::file::embedded_kdm_state(&entries).map_err(|error| error.to_string())
-            },
-            |file, snapshot| {
-                let entries = kition_design_kdm::file::fork_entries(snapshot).map_err(|error| error.to_string())?;
-                kition_design_format::replace_kdm_state(file, &entries).map_err(|error| error.to_string())
-            },
-        )
+        kition_kit::session::fork_embedded(bytes, schema, kdm_state_of, with_kdm_state)
     }
 
     /// A design made from a template (`KitTemplates 1.0` TI5): a `.kdesign` keeps its comment
@@ -704,15 +706,9 @@ impl KitDocument for DesignDocument {
         format: &str,
         params: &kition_kit::template::InstantiateFormatParams,
     ) -> Result<kition_kit::template::InstantiatedFormat, kition_kit::template::TemplateError> {
-        if params.comments == kition_kit::template::TemplateComments::Keep {
-            return Ok(kition_kit::template::InstantiatedFormat::unchanged(bytes, format));
-        }
-        let entries = kition_design_format::kdm_state_entries(bytes).map_err(|error| error.to_string())?;
-        let bytes = match kition_design_kdm::file::without_comments(&entries).map_err(|error| error.to_string())? {
-            Some(entries) => kition_design_format::replace_kdm_state(bytes, &entries).map_err(|error| error.to_string())?,
-            None => bytes.to_vec(),
-        };
-        Ok(kition_kit::template::InstantiatedFormat::unchanged(&bytes, format))
+        let schema =
+            kition_design_kdm::schema().map_err(|error| kition_kit::template::TemplateError::invalid(format!("the kit.design schema: {error}")))?;
+        kition_kit::session::instantiate_embedded(bytes, format, params, schema, kdm_state_of, with_kdm_state)
     }
 
     fn exports() -> Vec<&'static str> {

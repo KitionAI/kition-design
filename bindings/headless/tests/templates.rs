@@ -2,8 +2,9 @@
 //! conformance check (`kition_headless::template_ready`) against the backend the executable serves:
 //! a `.kdesign` embeds its KDM state, so a design made from a template is a new document (TI1)
 //! with none of the template author's comment threads unless the caller keeps them (TI5), and a
-//! template package carries the pictures the design places (TI3). The page's fork
-//! (`DesignDocument::fork_file`, the engine's static `forkFile`) runs the same code as headless.
+//! template package carries the pictures the design places (TI3). The page's steps
+//! (`DesignDocument::fork_file` and `instantiate_format`, the engine's static `forkFile` and
+//! `instantiateFormat`) are checked on the same samples (`check_with_page`).
 
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::indexing_slicing)]
 
@@ -13,11 +14,9 @@ use std::sync::Arc;
 use base64::Engine as _;
 use kition_design::DesignFiles;
 use kition_design_kit::DesignDocument;
-use kition_headless::template_ready::{self, Template, TemplateProbe};
+use kition_headless::template_ready::{self, Object, Page, Template, TemplateProbe};
 use kition_headless::{FileIdentity, Headless, KitInfo};
 use kition_kit::KitDocument;
-use kition_kit::template::{InstantiateFormatParams, TemplateComments};
-use kition_package::Object;
 use serde_json::{Value, json};
 
 const MANIFEST: &str = include_str!("../../../kit.json");
@@ -41,10 +40,6 @@ impl TemplateProbe for DesignProbe {
     fn comments(&self, file: &[u8], _format: &str) -> Result<usize, String> {
         template_ready::kdm_comments(&self.0, file)
     }
-}
-
-fn comments(file: &[u8]) -> usize {
-    DesignProbe(DesignFiles::new().unwrap()).comments(file, "design").unwrap()
 }
 
 /// A card with a rectangle and one comment thread at a point of the canvas.
@@ -72,7 +67,7 @@ fn banner() -> (Vec<u8>, String, Vec<u8>) {
     let picture = base64::engine::general_purpose::STANDARD.decode(PNG).unwrap();
     let hash = kition_kit::kdm::asset::sha256_hex(&picture);
     let mut referred = BTreeSet::new();
-    kition_package::scan_document(&bytes, &mut referred);
+    template_ready::scan_document(&bytes, &mut referred);
     assert_eq!(referred, BTreeSet::from([hash.clone()]), "the design refers to the picture by its hash");
     (bytes, hash, picture)
 }
@@ -84,26 +79,9 @@ fn designs_instantiate_from_templates_by_the_rules() {
         Template::new("card.kdesign", reviewed()).comments(1),
         Template::new("banner.kdesign", banner).objects([(hash, Object { bytes: picture, mime: "image/png".into() })]),
     ];
-    if let Err(failures) = template_ready::check(MANIFEST, &templates, &DesignProbe(DesignFiles::new().unwrap()), backend) {
+    if let Err(failures) =
+        template_ready::check_with_page(MANIFEST, &templates, &DesignProbe(DesignFiles::new().unwrap()), Page::of::<DesignDocument>(), backend)
+    {
         panic!("{failures:#?}");
     }
-}
-
-#[test]
-fn the_page_forks_and_instantiates_as_headless_does() {
-    let template = reviewed();
-    let identity = FileIdentity::Embedded(Arc::new(DesignFiles::new().unwrap()));
-    let id = |file: &[u8]| identity.identity(file).unwrap().map(|id| id.to_string());
-    let forked = DesignDocument::fork_file(&template, "design").unwrap();
-    assert!(id(&forked).is_some() && id(&forked) != id(&template), "the page's fork is a new document");
-    assert_eq!(comments(&forked), 1, "a fork keeps the comments; instantiating decides");
-
-    let params = |comments| InstantiateFormatParams { comments, now: "2026-12-19T09:30:00Z".into(), ..InstantiateFormatParams::default() };
-    let dropped = DesignDocument::instantiate_format(&forked, "design", &params(TemplateComments::Drop)).unwrap();
-    assert_eq!((dropped.format.as_str(), dropped.lossy.len()), ("design", 0));
-    assert_eq!(comments(&dropped.bytes), 0);
-    assert_eq!(id(&dropped.bytes), id(&forked), "leaving the comments out keeps the document");
-    DesignDocument::open("New.kdesign", &dropped.bytes).unwrap();
-    let kept = DesignDocument::instantiate_format(&forked, "design", &params(TemplateComments::Keep)).unwrap();
-    assert_eq!(kept.bytes, forked, "with keep the design is the fork");
 }
