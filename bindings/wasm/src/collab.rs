@@ -442,7 +442,7 @@ impl kition_kit::comments::OwnComments for DesignDocument {
     }
 }
 
-/// The comment members (`reconcileComments`, `setCommentRole`), exported by
+/// The comment members (`reconcileComments`, `setCommentRole`, `setCommentName`), exported by
 /// `kition_kit::export_comment_members!` beside `export_kit_document!`.
 impl kition_kit::comments::CommentMembers for DesignDocument {
     /// Gives the comments the user ids the comments part the host stored holds (Kit UI protocol
@@ -455,6 +455,12 @@ impl kition_kit::comments::CommentMembers for DesignDocument {
     /// What the person the editor serves may do with comments (KitCommon CM-C12).
     fn set_comment_role(&mut self, role: kition_kit::comments::Role) {
         self.session.comment_role = role;
+    }
+
+    /// The display name of the person the editor serves: a message whose author is only that name
+    /// is theirs (KitCommon CM-C12, `kition_kit::comments::is_own`).
+    fn set_comment_name(&mut self, name: &str) {
+        self.session.comment_name = (!name.trim().is_empty()).then(|| name.to_owned());
     }
 }
 

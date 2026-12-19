@@ -14,7 +14,7 @@
 //! them. `comment.list` gives them back.
 
 use kition_design_doc::*;
-use kition_design_kdm::kition_kit::comments::{Role, mentions_problem};
+use kition_design_kdm::kition_kit::comments::{Role, is_own, mentions_problem};
 use kition_design_kdm::kition_kit::kdm::comment::CommentMention;
 use serde_json::{Value, json};
 
@@ -300,7 +300,7 @@ fn own_thread(cmd: &str, s: &Session, c: &Comment, who: &str, what: &str) -> cra
     if s.comment_role == Role::Edit {
         return Ok(());
     }
-    match c.messages().find(|m| m.author != who) {
+    match c.messages().find(|m| !mine(s, m, who)) {
         None => Ok(()),
         Some(m) => Err(bad(cmd, format!("one who may only comment can {what} only when every message in it is theirs; {} wrote one", m.author))),
     }
@@ -327,9 +327,17 @@ fn mentions(cmd: &str, p: &Value, text: &str) -> crate::Result<Value> {
     serde_json::to_value(sorted).map_err(|error| bad(cmd, error.to_string()))
 }
 
+/// Whether `m` is the own message of `who` (KitCommon CM-C12): by id, or for an author that is only
+/// a name (a file's), by the display name of the person the session serves ([`Session::comment_name`]);
+/// an agent has none.
+fn mine(s: &Session, m: &Message, who: &str) -> bool {
+    let person = s.origin().kind == kition_design_kdm::kition_kit::kdm::OriginKind::Person;
+    is_own(&m.author, Some(&m.name), who, s.comment_name.as_deref().filter(|_| person))
+}
+
 /// Refuse to change someone else's message.
-fn own(cmd: &str, m: &Message, who: &str, what: &str) -> crate::Result<()> {
-    if m.author == who {
+fn own(cmd: &str, s: &Session, m: &Message, who: &str, what: &str) -> crate::Result<()> {
+    if mine(s, m, who) {
         return Ok(());
     }
     Err(bad(cmd, format!("only {} can {what} (acting as {who:?}; pass `author` to act as someone else)", m.author)))
@@ -669,7 +677,7 @@ pub fn specs() -> Vec<CommandSpec> {
                     let c = s.doc()?.comment(id).ok_or_else(|| bad("comment.edit", "no comment"))?;
                     let i = message_index("comment.edit", c, p)?;
                     let m = c.message(i).ok_or_else(|| bad("comment.edit", "no message"))?;
-                    own("comment.edit", m, &who, "edit this message")?;
+                    own("comment.edit", s, m, &who, "edit this message")?;
                     (i, m.text == t && m.mentions == mentions)
                 };
                 // The same text and mentions are no edit (and no undo step).
@@ -748,7 +756,7 @@ pub fn specs() -> Vec<CommandSpec> {
                     own_thread("comment.delete", s, c, &who, "delete this thread")?;
                 } else if s.comment_role != Role::Edit {
                     let m = c.message(i).ok_or_else(|| bad("comment.delete", "no message"))?;
-                    own("comment.delete", m, &who, "delete this reply")?;
+                    own("comment.delete", s, m, &who, "delete this reply")?;
                 }
                 let doc = s.doc_mut()?;
                 match i {
