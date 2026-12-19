@@ -236,7 +236,16 @@ fn a_register_that_does_not_read_leaves_the_rest_of_the_document() {
 }
 
 fn message(id: u64, author: &str, text: &str, created: u64) -> kition_design_doc::Message {
-    kition_design_doc::Message { id, author: author.into(), name: String::new(), text: text.into(), created, edited: 0, reactions: Vec::new() }
+    kition_design_doc::Message {
+        id,
+        author: author.into(),
+        name: String::new(),
+        text: text.into(),
+        created,
+        edited: 0,
+        reactions: Vec::new(),
+        mentions: serde_json::Value::Null,
+    }
 }
 
 /// Comment messages keep their objects by identity (their message ids), not by place.

@@ -422,6 +422,7 @@ pub fn message_fields(m: &Message) -> KdmResult<Fields> {
         ("created", time(m.created)),
         ("edited", time(m.edited)),
         ("reactions", reactions),
+        ("mentions", m.mentions.clone()),
         ("key", key),
     ])
 }
@@ -436,6 +437,7 @@ pub fn message_from(registers: &BTreeMap<&str, Value>, body: String) -> Message 
         created: unix_time(&text("created")),
         edited: unix_time(&text("edited")),
         reactions: registers.get("reactions").and_then(|v| serde_json::from_value(v.clone()).ok()).unwrap_or_default(),
+        mentions: registers.get("mentions").cloned().unwrap_or(Value::Null),
     }
 }
 

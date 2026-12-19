@@ -32,6 +32,7 @@ impl Session {
             kdm_on: false,
             origin: None,
             kdm_depth: 0,
+            comment_role: Default::default(),
         }
     }
 

@@ -3,9 +3,19 @@
 //! The commands are KitCommon 1.0's (section 3): a message is addressed by `comment`, its id as
 //! `comment.list` gives it (omitted: the thread's first message), and an anchor is `{ids, page,
 //! point}` (CM-C3). `author` is who is acting, the identity the host gives (CM-C5): only a message's
-//! author edits or deletes it, and only the thread's author deletes the thread.
+//! author edits its text. Deleting and moving follow the one permission rule by the person's role
+//! (KitCommon CM-C12, [`Session::comment_role`]): one who may edit deletes any message or thread and
+//! moves any thread; one who may only comment deletes only their own messages, and deletes or moves
+//! a thread only when every message in it is theirs; one who may only view changes nothing
+//! (`read-only`).
+//!
+//! `comment.add`, `comment.reply` and `comment.edit` take the people the text mentions (`mentions`,
+//! `kdm.CommentMentions`, CM-C13), checked against the text as the SDK checks them; an edit replaces
+//! them. `comment.list` gives them back.
 
 use kition_design_doc::*;
+use kition_design_kdm::kition_kit::comments::{Role, mentions_problem};
+use kition_design_kdm::kition_kit::kdm::comment::CommentMention;
 use serde_json::{Value, json};
 
 use super::{CommandSpec, ok};
@@ -267,11 +277,54 @@ fn text(cmd: &str, p: &Value) -> crate::Result<String> {
 }
 
 /// A new message from the `author` and `name` of `p`.
-fn new_message(s: &mut Session, p: &Value, text: String) -> crate::Result<Message> {
+fn new_message(cmd: &str, s: &mut Session, p: &Value, text: String) -> crate::Result<Message> {
+    let mentions = mentions(cmd, p, &text)?;
     let mut m = Message::new(author(p), text, now_secs());
     m.name = person(p, "name");
+    m.mentions = mentions;
     m.id = s.doc_mut()?.new_message_id();
     Ok(m)
+}
+
+/// Refuses a comment write to one who may only view (KitCommon CM-C12).
+fn writable(cmd: &str, s: &Session) -> crate::Result<()> {
+    if s.comment_role == Role::View {
+        return Err(crate::EngineError::Other(format!("read-only: {cmd} changes comments, and this document is open to view only")));
+    }
+    Ok(())
+}
+
+/// Refuses a thread to one who may only comment unless every message in it is `who`'s (KitCommon
+/// CM-C12); one who may edit deletes and moves any. `what` is what they tried.
+fn own_thread(cmd: &str, s: &Session, c: &Comment, who: &str, what: &str) -> crate::Result<()> {
+    if s.comment_role == Role::Edit {
+        return Ok(());
+    }
+    match c.messages().find(|m| m.author != who) {
+        None => Ok(()),
+        Some(m) => Err(bad(cmd, format!("one who may only comment can {what} only when every message in it is theirs; {} wrote one", m.author))),
+    }
+}
+
+/// The people `text` mentions (`mentions`, `kdm.CommentMentions`), checked against it as the SDK
+/// checks them; `null` when left out or empty.
+fn mentions(cmd: &str, p: &Value, text: &str) -> crate::Result<Value> {
+    let list: Vec<CommentMention> = match get(p, "mentions") {
+        None | Some(Value::Null) => return Ok(Value::Null),
+        Some(value @ Value::Array(_)) => serde_json::from_value(value.clone()).map_err(|error| {
+            bad(cmd, format!("`mentions` is a list of {{person, name, start, length}} (start and length in UTF-16 units of `body`): {error}"))
+        })?,
+        Some(other) => return Err(bad(cmd, format!("`mentions` is {other}: a list of {{person, name, start, length}}"))),
+    };
+    if let Some(problem) = mentions_problem(text, &list) {
+        return Err(bad(cmd, format!("`mentions`: {problem} (the body as kept: its spaces at either end taken off)")));
+    }
+    if list.is_empty() {
+        return Ok(Value::Null);
+    }
+    let mut sorted = list;
+    sorted.sort_by_key(|mention| mention.start);
+    serde_json::to_value(sorted).map_err(|error| bad(cmd, error.to_string()))
 }
 
 /// Refuse to change someone else's message.
@@ -397,6 +450,9 @@ fn message_json(m: &Message, index: usize) -> Value {
     }
     if m.edited > 0 {
         v["edited"] = json!(iso_time(m.edited));
+    }
+    if !m.mentions.is_null() {
+        v["mentions"] = m.mentions.clone();
     }
     v
 }
@@ -542,17 +598,18 @@ pub fn specs() -> Vec<CommandSpec> {
             concat!(
                 "{body, ",
                 anchor_notation!(),
-                " (default: the selection's first layer), author? (who writes it: the host's identity), name? (the author's display name)}  a new thread; answers {id, comment, link}"
+                " (default: the selection's first layer), author? (who writes it: the host's identity), name? (the author's display name), mentions? (the people the text mentions: [{person, name, start, length}], UTF-16 units of body)}  a new thread; answers {id, comment, link}"
             ),
             true,
             |s, p| {
+                writable("comment.add", s)?;
                 let text = text("comment.add", p)?;
                 let page = s.page()?;
                 let place = match anchor_place("comment.add", s.doc()?, p, page)? {
                     Some(place) => place,
                     None => selection_place("comment.add", s)?,
                 };
-                let first = new_message(s, p, text)?;
+                let first = new_message("comment.add", s, p, text)?;
                 let (who, message) = (first.author.clone(), first.id);
                 let id = s.doc_mut()?.new_comment_id();
                 let mut c = Comment {
@@ -572,9 +629,10 @@ pub fn specs() -> Vec<CommandSpec> {
                 Ok(json!({"id": id, "comment": message.to_string(), "link": link(id)}))
             }
         ),
-        spec!("comment.reply", "Reply to comment", "{id, body, author?, name?}  answers {comment} (the reply's id)", true, |s, p| {
+        spec!("comment.reply", "Reply to comment", "{id, body, author?, name?, mentions?}  answers {comment} (the reply's id)", true, |s, p| {
+            writable("comment.reply", s)?;
             let id = req_comment("comment.reply", s, p)?;
-            let r = new_message(s, p, text("comment.reply", p)?)?;
+            let r = new_message("comment.reply", s, p, text("comment.reply", p)?)?;
             let (who, message) = (r.author.clone(), r.id);
             let c = s.doc_mut()?.comment_mut(id).ok_or_else(|| bad("comment.reply", "no comment"))?;
             c.replies.push(r);
@@ -585,22 +643,26 @@ pub fn specs() -> Vec<CommandSpec> {
         spec!(
             "comment.edit",
             "Edit comment",
-            "{id, body, comment? (the comment's id, as comment.list gives it; omit for the first one), author?, name?}",
+            "{id, body, comment? (the comment's id, as comment.list gives it; omit for the first one), author?, name?, mentions? (replace its mentions; left out: none)}",
             true,
             |s, p| {
+                writable("comment.edit", s)?;
                 let id = req_comment("comment.edit", s, p)?;
                 let t = text("comment.edit", p)?;
+                // The new text's mentions replace the old ones: none when left out.
+                let mentions = mentions("comment.edit", p, &t)?;
                 let who = author(p);
                 let (i, same) = {
                     let c = s.doc()?.comment(id).ok_or_else(|| bad("comment.edit", "no comment"))?;
                     let i = message_index("comment.edit", c, p)?;
                     let m = c.message(i).ok_or_else(|| bad("comment.edit", "no message"))?;
                     own("comment.edit", m, &who, "edit this message")?;
-                    (i, m.text == t)
+                    (i, m.text == t && m.mentions == mentions)
                 };
-                // The same text is no edit (and no undo step).
+                // The same text and mentions are no edit (and no undo step).
                 if !same && let Some(m) = s.doc_mut()?.comment_mut(id).and_then(|c| c.message_mut(i)) {
                     m.text = t;
+                    m.mentions = mentions;
                     m.edited = now_secs().max(1);
                 }
                 ok()
@@ -612,6 +674,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "{id, emoji, comment? (the comment's id, as comment.list gives it; omit for the first one), on? (default: toggle), author?}",
             true,
             |s, p| {
+                writable("comment.react", s)?;
                 let id = req_comment("comment.react", s, p)?;
                 let emoji = req_string("comment.react", p, "emoji")?.trim().to_string();
                 if emoji.is_empty() || emoji.len() > MAX_EMOJI || emoji.chars().any(|c| c.is_whitespace() || c.is_control()) {
@@ -632,6 +695,7 @@ pub fn specs() -> Vec<CommandSpec> {
             }
         ),
         spec!("comment.resolve", "Resolve comment", "{id, resolved? (default true; false reopens the thread)}", true, |s, p| {
+            writable("comment.resolve", s)?;
             let id = req_comment("comment.resolve", s, p)?;
             let v = bool_opt(p, "resolved")?.unwrap_or(true);
             if let Some(c) = s.doc_mut()?.comment_mut(id) {
@@ -639,8 +703,11 @@ pub fn specs() -> Vec<CommandSpec> {
             }
             ok()
         }),
-        spec!("comment.move", "Move comment", concat!("{id, ", anchor_notation!(), "}"), true, |s, p| {
+        spec!("comment.move", "Move comment", concat!("{id, ", anchor_notation!(), ", author?}"), true, |s, p| {
+            writable("comment.move", s)?;
             let id = req_comment("comment.move", s, p)?;
+            let c = s.doc()?.comment(id).ok_or_else(|| bad("comment.move", "no comment"))?;
+            own_thread("comment.move", s, c, &author(p), "move this thread")?;
             let doc = s.doc()?;
             let page = doc.comment(id).map(|c| c.page).ok_or_else(|| bad("comment.move", "no comment"))?;
             let place = anchor_place("comment.move", doc, p, page)?.ok_or_else(|| bad("comment.move", "`anchor` is required"))?;
@@ -659,18 +726,22 @@ pub fn specs() -> Vec<CommandSpec> {
             "{id, comment? (the comment's id, as comment.list gives it: delete that reply; the first one or none: the thread), author?}",
             true,
             |s, p| {
+                writable("comment.delete", s)?;
                 let id = req_comment("comment.delete", s, p)?;
                 let who = author(p);
+                let c = s.doc()?.comment(id).ok_or_else(|| bad("comment.delete", "no comment"))?;
+                let i = message_index("comment.delete", c, p)?;
+                if i == 0 {
+                    own_thread("comment.delete", s, c, &who, "delete this thread")?;
+                } else if s.comment_role != Role::Edit {
+                    let m = c.message(i).ok_or_else(|| bad("comment.delete", "no message"))?;
+                    own("comment.delete", m, &who, "delete this reply")?;
+                }
                 let doc = s.doc_mut()?;
-                let c = doc.comment_mut(id).ok_or_else(|| bad("comment.delete", "no comment"))?;
-                match message_index("comment.delete", c, p)? {
-                    0 => {
-                        own("comment.delete", &c.first, &who, "delete this thread")?;
-                        doc.comments.retain(|c| c.id != id);
-                    }
+                match i {
+                    0 => doc.comments.retain(|c| c.id != id),
                     i => {
-                        let m = c.message(i).ok_or_else(|| bad("comment.delete", "no message"))?;
-                        own("comment.delete", m, &who, "delete this reply")?;
+                        let c = doc.comment_mut(id).ok_or_else(|| bad("comment.delete", "no comment"))?;
                         c.replies.remove(i - 1);
                     }
                 }
@@ -739,7 +810,7 @@ pub fn specs() -> Vec<CommandSpec> {
         spec!(
             "comment.list",
             "List comments",
-            "{page? (default: current; \"all\" for every page), filter? (all|open|resolved|mine|unread; default all), sort? (date|page; default date), query? (search text), frame? (a top-level frame id), resolved? (false: open threads only; true: resolved ones only), author? (whose threads and read state)}  answers {threads: [{id, anchor, resolved, comments: [{id, author, name?, body, created, edited?}]}]}",
+            "{page? (default: current; \"all\" for every page), filter? (all|open|resolved|mine|unread; default all), sort? (date|page; default date), query? (search text), frame? (a top-level frame id), resolved? (false: open threads only; true: resolved ones only), author? (whose threads and read state)}  answers {threads: [{id, anchor, resolved, comments: [{id, author, name?, body, created, edited?, mentions?}]}]}",
             false,
             |s, p| {
                 let doc = s.doc()?;

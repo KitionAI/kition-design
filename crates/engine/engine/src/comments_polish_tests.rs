@@ -7,6 +7,7 @@ use serde_json::{Value, json};
 
 use crate::Session;
 use crate::params::id_of;
+use kition_design_kdm::kition_kit::comments::Role;
 
 fn frame(s: &mut Session, x: f64, y: f64, name: &str) -> NodeId {
     let f = s.execute("node.add", &json!({"kind": "frame", "x": x, "y": y, "width": 200, "height": 200, "name": name})).unwrap();
@@ -73,6 +74,9 @@ fn pins_follow_their_layer_to_another_page_and_can_be_moved() {
 #[test]
 fn only_authors_edit_and_delete_their_messages() {
     let mut s = Session::new();
+    // One who may only comment (KitCommon CM-C12): their own messages, and a thread only when every
+    // message in it is theirs.
+    s.comment_role = Role::Comment;
     let c = add(&mut s, 0.0, 0.0, "First", "You");
     let reply = s.execute("comment.reply", &json!({"id": c, "body": "Second", "author": "Sam"})).unwrap()["comment"].clone();
     // Sam's reply isn't yours to edit or delete, nor is your thread Sam's to delete.
@@ -100,6 +104,12 @@ fn only_authors_edit_and_delete_their_messages() {
     let unsigned = s.execute("comment.add", &json!({"body": "Unsigned", "anchor": {"point": {"x": 0, "y": 0}}})).unwrap()["id"].as_u64().unwrap();
     assert!(comment(&s, unsigned).first.author.is_empty());
     assert!(comment(&s, unsigned).first.name.is_empty());
+    // One who may edit deletes any thread, someone else's too; a viewer changes nothing.
+    s.comment_role = Role::View;
+    assert!(s.execute("comment.delete", &json!({"id": c, "author": "You"})).is_err());
+    s.comment_role = Role::Edit;
+    s.execute("comment.delete", &json!({"id": c, "author": "Ada"})).unwrap();
+    assert!(s.doc().unwrap().comment(c).is_none());
 }
 
 #[test]

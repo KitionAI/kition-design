@@ -228,6 +228,7 @@ tool id `comment:` + `key`.
 | `created` | string |  | optional, When it was written, ISO 8601 UTC (left out: unknown). |
 | `edited` | string |  | optional, When its text was last edited, ISO 8601 UTC (left out: never). |
 | `key` | integer |  | optional, read-only |
+| `mentions` | json | [`kdm.CommentMentions`](https://github.com/KitionAI/kition-sdk/blob/main/docs/platform/shared-types.md#kdmcommentmentions) | optional, The people the comment's text mentions, each where its body says `@` and their name; left out: none. |
 | `name` | string |  | optional |
 | `reactions` | json | array of [`Reaction`](#reaction) | optional, Emoji reactions and who left them. |
 
@@ -1428,6 +1429,7 @@ The shared types this format stores, defined in kition-sdk:
 
 - [`kdm.Color`](https://github.com/KitionAI/kition-sdk/blob/main/docs/platform/shared-types.md#kdmcolor)
 - [`kdm.CommentAnchor`](https://github.com/KitionAI/kition-sdk/blob/main/docs/platform/shared-types.md#kdmcommentanchor)
+- [`kdm.CommentMentions`](https://github.com/KitionAI/kition-sdk/blob/main/docs/platform/shared-types.md#kdmcommentmentions)
 
 ## Not yet described
 

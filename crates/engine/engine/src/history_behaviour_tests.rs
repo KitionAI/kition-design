@@ -11,6 +11,7 @@ use serde_json::{Value, json};
 use crate::Session;
 use crate::keymap::{Context, Mods, Platform, lookup};
 use crate::params::id_of;
+use kition_design_kdm::kition_kit::comments::Role;
 
 fn ex(s: &mut Session, cmd: &str, p: Value) -> Value {
     s.execute(cmd, &p).unwrap_or_else(|e| panic!("{cmd} {p}: {e}"))
@@ -224,6 +225,9 @@ fn threads_replies_and_resolving() {
 #[test]
 fn only_authors_edit_and_delete() {
     let mut s = Session::new();
+    // One who may only comment (KitCommon CM-C12): their own messages, and a thread only when every
+    // message in it is theirs.
+    s.comment_role = Role::Comment;
     let c = add(&mut s, 0.0, 0.0, "Fix tpyo", "Ada");
     // The reply is named by its id, as comment.list gives it.
     let reply = ex(&mut s, "comment.reply", json!({"id": c, "body": "Sure", "author": "Sam"}))["comment"].clone();
@@ -233,8 +237,8 @@ fn only_authors_edit_and_delete() {
         ("comment.edit", json!({"body": "Hijack", "author": "Sam"}), false, "you can't edit someone else's comment"),
         ("comment.edit", json!({"comment": reply, "body": "Sure!", "author": "Sam"}), true, "replies are edited by whoever wrote them"),
         ("comment.edit", json!({"comment": reply, "body": "No", "author": "Ada"}), false, "the thread's author can't edit others' replies"),
-        ("comment.delete", json!({"comment": reply, "author": "Ada"}), false, "silent without accounts: only a reply's author deletes it (pinned)"),
-        ("comment.delete", json!({"author": "Sam"}), false, "silent without accounts: only the thread's author deletes the thread (pinned)"),
+        ("comment.delete", json!({"comment": reply, "author": "Ada"}), false, "one who may only comment deletes only their own reply"),
+        ("comment.delete", json!({"author": "Sam"}), false, "one who may only comment deletes a thread only when every message in it is theirs"),
         ("comment.delete", json!({"comment": reply, "author": "Sam"}), true, "you can delete your own reply; the thread stays"),
     ];
     for (cmd, mut p, allowed, why) in rows {
@@ -247,6 +251,8 @@ fn only_authors_edit_and_delete() {
     assert!(t.replies.is_empty());
     // Deleting the first message deletes the whole thread.
     ex(&mut s, "comment.reply", json!({"id": c, "body": "Hm", "author": "Sam"}));
+    // One who may edit deletes the thread with someone else's reply in it.
+    s.comment_role = Role::Edit;
     ex(&mut s, "comment.delete", json!({"id": c, "author": "Ada"}));
     assert!(s.doc().unwrap().comment(c).is_none(), "deleting the first comment deletes the thread with its replies");
     assert!(s.undo().unwrap(), "deleting is one undo step");

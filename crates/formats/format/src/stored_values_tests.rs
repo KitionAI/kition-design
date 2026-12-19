@@ -236,6 +236,7 @@ fn every_kind() -> (Document, Made) {
         created: 1_700_000_000,
         edited: 0,
         reactions: Vec::new(),
+        mentions: serde_json::Value::Null,
     };
     d.comments.push(Comment {
         id: 1,

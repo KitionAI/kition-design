@@ -154,6 +154,9 @@ pub struct Session {
     origin: Option<kition_design_kdm::kition_kit::kdm::Origin>,
     /// Nesting of top-level calls: the bridge writes when the outermost one ends.
     kdm_depth: usize,
+    /// What the person the editor serves may do with comments (KitCommon CM-C12), as the host's
+    /// permission says (`setCommentRole`); `edit` until it is set.
+    pub comment_role: kition_design_kdm::kition_kit::comments::Role,
 }
 
 impl Default for Session {

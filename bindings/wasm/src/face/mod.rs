@@ -130,6 +130,12 @@ pub(crate) fn comment_schema(command: &str) -> Option<Map<String, Value>> {
     let comment = json!({ "type": "string", "description": "A comment's id, `comment:…` (a thread's first comment or a reply), as comment.list reads it.", "required": true });
     let body = json!({ "type": "string", "required": true });
     let name = json!({ "type": "string", "description": "The author's display name." });
+    let mentions = json!({ "type": "array", "x-khp-type": "kdm.CommentMentions", "description": "The people `body` mentions, in the order they appear: each one's `person` id (the host's), `name`, and the `@Name` it covers in `body` (`start`, `length`, in UTF-16 code units, inside the body, not overlapping)", "items": { "type": "object", "additionalProperties": false, "properties": {
+        "person": { "type": "string", "required": true },
+        "name": { "type": "string", "required": true },
+        "start": { "type": "integer", "required": true },
+        "length": { "type": "integer", "required": true },
+    } } });
     let members: Vec<(&str, Value)> = match command {
         "comment.list" => vec![
             ("page", json!({ "type": "string", "description": "A page's id, `page:…`, or \"all\" for every page." })),
@@ -162,9 +168,10 @@ pub(crate) fn comment_schema(command: &str) -> Option<Map<String, Value>> {
             ),
             ("body", body),
             ("name", name),
+            ("mentions", mentions),
         ],
-        "comment.reply" => vec![("id", thread), ("body", body), ("name", name)],
-        "comment.edit" => vec![("id", comment), ("body", body), ("name", name)],
+        "comment.reply" => vec![("id", thread), ("body", body), ("name", name), ("mentions", mentions)],
+        "comment.edit" => vec![("id", comment), ("body", body), ("name", name), ("mentions", mentions)],
         "comment.resolve" => vec![("id", thread), ("resolved", json!({ "type": "boolean", "description": "false reopens the thread." }))],
         "comment.react" => vec![("id", comment), ("emoji", json!({ "type": "string", "required": true })), ("on", json!({ "type": "boolean" }))],
         "comment.markRead" => {

@@ -276,6 +276,7 @@
         "created": { "kind": "string", "optional": true, "sample": false, "description": "When it was written, ISO 8601 UTC (left out: unknown)." },
         "edited": { "kind": "string", "optional": true, "sample": false, "description": "When its text was last edited, ISO 8601 UTC (left out: never)." },
         "reactions": { "kind": "json", "optional": true, "items": { "type": "Reaction" }, "description": "Emoji reactions and who left them." },
+        "mentions": { "kind": "json", "type": "kdm.CommentMentions", "optional": true, "description": "The people the comment's text mentions, each where its body says `@` and their name; left out: none." },
         "key": { "kind": "integer", "optional": true, "readOnly": true }
       }
     }

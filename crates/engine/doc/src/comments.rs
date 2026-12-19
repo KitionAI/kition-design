@@ -38,6 +38,10 @@ pub struct Message {
     pub edited: u64,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub reactions: Vec<Reaction>,
+    /// The people its text mentions, as kition-sdk's shared type `kdm.CommentMentions` holds them
+    /// (`[{person, name, start, length}]`, UTF-16 units of `text`); `null` when none.
+    #[serde(default, skip_serializing_if = "serde_json::Value::is_null")]
+    pub mentions: serde_json::Value,
 }
 
 /// A reply in a comment thread.
@@ -49,7 +53,16 @@ fn is_zero(v: &u64) -> bool {
 
 impl Message {
     pub fn new(author: impl Into<String>, text: impl Into<String>, created: u64) -> Self {
-        Self { id: 0, author: author.into(), name: String::new(), text: text.into(), created, edited: 0, reactions: Vec::new() }
+        Self {
+            id: 0,
+            author: author.into(),
+            name: String::new(),
+            text: text.into(),
+            created,
+            edited: 0,
+            reactions: Vec::new(),
+            mentions: serde_json::Value::Null,
+        }
     }
 
     /// `user` left the `emoji` reaction.

@@ -488,7 +488,7 @@ fn read_comments(kdm_state: &KdmState, ids: &mut Ids) -> KdmResult<Vec<Comment>>
         let mut messages = Vec::new();
         let mut objects = Vec::new();
         for m in kdm_state.list(&object, "comments")? {
-            let regs = registers(kdm_state, &m, &["author", "name", "created", "edited", "reactions", "key"])?;
+            let regs = registers(kdm_state, &m, &["author", "name", "created", "edited", "reactions", "mentions", "key"])?;
             let body = kdm_state.text(&m, "body")?;
             messages.push(fields::message_from(&regs, body));
             objects.push(m);
