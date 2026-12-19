@@ -584,7 +584,7 @@ Measured on an Apple M-series machine (release build, other builds running):
 | --- | --- | --- | --- | --- |
 | 285, 160 KB | 9.2 ms (budget 50) | 2.4 s (budget 10 s) | 4.4 / 6.0 ms (budget p95 50) | 3.4 MB (budget 16) |
 
-(Measured on the CRDT model, before the plain model, on the earlier hand-made example dashboard.)
+(Measured before the plain model, on the earlier hand-made example dashboard.)
 
 ## 9. Decisions taken
 

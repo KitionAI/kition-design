@@ -35,10 +35,8 @@ fit Kition Design's architecture:
 - **WebSockets**: one long-lived, bidirectional, ordered connection; available natively and in
   browsers, and it passes through proxies and TLS (`wss://`) like ordinary HTTPS. Plain HTTP
   polling adds latency and overhead; WebRTC peer-to-peer complicates NAT traversal and gives up a single ordering authority.
-- **A central authority instead of OT or a full CRDT**: a design document is a tree of objects with
-  properties, not a text buffer. Operational transformation is complex and fragile for that shape;
-  general CRDTs carry metadata and tombstones we don't need when a server orders everything. With
-  per-property last-writer-wins plus a few tree rules (below), every client converges to the
+- **A central authority**: a design document is a tree of objects with properties, not a text
+  buffer, and a server orders every change. With per-property last-writer-wins plus a few tree rules (below), every client converges to the
   server's state, and the server can reject invalid changes (cycles, edits to deleted objects).
 - **State-based changes instead of replaying commands**: Kition Design's commands are deterministic
   locally, but replaying them on other clients would require identical documents, fonts and
