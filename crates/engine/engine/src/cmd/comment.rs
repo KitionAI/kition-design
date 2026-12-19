@@ -14,7 +14,7 @@
 //! them. `comment.list` gives them back.
 
 use kition_design_doc::*;
-use kition_design_kdm::kition_kit::comments::{Role, is_own, mentions_problem};
+use kition_design_kdm::kition_kit::comments::{Caller, Role, is_own, mentions_problem};
 use kition_design_kdm::kition_kit::kdm::comment::CommentMention;
 use serde_json::{Value, json};
 
@@ -276,11 +276,16 @@ fn text(cmd: &str, p: &Value) -> crate::Result<String> {
     Ok(t.trim().to_string())
 }
 
-/// A new message from the `author` and `name` of `p`.
+/// A new message from the `author` and `name` of `p`. Left out, an agent writes as itself (its
+/// principal, `kition_kit::comments::author_of`) and the display name is the caller's
+/// (`Caller::serving`): the person's the session serves, also on a step the editor runs for them
+/// (an `ai/run` origin); any other agent's own label.
 fn new_message(cmd: &str, s: &mut Session, p: &Value, text: String) -> crate::Result<Message> {
     let mentions = mentions(cmd, p, &text)?;
-    let mut m = Message::new(author(p), text, now_secs());
-    m.name = person(p, "name");
+    let caller = Caller::serving(&s.origin(), s.comment_role, s.comment_name.as_deref());
+    let author = Some(author(p)).filter(|a| !a.is_empty() || caller.person).unwrap_or(caller.principal);
+    let mut m = Message::new(author, text, now_secs());
+    m.name = Some(person(p, "name")).filter(|n| !n.is_empty()).or(caller.name).unwrap_or_default();
     m.mentions = mentions;
     m.id = s.doc_mut()?.new_message_id();
     Ok(m)
@@ -899,5 +904,26 @@ mod tests {
         assert!(s.doc().unwrap().comments.is_empty());
         assert!(s.undo().unwrap());
         assert_eq!(s.doc().unwrap().comments.len(), 1);
+    }
+
+    #[test]
+    fn a_step_the_editor_runs_for_the_person_carries_their_name() {
+        use kition_design_kdm::kition_kit::comments::RUN_LABEL;
+        use kition_design_kdm::kition_kit::kdm::Origin;
+        let mut s = Session::new();
+        s.comment_name = Some("Robin".into());
+        let add = |s: &mut Session, origin: Origin| {
+            s.set_origin(Some(origin));
+            let id = s.execute("comment.add", &json!({"anchor": {"point": {"x": 0, "y": 0}}, "body": "Look"})).unwrap()["id"].as_u64().unwrap();
+            let first = s.doc().unwrap().comment(id).unwrap().first.clone();
+            (first.author, first.name)
+        };
+        // An `ai/run` step names no agent: its comment takes the person's name.
+        assert_eq!(add(&mut s, Origin::agent("person:local").with_label(RUN_LABEL)), ("agent:local".to_owned(), "Robin".to_owned()));
+        // Any other agent keeps its own name.
+        assert_eq!(
+            add(&mut s, Origin::agent("person:local").with_label("claude-code-x3k9")),
+            ("agent:local".to_owned(), "claude-code-x3k9".to_owned())
+        );
     }
 }
