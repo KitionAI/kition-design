@@ -1,4 +1,4 @@
-//! The builder the starter templates share: a throwaway session whose document is built by
+//! The builder the example designs share: a throwaway session whose document is built by
 //! running commands, the way a user (or a script) would make it.
 
 use std::collections::BTreeMap;
@@ -67,7 +67,7 @@ impl Kit {
         Ok(doc)
     }
 
-    /// Run a command. The templates write their colours as `#RRGGBB` (or `#RRGGBBAA`) in their
+    /// Run a command. The examples write their colours as `#RRGGBB` (or `#RRGGBBAA`) in their
     /// source; they reach the command as the colour objects it takes.
     pub fn run(&mut self, cmd: &str, mut params: Value) -> Result<Value> {
         hex_to_colors(&mut params);
@@ -302,7 +302,7 @@ impl Kit {
     }
 }
 
-/// The colours every template starts from, as paint styles.
+/// The colours every example starts from, as paint styles.
 const COLORS: &[(&str, &str)] = &[
     ("Brand/Primary", "#1F6F5C"),
     ("Brand/Soft", "#DDEFE8"),
@@ -316,7 +316,7 @@ const COLORS: &[(&str, &str)] = &[
     ("Border/Default", "#D8DFDC"),
 ];
 
-/// The text styles every template starts from: (name, size, font style, line height).
+/// The text styles every example starts from: (name, size, font style, line height).
 pub(super) const TYPE: &[(&str, f64, &str, f64)] = &[
     ("Display", 48.0, "Bold", 56.0),
     ("Heading/L", 30.0, "Bold", 38.0),

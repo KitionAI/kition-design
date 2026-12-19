@@ -1,13 +1,12 @@
-//! Starter templates: each builds, the same every time, into a valid document that saves, reopens
-//! and exports; `template.list` and `file.newFromTemplate` open them (and survive junk); and
-//! building stays fast.
+//! Example designs: each builds, the same every time, into a valid document that saves, reopens
+//! and exports; and building stays fast.
 
 use kition_design_color::Color;
 use kition_design_doc::{Document, NodeKind};
-use serde_json::{Value, json};
+use serde_json::json;
 
-use crate::templates::{Kind, TEMPLATES, find};
-use crate::{EngineError, Session};
+use crate::Session;
+use crate::examples::{EXAMPLES, Kind, find};
 
 fn built(id: &str) -> Document {
     // Other tests index the system fonts while these run; text measured before and after would
@@ -26,9 +25,9 @@ fn count(doc: &Document, f: impl Fn(&NodeKind) -> bool) -> usize {
 }
 
 #[test]
-fn every_template_builds_a_valid_document_the_same_every_time() {
-    assert_eq!(TEMPLATES.len(), 8);
-    for t in TEMPLATES {
+fn every_example_builds_a_valid_document_the_same_every_time() {
+    assert_eq!(EXAMPLES.len(), 8);
+    for t in EXAMPLES {
         let doc = built(t.id);
         assert_eq!(doc.validate(), Vec::<String>::new(), "{}", t.id);
         assert_eq!(doc.name, t.name);
@@ -47,21 +46,21 @@ fn every_template_builds_a_valid_document_the_same_every_time() {
 }
 
 #[test]
-fn ids_are_unique_and_every_kind_has_templates() {
-    let mut ids: Vec<&str> = TEMPLATES.iter().map(|t| t.id).collect();
+fn ids_are_unique_and_every_kind_has_examples() {
+    let mut ids: Vec<&str> = EXAMPLES.iter().map(|t| t.id).collect();
     ids.sort_unstable();
     ids.dedup();
-    assert_eq!(ids.len(), TEMPLATES.len());
+    assert_eq!(ids.len(), EXAMPLES.len());
     for kind in Kind::ALL {
-        assert!(TEMPLATES.iter().any(|t| t.kind == kind), "{kind:?}");
+        assert!(EXAMPLES.iter().any(|t| t.kind == kind), "{kind:?}");
     }
-    for t in TEMPLATES {
+    for t in EXAMPLES {
         assert!(!t.name.is_empty() && !t.description.is_empty() && !t.description.ends_with('.') && !t.size.is_empty(), "{}", t.id);
     }
 }
 
 #[test]
-fn templates_use_the_features_they_show() {
+fn examples_use_the_features_they_show() {
     let instances = |d: &Document| count(d, |k| matches!(k, NodeKind::Instance { .. }));
     let components = |d: &Document| count(d, |k| matches!(k, NodeKind::Component { .. }));
     let sets = |d: &Document| count(d, |k| matches!(k, NodeKind::ComponentSet { .. }));
@@ -89,8 +88,8 @@ fn templates_use_the_features_they_show() {
 }
 
 #[test]
-fn templates_save_and_reopen_losslessly() {
-    for t in TEMPLATES {
+fn examples_save_and_reopen_losslessly() {
+    for t in EXAMPLES {
         let doc = built(t.id);
         let bytes = kition_design_format::save_bytes(&doc).unwrap();
         let (back, notes) = kition_design_format::load_bytes(&bytes).unwrap();
@@ -103,13 +102,12 @@ fn templates_save_and_reopen_losslessly() {
 }
 
 #[test]
-fn templates_export_to_png_svg_and_pdf() {
-    for t in TEMPLATES {
-        let mut s = Session::empty();
-        s.execute("file.newFromTemplate", &json!({"template": t.id})).unwrap();
+fn examples_export_to_png_svg_and_pdf() {
+    for t in EXAMPLES {
+        let mut s = Session::with_document(built(t.id));
         let page = s.page().unwrap();
         let frames = s.doc().unwrap().node(page).unwrap().children.clone();
-        // One frame keeps the largest templates quick in debug builds.
+        // One frame keeps the largest examples quick in debug builds.
         let first = frames.first().map(|f| f.0).unwrap();
         for format in ["png", "svg", "pdf"] {
             let out = s
@@ -129,96 +127,13 @@ fn templates_export_to_png_svg_and_pdf() {
     }
 }
 
-#[test]
-fn template_list_describes_every_template() {
-    let mut s = Session::empty();
-    let list = s.execute("template.list", &json!({})).unwrap();
-    let list = list.as_array().unwrap();
-    assert_eq!(list.len(), TEMPLATES.len());
-    for (item, t) in list.iter().zip(TEMPLATES) {
-        assert_eq!(item, &json!({"id": t.id, "name": t.name, "description": t.description, "kind": t.kind.id(), "size": t.size}));
-    }
-    assert!(s.docs.is_empty() && s.ui_requests.is_empty(), "listing opens nothing");
-}
-
-#[test]
-fn new_from_template_opens_a_new_unsaved_document_and_leaves_the_others_alone() {
-    let mut s = Session::new();
-    s.execute("shape.rectangle", &json!({"x": 0, "y": 0, "width": 10, "height": 10})).unwrap();
-    let before = json_of(s.doc().unwrap());
-    let r = s.execute("file.newFromTemplate", &json!({"template": "dashboard"})).unwrap();
-    assert_eq!(r, json!({"index": 1, "template": "dashboard"}));
-    assert_eq!((s.docs.len(), s.active), (2, 1));
-    let ds = s.ds().unwrap();
-    assert_eq!(ds.doc.name, "Dashboard");
-    assert!(ds.path.is_none() && !ds.is_dirty() && ds.history.undo.is_empty(), "a new file: no path, nothing to save or undo yet");
-    assert_eq!(json_of(&s.docs[0].doc), before, "the open document is untouched");
-    // It is a document like any other: editable, and the edit is undoable.
-    let root = s.doc().unwrap().node(s.page().unwrap()).unwrap().children[0];
-    s.execute("node.set", &json!({"ids": [root.0], "props": {"name": "Mine"}})).unwrap();
-    assert!(s.ds().unwrap().is_dirty());
-    s.execute("edit.undo", &json!({})).unwrap();
-    assert_eq!(s.doc().unwrap().node(root).unwrap().name, "Dashboard");
-    // A second one is a separate document, named as asked.
-    let r = s.execute("file.newFromTemplate", &json!({"template": "dashboard", "name": "  Q3 numbers  "})).unwrap();
-    assert_eq!(r["index"], 2);
-    assert_eq!(s.doc().unwrap().name, "Q3 numbers");
-    // The page takes the interface's theme, like a new file.
-    s.set_ui_dark(true);
-    s.execute("file.newFromTemplate", &json!({"template": "icon-set"})).unwrap();
-    let doc = s.doc().unwrap();
-    assert!(matches!(doc.node(s.page().unwrap()).unwrap().kind, NodeKind::Page { background, .. } if background == Color::DARK_PAGE));
-}
-
-#[test]
-fn without_a_template_the_app_is_asked_to_show_them() {
-    let mut s = Session::empty();
-    let r = s.execute("file.newFromTemplate", &json!({})).unwrap();
-    assert_eq!(r["templates"].as_array().unwrap().len(), TEMPLATES.len());
-    assert!(s.docs.is_empty());
-    assert_eq!(s.ui_requests.iter().map(|r| r.kind.as_str()).collect::<Vec<_>>(), ["home.templates"]);
-}
-
-#[test]
-fn junk_never_panics_or_opens_anything() {
-    let junk = [
-        json!({"template": "nope"}),
-        json!({"template": ""}),
-        json!({"template": 7}),
-        json!({"template": null}),
-        json!({"template": ["mobile-app"]}),
-        json!({"template": {"id": "mobile-app"}}),
-        json!({"template": "mobile-app\u{0}"}),
-        json!({"template": "MOBILE-APP"}),
-        json!({"template": "x".repeat(100_000)}),
-    ];
-    for j in &junk {
-        let mut s = Session::new();
-        match s.execute("file.newFromTemplate", j) {
-            Err(EngineError::BadParams { .. }) => {}
-            other => panic!("{j}: {other:?}"),
-        }
-        assert_eq!(s.docs.len(), 1, "{j}");
-    }
-    // Junk beside a good id: the name falls back to the template's, or is cut to a sane length.
-    let mut s = Session::empty();
-    for name in [json!(5), json!(null), json!(""), json!("   "), json!({"a": 1}), json!("é".repeat(5000))] {
-        s.execute("file.newFromTemplate", &json!({"template": "icon-set", "name": name})).unwrap();
-        assert!((1..=200).contains(&s.doc().unwrap().name.chars().count()));
-    }
-    for j in [Value::Null, json!([1]), json!("x"), json!(3)] {
-        let _ = s.execute("file.newFromTemplate", &j);
-        let _ = s.execute("template.list", &j);
-    }
-}
-
-/// Building is fast enough to do on a click: each template well under a second even in an
+/// Building is fast: each example well under a second even in an
 /// unoptimised build on a busy machine (a release build takes a few milliseconds).
 #[test]
 fn building_stays_within_its_time_budget() {
     // Indexing the fonts (in `built`) is not part of the budget.
     built("icon-set");
-    for t in TEMPLATES {
+    for t in EXAMPLES {
         let start = std::time::Instant::now();
         let doc = built(t.id);
         let took = start.elapsed();

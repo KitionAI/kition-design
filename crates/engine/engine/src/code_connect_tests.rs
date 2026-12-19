@@ -43,8 +43,8 @@ fn connected_instances_show_the_real_snippet() {
     let c = card(&mut s);
     let i = idv(&ex(&mut s, "instance.add", json!({"component": c, "x": 300, "y": 0})));
     ex(&mut s, "instance.setProperties", json!({"ids": [i], "properties": {"Show dot": false, "Title": "Buy"}}));
-    let template = "<Card title={title} dot={Show dot} onClick={onClick}>{Show dot ? \"•\" : \"\"}</Card>";
-    let v = ex(&mut s, "codeConnect.set", json!({"id": i, "importPath": "@acme/ui", "template": template}));
+    let snippet = "<Card title={title} dot={Show dot} onClick={onClick}>{Show dot ? \"•\" : \"\"}</Card>";
+    let v = ex(&mut s, "codeConnect.set", json!({"id": i, "importPath": "@acme/ui", "snippet": snippet}));
     assert_eq!(id_of(&v["component"]), Some(c), "stored on the main");
     assert_eq!(v["unknown"], json!(["onClick"]), "code-only names are kept as written");
     let want = "import { Card } from \"@acme/ui\";\n\n<Card title=\"Buy\" dot={false} onClick={onClick}></Card>\n";
@@ -60,7 +60,7 @@ fn connected_instances_show_the_real_snippet() {
     ex(
         &mut s,
         "codeConnect.set",
-        json!({"id": c, "language": "swiftui", "importPath": "AcmeUI", "template": "Card(title: {title}, style: {Show dot ? \".dotted\" : \".plain\"})"}),
+        json!({"id": c, "language": "swiftui", "importPath": "AcmeUI", "snippet": "Card(title: {title}, style: {Show dot ? \".dotted\" : \".plain\"})"}),
     );
     assert_eq!(code(&mut s, i, "swiftui"), "import AcmeUI\n\nCard(title: \"Say \\\"hi\\\"\", style: .plain)\n");
     assert!(code(&mut s, i, "compose").contains("@Composable"), "other languages stay generated");
@@ -68,14 +68,14 @@ fn connected_instances_show_the_real_snippet() {
     ex(
         &mut s,
         "codeConnect.set",
-        json!({"id": c, "language": "leptos", "importPath": "crate::ui", "template": "<Card title={title} dotted={Show dot} />"}),
+        json!({"id": c, "language": "leptos", "importPath": "crate::ui", "snippet": "<Card title={title} dotted={Show dot} />"}),
     );
     assert_eq!(code(&mut s, i, "leptos"), "use crate::ui::Card;\n\n<Card title={\"Say \\\"hi\\\"\"} dotted={false} />\n");
     // ArkUI: an ArkTS import and an object-literal call.
     ex(
         &mut s,
         "codeConnect.set",
-        json!({"id": c, "language": "arkui", "importPath": "@acme/arkui", "template": "Card({ title: {title}, dotted: {Show dot} })"}),
+        json!({"id": c, "language": "arkui", "importPath": "@acme/arkui", "snippet": "Card({ title: {title}, dotted: {Show dot} })"}),
     );
     assert_eq!(code(&mut s, i, "arkui"), "import { Card } from \"@acme/arkui\";\n\nCard({ title: \"Say \\\"hi\\\"\", dotted: false })\n");
     let v = ex(&mut s, "inspect.componentCode", json!({"id": i, "language": "arkui"}));
@@ -93,17 +93,17 @@ fn connected_instances_show_the_real_snippet() {
     ex(&mut s, "instance.add", json!({"component": c, "x": 20, "y": 30, "parent": screen}));
     assert!(code(&mut s, screen, "react").contains("<Card title=\"Hello\" dot={true} onClick={onClick}>•</Card>\n"));
     // Literal braces stay; fields left out keep their value.
-    ex(&mut s, "codeConnect.set", json!({"id": c, "template": "<Card style={{gap: 4}} label={title} />"}));
+    ex(&mut s, "codeConnect.set", json!({"id": c, "snippet": "<Card style={{gap: 4}} label={title} />"}));
     assert_eq!(code(&mut s, c, "react"), "import { Card } from \"@acme/ui\";\n\n<Card style={{gap: 4}} label=\"Hello\" />\n");
     // Validation.
     for bad in [
-        json!({"id": c, "template": "{title ? \"a\"}"}),
-        json!({"id": c, "template": "  "}),
+        json!({"id": c, "snippet": "{title ? \"a\"}"}),
+        json!({"id": c, "snippet": "  "}),
         json!({"id": c, "name": "1Card"}),
         json!({"id": c, "importPath": "a\"b"}),
         json!({"id": c, "language": "swiftui", "importPath": "Acme UI"}),
         json!({"id": c, "language": "html"}),
-        json!({"id": c, "template": 5}),
+        json!({"id": c, "snippet": 5}),
         json!({"id": screen}),
     ] {
         assert!(s.execute("codeConnect.set", &bad).is_err(), "{bad}");
@@ -126,7 +126,7 @@ fn sets_connect_through_the_set_and_round_trip_as_json() {
     assert_eq!(id_of(&v["component"]), Some(set));
     ex(&mut s, "codeConnect.set", json!({"id": set, "language": "swiftui"}));
     let i = idv(&ex(&mut s, "instance.add", json!({"component": hover, "x": 0, "y": 500})));
-    assert_eq!(code(&mut s, i, "react"), "<Button state=\"Hover\" />\n", "the default template passes every property");
+    assert_eq!(code(&mut s, i, "react"), "<Button state=\"Hover\" />\n", "the default snippet passes every property");
     assert_eq!(code(&mut s, i, "swiftui"), "Button(state: .hover)\n");
     // Export, then import into another file with a Button set.
     let text = ex(&mut s, "codeConnect.export", json!({}))["text"].as_str().unwrap().to_string();
@@ -134,15 +134,15 @@ fn sets_connect_through_the_set_and_round_trip_as_json() {
     assert_eq!(file["version"], 1);
     assert_eq!(
         file["links"][0],
-        json!({"component": "Button", "language": "react", "importPath": "", "name": "Button", "template": "<Button state={state} />"})
+        json!({"component": "Button", "language": "react", "importPath": "", "name": "Button", "snippet": "<Button state={state} />"})
     );
     let mut t = Session::new();
     let (_, hover2) = button(&mut t);
     let i2 = idv(&ex(&mut t, "instance.add", json!({"component": hover2, "x": 0, "y": 500})));
     let mut links = file["links"].as_array().unwrap().clone();
-    links.push(json!({"component": "Nope", "language": "react", "name": "X", "template": "<X />"}));
-    links.push(json!({"component": "Button", "language": "react", "name": 5, "template": "<X />"}));
-    links.push(json!({"component": "Button", "language": "react", "name": "Bad name", "template": "<X />"}));
+    links.push(json!({"component": "Nope", "language": "react", "name": "X", "snippet": "<X />"}));
+    links.push(json!({"component": "Button", "language": "react", "name": 5, "snippet": "<X />"}));
+    links.push(json!({"component": "Button", "language": "react", "name": "Bad name", "snippet": "<X />"}));
     let r = ex(&mut t, "codeConnect.import", json!({"json": {"version": 1, "links": links}}));
     assert_eq!(r["linked"], 2);
     assert_eq!(r["warnings"].as_array().unwrap().len(), 3, "{r}");
@@ -175,10 +175,10 @@ fn code_connect_commands_survive_junk() {
     let junk = [
         json!({}),
         json!(null),
-        json!({"id": "x", "language": [1], "template": {"a": 1}, "name": null}),
+        json!({"id": "x", "language": [1], "snippet": {"a": 1}, "name": null}),
         json!({"ids": [-1, "0:0"], "importPath": 1e300, "json": [null]}),
-        json!({"template": "{".repeat(5000), "name": "\u{0}\u{2028}", "path": 7}),
-        json!({"template": "{a ? \"}\" : \"{\"} {{{}}} {?} {\"} {:}", "json": {"links": [null, 5, {"component": [1]}]}}),
+        json!({"snippet": "{".repeat(5000), "name": "\u{0}\u{2028}", "path": 7}),
+        json!({"snippet": "{a ? \"}\" : \"{\"} {{{}}} {?} {\"} {:}", "json": {"links": [null, 5, {"component": [1]}]}}),
     ];
     for cmd in ["codeConnect.set", "codeConnect.remove", "codeConnect.export", "codeConnect.import"] {
         for j in &junk {
@@ -206,28 +206,28 @@ fn vue_links_are_a_default_import_with_quoted_bindings() {
         &mut s,
         "codeConnect.set",
         json!({"id": i, "language": "vue", "importPath": "@/components/Card.vue",
-               "template": "<Card :title={title} :dotted={Show dot} />"}),
+               "snippet": "<Card :title={title} :dotted={Show dot} />"}),
     );
     let want = "import Card from \"@/components/Card.vue\";\n\n<Card :title=\"&quot;Buy&quot;\" :dotted=\"false\" />\n";
     assert_eq!(v["code"], want);
     assert_eq!(code(&mut s, i, "vue"), want);
     assert_eq!(ex(&mut s, "inspect.code", json!({"id": i, "language": "vue"}))["connected"], true);
-    // No template given: the generated one binds a quoted value for every property.
+    // No snippet given: the generated one binds a quoted value for every property.
     ex(&mut s, "codeConnect.remove", json!({"id": c, "language": "vue"}));
     ex(&mut s, "codeConnect.set", json!({"id": c, "language": "vue", "importPath": "./Card.vue"}));
     assert_eq!(code(&mut s, c, "vue"), "import Card from \"./Card.vue\";\n\n<Card :showDot=\"true\" :title=\"&quot;Hello&quot;\" />\n");
     // A plain string attribute (no `:`) takes the text itself, and a variant binding is a string
     // expression like any other.
-    ex(&mut s, "codeConnect.set", json!({"id": i, "language": "vue", "template": "<Card title={title} :dotted={Show dot} />"}));
+    ex(&mut s, "codeConnect.set", json!({"id": i, "language": "vue", "snippet": "<Card title={title} :dotted={Show dot} />"}));
     assert_eq!(code(&mut s, i, "vue"), "import Card from \"./Card.vue\";\n\n<Card title=\"Buy\" :dotted=\"false\" />\n");
     let (set, hover) = button(&mut s);
     let b = idv(&ex(&mut s, "instance.add", json!({"component": hover, "x": 0, "y": 700})));
-    ex(&mut s, "codeConnect.set", json!({"id": b, "language": "vue", "template": "<Button :state={state} />"}));
+    ex(&mut s, "codeConnect.set", json!({"id": b, "language": "vue", "snippet": "<Button :state={state} />"}));
     assert_eq!(code(&mut s, b, "vue"), "<Button :state=\"&quot;Hover&quot;\" />\n");
     assert_eq!(id_of(&ex(&mut s, "codeConnect.set", json!({"id": set}))["component"]), Some(set));
     // A string with escapes stays one value: the attribute delimiter is what gets escaped, so the
     // binding stays a single well-formed attribute.
-    ex(&mut s, "codeConnect.set", json!({"id": i, "language": "vue", "template": "<Card :title={title} :dotted={Show dot} />"}));
+    ex(&mut s, "codeConnect.set", json!({"id": i, "language": "vue", "snippet": "<Card :title={title} :dotted={Show dot} />"}));
     ex(&mut s, "instance.setProperties", json!({"ids": [i], "properties": {"Title": "Say \"hi\""}}));
     let escaped = code(&mut s, i, "vue");
     let line = escaped.lines().find(|l| l.contains("&quot;")).unwrap_or_default();
@@ -237,18 +237,18 @@ fn vue_links_are_a_default_import_with_quoted_bindings() {
     // A single-quoted attribute keeps its delimiter (the expression's double quotes stay), and a
     // placeholder in template content is text, not a quoted string.
     ex(&mut s, "instance.setProperties", json!({"ids": [i], "properties": {"Title": "Buy"}}));
-    ex(&mut s, "codeConnect.set", json!({"id": i, "language": "vue", "template": "<Card :title='{title}' :dotted='{Show dot}' />"}));
+    ex(&mut s, "codeConnect.set", json!({"id": i, "language": "vue", "snippet": "<Card :title='{title}' :dotted='{Show dot}' />"}));
     assert_eq!(code(&mut s, i, "vue"), "import Card from \"./Card.vue\";\n\n<Card :title='\"Buy\"' :dotted='false' />\n");
-    ex(&mut s, "codeConnect.set", json!({"id": i, "language": "vue", "template": "<Card title='{title}'>{title}</Card>"}));
+    ex(&mut s, "codeConnect.set", json!({"id": i, "language": "vue", "snippet": "<Card title='{title}'>{title}</Card>"}));
     assert_eq!(code(&mut s, i, "vue"), "import Card from \"./Card.vue\";\n\n<Card title='Buy'>Buy</Card>\n");
     // A second placeholder in the same quoted attribute is still attribute text, and its value's
     // quotes are escaped.
     ex(&mut s, "instance.setProperties", json!({"ids": [i], "properties": {"Title": "Say \"hi\""}}));
-    ex(&mut s, "codeConnect.set", json!({"id": i, "language": "vue", "template": "<Card title=\"{title} {title}\" />"}));
+    ex(&mut s, "codeConnect.set", json!({"id": i, "language": "vue", "snippet": "<Card title=\"{title} {title}\" />"}));
     assert_eq!(code(&mut s, i, "vue"), "import Card from \"./Card.vue\";\n\n<Card title=\"Say &quot;hi&quot; Say &quot;hi&quot;\" />\n");
     // Text after a completed tag is text, even when it contains `=`.
     ex(&mut s, "instance.setProperties", json!({"ids": [i], "properties": {"Title": "Buy"}}));
-    ex(&mut s, "codeConnect.set", json!({"id": i, "language": "vue", "template": "<p>Total = {title}</p>"}));
+    ex(&mut s, "codeConnect.set", json!({"id": i, "language": "vue", "snippet": "<p>Total = {title}</p>"}));
     assert_eq!(code(&mut s, i, "vue"), "import Card from \"./Card.vue\";\n\n<p>Total = Buy</p>\n");
     // Vue is linkable; a language that isn't stays refused.
     assert!(s.execute("codeConnect.set", &json!({"id": c, "language": "css"})).is_err(), "not a code language");

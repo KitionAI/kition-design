@@ -1,4 +1,4 @@
-//! Board templates: ready-made layouts (a retrospective, a brainstorm, a weekly planner, a flow
+//! Board presets: ready-made layouts (a retrospective, a brainstorm, a weekly planner, a flow
 //! chart, a kanban board) placed on a board as ordinary board objects in one undo step. They are
 //! built in code by running the board commands, so everything in them edits like anything else on
 //! the board; their wording is Kition Design's own.
@@ -13,8 +13,8 @@ use crate::cmd::CommandSpec;
 use crate::params::{id_of, num_opt, string};
 use crate::{EngineError, Result, Session, bad, spec};
 
-/// A board template.
-pub struct BoardTemplate {
+/// A board preset.
+pub struct BoardPreset {
     pub id: &'static str,
     pub name: &'static str,
     /// One line about what is in it.
@@ -24,36 +24,36 @@ pub struct BoardTemplate {
     make: fn(&mut Builder) -> Result<()>,
 }
 
-pub static TEMPLATES: &[BoardTemplate] = &[
-    BoardTemplate {
+pub static PRESETS: &[BoardPreset] = &[
+    BoardPreset {
         id: "retrospective",
         name: "Retrospective",
         description: "Three sections to look back on a stretch of work: what went well, what to improve, what to do next",
         size: (1280.0, 592.0),
         make: retrospective,
     },
-    BoardTemplate {
+    BoardPreset {
         id: "brainstorm",
         name: "Brainstorm",
         description: "A question in the middle and four clusters of ideas around it",
         size: (1344.0, 760.0),
         make: brainstorm,
     },
-    BoardTemplate {
+    BoardPreset {
         id: "weeklyPlanner",
         name: "Weekly planner",
         description: "A column for each working day with a note to start from",
         size: (1380.0, 632.0),
         make: weekly_planner,
     },
-    BoardTemplate {
+    BoardPreset {
         id: "flowChart",
         name: "Flow chart",
         description: "Steps, a decision and its two outcomes joined by connectors",
         size: (1220.0, 360.0),
         make: flow_chart,
     },
-    BoardTemplate {
+    BoardPreset {
         id: "kanban",
         name: "Kanban board",
         description: "To do, Doing and Done columns with cards to move along",
@@ -65,15 +65,15 @@ pub static TEMPLATES: &[BoardTemplate] = &[
 pub fn specs() -> Vec<CommandSpec> {
     vec![
         spec!(
-            "board.template",
-            "Board template",
-            "{name (a template id from board.templates), x?, y? (its top-left on the page; default centred in the view)} → {name, ids}  its sections, stickies, shapes, connectors and text, selected",
+            "board.addPreset",
+            "Board preset",
+            "{name (a preset id from board.listPresets), x?, y? (its top-left on the page; default centred in the view)} → {name, ids}  its sections, stickies, shapes, connectors and text, selected",
             true,
-            template_cmd
+            add_preset
         ),
-        spec!("board.templates", "List board templates", "{} → [{id, name, description, width, height}]", false, |_, _| {
+        spec!("board.listPresets", "List board presets", "{} → [{id, name, description, width, height}]", false, |_, _| {
             Ok(Value::Array(
-                TEMPLATES
+                PRESETS
                     .iter()
                     .map(|t| json!({"id": t.id, "name": t.name, "description": t.description, "width": t.size.0, "height": t.size.1}))
                     .collect(),
@@ -82,18 +82,18 @@ pub fn specs() -> Vec<CommandSpec> {
     ]
 }
 
-/// The template called `name` (its id, or its name in any case).
-pub fn find(name: &str) -> Option<&'static BoardTemplate> {
+/// The preset called `name` (its id, or its name in any case).
+pub fn find(name: &str) -> Option<&'static BoardPreset> {
     let name = name.trim();
-    TEMPLATES.iter().find(|t| t.id.eq_ignore_ascii_case(name) || t.name.eq_ignore_ascii_case(name))
+    PRESETS.iter().find(|t| t.id.eq_ignore_ascii_case(name) || t.name.eq_ignore_ascii_case(name))
 }
 
-fn template_cmd(s: &mut Session, p: &Value) -> Result<Value> {
-    let cmd = "board.template";
+fn add_preset(s: &mut Session, p: &Value) -> Result<Value> {
+    let cmd = "board.addPreset";
     require(s, cmd)?;
-    let names = || TEMPLATES.iter().map(|t| t.id).collect::<Vec<_>>().join(", ");
+    let names = || PRESETS.iter().map(|t| t.id).collect::<Vec<_>>().join(", ");
     let name = string(p, "name").ok_or_else(|| bad(cmd, format!("`name` is one of {}", names())))?;
-    let t = find(&name).ok_or_else(|| bad(cmd, format!("no template `{name}`: one of {}", names())))?;
+    let t = find(&name).ok_or_else(|| bad(cmd, format!("no preset `{name}`: one of {}", names())))?;
     let view = &s.ds()?.view;
     let at = (num_opt(p, "x")?.unwrap_or(view.cx - t.size.0 / 2.0), num_opt(p, "y")?.unwrap_or(view.cy - t.size.1 / 2.0));
     if !(at.0.is_finite() && at.1.is_finite()) {
@@ -107,16 +107,16 @@ fn template_cmd(s: &mut Session, p: &Value) -> Result<Value> {
     Ok(json!({"name": t.id, "ids": made}))
 }
 
-/// A board with template `id` at the page's origin and nothing else (the picker's previews).
+/// A board with preset `id` at the page's origin and nothing else (the picker's previews).
 pub fn preview(id: &str) -> Result<Document> {
     let mut s = Session::new();
     s.execute("file.newBoard", &json!({"name": id}))?;
-    s.execute("board.template", &json!({"name": id, "x": 0, "y": 0}))?;
+    s.execute("board.addPreset", &json!({"name": id, "x": 0, "y": 0}))?;
     let ds = s.docs.pop().ok_or(EngineError::NoDocument)?;
     Ok(Arc::try_unwrap(ds.doc).unwrap_or_else(|d| (*d).clone()))
 }
 
-/// Places a template's objects: positions are from its top-left (`at` on the page), or inside the
+/// Places a preset's objects: positions are from its top-left (`at` on the page), or inside the
 /// section they go in.
 struct Builder<'a> {
     s: &'a mut Session,
@@ -134,7 +134,7 @@ impl Builder<'_> {
         v.get("id").and_then(id_of).ok_or_else(|| EngineError::Other(format!("`{cmd}` made no layer")))
     }
 
-    /// A layer on the page at (`x`, `y`) from the template's corner.
+    /// A layer on the page at (`x`, `y`) from the preset's corner.
     fn top(&mut self, cmd: &str, x: f64, y: f64, p: Value) -> Result<NodeId> {
         let id = self.run(cmd, placed(p, self.page, (self.at.0 + x, self.at.1 + y)))?;
         self.made.push(id);

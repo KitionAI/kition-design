@@ -11,9 +11,9 @@ const MAX_PAD = 12
 
 type Ctx = { matched: string; before: string; after: string; groups: RegExpExecArray | null; up: number; down: number }
 
-function expand(template: string, c: Ctx): string {
+function expand(pattern: string, c: Ctx): string {
   let out = ''
-  const chars = [...template]
+  const chars = [...pattern]
   for (let i = 0; i < chars.length; i += 1) {
     const ch = chars[i]
     if (ch !== '$') {

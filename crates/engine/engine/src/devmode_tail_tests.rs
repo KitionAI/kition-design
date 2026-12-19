@@ -97,13 +97,13 @@ fn slots_and_instance_swaps_bring_their_connected_imports() {
     assert!(code(&mut s, screen, "react").starts_with("import { Badge } from \"@acme/ui\";\n"), "{}", code(&mut s, screen, "react"));
     assert!(code(&mut s, p, "react").starts_with("import { Badge } from \"@acme/ui\";\n\n<Panel content={("), "{}", code(&mut s, p, "react"));
 
-    // A connected chip whose template places its icon: the swapped-in connected component's import.
+    // A connected chip whose snippet places its icon: the swapped-in connected component's import.
     let heart = component(&mut s, "Heart", 300.0);
     let chip_frame = frame(&mut s, "Chip", None);
     let nested = instance(&mut s, heart, chip_frame);
     let chip = idv(&ex(&mut s, "component.add", json!({"ids": [chip_frame]})));
     ex(&mut s, "component.addProperty", json!({"id": chip, "name": "Icon", "kind": "instanceSwap", "default": heart, "layer": nested}));
-    ex(&mut s, "codeConnect.set", json!({"id": chip, "importPath": "@acme/chip", "template": "<Chip icon={Icon} />"}));
+    ex(&mut s, "codeConnect.set", json!({"id": chip, "importPath": "@acme/chip", "snippet": "<Chip icon={Icon} />"}));
     let c = instance(&mut s, chip, screen);
     ex(&mut s, "instance.setProperties", json!({"ids": [c], "properties": {"Icon": badge}}));
     assert_eq!(code(&mut s, c, "react"), "import { Chip } from \"@acme/chip\";\nimport { Badge } from \"@acme/ui\";\n\n<Chip icon={<Badge />} />\n");

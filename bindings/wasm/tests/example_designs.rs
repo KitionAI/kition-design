@@ -56,7 +56,7 @@ fn without_ids(content: &Value) -> Value {
 #[test]
 fn the_examples_are_the_designs_the_generator_makes() {
     let made = designs::files().unwrap();
-    assert_eq!(made.len(), 8, "the eight starter templates");
+    assert_eq!(made.len(), 8, "the eight example designs");
     for (path, bytes) in &made {
         let committed = std::fs::read(repo().join(path)).unwrap_or_else(|error| panic!("{path}: {error}"));
         assert_eq!(without_ids(&content(&committed)), without_ids(&content(bytes)), "{path} is the design examples/designs.rs makes");

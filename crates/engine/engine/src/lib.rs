@@ -38,8 +38,8 @@ pub use automation::file_access;
 pub use automation::inspect;
 pub use automation::params;
 pub use boards::board;
+pub use boards::board_presets;
 pub use boards::board_table;
-pub use boards::board_templates;
 pub use canvas::al_keys;
 pub use canvas::arc_handles;
 pub use canvas::booleans;
@@ -55,9 +55,9 @@ pub use canvas::textpreview;
 pub use canvas::tools;
 pub use canvas::vectoredit;
 pub use content::datafill;
+pub use content::examples;
 pub use content::synthetic;
 pub use content::synthetic_ds;
-pub use content::templates;
 pub use content::textfit;
 pub use dev::annotations;
 pub use dev::code_connect;
@@ -263,6 +263,8 @@ mod draw_tools_tests;
 mod duplicate_spacing_tests;
 #[cfg(test)]
 mod effects_tests;
+#[cfg(test)]
+mod examples_tests;
 #[cfg(test)]
 mod export_behaviour_tests;
 #[cfg(test)]
@@ -479,8 +481,6 @@ mod styles_behaviour_tests;
 mod svg_import_tests;
 #[cfg(test)]
 mod tailwind_tests;
-#[cfg(test)]
-mod templates_tests;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]

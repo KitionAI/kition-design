@@ -5,7 +5,7 @@
 **Breadth ~47%, ready ~29% (estimated, erring low).** A board is a Kition Design file of its own kind
 (`file.newBoard`) with a dot grid on the page, sticky notes, shapes with text, connectors that
 follow what they join (straight, elbow or curved, their ends dragged onto other objects), marker,
-highlighter and eraser, stamps, text and sections, five built-in templates and tables, synced in
+highlighter and eraser, stamps, text and sections, five built-in presets and tables, synced in
 the engine's live sessions, with a shared countdown and voting sessions to run a
 workshop. Music, board widgets, mind maps and the rest of the tail are missing.
 In the feature catalogue it is `design.board.whiteboard`
@@ -52,7 +52,7 @@ all end with the same geometry.
 | Voting sessions | done | one at a time: votes per person (1–99), on every object, on sticky notes or on the selection; a click on an object places a vote (several on one object allowed), a click on your badge or an Alt-click takes it back; your own votes show as badges while it runs, everyone's once it ends, with a ranked list (ties share a rank) that selects an object from its row; Clear results. `board.vote {action: start\|cast\|retract\|end\|clear}`, `board.voteResults`. Ballots sync per voter (keyed by the live-session client id, or your name offline), so people voting at once never overwrite each other. Not undo steps |
 | Voting: only the facilitator ends or clears it, who voted for what | missing | anyone who can edit the board can end or clear a vote; results are counts only |
 | Board widgets | missing | design-file widgets exist (`crates/engine/engine/src/extensions/widgets.rs`), not wired to boards |
-| Templates (retrospective, brainstorm, flow chart…) | partial | five built-in templates drawn up for Kition Design (retrospective, brainstorm, weekly planner, flow chart, kanban board), placed from the toolbar's templates picker (each with a picture of itself) or `board.template {name, x?, y?}` as ordinary sections, stickies, shapes, connectors and text in one undo step; `board.templates` lists them. No community templates, no saving your own |
+| Templates (retrospective, brainstorm, flow chart…) | partial | five built-in presets drawn up for Kition Design (retrospective, brainstorm, weekly planner, flow chart, kanban board), placed from the toolbar's presets picker (each with a picture of itself) or `board.addPreset {name, x?, y?}` as ordinary sections, stickies, shapes, connectors and text in one undo step; `board.listPresets` lists them. No community presets, no saving your own |
 | Tables | partial | `board.table {rows, columns, cells?, x?, y?}` (at most 50 × 20): an auto layout frame of rows of cells with text, a tinted header row and lines between rows and columns; a cell's row grows with its text; a double-click types in the cell under the pointer; add or remove a row or column from the bar over the selection or `board.tableEdit {id, action, index?}`; undoable and synced in live sessions. No column resizing by dragging, no cell colours, no Tab between cells, no CSV paste |
 | Mind maps | missing | |
 | Washi tape, code blocks, image cropping on boards | missing | images can be placed as in design files |

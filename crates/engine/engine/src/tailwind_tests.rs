@@ -247,7 +247,7 @@ fn instances_connected_to_code_are_their_snippet_with_one_import() {
     ex(
         &mut s,
         "codeConnect.set",
-        json!({"id": comp, "language": "react", "importPath": "@/components/ui/button", "name": "Button", "template": "<Button size=\"lg\">{Label}</Button>"}),
+        json!({"id": comp, "language": "react", "importPath": "@/components/ui/button", "name": "Button", "snippet": "<Button size=\"lg\">{Label}</Button>"}),
     );
     let p = idv(&ex(&mut s, "frame.add", json!({"x": 0, "y": 300, "width": 1440, "height": 400, "name": "Landing"})));
     ex(&mut s, "layout.add", json!({"ids": [p], "direction": "vertical"}));

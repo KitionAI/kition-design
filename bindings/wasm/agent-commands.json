@@ -350,11 +350,11 @@
  "board.tableEdit": {
   "description": "Adds or removes a row or column of a board table."
  },
- "board.template": {
-  "description": "Places a board template's sections, stickies, shapes and connectors; answers the ids."
+ "board.addPreset": {
+  "description": "Places a board preset's sections, stickies, shapes and connectors; answers the ids."
  },
- "board.templates": {
-  "description": "Answers the board templates with their names, descriptions and sizes.",
+ "board.listPresets": {
+  "description": "Answers the board presets with their names, descriptions and sizes.",
   "output": {
    "items": {
     "additionalProperties": true,
@@ -529,12 +529,12 @@
   }
  },
  "codeConnect.set": {
-  "description": "Connects a component to code in a language: import path, name and call template.",
+  "description": "Connects a component to code in a language: import path, name and call snippet.",
   "params": {
    "importPath": {
     "type": "string"
    },
-   "template": {
+   "snippet": {
     "type": "string"
    }
   }

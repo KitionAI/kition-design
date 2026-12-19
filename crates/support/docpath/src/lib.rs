@@ -3,7 +3,7 @@
 
 //! Decide whether a file path or file URL stored in a document may be opened, read or written.
 //!
-//! Paths stored in documents (linked images, templates, data sources, media) are only followed when
+//! Paths stored in documents (linked images, data sources, media) are only followed when
 //! they refer to a local file, or to a file on the same network share the document itself was opened
 //! from. Paths to other computers, device paths and non-file URLs are refused, so opening a document
 //! never makes the app contact a server or device the user did not choose.

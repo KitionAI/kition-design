@@ -772,7 +772,7 @@ function PlaygroundSection({ id, playground, values, onValues }: { id: number; p
   )
 }
 
-type Link = { language: string; importPath?: string; name: string; template: string }
+type Link = { language: string; importPath?: string; name: string; snippet: string }
 
 function ConnectSection({ id, owner, connected }: { id: number; owner: number; connected: boolean }) {
   const { t, run } = useDesignKit()
@@ -809,8 +809,8 @@ function ConnectSection({ id, owner, connected }: { id: number; owner: number; c
             <TextInput size="2xs" value={link?.importPath ?? ''} placeholder={t('Import path')} width="calc(50% - 4px)" onCommit={(value) => void set('importPath', value)} aria-label={t('Import path')} mode="property" onDone={fieldDone} />
             <TextInput size="2xs" value={link?.name ?? ''} placeholder={t('Component name')} width="calc(50% - 4px)" onCommit={(value) => void set('name', value)} aria-label={t('Component name')} mode="property" onDone={fieldDone} />
           </Row>
-          <SubLabels labels={[t('Template')]} />
-          <NoteField value={link?.template ?? ''} rows={3} placeholder="<Button size={size}>{label}</Button>" onCommit={(value) => void set('template', value)} />
+          <SubLabels labels={[t('Snippet')]} />
+          <NoteField value={link?.snippet ?? ''} rows={3} placeholder="<Button size={size}>{label}</Button>" onCommit={(value) => void set('snippet', value)} />
           <Note>{t('{property} is its value; {property ? "a" : "b"} picks a string. Other {…} stays as written.')}</Note>
         </>
       )}

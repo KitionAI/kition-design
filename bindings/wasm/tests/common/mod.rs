@@ -381,7 +381,7 @@ impl KitAdapter for DesignKit {
         d.save_file(None).map(Some)
     }
 
-    /// An example design with many layers (the dashboard template, `examples/dashboard.kdesign`), as a
+    /// An example design with many layers (the dashboard example, `examples/dashboard.kdesign`), as a
     /// person opens it.
     fn large(&self) -> Result<Option<DesignDocument>> {
         let bytes = include_bytes!("../../../../examples/dashboard.kdesign");

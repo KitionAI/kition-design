@@ -607,7 +607,7 @@ How a layer sizes itself in its auto layout parent, and its size limits.
 | `language` | string |  | required | `react`, `swiftui`, `compose`, ... |
 | `importPath` | string |  |  |  |
 | `name` | string |  | required | The code component's name. |
-| `template` | string |  | required | The snippet, with `{property}` placeholders. |
+| `snippet` | string |  | required | The code, with `{property}` placeholders. |
 
 ### `ColorStop`
 

@@ -1,8 +1,7 @@
 //! Writes the kit's example designs, each built with the kit's own code (synthetic content:
 //! invented names and figures, shapes and icons drawn in code, no images or embedded fonts):
-//! `examples/<template>.kdesign` for each starter template (`template.list`, the engine's
-//! `templates` module): mobile-app, landing-page, dashboard, design-system, wireframe-kit,
-//! social-posts, slides and icon-set.
+//! `examples/<id>.kdesign` for each example design of the engine's `examples` module: mobile-app,
+//! landing-page, dashboard, design-system, wireframe-kit, social-posts, slides and icon-set.
 //!
 //! Text is measured with the embedded fonts only, as the editor on the web measures it, so a build
 //! writes the same layers on every machine. Each file is in the form the kit saves after opening it
@@ -24,15 +23,15 @@
 use std::path::Path;
 
 use kition_design_color::Color;
-use kition_design_engine::templates::TEMPLATES;
+use kition_design_engine::examples::EXAMPLES;
 
 /// The files, by their path from the repository root, and the bytes the kit saves for each.
 pub fn files() -> Result<Vec<(String, Vec<u8>)>, String> {
     kition_design_text::opt_out_of_system_fonts();
     let mut files = Vec::new();
-    for template in TEMPLATES {
-        let doc = template.build(Color::DEFAULT_PAGE).map_err(|error| format!("{}: {error}", template.id))?;
-        files.push((format!("examples/{}.kdesign", template.id), saved(&doc)?));
+    for example in EXAMPLES {
+        let doc = example.build(Color::DEFAULT_PAGE).map_err(|error| format!("{}: {error}", example.id))?;
+        files.push((format!("examples/{}.kdesign", example.id), saved(&doc)?));
     }
     Ok(files)
 }

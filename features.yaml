@@ -320,7 +320,7 @@ features:
     priority: P1
     status: partial
     commands: [instance.add, instance.place, instance.exposed, instance.slotInsert, instance.resetSlot, instance.swap, instance.swapAt, instance.setProperties]
-    paths: [crates/engine/engine/src/cmd/component.rs, crates/engine/engine/src/cmd/component/instance.rs, crates/engine/engine/src/assets/playground.rs, crates/engine/engine/src/content/templates/kit.rs]
+    paths: [crates/engine/engine/src/cmd/component.rs, crates/engine/engine/src/cmd/component/instance.rs, crates/engine/engine/src/assets/playground.rs, crates/engine/engine/src/content/examples/kit.rs]
     target: "Figma"
     gap: "The engine has these commands; no case yet shows the area working end to end in the editor and surviving save and reopen."
     since: "2026-11-17"
@@ -501,7 +501,7 @@ features:
     priority: P1
     status: partial
     commands: [page.add, page.select, page.rename, page.delete, page.duplicate, page.move, page.setBackground, page.list]
-    paths: [crates/engine/engine/src/cmd/page.rs, crates/engine/engine/src/content/templates/kit.rs]
+    paths: [crates/engine/engine/src/cmd/page.rs, crates/engine/engine/src/content/examples/kit.rs]
     target: "Figma"
     gap: "The engine has these commands; no case yet shows the area working end to end in the editor and surviving save and reopen."
     since: "2026-11-17"
@@ -531,7 +531,7 @@ features:
     priority: P1
     status: partial
     commands: [variable.addCollection, variable.addMode, variable.add, variable.set, variable.delete, variable.bind, variable.setMode, variable.list, variable.update, variable.duplicate, variable.renameMode, variable.removeMode, variable.moveMode, variable.renameCollection, variable.deleteCollection, variable.resetOverride, variable.export, variable.import]
-    paths: [crates/engine/engine/src/cmd/styles.rs, crates/engine/engine/src/cmd/variables.rs, crates/engine/engine/src/content/templates/kit.rs, bindings/wasm/examples/conformance.rs]
+    paths: [crates/engine/engine/src/cmd/styles.rs, crates/engine/engine/src/cmd/variables.rs, crates/engine/engine/src/content/examples/kit.rs, bindings/wasm/examples/conformance.rs]
     target: "Figma"
     gap: "The engine has these commands; no case yet shows the area working end to end in the editor and surviving save and reopen."
     since: "2026-11-17"
@@ -572,7 +572,7 @@ features:
     dimension: [function]
     priority: P1
     status: partial
-    commands: [widget.insert, widget.click, widget.setText, widget.menu, widget.list, data.fill, board.sticky, board.nextSticky, board.shape, board.connector, board.reattach, board.label, board.stamp, board.ink, board.setColor, board.setStyle, board.timer, board.timerState, board.vote, board.voteResults, board.table, board.tableEdit, board.template, board.templates]
+    commands: [widget.insert, widget.click, widget.setText, widget.menu, widget.list, data.fill, board.sticky, board.nextSticky, board.shape, board.connector, board.reattach, board.label, board.stamp, board.ink, board.setColor, board.setStyle, board.timer, board.timerState, board.vote, board.voteResults, board.table, board.tableEdit, board.addPreset, board.listPresets]
     paths: [crates/engine/engine/src/boards/board.rs, bindings/wasm/src/commands.rs, crates/engine/engine/src/boards/board/tools.rs, crates/engine/engine/src/boards/board/items.rs]
     target: "Figma"
     gap: "The engine has these commands; no case yet shows the area working end to end in the editor and surviving save and reopen."

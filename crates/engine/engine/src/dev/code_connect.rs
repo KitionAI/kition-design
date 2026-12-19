@@ -1,11 +1,11 @@
 //! Code connect: a main component (or component set) linked to the code component it is built as,
-//! per language: an import path, the code component's name and a template mapping component
+//! per language: an import path, the code component's name and a snippet mapping component
 //! properties to its props. `inspect.code`, `inspect.componentCode` and Dev Mode then show that
 //! snippet for its instances (with their values, also inside generated layer trees) instead of
 //! generated code. Links are stored on the component or set (`Node::code_links`: saved, synced,
 //! undoable) and travel as `kition-design.connect.json` kept in the code repository.
 //!
-//! Templates are text with placeholders and are never executed: `{prop}` (a property's name or its
+//! Snippets are text with placeholders and are never executed: `{prop}` (a property's name or its
 //! parameter name) becomes the value as an expression in the language, escaped for it (React
 //! keeps JSX's braces: `size={size}` → `size="Large"`, `{label}` → `{"Buy"}`), and
 //! `{prop ? "a" : "b"}` picks one of two strings. Any other `{…}` stays as written.
@@ -20,8 +20,8 @@ use crate::components::{slots_of, variant_set};
 use crate::params::*;
 use crate::{EngineError, Result, Session, bad, spec};
 
-/// Longest template (chars).
-pub const MAX_TEMPLATE: usize = 4_000;
+/// Longest snippet (chars).
+pub const MAX_SNIPPET: usize = 4_000;
 /// Longest code component name (chars).
 pub const MAX_NAME: usize = 100;
 /// Longest import path (chars).
@@ -101,10 +101,10 @@ fn add(out: &mut Vec<String>, line: String) {
 }
 
 /// The import lines a connected snippet needs: its own and those of the connected components its
-/// instance swaps place (the ones its template shows).
+/// instance swaps place (the ones its snippet shows).
 fn snippet_imports(doc: &Document, c: &Component, values: &[(String, Value)], link: &CodeLink, lang: CodeLang, out: &mut Vec<String>) {
     add(out, import_line(link, lang));
-    for piece in pieces(&link.template) {
+    for piece in pieces(&link.snippet) {
         if let Piece::Value { name, .. } = piece
             && let Some((p, v)) = find(c, values, name)
             && p.kind == ParamKind::InstanceSwap
@@ -175,9 +175,9 @@ fn call_imports(doc: &Document, id: NodeId, lang: CodeLang, depth: usize, out: &
     }
 }
 
-// ------------------------------------------------------------------ templates
+// ------------------------------------------------------------------ snippets
 
-/// A piece of a template (`inner`: the text between the braces, written back for names that
+/// A piece of a snippet (`inner`: the text between the braces, written back for names that
 /// aren't properties).
 #[derive(Debug, PartialEq)]
 enum Piece<'a> {
@@ -215,7 +215,7 @@ fn placeholder(inner: &str) -> std::result::Result<Option<Piece<'_>>, String> {
     Ok(Some(Piece::Pick { name, yes, no, inner }))
 }
 
-/// Template `t` as pieces.
+/// Snippet `t` as pieces.
 fn parse(t: &str) -> std::result::Result<Vec<Piece<'_>>, String> {
     let mut out = Vec::new();
     let mut rest = t;
@@ -278,10 +278,10 @@ fn expr(doc: &Document, c: &Component, p: &Param, v: &Value, lang: CodeLang) -> 
     }
 }
 
-/// Template `t` as pieces. One that doesn't parse, or that skipped `check` (a hand-edited file)
+/// Snippet `t` as pieces. One that doesn't parse, or that skipped `check` (a hand-edited file)
 /// and is far too long, stays as written: parsing rescans after each literal brace.
 fn pieces(t: &str) -> Vec<Piece<'_>> {
-    let checkable = t.len() <= MAX_TEMPLATE * 4;
+    let checkable = t.len() <= MAX_SNIPPET * 4;
     checkable.then(|| parse(t).ok()).flatten().unwrap_or_else(|| vec![Piece::Text(t)])
 }
 
@@ -311,7 +311,7 @@ fn inside_open_tag(s: &str) -> bool {
 }
 
 /// Where a placeholder sits in a Vue template: whether the attribute is bound, and the quote the
-/// template already opened (if any). `None` when it isn't in an attribute at all.
+/// snippet already opened (if any). `None` when it isn't in an attribute at all.
 fn vue_attribute(out: &str) -> Option<(bool, Option<char>)> {
     let end = out.trim_end();
     if !inside_open_tag(end) {
@@ -368,13 +368,13 @@ fn html_text(s: &str) -> String {
     s.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;").replace('{', "&#123;").replace('}', "&#125;")
 }
 
-/// `link`'s template with `values` (one per parameter of `c`), every line prefixed by `pad`.
+/// `link`'s snippet with `values` (one per parameter of `c`), every line prefixed by `pad`.
 pub(crate) fn render(doc: &Document, c: &Component, values: &[(String, Value)], link: &CodeLink, lang: CodeLang, pad: &str) -> String {
     let mut out = String::new();
     // A quoted attribute stays open across substitutions: `title="{a} {b}"` must treat both
     // placeholders as attribute values, not text after the first one.
     let mut vue_attr: Option<(bool, Option<char>)> = None;
-    for piece in pieces(&link.template) {
+    for piece in pieces(&link.snippet) {
         match piece {
             Piece::Text(t) => {
                 out.push_str(t);
@@ -447,8 +447,8 @@ pub(crate) fn render(doc: &Document, c: &Component, values: &[(String, Value)], 
     out.lines().map(|l| if l.is_empty() { "\n".to_string() } else { format!("{pad}{l}\n") }).collect()
 }
 
-/// A starting template: the code component called with every property (but slots) passed.
-fn default_template(c: &Component, lang: CodeLang, name: &str) -> String {
+/// A starting snippet: the code component called with every property (but slots) passed.
+fn default_snippet(c: &Component, lang: CodeLang, name: &str) -> String {
     let params: Vec<&str> = c.params.iter().filter(|p| p.kind != ParamKind::Slot).map(|p| p.ident.as_str()).collect();
     match lang {
         CodeLang::React => format!("<{name}{} />", params.iter().map(|p| format!(" {p}={{{p}}}")).collect::<String>()),
@@ -462,7 +462,7 @@ fn default_template(c: &Component, lang: CodeLang, name: &str) -> String {
     }
 }
 
-/// Checks a link: its name, import path and template. Returns the placeholder names that aren't
+/// Checks a link: its name, import path and snippet. Returns the placeholder names that aren't
 /// properties of `c` (kept as written).
 pub fn check(c: &Component, link: &CodeLink, lang: CodeLang) -> std::result::Result<Vec<String>, String> {
     let name = &link.name;
@@ -489,11 +489,11 @@ pub fn check(c: &Component, link: &CodeLink, lang: CodeLang) -> std::result::Res
             _ => format!("importPath: a module or package name (letters, digits, _ and .), up to {MAX_IMPORT} characters"),
         });
     }
-    let t = &link.template;
-    if t.trim().is_empty() || t.chars().count() > MAX_TEMPLATE || t.chars().any(|ch| ch.is_control() && !"\n\t\r".contains(ch)) {
-        return Err(format!("template: the snippet, up to {MAX_TEMPLATE} characters"));
+    let t = &link.snippet;
+    if t.trim().is_empty() || t.chars().count() > MAX_SNIPPET || t.chars().any(|ch| ch.is_control() && !"\n\t\r".contains(ch)) {
+        return Err(format!("snippet: the code, up to {MAX_SNIPPET} characters"));
     }
-    let pieces = parse(t).map_err(|e| format!("template: {e}"))?;
+    let pieces = parse(t).map_err(|e| format!("snippet: {e}"))?;
     let values: Vec<(String, Value)> = c.params.iter().map(|p| (p.prop.clone(), Value::Null)).collect();
     let mut unknown: Vec<String> = Vec::new();
     for p in pieces {
@@ -551,7 +551,7 @@ pub fn specs() -> Vec<CommandSpec> {
         spec!(
             "codeConnect.set",
             "Connect to code",
-            "{id? (component, set or instance; default the selection), language?: react|leptos|vue|swiftui|compose|arkui (default react), importPath?, name? (default the generated name), template? (default a call passing every property)}  links the component (its set, for a variant) to its code component; fields left out keep their current value. Placeholders: {property} (its name or parameter name) and {property ? \"a\" : \"b\"}; other {…} stay as written  → {component, language, code (the snippet for the layer), unknown (placeholder names that aren't properties)}",
+            "{id? (component, set or instance; default the selection), language?: react|leptos|vue|swiftui|compose|arkui (default react), importPath?, name? (default the generated name), snippet? (default a call passing every property)}  links the component (its set, for a variant) to its code component; fields left out keep their current value. Placeholders: {property} (its name or parameter name) and {property ? \"a\" : \"b\"}; other {…} stay as written  → {component, language, code (the snippet for the layer), unknown (placeholder names that aren't properties)}",
             true,
             |s, p| {
                 let cmd = "codeConnect.set";
@@ -561,13 +561,13 @@ pub fn specs() -> Vec<CommandSpec> {
                 let old = link(doc, owner, lang).cloned().unwrap_or_default();
                 let name =
                     text(cmd, p, "name")?.map(|n| n.trim().to_string()).unwrap_or(if old.name.is_empty() { c.type_name.clone() } else { old.name });
-                let template = match text(cmd, p, "template")? {
+                let snippet = match text(cmd, p, "snippet")? {
                     Some(t) => t,
-                    None if old.template.is_empty() => default_template(&c, lang, &name),
-                    None => old.template,
+                    None if old.snippet.is_empty() => default_snippet(&c, lang, &name),
+                    None => old.snippet,
                 };
                 let import_path = text(cmd, p, "importPath")?.map_or(old.import_path, |i| i.trim().to_string());
-                let link = CodeLink { language: lang.id().into(), import_path, name, template };
+                let link = CodeLink { language: lang.id().into(), import_path, name, snippet };
                 let unknown = check(&c, &link, lang).map_err(|e| bad(cmd, e))?;
                 let code = connected_code(doc, id, lang, &link);
                 store(s.doc_mut()?, owner, link)?;
@@ -599,7 +599,7 @@ pub fn specs() -> Vec<CommandSpec> {
         spec!(
             "codeConnect.export",
             "Export code connections",
-            "{path? (write it there, e.g. kition-design.connect.json in the code repository)}  every component's links as {version: 1, links: [{component (its name), language, importPath, name, template}]}, sorted  → {text, links} or {path, links}",
+            "{path? (write it there, e.g. kition-design.connect.json in the code repository)}  every component's links as {version: 1, links: [{component (its name), language, importPath, name, snippet}]}, sorted  → {text, links} or {path, links}",
             false,
             |s, p| {
                 let cmd = "codeConnect.export";
@@ -610,7 +610,7 @@ pub fn specs() -> Vec<CommandSpec> {
                     .filter(|n| owner(doc, n.id) == Some(n.id))
                     .flat_map(|n| {
                         n.code_links.iter().map(|l| {
-                            json!({"component": n.name, "language": l.language, "importPath": l.import_path, "name": l.name, "template": l.template})
+                            json!({"component": n.name, "language": l.language, "importPath": l.import_path, "name": l.name, "snippet": l.snippet})
                         })
                     })
                     .collect();
@@ -663,17 +663,17 @@ fn import(s: &mut Session, p: &Value) -> Result<Value> {
     let mut apply: Vec<(NodeId, CodeLink)> = Vec::new();
     for (i, e) in entries.iter().enumerate() {
         let field = |k: &str| e.get(k).and_then(Value::as_str).map(str::trim);
-        let (Some(component), Some(lang), Some(name), Some(template)) =
-            (field("component"), field("language").and_then(language), field("name"), e.get("template").and_then(Value::as_str))
+        let (Some(component), Some(lang), Some(name), Some(snippet)) =
+            (field("component"), field("language").and_then(language), field("name"), e.get("snippet").and_then(Value::as_str))
         else {
-            warnings.push(format!("link {}: needs component, language (react|leptos|vue|swiftui|compose|arkui), name and template strings", i + 1));
+            warnings.push(format!("link {}: needs component, language (react|leptos|vue|swiftui|compose|arkui), name and snippet strings", i + 1));
             continue;
         };
         let link = CodeLink {
             language: lang.id().into(),
             import_path: field("importPath").unwrap_or_default().to_string(),
             name: name.into(),
-            template: template.into(),
+            snippet: snippet.into(),
         };
         let matches: Vec<NodeId> = owners.iter().filter(|(n, _)| n == component).map(|(_, id)| *id).collect();
         if matches.is_empty() {

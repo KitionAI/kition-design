@@ -25,7 +25,7 @@ export type MenuModel = {
 export const rowId = (row: MenuRow) => kitId(row.command) ?? row.command
 
 /** The File menu's rows of KitCommon 1.0 (CM-S1): `fileMenu` places them; the File menu's other rows are the kit's own. */
-const COMMON_FILE_ROWS: ReadonlySet<string> = new Set(['file.newFromTemplate', 'file.import', 'file.place', 'file.saveCopy', 'file.export', 'file.print', 'file.properties'])
+const COMMON_FILE_ROWS: ReadonlySet<string> = new Set(['file.import', 'file.place', 'file.saveCopy', 'file.export', 'file.print', 'file.properties'])
 
 /**
  * Engine File rows the File menu leaves out: Rename names the design inside the file, which no

@@ -483,7 +483,7 @@
         "language": { "kind": "string", "description": "`react`, `swiftui`, `compose`, ..." },
         "importPath": { "kind": "string", "optional": true },
         "name": { "kind": "string", "description": "The code component's name." },
-        "template": { "kind": "string", "description": "The snippet, with `{property}` placeholders." }
+        "snippet": { "kind": "string", "description": "The code, with `{property}` placeholders." }
       }
     },
     "ColorStop": {

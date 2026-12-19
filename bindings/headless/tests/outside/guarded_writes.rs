@@ -131,7 +131,7 @@ async fn audited_families_are_refused_to_an_agent() {
                 ),
                 "codeConnect.set" => (
                     "codeConnect.set",
-                    json!({"id":f.instance,"template":"<Source />"}),
+                    json!({"id":f.instance,"snippet":"<Source />"}),
                     vec![("codeConnect.set", json!({"id":f.component,"name":"Colleague","importPath":"./colleague"}))],
                 ),
                 "board.tableEdit" => (

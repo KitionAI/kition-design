@@ -68,7 +68,7 @@ pub fn specs() -> Vec<CommandSpec> {
     vec![spec!(
         "inspect.componentCode",
         "Component code",
-        "{id? (component, set or instance; default the selection), language?: react|leptos|vue|swiftui|compose|arkui (default react)} → {component, name, set, properties: [{name, param, kind, default, value? (instances)}], definition, usage? (instances; the connected snippet when the component is connected to code), connected: {importPath, name, template, import, code} | null}",
+        "{id? (component, set or instance; default the selection), language?: react|leptos|vue|swiftui|compose|arkui (default react)} → {component, name, set, properties: [{name, param, kind, default, value? (instances)}], definition, usage? (instances; the connected snippet when the component is connected to code), connected: {importPath, name, snippet, import, code} | null}",
         false,
         |s, p| {
             let cmd = "inspect.componentCode";
@@ -100,7 +100,7 @@ pub fn specs() -> Vec<CommandSpec> {
                 out["usage"] = json!(usage(doc, id, lang, 0));
             }
             out["connected"] = crate::code_connect::link(doc, id, lang).map_or(Value::Null, |l| {
-                json!({"importPath": l.import_path, "name": l.name, "template": l.template, "import": crate::code_connect::import_line(l, lang),
+                json!({"importPath": l.import_path, "name": l.name, "snippet": l.snippet, "import": crate::code_connect::import_line(l, lang),
                     "code": crate::code_connect::connected_code(doc, id, lang, l)})
             });
             Ok(out)

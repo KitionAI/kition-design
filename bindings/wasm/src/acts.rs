@@ -286,7 +286,7 @@ pub fn scanned_reads(id: &str) -> &'static [EditorState] {
             | "board.vote"
             | "board.voteResults"
             | "board.table"
-            | "board.template"
+            | "board.addPreset"
     ) {
         return match (base.contains(&Part), base.contains(&Selection)) {
             (true, true) => ALL,
@@ -439,7 +439,7 @@ fn base_reads(id: &str) -> &'static [EditorState] {
         | "board.stamp"
         | "board.sticky"
         | "board.table"
-        | "board.template"
+        | "board.addPreset"
         | "comment.goto"
         | "comment.list"
         | "comment.next"

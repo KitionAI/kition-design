@@ -829,9 +829,9 @@ fn forward_main_references_and_duplicate_ids_are_conservative() {
     json["document"]["children"][0]["children"].as_array_mut().unwrap().rotate_right(1);
     let (doc, _) = crate::rest::import_fig(&json, &|_| None).unwrap();
     assert!(doc.node(named(&doc, "Copy")).unwrap().source.is_some());
-    // 1:40 is nested inside Outer, so duplicate that actual template at page level.
-    let template = json["document"]["children"][0]["children"].as_array().unwrap().iter().find(|n| n["id"] == "1:30").unwrap()["children"][0].clone();
-    json["document"]["children"][0]["children"].as_array_mut().unwrap().push(template);
+    // 1:40 is nested inside Outer, so duplicate that actual source child at page level.
+    let original = json["document"]["children"][0]["children"].as_array().unwrap().iter().find(|n| n["id"] == "1:30").unwrap()["children"][0].clone();
+    json["document"]["children"][0]["children"].as_array_mut().unwrap().push(original);
     let (doc, _) = crate::rest::import_fig(&json, &|_| None).unwrap();
     assert!(doc.node(named(&doc, "Renamed wrapper")).unwrap().source.is_none());
 }

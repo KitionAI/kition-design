@@ -29,7 +29,6 @@ use kition_kit::KitCommand;
 pub const EXCLUDED: &[&str] = &[
     "file.new",
     "file.newBoard",
-    "file.newFromTemplate",
     "file.open",
     "file.openRecent",
     "file.close",
@@ -40,7 +39,6 @@ pub const EXCLUDED: &[&str] = &[
     "file.save",
     "file.saveAs",
     "file.markSaved",
-    "template.list",
     "view.zoomIn",
     "view.zoomOut",
     "view.zoom100",

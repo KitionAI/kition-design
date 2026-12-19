@@ -216,7 +216,7 @@ pub struct Annotation {
 }
 
 /// A main component (or component set) linked to the code component it is built as, in one
-/// language: Dev Mode shows the snippet its template makes instead of generated code
+/// language: Dev Mode shows its snippet, filled in, instead of generated code
 /// (`kition_design_engine::code_connect`).
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -229,7 +229,7 @@ pub struct CodeLink {
     /// The code component's name.
     pub name: String,
     /// The snippet with `{property}` and `{property ? "a" : "b"}` placeholders.
-    pub template: String,
+    pub snippet: String,
 }
 
 /// A dev resource: a link for developers attached to a layer. The URL is data only: it is shown

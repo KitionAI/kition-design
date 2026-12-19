@@ -62,8 +62,8 @@ const ALLOW: &[(&str, &str, &str)] = &[
     ("tool.shape", "id", "sets board tool options; this extra schema member is unused"),
     ("tool.stamp", "id", "sets board tool options; this extra schema member is unused"),
     ("board.voteResults", "id", "reads voter; this extra schema member is unused"),
-    ("board.template", "id", "reads template name; this extra schema member is unused"),
-    ("board.templates", "id", "lists templates; this extra schema member is unused"),
+    ("board.addPreset", "id", "reads preset name; this extra schema member is unused"),
+    ("board.listPresets", "id", "lists presets; this extra schema member is unused"),
 ];
 
 #[test]

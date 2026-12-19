@@ -109,9 +109,9 @@ impl BatchRename {
     }
 }
 
-/// Append `template` with its codes filled in from `c`.
-fn expand(template: &str, c: &Ctx, out: &mut String) {
-    let mut it = template.chars().peekable();
+/// Append `pattern` with its codes filled in from `c`.
+fn expand(pattern: &str, c: &Ctx, out: &mut String) {
+    let mut it = pattern.chars().peekable();
     while let Some(ch) = it.next() {
         if out.len() >= MAX_NAME * 4 {
             break;

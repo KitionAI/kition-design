@@ -1,4 +1,4 @@
-//! Boards: templates (each placed as board objects in one undo step) and tables (made from auto
+//! Boards: presets (each placed as board objects in one undo step) and tables (made from auto
 //! layout frames, edited by rows and columns, typed into with the text tools, synced live).
 
 use kition_design_doc::{BoardItem, NodeId, NodeKind};
@@ -34,14 +34,14 @@ fn lines(s: &Session, table: NodeId) -> Vec<(f64, f64)> {
 }
 
 #[test]
-fn every_template_places_board_objects_in_one_undo_step() {
+fn every_preset_places_board_objects_in_one_undo_step() {
     let mut s = board();
-    let list = s.execute("board.templates", &json!({})).unwrap();
+    let list = s.execute("board.listPresets", &json!({})).unwrap();
     let names: Vec<&str> = list.as_array().unwrap().iter().map(|t| t["id"].as_str().unwrap()).collect();
     assert_eq!(names, ["retrospective", "brainstorm", "weeklyPlanner", "flowChart", "kanban"]);
     for (i, name) in names.iter().enumerate() {
         let before = s.doc().unwrap().nodes().count();
-        let r = s.execute("board.template", &json!({"name": name, "x": i as f64 * 2000.0, "y": 0})).unwrap();
+        let r = s.execute("board.addPreset", &json!({"name": name, "x": i as f64 * 2000.0, "y": 0})).unwrap();
         let made = ids(&r, "ids");
         assert!(!made.is_empty(), "{name}");
         assert_eq!(s.selection(), made, "{name}: what it placed is selected");
@@ -58,21 +58,21 @@ fn every_template_places_board_objects_in_one_undo_step() {
     }
     // By name too, centred in the view without a place.
     let view = s.ds().unwrap().view.clone();
-    let r = s.execute("board.template", &json!({"name": "Kanban board"})).unwrap();
+    let r = s.execute("board.addPreset", &json!({"name": "Kanban board"})).unwrap();
     let b = s.doc().unwrap().bounds_of(&ids(&r, "ids")).unwrap();
     assert!((b.center().x - view.cx).abs() < 2.0, "{b:?} centred on {}", view.cx);
-    assert!(s.execute("board.template", &json!({"name": "party"})).is_err());
-    assert!(s.execute("board.template", &json!({})).is_err());
+    assert!(s.execute("board.addPreset", &json!({"name": "party"})).is_err());
+    assert!(s.execute("board.addPreset", &json!({})).is_err());
     let mut d = Session::new();
     d.execute("file.new", &json!({})).unwrap();
-    assert!(matches!(d.execute("board.template", &json!({"name": "kanban"})), Err(EngineError::Disabled(..))), "boards only");
+    assert!(matches!(d.execute("board.addPreset", &json!({"name": "kanban"})), Err(EngineError::Disabled(..))), "boards only");
     assert!(matches!(d.execute("board.table", &json!({})), Err(EngineError::Disabled(..))), "boards only");
 }
 
 #[test]
-fn templates_are_made_of_ordinary_board_objects() {
+fn presets_are_made_of_ordinary_board_objects() {
     let mut s = board();
-    s.execute("board.template", &json!({"name": "retrospective", "x": 0, "y": 0})).unwrap();
+    s.execute("board.addPreset", &json!({"name": "retrospective", "x": 0, "y": 0})).unwrap();
     let doc = s.doc().unwrap();
     let sections: Vec<_> = doc.nodes().filter(|n| matches!(n.kind, NodeKind::Section { .. })).collect();
     assert_eq!(sections.iter().map(|n| n.name.as_str()).collect::<Vec<_>>(), ["Went well", "To improve", "Next steps"]);
@@ -80,10 +80,10 @@ fn templates_are_made_of_ordinary_board_objects() {
         let stickies = sec.children.iter().filter(|c| matches!(doc.node(**c).unwrap().board, Some(BoardItem::Sticky { .. }))).count();
         assert_eq!(stickies, 2, "{}", sec.name);
     }
-    // No author on a template's stickies.
+    // No author on a preset's stickies.
     assert!(doc.nodes().filter(|n| matches!(n.board, Some(BoardItem::Sticky { .. }))).all(|n| n.board.as_ref().unwrap().author().is_empty()));
     // The flow chart's connectors join its shapes, labelled at the decision.
-    s.execute("board.template", &json!({"name": "flowChart", "x": 0, "y": 1000})).unwrap();
+    s.execute("board.addPreset", &json!({"name": "flowChart", "x": 0, "y": 1000})).unwrap();
     let doc = s.doc().unwrap();
     let joined: Vec<_> = doc
         .nodes()
@@ -97,7 +97,7 @@ fn templates_are_made_of_ordinary_board_objects() {
         && matches!(doc.node(*b).unwrap().board, Some(BoardItem::Shape { .. }))));
     assert_eq!(count(&s, |b| matches!(b, BoardItem::Label { .. })), 2);
     // The brainstorm's topic is joined to each of its four clusters.
-    s.execute("board.template", &json!({"name": "brainstorm", "x": 3000, "y": 0})).unwrap();
+    s.execute("board.addPreset", &json!({"name": "brainstorm", "x": 3000, "y": 0})).unwrap();
     assert_eq!(count(&s, |b| matches!(b, BoardItem::Connector(_))), 10);
 }
 
@@ -211,11 +211,11 @@ several lines",
 }
 
 #[test]
-fn tables_and_templates_sync_in_live_sessions() {
+fn tables_and_presets_sync_in_live_sessions() {
     let s = board();
     let mut room = Room::new(s.doc().unwrap().clone(), 2, 11);
     let t = id(&room.s(0).execute("board.table", &json!({"x": 0, "y": 0})).unwrap(), "id");
-    room.s(1).execute("board.template", &json!({"name": "flowChart", "x": 0, "y": 600})).unwrap();
+    room.s(1).execute("board.addPreset", &json!({"name": "flowChart", "x": 0, "y": 600})).unwrap();
     room.settle();
     room.check();
     room.s(1).execute("board.tableEdit", &json!({"id": t, "action": "addColumn"})).unwrap();
@@ -227,7 +227,7 @@ fn tables_and_templates_sync_in_live_sessions() {
 }
 
 #[test]
-fn template_and_table_commands_survive_junk() {
+fn preset_and_table_commands_survive_junk() {
     let junk = [
         json!({}),
         json!(null),
@@ -240,11 +240,11 @@ fn template_and_table_commands_survive_junk() {
         json!({"id": 99_999, "action": "removeColumn", "index": "NaN"}),
         json!({"id": 2, "action": "addColumn", "index": 0}),
     ];
-    for cmd in ["board.template", "board.templates", "board.table", "board.tableEdit"] {
+    for cmd in ["board.addPreset", "board.listPresets", "board.table", "board.tableEdit"] {
         for j in &junk {
             let mut s = board();
             let t = s.execute("board.table", &json!({"x": 0, "y": 0})).unwrap()["id"].clone();
-            let _ = s.execute("board.template", &json!({"name": "brainstorm"}));
+            let _ = s.execute("board.addPreset", &json!({"name": "brainstorm"}));
             let mut j = j.clone();
             if j.get("action").is_some_and(|a| a == "addColumn") {
                 j["id"] = t;

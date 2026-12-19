@@ -109,13 +109,12 @@ fn registry() -> &'static Registry {
         list.extend(crate::live::specs());
         list.extend(crate::online::specs());
         list.extend(crate::invite_links::specs());
-        list.extend(crate::templates::specs());
         list.extend(crate::datafill::specs());
         list.extend(crate::textfit::specs());
         list.extend(crate::board::specs());
         list.extend(facilitate::specs());
         list.extend(crate::board_table::specs());
-        list.extend(crate::board_templates::specs());
+        list.extend(crate::board_presets::specs());
         let mut index = HashMap::new();
         for (i, s) in list.iter().enumerate() {
             if index.insert(s.id, i).is_some() {

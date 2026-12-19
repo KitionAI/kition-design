@@ -653,7 +653,7 @@ fn every_stored_value() -> (Document, Made) {
     n.dev_changed = true;
     n.dev_note = "Padding changed".into();
     n.annotations = vec![Annotation { label: "Check".into(), properties: vec!["width".into()], category: Some("development".into()) }];
-    n.code_links = vec![CodeLink { language: "react".into(), import_path: "@acme/ui".into(), name: "Card".into(), template: "<Card />".into() }];
+    n.code_links = vec![CodeLink { language: "react".into(), import_path: "@acme/ui".into(), name: "Card".into(), snippet: "<Card />".into() }];
     n.dev_resources = vec![DevResource { url: "https://kition.ai/docs".into(), name: "Docs".into() }];
     n.measurements = vec![Measurement { to: Some(made.other), side: None }, Measurement { to: None, side: Some(Side::Left) }];
     let snapshot = d.snapshot_subtree(made.auto).unwrap();

@@ -4607,12 +4607,12 @@ const ROWS: &[Row] = &[
         "",
         &[("$Th", "comments", false)],
     ),
-    // codeConnect.set: on the main component: its existing link for the language is kept where not given; default name from its name, default template from its property definitions (kind)
+    // codeConnect.set: on the main component: its existing link for the language is kept where not given; default name from its name, default snippet from its property definitions (kind)
     r("codeConnect.set", r##"{"id": "$K", "importPath": "@/ui"}"##, &[], "", &[("$K", "name,kind,dev.codeLinks", false)]),
     // codeConnect.set: on an instance: the link goes on its main component
     r(
         "codeConnect.set",
-        r##"{"id": "$I", "name": "Button", "template": "<Button />"}"##,
+        r##"{"id": "$I", "name": "Button", "snippet": "<Button />"}"##,
         &[],
         "",
         &[("$I", "kind", false), ("$K", "name,kind,dev.codeLinks", false)],
@@ -4620,10 +4620,10 @@ const ROWS: &[Row] = &[
     // codeConnect.set: on a variant: the link goes on its set; type name from the set's name, properties from every variant's name
     r("codeConnect.set", r##"{"id": "$VS"}"##, &[], "", &[("$VS", "name,kind", true), ("$VL", "name", true), ("$Set", "name,dev.codeLinks", false)]),
     // codeConnect.set: without id: the selection
-    r("codeConnect.set", r##"{"name": "Button", "template": "<Button />"}"##, &["$K"], "selection", &[("$K", "name,kind,dev.codeLinks", false)]),
+    r("codeConnect.set", r##"{"name": "Button", "snippet": "<Button />"}"##, &["$K"], "selection", &[("$K", "name,kind,dev.codeLinks", false)]),
     // codeConnect.remove: removes the main component's links for the language
     s(
-        r##"[["codeConnect.set", {"id": "$K", "name": "Button", "template": "<Button />"}]]"##,
+        r##"[["codeConnect.set", {"id": "$K", "name": "Button", "snippet": "<Button />"}]]"##,
         "codeConnect.remove",
         r##"{"id": "$K", "language": "react"}"##,
         &[],
@@ -4636,7 +4636,7 @@ const ROWS: &[Row] = &[
     // unrelated components. The suffix is the SHA-256 key of the JSON name "Button".
     r(
         "codeConnect.import",
-        r##"{"json": {"version": 1, "links": [{"component": "Button", "language": "react", "name": "Button", "template": "<Button />"}]}}"##,
+        r##"{"json": {"version": 1, "links": [{"component": "Button", "language": "react", "name": "Button", "snippet": "<Button />"}]}}"##,
         &[],
         "",
         &[
@@ -4962,10 +4962,10 @@ const ROWS: &[Row] = &[
             ("$ColumnLine", "childLayout", true),
         ],
     ),
-    // board.template at a given place: only creates layers on the current page
-    b(r##""##, "board.template", r##"{"name": "kanban", "x": 0, "y": 900}"##, &[], "part", &[]),
-    // board.template without x/y: centred in the view
-    b(r##""##, "board.template", r##"{"name": "flowChart"}"##, &[], "part,mode", &[]),
+    // board.addPreset at a given place: only creates layers on the current page
+    b(r##""##, "board.addPreset", r##"{"name": "kanban", "x": 0, "y": 900}"##, &[], "part", &[]),
+    // board.addPreset without x/y: centred in the view
+    b(r##""##, "board.addPreset", r##"{"name": "flowChart"}"##, &[], "part,mode", &[]),
     // tool.move during a vector edit: set_tool does not end a vector edit for Move/Scale/Hand (no pen active), so nothing in the document is read or written
     s(r##"[["vector.edit.begin", {"id": "$V"}]]"##, "tool.move", r##"{}"##, &[], "mode", &[]),
     // tool.scale during a vector edit: set_tool does not end a vector edit for Move/Scale/Hand (no pen active), so nothing in the document is read or written
@@ -6465,7 +6465,7 @@ const ROWS: &[Row] = &[
     r("comment.react", r##"{"id": "$Th", "emoji": "👍"}"##, &[], "", &[("$Th", "comments", false)]),
     // codeConnect.remove: without id: the selection's component
     s(
-        r##"[["codeConnect.set", {"id": "$K", "name": "Button", "template": "<Button />"}]]"##,
+        r##"[["codeConnect.set", {"id": "$K", "name": "Button", "snippet": "<Button />"}]]"##,
         "codeConnect.remove",
         r##"{}"##,
         &["$K"],
