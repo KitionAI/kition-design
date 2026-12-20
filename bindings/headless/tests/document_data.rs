@@ -3,7 +3,7 @@
 //! file is saved: the comments part, a `mirror` (the file holds the comments and wins; the part
 //! gives back what the file cannot hold, the authors' user ids). The next session brings the part
 //! in (`model.reconcileComments`, served by `with_comment_members`): the thread is back once, with
-//! its author's id. Before, the headless kit served neither member: nothing was brought in.
+//! its author's id and name. Before, the headless kit served neither member: nothing was brought in.
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::indexing_slicing)]
 
 use std::path::{Path, PathBuf};
@@ -36,15 +36,18 @@ fn parts(dir: &Path) -> Vec<PathBuf> {
     found
 }
 
-/// Each comment the document lists: its body and its author.
-async fn comments(kits: &KitManager, view: &DocumentView) -> Vec<(String, String)> {
+/// Each comment the document lists: its body, its author and its display name.
+async fn comments(kits: &KitManager, view: &DocumentView) -> Vec<(String, String, String)> {
     let listed = kits.execute(Caller::User, view.kit_id, &view.document_id, "comment.list", Map::new()).await.unwrap().result.unwrap();
     listed["threads"]
         .as_array()
         .into_iter()
         .flatten()
         .flat_map(|thread| thread["comments"].as_array().cloned().unwrap_or_default())
-        .map(|comment| (comment["body"].as_str().unwrap_or_default().to_owned(), comment["author"].as_str().unwrap_or_default().to_owned()))
+        .map(|comment| {
+            let text = |key: &str| comment[key].as_str().unwrap_or_default().to_owned();
+            (text("body"), text("author"), text("name"))
+        })
         .collect()
 }
 
@@ -57,12 +60,15 @@ async fn a_thread_keeps_its_author_through_the_mirror_part() {
 
     let first = kits(&dir);
     let view = first.create_at(Caller::User, FILE, Map::new()).await.unwrap();
-    let thread = json!({"anchor": {"ids": [], "point": {"x": 30, "y": 30}}, "body": "Check this before it ships."});
+    // A person's comment carries the identity the host gives (KitCommon CM-C5); a headless person
+    // has none, so Design leaves its author empty (comments_polish_tests) and the comment holds the
+    // name it is given.
+    let thread = json!({"anchor": {"ids": [], "point": {"x": 30, "y": 30}}, "body": "Check this before it ships.", "name": "Ada Park"});
     let file = view.path.clone().unwrap();
     first.execute(Caller::User, view.kit_id, &view.document_id, "comment.add", params(thread)).await.unwrap();
     let written = comments(&first, &view).await;
     assert_eq!(written.len(), 1, "{written:?}");
-    assert!(!written[0].1.is_empty(), "the comment has an author: {written:?}");
+    assert_eq!(written[0].2, "Ada Park", "the comment has its name: {written:?}");
     let saved = first.save(Caller::User, view.kit_id, &view.document_id).await.unwrap();
     assert!(saved.warnings.is_empty(), "the comments are kept with the save: {:?}", saved.warnings);
     first.shutdown().await;
@@ -71,6 +77,7 @@ async fn a_thread_keeps_its_author_through_the_mirror_part() {
     let part: Value = serde_json::from_slice(&std::fs::read(&stored[0]).unwrap()).unwrap();
     assert_eq!(part["role"], "mirror", "{part}");
     assert_eq!(part["threads"][0]["comments"][0]["author"], written[0].1.as_str(), "the part keeps the author's id: {part}");
+    assert_eq!(part["threads"][0]["comments"][0]["name"], "Ada Park", "and the name: {part}");
 
     let second = kits(&dir);
     let view = second.open(Caller::User, &file).await.unwrap();
