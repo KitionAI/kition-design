@@ -19,7 +19,7 @@ fn add(s: &mut Session, x: f64, y: f64, text: &str, author: &str) -> u64 {
 }
 
 fn list(s: &mut Session, p: Value) -> Vec<u64> {
-    s.execute("comment.list", &p).unwrap()["threads"].as_array().unwrap().iter().map(|c| c["id"].as_u64().unwrap()).collect()
+    s.execute("comment.list", &p).unwrap()["threads"].as_array().unwrap().iter().map(|c| c["id"].as_str().unwrap().parse().unwrap()).collect()
 }
 
 fn comment(s: &Session, id: u64) -> Comment {
@@ -232,7 +232,7 @@ fn filters_sort_search_and_frames() {
     assert_eq!(list(&mut s, json!({"page": "all", "query": "home"})), vec![a]);
     assert_eq!(list(&mut s, json!({"frame": home})), vec![a]);
     let all = s.execute("comment.list", &json!({"page": "all"})).unwrap();
-    let ja = all["threads"].as_array().unwrap().iter().find(|j| j["id"] == a).unwrap().clone();
+    let ja = all["threads"].as_array().unwrap().iter().find(|j| j["id"] == a.to_string()).unwrap().clone();
     assert_eq!(ja["frameName"], "Home");
     assert_eq!(ja["pageName"], "Page 1");
     assert_eq!(ja["link"], format!("kition-design://comment/{a}"));
@@ -263,7 +263,7 @@ fn links_open_and_zoom_to_a_thread() {
     assert_ne!(s.page().unwrap(), p1);
     s.ui_requests.clear();
     let r = s.execute("comment.goto", &json!({"link": link, "author": "You"})).unwrap();
-    assert_eq!(r["id"], c);
+    assert_eq!(r["id"], c.to_string());
     assert_eq!(r["unread"], false);
     assert_eq!(s.page().unwrap(), p1);
     let v = &s.ds().unwrap().view;
@@ -293,7 +293,7 @@ fn next_steps_through_the_list_across_pages() {
     // Page order: `a` (first page), then `b`.
     let step = |s: &mut Session, from: Option<u64>, dir: i32| {
         let cmd = if dir < 0 { "comment.previous" } else { "comment.next" };
-        s.execute(cmd, &json!({"id": from, "page": "all", "sort": "page", "author": "You"})).unwrap()["id"].as_u64().unwrap()
+        s.execute(cmd, &json!({"id": from, "page": "all", "sort": "page", "author": "You"})).unwrap()["id"].as_str().unwrap().parse::<u64>().unwrap()
     };
     assert_eq!(step(&mut s, None, 1), a);
     let first_page = s.doc().unwrap().pages[0];
@@ -324,7 +324,7 @@ fn a_thread_on_words_of_a_text_layer_keeps_them_as_its_quote() {
     // Without words the anchor has no quote.
     let plain = add(&mut s, 300.0, 300.0, "Here", "You");
     let threads = s.execute("comment.list", &json!({})).unwrap()["threads"].clone();
-    let plain_anchor = threads.as_array().unwrap().iter().find(|t| t["id"] == json!(plain)).unwrap()["anchor"].clone();
+    let plain_anchor = threads.as_array().unwrap().iter().find(|t| t["id"] == plain.to_string()).unwrap()["anchor"].clone();
     assert!(plain_anchor.get("quote").is_none(), "{plain_anchor}");
     // The text layer deleted: the thread stays where it was, on the frame, with its words.
     s.execute("edit.delete", &json!({"ids": [text]})).unwrap();

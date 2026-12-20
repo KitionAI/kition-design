@@ -26,7 +26,7 @@ try {
   const camera = { x: shown.x + area.x, y: shown.y + area.y, zoom: shown.zoom }
   assert.ok(await until(async () => {
     const state = await kept()
-    return state?.v === 1 && state.page === String(second) && near(state.camera?.x, camera.x) && near(state.camera?.zoom, camera.zoom, 1e-6) && state.read?.some((r) => r.id === thread)
+    return state?.v === 1 && state.page === String(second) && near(state.camera?.x, camera.x) && near(state.camera?.zoom, camera.zoom, 1e-6) && state.read?.some((r) => r.id === String(thread))
   }, 80), 'the host keeps the page, the camera and the read thread: ' + JSON.stringify(await kept()))
   await designKit(() => window.designKit.editor.save())
   const bytes = await page.evaluate((path) => new TextDecoder('latin1').decode(new Uint8Array(window.devHost.files.get(path).bytes)), PATH)
@@ -38,7 +38,7 @@ try {
   const back = await view()
   const backArea = (await inspect()).area
   assert.ok(near(back.x + backArea.x, camera.x) && near(back.y + backArea.y, camera.y) && near(back.zoom, camera.zoom, 1e-6), 'with the camera they left: ' + JSON.stringify({ back, camera }))
-  assert.ok(await until(async () => (await threads()).find((t) => t.id === thread)?.unread === false), 'the thread they read is still read')
+  assert.ok(await until(async () => (await threads()).find((t) => t.id === String(thread))?.unread === false), 'the thread they read is still read')
 
   // A reply since: unread again after the next open.
   await run('comment.reply', { id: thread, body: 'One more', author: 'user:other' })
@@ -46,7 +46,7 @@ try {
   await page.evaluate(() => window.devHost.reload())
   assert.ok(await opened())
   await page.waitForTimeout(500)
-  assert.equal((await threads()).find((t) => t.id === thread)?.unread, true, 'a thread with a message since is unread')
+  assert.equal((await threads()).find((t) => t.id === String(thread))?.unread, true, 'a thread with a message since is unread')
   console.log('PASS view state')
   await finish()
 } catch (error) {

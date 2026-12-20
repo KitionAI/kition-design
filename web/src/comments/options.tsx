@@ -7,7 +7,7 @@ import { askPlace, takeCommentPoint, type PagePoint } from './place'
 type Reaction = { emoji: string; users: string[] }
 
 /** The Design fields accompanying the shared thread data in the same comment.list answer. */
-export type ListedThread = { id: number; unread: boolean; comments: { id: string; reactions: Reaction[] }[] }
+export type ListedThread = { id: string; unread: boolean; comments: { id: string; reactions: Reaction[] }[] }
 const EMOJI = ['👍', '❤️', '😂', '🎉', '👀', '🙏', '🔥', '✅']
 
 export function useCommentOptions(listed: ListedThread[]): CommentsOptions {

@@ -365,7 +365,7 @@ try {
   step('pressing the reaction again removes it', await until(async () => (await reaction.count()) === 0))
   await kit.getByTestId('design-comment-reply-input').fill('Done')
   await page.keyboard.press(`${mod}+Enter`)
-  const thread = async () => (await designKit(async () => (await window.designKit.query('comments')).threads))?.find((c) => c.id === pinId)
+  const thread = async () => (await designKit(async () => (await window.designKit.query('comments')).threads))?.find((c) => c.id === String(pinId))
   const replies = async () => ((await thread())?.comments?.length ?? 1) - 1
   await until(async () => (await replies()) === 1)
   step('Mod+Enter posts a reply', (await replies()) === 1)

@@ -105,7 +105,7 @@ try {
     assert.match(await by('comment-thread').innerText(), /Confirm the opening time/)
     assert.equal(await by('comment-thread').locator('textarea').count(), 0)
     await absent('comments-panel-new')
-    const unread = await designKit(async id => (await window.designKit.query('comments', { page: 'all', author: 'dev-viewer' })).threads.find(t => t.id === id)?.unread, thread)
+    const unread = await designKit(async id => (await window.designKit.query('comments', { page: 'all', author: 'dev-viewer' })).threads.find(t => t.id === String(id))?.unread, thread)
     assert.equal(unread, true)
     await page.keyboard.press('Escape')
     await by('comments').click()

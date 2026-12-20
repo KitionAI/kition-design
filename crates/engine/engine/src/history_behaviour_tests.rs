@@ -70,7 +70,7 @@ fn at(s: &Session, c: u64) -> (f64, f64) {
 }
 
 fn ids(s: &mut Session, cmd: &str, p: Value) -> Vec<u64> {
-    ex(s, cmd, p)["threads"].as_array().unwrap().iter().map(|c| c["id"].as_u64().unwrap()).collect()
+    ex(s, cmd, p)["threads"].as_array().unwrap().iter().map(|c| c["id"].as_str().unwrap().parse().unwrap()).collect()
 }
 
 fn temp_path(name: &str) -> (std::path::PathBuf, String) {
@@ -358,7 +358,7 @@ fn filtering_and_searching_comments() {
 fn stepping_between_comments() {
     let mut s = Session::new();
     let (a, b, c, p1, p2) = threads(&mut s);
-    let opened = |s: &mut Session, cmd: &str, p: Value| ex(s, cmd, p)["id"].as_u64().unwrap();
+    let opened = |s: &mut Session, cmd: &str, p: Value| ex(s, cmd, p)["id"].as_str().unwrap().parse::<u64>().unwrap();
     // (command, params, opened, page shown after, derivation)
     let rows: Vec<(&str, Value, u64, NodeId, &str)> = vec![
         ("comment.next", json!({}), b, p1, "stepping starts at the newest thread on the page"),

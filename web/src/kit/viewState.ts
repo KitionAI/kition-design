@@ -13,7 +13,7 @@ import { readViewState, writeViewState, type HostConnection, type KitViewState }
 
 export type Camera = { x: number; y: number; zoom: number }
 /** A thread read with this many messages: one that got more since is unread again. */
-export type ReadThread = { id: number; messages: number }
+export type ReadThread = { id: string; messages: number }
 export type DesignViewState = { v: 1; page?: string; camera?: Camera; read?: ReadThread[] }
 
 /** How long the view rests before it is written, ms. */
@@ -33,7 +33,7 @@ export function parseViewState(state: unknown): DesignViewState | null {
   if (camera && finite(camera.x) && finite(camera.y) && finite(camera.zoom) && camera.zoom > 0) out.camera = { x: camera.x, y: camera.y, zoom: camera.zoom }
   if (Array.isArray(value.read)) {
     const read = value.read
-      .filter((item): item is ReadThread => !!item && finite((item as ReadThread).id) && finite((item as ReadThread).messages))
+      .filter((item): item is ReadThread => !!item && typeof (item as ReadThread).id === 'string' && (item as ReadThread).id !== '' && finite((item as ReadThread).messages))
       .slice(0, MOST_READ)
       .map(({ id, messages }) => ({ id, messages }))
     if (read.length) out.read = read
@@ -45,7 +45,7 @@ export function parseViewState(state: unknown): DesignViewState | null {
  * The threads to mark unread as a design opens (the engine reads every thread as read until told):
  * those the person had not read when the view was kept, new ones, and those with a message since.
  */
-export function unreadSince(kept: readonly ReadThread[] | undefined, threads: readonly { id: number; unread: boolean; comments: readonly unknown[] }[]) {
+export function unreadSince(kept: readonly ReadThread[] | undefined, threads: readonly { id: string; unread: boolean; comments: readonly unknown[] }[]) {
   const counts = new Map((kept ?? []).map((item) => [item.id, item.messages]))
   return threads.filter((thread) => !thread.unread && counts.get(thread.id) !== thread.comments.length).map((thread) => thread.id)
 }
@@ -54,12 +54,12 @@ export function unreadSince(kept: readonly ReadThread[] | undefined, threads: re
  * The threads to mark unread when no read state was kept for the person (a host that keeps no view
  * state, or a first open): every thread that has a message by someone else.
  */
-export function unreadForNewcomer(threads: readonly { id: number; unread: boolean; comments: readonly unknown[] }[], me: string | undefined) {
+export function unreadForNewcomer(threads: readonly { id: string; unread: boolean; comments: readonly unknown[] }[], me: string | undefined) {
   const others = (thread: { comments: readonly unknown[] }) => thread.comments.some((comment) => (comment as { author?: unknown } | null)?.author !== me || me === undefined)
   return threads.filter((thread) => !thread.unread && others(thread)).map((thread) => thread.id)
 }
 
-type Thread = { id: number; unread: boolean; comments: readonly unknown[] }
+type Thread = { id: string; unread: boolean; comments: readonly unknown[] }
 
 type Options = {
   host: HostConnection
@@ -75,7 +75,7 @@ type Options = {
   /** The comment threads as the person sees them (their read state). */
   threads: () => readonly Thread[] | null
   /** Marks the threads the person has not read (`comment.markRead` with `read: false`, not an edit). */
-  markUnread: (ids: number[]) => Promise<unknown>
+  markUnread: (ids: string[]) => Promise<unknown>
 }
 
 export type DesignViewStateKeeper = {

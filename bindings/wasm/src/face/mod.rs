@@ -300,7 +300,7 @@ fn comment_answer(doc: &Document, command: &str, answer: Value) -> Value {
 /// One thread as `comment.list` reads it, in the agent's ids.
 fn comment_thread(doc: &Document, thread: &mut Value) {
     let Some(members) = thread.as_object_mut() else { return };
-    let number = members.get("id").and_then(Value::as_u64);
+    let number = members.get("id").and_then(|id| id.as_u64().or_else(|| id.as_str()?.parse().ok()));
     if let Some(n) = number {
         members.insert("id".into(), Value::String(format!("{}{n}", ids::THREAD)));
     }

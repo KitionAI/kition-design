@@ -503,7 +503,7 @@ pub fn comment_json(doc: &Document, c: &Comment, user: &str) -> Value {
         anchor["label"] = json!(label);
     }
     json!({
-        "id": c.id, "anchor": anchor, "resolved": c.resolved,
+        "id": c.id.to_string(), "anchor": anchor, "resolved": c.resolved,
         "comments": c.messages().enumerate().map(|(i, m)| message_json(m, i)).collect::<Vec<_>>(),
         "x": x, "y": y, "page": c.page, "pageName": page_name, "frame": frame, "frameName": frame_name,
         "unread": c.is_unread(user), "link": link(c.id),
