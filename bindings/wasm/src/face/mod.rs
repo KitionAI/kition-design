@@ -1,7 +1,7 @@
-//! What an agent sees of the kit, and nothing else (kition-plan `standards/agent-interface.md`):
-//! one id for each object ([`ids`]) in every parameter, answer, read and diagnostic. The engine and
-//! the person's editor keep their own numbers and words; an agent's call is turned into the
-//! engine's here, and the engine's answer back.
+//! What an agent sees of the kit, and nothing else (the agent interface standard, kition-sdk
+//! `docs/standards/agent-interface.md`): one id for each object ([`ids`]) in every parameter,
+//! answer, read and diagnostic. The engine and the person's editor keep their own numbers and
+//! words; an agent's call is turned into the engine's here, and the engine's answer back.
 
 use kition_design_doc::{Document, NodeId};
 use serde_json::{Map, Value, json};

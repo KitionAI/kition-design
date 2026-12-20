@@ -1,7 +1,7 @@
-//! The commands an agent runs, each the one way to do its thing (kition-plan
-//! `standards/agent-interface.md`, decisions D1–D19 of batch 2): what each takes from an agent,
-//! how it becomes the engine's command, and what it answers. Every other command is the person's
-//! (`kit.json` `agent.editorOnly`, which names the kept way for each).
+//! The commands an agent runs, each the one way to do its thing (the agent interface standard,
+//! kition-sdk `docs/standards/agent-interface.md`): what each takes from an agent, how it becomes
+//! the engine's command, and what it answers. Every other command is the person's (`kit.json`
+//! `agent.editorOnly`, which names the kept way for each).
 
 use kition_design_doc::{Document, NodeId};
 use kition_design_geom::{Affine, Point};
