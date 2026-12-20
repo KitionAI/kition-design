@@ -232,7 +232,7 @@ fn filters_sort_search_and_frames() {
     assert_eq!(list(&mut s, json!({"page": "all", "query": "home"})), vec![a]);
     assert_eq!(list(&mut s, json!({"frame": home})), vec![a]);
     let all = s.execute("comment.list", &json!({"page": "all"})).unwrap();
-    let ja = all["threads"].as_array().unwrap().iter().find(|j| j["id"] == a.to_string()).unwrap().clone();
+    let ja = all["threads"].as_array().unwrap().iter().find(|j| j["id"].as_str().and_then(|id| id.parse::<u64>().ok()) == Some(a)).unwrap().clone();
     assert_eq!(ja["frameName"], "Home");
     assert_eq!(ja["pageName"], "Page 1");
     assert_eq!(ja["link"], format!("kition-design://comment/{a}"));
@@ -324,7 +324,8 @@ fn a_thread_on_words_of_a_text_layer_keeps_them_as_its_quote() {
     // Without words the anchor has no quote.
     let plain = add(&mut s, 300.0, 300.0, "Here", "You");
     let threads = s.execute("comment.list", &json!({})).unwrap()["threads"].clone();
-    let plain_anchor = threads.as_array().unwrap().iter().find(|t| t["id"] == plain.to_string()).unwrap()["anchor"].clone();
+    let plain_anchor =
+        threads.as_array().unwrap().iter().find(|t| t["id"].as_str().and_then(|id| id.parse::<u64>().ok()) == Some(plain)).unwrap()["anchor"].clone();
     assert!(plain_anchor.get("quote").is_none(), "{plain_anchor}");
     // The text layer deleted: the thread stays where it was, on the frame, with its words.
     s.execute("edit.delete", &json!({"ids": [text]})).unwrap();
