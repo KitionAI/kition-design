@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.2.7
+
 - Comments follow the one permission rule by the person's role (KitCommon CM-C12): the editor sets
   the role (`setCommentRole`); one who may edit deletes any message or thread and moves any thread
   (until now only a message's author deleted it, and only the thread's author the thread), one who
