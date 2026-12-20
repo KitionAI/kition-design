@@ -97,8 +97,8 @@ export function PresentInspectPanel({ inspected }: { inspected: Inspected | null
 
 type Pins = { pins: Pin[] }
 
-/** A thread as `comment.list` answers it, with where its pin is on the page (design's own `x`, `y`). */
-type Listed = { id: number; x: number; y: number }
+/** A thread as `comment.list` answers it (its id the engine's number, as text), with where its pin is on the page (design's own `x`, `y`). */
+type Listed = { id: string; x: number; y: number }
 
 /** The comments on the presented frame: their pins over the screen, and the open thread. */
 export function PresentComments({ s, scale }: { s: PlayerState; scale: number }) {
@@ -119,10 +119,11 @@ export function PresentComments({ s, scale }: { s: PlayerState; scale: number })
         const x = s.frame!.x + thread.x - fb.x
         const y = s.frame!.y + thread.y - fb.y
         if (x < 0 || y < 0 || x > s.screen!.width || y > s.screen!.height) return null
-        const active = open === thread.id
+        const id = Number(thread.id)
+        const active = open === id
         return (
-          <span key={thread.id} className="design-comment-pin" data-open={active || undefined} style={{ left: x * scale, top: y * scale - 24 }} onPointerDown={(event) => event.stopPropagation()}>
-            <ThreadMarker id={thread.id} initial={byId.get(thread.id)?.initials} open={active} testId={`design-proto-present-pin-${thread.id}`} />
+          <span key={id} className="design-comment-pin" data-open={active || undefined} style={{ left: x * scale, top: y * scale - 24 }} onPointerDown={(event) => event.stopPropagation()}>
+            <ThreadMarker id={id} initial={byId.get(id)?.initials} open={active} testId={`design-proto-present-pin-${id}`} />
           </span>
         )
       })}

@@ -497,7 +497,7 @@ try {
   const posted = (await designKit(async () => (await window.designKit.query('comments', { page: 'all' })).threads))?.find((c) => c.comments[0]?.body === 'Another note')?.id
   const postedPin = kit.getByTestId(`design-comment-pin-${posted}`)
   await until(async () => (await postedPin.count()) === 1)
-  step('its pin shows, not open', typeof posted === 'number' && (await postedPin.count()) === 1 && (await postedPin.getAttribute('data-open')) === null, `pin ${posted}`)
+  step('its pin shows, not open', typeof posted === 'string' && (await postedPin.count()) === 1 && (await postedPin.getAttribute('data-open')) === null, `pin ${posted}`)
   await page.keyboard.press('Escape')
   await until(async () => (await kit.getByTestId('design-comment-draft').count()) === 0)
   step('Escape then closes the new draft and opens nothing', (await kit.getByTestId('design-comment-draft').count()) === 0 && (await kit.getByTestId('design-comment-thread').count()) === 0)
