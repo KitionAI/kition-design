@@ -149,6 +149,33 @@ fn an_opened_design_keeps_its_links_as_saved() {
     let bytes = kition_design_format::save_bytes(&doc).unwrap();
     let (back, _) = kition_design_format::load_bytes(&bytes).unwrap();
     assert_eq!(back.node(t).unwrap().kind.text().unwrap().style.style_id, None);
+    // Repairing a design (what reading a file with a broken tree does) links nothing either.
+    let mut repaired = doc.clone();
+    repaired.repair();
+    let td = repaired.node(t).unwrap().kind.text().unwrap();
+    assert!((0..td.char_count()).all(|i| td.style_at(i).style_id.is_none()), "a repair links no chars");
+    assert_eq!(repaired.node(t).unwrap().styles.text.as_deref(), Some(h.as_str()));
+}
+
+#[test]
+fn an_opened_layer_link_links_no_chars_when_the_layer_is_edited() {
+    let mut s = new_session();
+    let h = heading(&mut s);
+    let t = text(&mut s, "Old");
+    s.execute("style.apply", &json!({"ids": [t], "style": h})).unwrap();
+    // The layer is linked, its chars carry nothing (not the form a design is saved in).
+    let mut doc = s.doc().unwrap().clone();
+    let n = doc.get_mut(t).unwrap();
+    if let kition_design_doc::NodeKind::Text(td) = &mut n.kind {
+        let len = td.char_count();
+        td.unlink_text_style(0, len);
+    }
+    n.styles.text = Some(h.clone());
+    let mut s2 = Session::with_document(doc);
+    // Moving and renaming the layer leave its chars as saved: unlinked.
+    s2.execute("transform.move", &json!({"ids": [t], "dx": 5, "dy": 0})).unwrap();
+    s2.execute("node.set", &json!({"ids": [t], "props": {"name": "Renamed"}})).unwrap();
+    assert!(links(&s2, t).iter().all(Option::is_none), "{:?}", links(&s2, t));
 }
 
 #[test]
@@ -164,6 +191,35 @@ fn an_imported_layer_link_links_the_chars_showing_the_style() {
     let td = n.kind.text().unwrap();
     let sid = n.styles.text.clone().expect("the layer stays linked");
     assert!((0..td.char_count()).all(|i| td.style_at(i).style_id.as_deref() == Some(sid.as_str())));
+}
+
+#[test]
+fn an_imported_copy_linked_apart_from_its_main_takes_no_text_style_override() {
+    let mut s = new_session();
+    let h = heading(&mut s);
+    let card = id_of(&s.execute("frame.add", &json!({"x": 0, "y": 0, "width": 200, "height": 60})).unwrap()["id"]).unwrap();
+    let label = id_of(&s.execute("text.add", &json!({"text": "Label", "x": 10, "y": 10, "parent": card})).unwrap()["id"]).unwrap();
+    s.execute("style.apply", &json!({"ids": [label], "style": h})).unwrap();
+    let comp = s.execute("component.add", &json!({"ids": [card]})).unwrap()["id"].clone();
+    let inst = id_of(&s.execute("instance.add", &json!({"component": comp, "x": 300, "y": 0})).unwrap()["id"]).unwrap();
+    // The copy shows the same typography but is linked to no style.
+    let mut doc = s.doc().unwrap().clone();
+    let copy = doc.nodes().find(|n| n.kind.text().is_some() && doc.ancestors(n.id).contains(&inst)).unwrap().id;
+    let n = doc.get_mut(copy).unwrap();
+    if let kition_design_doc::NodeKind::Text(td) = &mut n.kind {
+        let len = td.char_count();
+        td.unlink_text_style(0, len);
+    }
+    n.styles.text = None;
+    // The import compares copies with their mains as the file has them, then links the chars.
+    let (bytes, _) = kition_design_format::fig::export(&doc, None).unwrap();
+    let back = crate::cmd::file::load_fig(&bytes, "x").unwrap().unwrap().doc;
+    let main = back.nodes().find(|n| n.name == "Label" && n.styles.text.is_some()).expect("the main stays linked");
+    let td = main.kind.text().unwrap();
+    assert!((0..td.char_count()).all(|i| td.style_at(i).style_id.is_some()), "the main's chars link");
+    let copies: Vec<_> = back.nodes().filter(|n| n.kind.text().is_some() && n.source.is_some()).collect();
+    assert!(!copies.is_empty(), "the copy comes along");
+    assert!(copies.iter().all(|n| !n.overrides.contains("textStyle")), "the copy takes no text style override");
 }
 
 #[test]

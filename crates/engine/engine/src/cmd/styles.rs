@@ -710,15 +710,6 @@ pub fn sync_text_styles(doc: &mut Document, ids: &[NodeId]) {
             }
         }
         let mut t2 = t.clone();
-        // A layer linked as a whole whose chars carry no link yet (imported): they link now.
-        if let Some(sid) = &n.styles.text
-            && t2.text_style_link() == Some(None)
-            && let Some(def) = defs.get(sid)
-            && t2.spans().iter().all(|(_, _, s)| s.shows_text_style(def))
-        {
-            let len = t2.char_count();
-            t2.restyle(0, len, |s| s.style_id = Some(sid.clone()));
-        }
         t2.check_text_styles(|sid| defs.get(sid));
         let link = t2.text_style_link().flatten().map(str::to_string);
         if t2 != *t || link != n.styles.text {

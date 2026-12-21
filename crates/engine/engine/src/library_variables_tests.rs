@@ -410,5 +410,10 @@ fn a_library_is_read_with_the_overrides_it_was_published_with() {
     let mut s = Session::new();
     let read = s.libraries.load(&lib_path).unwrap();
     assert!(read.doc.nodes().all(|n| !n.overrides.contains("modes")), "the overrides are read as published");
+    // The same library as a server keeps it: reading its archive adds none either.
+    let served = crate::library_server::read_archive(&crate::library_server::archive(&read).unwrap()).unwrap();
+    let chose = |doc: &Document| doc.nodes().any(|n| n.source.and_then(|m| doc.node(m)).is_some_and(|m| m.var_modes != n.var_modes));
+    assert!(chose(&read.doc) && chose(&served.doc), "a copy is on other modes than its main's");
+    assert!(served.doc.nodes().all(|n| !n.overrides.contains("modes")), "the overrides are read as the server sent them");
     let _ = std::fs::remove_dir_all(&d);
 }

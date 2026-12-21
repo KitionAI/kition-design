@@ -100,8 +100,8 @@ pub(super) fn load_with(
             }
             if let Some(r) = kition_design_format::rest::try_import_with(bytes, variables, images) {
                 let (mut doc, warnings) = r.map_err(|e| EngineError::Other(e.to_string()))?;
-                doc.link_layer_text_styles();
                 link_instances(&mut doc);
+                doc.link_layer_text_styles();
                 return Ok((kition_design_format::Loaded { issues: warnings, ..doc.into() }, true));
             }
             let mut loaded = kition_design_format::load_with_kdm_state(bytes).map_err(|e| EngineError::Other(e.to_string()))?;
@@ -128,9 +128,9 @@ fn load_sketch(bytes: &[u8], name: &str) -> Option<Result<kition_design_format::
         match_font_families(&mut doc);
         platform_tracking(&mut doc);
         sketch_line_heights(&mut doc);
-        doc.link_layer_text_styles();
         link_instances(&mut doc);
         reflow_overridden_text(&mut doc);
+        doc.link_layer_text_styles();
         kition_design_format::Loaded { issues: warnings, ..doc.into() }
     }))
 }
@@ -332,14 +332,16 @@ pub(crate) fn installed_family(family: &str, installed: &[String]) -> Option<Str
 pub(crate) fn load_fig(bytes: &[u8], name: &str) -> Option<Result<kition_design_format::Loaded>> {
     let r = kition_design_format::fig::try_import(bytes, name)?;
     Some(r.map_err(|e| EngineError::Other(e.to_string())).map(|(mut doc, warnings)| {
-        doc.link_layer_text_styles();
         link_instances(&mut doc);
+        doc.link_layer_text_styles();
         kition_design_format::Loaded { issues: warnings, ..doc.into() }
     }))
 }
 
 /// Link imported instances to their mains (layer sources, overrides found by comparing values),
-/// innermost first so outer instances settle last.
+/// innermost first so outer instances settle last. The imports link text chars to their layer's
+/// style ([`Document::link_layer_text_styles`]) after this: the values compared and the style
+/// definitions settled here are the file's.
 fn link_instances(doc: &mut Document) {
     crate::cmd::styles::unfold_imported_bound_alpha(doc);
     crate::style_vars::after_load(doc);
