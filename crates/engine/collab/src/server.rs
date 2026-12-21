@@ -94,8 +94,6 @@ pub struct SessionState {
     pub next_client: u32,
     pub issued: BTreeMap<u32, Processed>,
     pub deleted: BTreeSet<NodeId>,
-    /// Absent in states saved before entries were tracked.
-    #[serde(default)]
     pub removed: BTreeSet<Entry>,
     pub log: Vec<Accepted>,
 }

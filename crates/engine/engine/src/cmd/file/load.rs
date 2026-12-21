@@ -100,6 +100,7 @@ pub(super) fn load_with(
             }
             if let Some(r) = kition_design_format::rest::try_import_with(bytes, variables, images) {
                 let (mut doc, warnings) = r.map_err(|e| EngineError::Other(e.to_string()))?;
+                doc.link_layer_text_styles();
                 link_instances(&mut doc);
                 return Ok((kition_design_format::Loaded { issues: warnings, ..doc.into() }, true));
             }
@@ -127,6 +128,7 @@ fn load_sketch(bytes: &[u8], name: &str) -> Option<Result<kition_design_format::
         match_font_families(&mut doc);
         platform_tracking(&mut doc);
         sketch_line_heights(&mut doc);
+        doc.link_layer_text_styles();
         link_instances(&mut doc);
         reflow_overridden_text(&mut doc);
         kition_design_format::Loaded { issues: warnings, ..doc.into() }
@@ -330,6 +332,7 @@ pub(crate) fn installed_family(family: &str, installed: &[String]) -> Option<Str
 pub(crate) fn load_fig(bytes: &[u8], name: &str) -> Option<Result<kition_design_format::Loaded>> {
     let r = kition_design_format::fig::try_import(bytes, name)?;
     Some(r.map_err(|e| EngineError::Other(e.to_string())).map(|(mut doc, warnings)| {
+        doc.link_layer_text_styles();
         link_instances(&mut doc);
         kition_design_format::Loaded { issues: warnings, ..doc.into() }
     }))

@@ -398,19 +398,17 @@ fn modes_set_inside_nested_instances_come_along() {
 }
 
 #[test]
-fn a_library_published_before_modes_were_overrides_keeps_the_modes_set_inside_nested_instances() {
-    let d = dir("nested-modes-old");
+fn a_library_is_read_with_the_overrides_it_was_published_with() {
+    let d = dir("nested-modes-unmarked");
     let lib_path = path_str(&d.join("kit.kdesign"));
     let mut lib = Session::new();
     let (_, nested) = nested_mode_kit(&mut lib);
-    // Published before `modes` was an override group: the copy has its mode but no marker.
+    // A copy on other modes than its main's without the `modes` marker: reading it adds none.
     lib.doc_mut().unwrap().node_mut(nested).unwrap().overrides.remove("modes");
-    let lid = publish_to(&mut lib, &lib_path);
+    publish_to(&mut lib, &lib_path);
 
     let mut s = Session::new();
-    ex(&mut s, "library.add", json!({"path": lib_path}));
-    let inst = idv(&ex(&mut s, "library.place", json!({"library": lid, "component": "Modal", "x": 0, "y": 0})));
-    assert_eq!(fill(&s, modal_icon(&s, inst)), "FFFFFF", "the Dark mode comes along");
-    healthy(&s);
+    let read = s.libraries.load(&lib_path).unwrap();
+    assert!(read.doc.nodes().all(|n| !n.overrides.contains("modes")), "the overrides are read as published");
     let _ = std::fs::remove_dir_all(&d);
 }

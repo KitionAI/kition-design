@@ -118,8 +118,8 @@ pub struct Comment {
     pub resolved: bool,
     #[serde(default)]
     pub replies: Vec<Message>,
-    /// Who has read the thread as it is now. `None` (files from before read state was kept):
-    /// read by everyone.
+    /// Who has read the thread as it is now. `None`: no read state is known (the KDM state never
+    /// holds it, so a design read from one has none): read by everyone.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub read_by: Option<Vec<String>>,
 }
@@ -194,7 +194,7 @@ impl Comment {
             }
             return true;
         }
-        // Older files count as read by everyone: the thread's other participants stay so.
+        // No read state counts as read by everyone: the thread's other participants stay so.
         if self.read_by.is_none() {
             self.read_by = Some(self.participants().into_iter().map(String::from).collect());
         }

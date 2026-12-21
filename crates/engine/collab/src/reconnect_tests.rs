@@ -212,6 +212,15 @@ fn an_unknown_client_joins_as_new_and_its_queue_is_dropped() {
 }
 
 #[test]
+fn a_session_state_without_its_removed_entries_is_refused() {
+    let s = Server::new(base(), "tok", Limits::default());
+    let mut json: serde_json::Value = serde_json::from_str(&message::encode_json(&s.state().unwrap()).unwrap()).unwrap();
+    json.as_object_mut().unwrap().remove("removed");
+    let err = message::decode_json::<crate::SessionState>(&json.to_string(), usize::MAX).unwrap_err();
+    assert!(err.to_string().contains("removed"), "{err}");
+}
+
+#[test]
 fn the_session_state_survives_a_restart() {
     let mut s = Server::new(base(), "tok", Limits::default());
     let mut a = join(&mut s);

@@ -677,21 +677,13 @@ pub(crate) fn stat(_path: &str) -> std::result::Result<Stamp, String> {
     Err(NO_FILES.into())
 }
 
-/// A library read from a file or a server, with the modes chosen inside its instances marked when
-/// it was published before they were overrides ([`crate::components::mark_layer_modes`]).
-pub(crate) fn settled(lib: PublishedLibrary) -> PublishedLibrary {
-    let PublishedLibrary { manifest, mut doc, .. } = lib;
-    crate::components::mark_layer_modes(Arc::make_mut(&mut doc));
-    PublishedLibrary::new(manifest, doc)
-}
-
 /// What reading the library of file `path` gave.
 fn library_of_file(
     path: &str,
     read: std::result::Result<Option<PublishedLibrary>, impl std::fmt::Display>,
 ) -> std::result::Result<PublishedLibrary, String> {
     match read {
-        Ok(Some(lib)) => Ok(settled(lib)),
+        Ok(Some(lib)) => Ok(lib),
         Ok(None) => Err(format!("{path} has no published library: open it and publish it first (Libraries ▸ Publish library…)")),
         Err(e) => Err(format!("{path}: {e}")),
     }

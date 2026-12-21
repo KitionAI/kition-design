@@ -177,10 +177,10 @@ fn a_mode_set_on_an_icon_inside_a_placed_instance_survives_main_edits() {
 }
 
 #[test]
-fn a_file_from_before_modes_were_overrides_keeps_the_modes_chosen_inside_its_instances() {
+fn an_opened_design_takes_no_unmarked_mode_as_an_override() {
     let mut s = Session::new();
-    let (button, _, nested) = modal(&mut s);
-    // Saved before `modes` was an override group: the copy has its mode but no marker.
+    let (_, _, nested) = modal(&mut s);
+    // A copy on other modes than its main's without the `modes` marker: opening it adds none.
     s.doc_mut().unwrap().node_mut(nested).unwrap().overrides.remove("modes");
     let path = std::env::temp_dir().join(format!("kition-design-instance-modes-{}.kdesign", std::process::id()));
     let p = path.to_string_lossy().into_owned();
@@ -188,9 +188,5 @@ fn a_file_from_before_modes_were_overrides_keeps_the_modes_chosen_inside_its_ins
     let mut s = Session::new();
     run(&mut s, "file.open", json!({"path": p}));
     let _ = std::fs::remove_file(&path);
-    let doc = s.doc().unwrap();
-    assert!(doc.node(nested).unwrap().overrides.contains("modes"), "opening it marks the mode the copy chose");
-    assert!(doc.nodes().filter(|n| n.id != nested).all(|n| !n.overrides.contains("modes")), "layers on their main's modes stay unmarked");
-    run(&mut s, "node.set", json!({"ids": [button], "layout": "horizontal"}));
-    assert_eq!(fill(&s, nested), "0000FF", "a rebuild keeps it");
+    assert!(s.doc().unwrap().nodes().all(|n| !n.overrides.contains("modes")), "the overrides are read as saved");
 }

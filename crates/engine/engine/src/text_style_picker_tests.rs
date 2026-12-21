@@ -1,6 +1,6 @@
 //! Text styles on chars (the text style browser's commands): apply to layers, ranges or the
 //! selected chars being edited, edits unlink what they change, style edits follow the links,
-//! detach, delete, create from selected chars, old files; live previews of styles and axis values.
+//! detach, delete, create from selected chars, opened and imported links; live previews of styles and axis values.
 
 use kition_design_doc::{NodeId, StyleKind, TextData};
 use serde_json::{Value, json};
@@ -130,12 +130,12 @@ fn edits_unlink_and_style_edits_follow() {
 }
 
 #[test]
-fn files_from_before_char_links_link_their_chars() {
+fn an_opened_design_keeps_its_links_as_saved() {
     let mut s = new_session();
     let h = heading(&mut s);
     let t = text(&mut s, "Old");
     s.execute("style.apply", &json!({"ids": [t], "style": h})).unwrap();
-    // An old file: the layer is linked, its chars carry nothing.
+    // The layer is linked, its chars carry nothing: opening it does not link them.
     let mut doc = s.doc().unwrap().clone();
     let n = doc.get_mut(t).unwrap();
     if let kition_design_doc::NodeKind::Text(td) = &mut n.kind {
@@ -143,13 +143,27 @@ fn files_from_before_char_links_link_their_chars() {
         td.unlink_text_style(0, len);
     }
     n.styles.text = Some(h.clone());
-    let s2 = Session::with_document(doc);
-    assert!(links(&s2, t).iter().all(|l| l.as_deref() == Some(h.as_str())));
+    let s2 = Session::with_document(doc.clone());
+    assert!(links(&s2, t).iter().all(Option::is_none));
     assert_eq!(layer_link(&s2, t).as_deref(), Some(h.as_str()));
-    // Saved and read back, the links survive.
-    let bytes = kition_design_format::save_bytes(s.doc().unwrap()).unwrap();
+    let bytes = kition_design_format::save_bytes(&doc).unwrap();
     let (back, _) = kition_design_format::load_bytes(&bytes).unwrap();
-    assert_eq!(back.node(t).unwrap().kind.text().unwrap().style.style_id.as_deref(), Some(h.as_str()));
+    assert_eq!(back.node(t).unwrap().kind.text().unwrap().style.style_id, None);
+}
+
+#[test]
+fn an_imported_layer_link_links_the_chars_showing_the_style() {
+    let mut s = new_session();
+    let h = heading(&mut s);
+    let t = text(&mut s, "Imported");
+    s.execute("style.apply", &json!({"ids": [t], "style": h})).unwrap();
+    // A .fig file links the layer; the import links its chars.
+    let (bytes, _) = kition_design_format::fig::export(s.doc().unwrap(), None).unwrap();
+    let back = crate::cmd::file::load_fig(&bytes, "x").unwrap().unwrap().doc;
+    let n = back.nodes().find(|n| n.name == s.doc().unwrap().node(t).unwrap().name).unwrap();
+    let td = n.kind.text().unwrap();
+    let sid = n.styles.text.clone().expect("the layer stays linked");
+    assert!((0..td.char_count()).all(|i| td.style_at(i).style_id.as_deref() == Some(sid.as_str())));
 }
 
 #[test]
