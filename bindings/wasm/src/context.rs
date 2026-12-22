@@ -44,6 +44,33 @@ struct Snapshot {
     state: EditorState,
 }
 
+/// How many closed designs' snapshots stay for the design opened again ([`CLOSED`]).
+const CLOSED_KEPT: usize = 4;
+
+/// The snapshots of the designs closed last (the newest last). A run that fails puts a clean
+/// design back by closing it and opening its file again, and the host then restores the state it
+/// took before the run on the reopened design: another copy of it, so the state must resolve there.
+static CLOSED: Mutex<VecDeque<VecDeque<Snapshot>>> = Mutex::new(VecDeque::new());
+
+/// Snapshots the copies of one design share; once the last of them is closed they are left in
+/// [`CLOSED`].
+#[derive(Default)]
+struct Shared(Mutex<VecDeque<Snapshot>>);
+
+impl Drop for Shared {
+    fn drop(&mut self) {
+        let left = std::mem::take(self.0.get_mut().unwrap_or_else(PoisonError::into_inner));
+        if left.is_empty() {
+            return;
+        }
+        let mut closed = CLOSED.lock().unwrap_or_else(PoisonError::into_inner);
+        closed.push_back(left);
+        while closed.len() > CLOSED_KEPT {
+            closed.pop_front();
+        }
+    }
+}
+
 /// The snapshots answered so far (the newest last), shared by the copies of one design: the
 /// design read again from its file after another program saved it, and the isolated copy a
 /// guard plans a run on, restore a state taken on the design they replace or copy
@@ -51,7 +78,7 @@ struct Snapshot {
 pub(crate) struct Kept {
     /// This copy of the design, to tell its own snapshots from another copy's.
     copy: u64,
-    shared: Arc<Mutex<VecDeque<Snapshot>>>,
+    shared: Arc<Shared>,
 }
 
 impl Default for Kept {
@@ -62,7 +89,7 @@ impl Default for Kept {
 
 impl Kept {
     fn snapshots(&self) -> MutexGuard<'_, VecDeque<Snapshot>> {
-        self.shared.lock().unwrap_or_else(PoisonError::into_inner)
+        self.shared.0.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
     fn push(snapshots: &mut VecDeque<Snapshot>, snapshot: Snapshot) {
@@ -100,11 +127,15 @@ impl Kept {
         self.shared = other.shared.clone();
     }
 
-    /// The state `number` names, this copy's own first, and whether another copy took it.
+    /// The state `number` names, this copy's own first, and whether another copy took it: one that
+    /// shares its snapshots, else one that is closed ([`CLOSED`]).
     fn find(&self, number: &str) -> Option<(EditorState, bool)> {
         let snapshots = self.snapshots();
         let mut found = snapshots.iter().rev().filter(|kept| kept.number == number);
-        let first = found.next()?;
+        let Some(first) = found.next() else {
+            let closed = CLOSED.lock().unwrap_or_else(PoisonError::into_inner);
+            return closed.iter().rev().flatten().find(|kept| kept.number == number).map(|kept| (kept.state.clone(), true));
+        };
         let own = if first.copy == self.copy { Some(first) } else { found.find(|kept| kept.copy == self.copy) };
         Some(own.map_or_else(|| (first.state.clone(), true), |own| (own.state.clone(), false)))
     }
@@ -191,7 +222,8 @@ impl DesignDocument {
 
     /// Puts back what [`DesignDocument::take_editor_state`] answered; no edit. A state this copy
     /// of the design took drops what a run deleted since. A state another copy took (the design
-    /// before its file was read again, or the design a planning copy was made of) is put back
+    /// before its file was read again or it was closed and opened again, or the design a planning
+    /// copy was made of) is put back
     /// only when every active page, target and mode resolves here; else it is refused with the
     /// reason (`deleted active target 12`), and nothing changes.
     pub(crate) fn put_back(&mut self, saved: &Value) -> Result<(), String> {

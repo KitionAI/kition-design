@@ -1,0 +1,25 @@
+format: 1
+id: regressions/issue-editor-state-after-reopen
+feature: design.agent.recover
+intent: >-
+  A run that fails puts the design and its editor state back, and says no more. The tools undo the
+  steps, and a design that is still dirty then they close and open again from its file before they
+  put the editor state back. The states the kit keeps lived in the design that was closed, so every
+  failed run after a change ended with "The kit's selection and current part could not be put back
+  (... is no longer kept ...)". The states of the designs closed last are now left for the design
+  opened again, which takes one only when its page and layers are there.
+layer: gate
+source:
+  kind: probe
+  from: "design_run of node.set and then a layer that is not there"
+  license: Apache-2.0
+input: []
+steps:
+  - cargo-test: { package: kition-design-kit, test: reopened }
+  - cargo-test: { package: kition-design, test: agent_told, filter: a_failed_run_puts_the_design }
+expected:
+  - actual: out:cargo-test
+    compare: exit
+    value: 0
+tags: [headless]
+since: "2026-12-22"

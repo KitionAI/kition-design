@@ -1,0 +1,21 @@
+format: 1
+id: regressions/issue-required-described-optional
+feature: design.agent.oneway
+intent: >-
+  A parameter a command requires is not described as one with a default: an agent's comment.add
+  requires `anchor`, and its description said the thread goes on the first selected layer without
+  one, which is the editor's way.
+layer: gate
+source:
+  kind: probe
+  from: "design_commands of comment.add in detail"
+  license: Apache-2.0
+input: []
+steps:
+  - cargo-test: { package: kition-design, test: agent_told, filter: a_required_parameter_is_not_described }
+expected:
+  - actual: out:cargo-test
+    compare: exit
+    value: 0
+tags: [headless]
+since: "2026-12-22"

@@ -35,7 +35,7 @@ features:
     priority: P0
     status: has
     requirements: [AX13]
-    cases: [design.agent.recover/text-overflow, regressions/issue-unknown-params, regressions/issue-editor-params, regressions/issue-unreadable-param-notes, regressions/issue-strict-params]
+    cases: [design.agent.recover/text-overflow, regressions/issue-unknown-params, regressions/issue-editor-params, regressions/issue-unreadable-param-notes, regressions/issue-strict-params, regressions/issue-editor-state-after-reopen]
     since: "2026-11-17"
   - id: design.agent.conversation
     title: An agent makes a component and uses it over a conversation
@@ -63,7 +63,7 @@ features:
     commands: [node.add, node.set, text.style, node.transform, node.reparent]
     paths: [bindings/wasm/src/face/mod.rs, bindings/wasm/src/face/ids.rs, bindings/wasm/src/face/kept.rs, bindings/wasm/src/face/props.rs, agent/guide.md, kit.json]
     requirements: [AX13]
-    cases: [design.agent.oneway/allow-list, design.agent.oneway/closed-commands, design.agent.oneway/guide-example, design.agent.oneway/layout-reflow-premises, design.agent.oneway/persons-commands-keep-their-effect, design.agent.oneway/persons-cut-and-paste, design.agent.oneway/typed-id-premises]
+    cases: [design.agent.oneway/allow-list, design.agent.oneway/closed-commands, design.agent.oneway/guide-example, design.agent.oneway/layout-reflow-premises, design.agent.oneway/persons-commands-keep-their-effect, design.agent.oneway/persons-cut-and-paste, design.agent.oneway/typed-id-premises, regressions/issue-refusal-texts, regressions/issue-required-described-optional]
     since: "2026-12-11"
   - id: design.agent.preview
     title: The agent's preview is a pure function of the design and an explicit view

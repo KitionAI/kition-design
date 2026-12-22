@@ -3,6 +3,12 @@
 ## Unreleased
 
 - A `.kdesign` whose content is a host's snapshot (it has a `version`) is refused as damaged.
+- A `design_run` that fails after a change puts the editor state back on the design it opens again:
+  the answer no longer ends with "could not be put back".
+- What a refused command names instead is a thing to use, or "nothing" with the reason, and only
+  commands an agent is offered.
+- An agent's `comment.add` says that the thread goes at `anchor`, which it requires; `instance.add` and
+  `image.place` say what `frame` gives.
 
 ## 0.2.7
 

@@ -786,6 +786,10 @@ impl DesignDocument {
             }
             if face && let Some(schema) = face::comment_schema(&command.id) {
                 command.schema = Some(Value::Object(schema));
+                // The person's falls on the selected layer; an agent says where the thread is.
+                if command.id == "comment.add" {
+                    command.description = "Adds a comment thread with a body at `anchor` and answers its id.".to_owned();
+                }
                 command.reads = acts::reads_any(&command.id);
                 command.targets = acts::targets_any(&command.id);
                 addressing::declare(command);
