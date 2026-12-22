@@ -9,6 +9,9 @@
   commands an agent is offered.
 - An agent's `comment.add` says that the thread goes at `anchor`, which it requires; `instance.add` and
   `image.place` say what `frame` gives.
+- `design_check` and `design_inspect` list a stored value the schema does not allow as the warning
+  `design.invalid-value`, with its object, what is stored and what is expected; the file still opens
+  and saves the same bytes. A tool call with an argument the tool does not have is refused.
 
 ## 0.2.7
 

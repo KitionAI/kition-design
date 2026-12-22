@@ -185,7 +185,7 @@ fn typed_input(doc: &kition_design_doc::Document, input: &mut Value) {
     if let Some(target) = input.get_mut("target") {
         part(doc, target);
     }
-    for step in input["steps"].as_array_mut().into_iter().flatten() {
+    for step in input.get_mut("steps").and_then(Value::as_array_mut).into_iter().flatten() {
         if let Some(on) = step.get_mut("on") {
             typed(doc, on);
         }
