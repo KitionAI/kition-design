@@ -224,7 +224,7 @@ features:
     status: has
     paths: [crates/kdm/kdm-model/src/file.rs, crates/formats/format/src/lib.rs, crates/formats/format/src/container.rs, crates/formats/format/src/container_tests.rs, crates/engine/engine/src/kdm.rs, crates/engine/engine/src/cmd/file/save.rs, bindings/wasm/src/lib.rs, bindings/wasm/src/collab.rs, bindings/wasm/tests/content_file.rs, bindings/wasm/tests/samples.rs, bindings/headless/tests/identity.rs]
     gap: "A host without view state (capability view-state) opens a design on its first page, fitted."
-    cases: [design.file.content-only/no-history, design.file.content-only/agent-saves-sealed, design.file.content-only/container, design.file.content-only/view-state]
+    cases: [design.file.content-only/no-history, design.file.content-only/agent-saves-sealed, design.file.content-only/container, design.file.content-only/view-state, regressions/issue-kdesign-host-snapshot]
     since: "2026-11-22"
   - id: design.collab.live
     title: "Ordered editing of shared designs with personal undo and peer colours"

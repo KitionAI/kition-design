@@ -117,6 +117,31 @@ fn the_file_entries_reopen_the_kdm_state() {
     assert!(same_content(back.document(), s.document()));
 }
 
+/// A file holds content, never a host's snapshot (data model 7.4, C10): entries whose
+/// `content.json` has a `version` are refused as damaged, opened, asked for their document or
+/// written again, and so is a published library's content.
+#[test]
+fn a_file_holding_a_hosts_snapshot_is_refused() {
+    let s = DesignSession::create(&Arc::new(sample()), &Origin::system("create")).unwrap();
+    let mut entries = crate::file::save(&s).unwrap().entries;
+    crate::file::open(&entries, s.blobs().clone()).unwrap();
+    crate::file::read_snapshot_content(&entries[1].1).unwrap();
+    entries[1].1 = s.snapshot().unwrap();
+    let refusals = [
+        crate::file::open(&entries, s.blobs().clone()).err(),
+        crate::file::embedded_kdm_state(&entries).err(),
+        crate::file::rewrite(&entries, s.document()).err(),
+        crate::file::read_snapshot_content(&entries[1].1).err(),
+    ];
+    for refused in refusals {
+        let said = refused.expect("a snapshot is no file").to_string();
+        assert!(said.starts_with("damaged") && said.contains("version"), "{said}");
+    }
+    // A fork takes a host's snapshot as what it writes.
+    let forked = crate::file::fork_entries(&s.snapshot().unwrap()).unwrap();
+    crate::file::open(&forked, s.blobs().clone()).unwrap();
+}
+
 #[test]
 fn the_document_at_a_saved_version_is_read_from_its_snapshot() {
     let doc = Arc::new(sample());

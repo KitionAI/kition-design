@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- A `.kdesign` whose content is a host's snapshot (it has a `version`) is refused as damaged.
+
 ## 0.2.7
 
 - Comments follow the one permission rule by the person's role (KitCommon CM-C12): the editor sets

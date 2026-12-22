@@ -31,8 +31,9 @@ A reader refuses a file, opening nothing, with one of three codes: `not-a-design
 `mimetype` first entry naming the design's media type, or a `meta.json` that names another
 format), `newer-version` (a newer `formatVersion`, or a minimum schema version newer than the
 kit's) and `damaged` (a missing entry, an unsafe or repeated entry name, encryption, ZIP64, a size
-or count over the limits, a `meta.json` whose `docId` is not the content's, or an entry of the
-earlier layout: `kdm/`, `images/`, `library/images/`, `library/document.json`).
+or count over the limits, a `meta.json` whose `docId` is not the content's, a
+`content.json` with a `version`, which is a host's snapshot, or an entry of the earlier layout:
+`kdm/`, `images/`, `library/images/`, `library/document.json`).
 
 `.fig` and `.sketch` files are opened by import (`kit.json`'s format `design-import`, role `view`):
 they are read into a new design, never written back in place.

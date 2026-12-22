@@ -88,9 +88,10 @@ fn read_entries(entries: &[(String, Vec<u8>)]) -> Result<(Meta, Vec<u8>)> {
     Ok((meta, content))
 }
 
-/// Loads `content` as a KDM state of `actor`, checked against the docId `meta` names.
+/// Loads `content` as a KDM state of `actor`, checked against the docId `meta` names. A file holds
+/// content, never a host's snapshot (data model 7.4, C10): one with a `version` is `damaged`.
 fn load(meta: &Meta, content: &[u8], actor: ActorId) -> Result<KdmState> {
-    let kdm_state = KdmState::load(crate::schema()?, content, actor).map_err(|error| match error {
+    let kdm_state = KdmState::load_content(crate::schema()?, content, actor).map_err(|error| match error {
         KdmError::NewerSchema { .. } => KitError::new(format!("newer-version: {error}")),
         other => damaged(other),
     })?;
@@ -138,8 +139,10 @@ pub fn snapshot_content(doc: &Arc<Document>) -> Result<Vec<u8>> {
 }
 
 /// The document KDM content holds ([`snapshot_content`]), read and repaired once. Image bytes are
-/// the host's: the images read with their size and no bytes.
+/// the host's: the images read with their size and no bytes. It is a file's entry, so a host's
+/// snapshot is `damaged`, as [`open`]'s is.
 pub fn read_snapshot_content(content: &[u8]) -> Result<Document> {
+    KdmState::load_content(crate::schema()?, content, ActorId::random()).map_err(damaged)?;
     let session = DesignSession::open(content, &[], MemoryBlobs::default()).map_err(damaged)?;
     Ok((**session.document()).clone())
 }
