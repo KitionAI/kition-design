@@ -157,26 +157,26 @@ and widens the gap between the KPI cards:
 ```text
 > design_inspect {"path":"dashboard.kdesign"}
 Opened `dashboard.kdesign`: 3000 × 2000
-{…,"details":{"kind":"design","layers":134,"name":"sales-analytics-dashboard",
-  "pages":[{"id":1,"index":0,"layers":1,"name":"Page 1"}]},…,"revision":"ouo0",…}
+{…,"details":{…,"kind":"design","layers":134,"name":"sales-analytics-dashboard",
+  "pages":[{"id":"page:1","layers":1,"name":"Page 1"}],…},…,"revision":"pke0",…}
 
-> design_run {"path":"dashboard.kdesign","basis":"ouo0","steps":[
-    {"command":"text.set","params":{"id":8087492137844769,"characters":"£1.91m"}},
-    {"command":"node.set","params":{"id":8087492137844766,"props":{"gap":24}}}]}
+> design_run {"path":"dashboard.kdesign","basis":"pke0","steps":[
+    {"command":"node.set","params":{"ids":["shape:8087492137844769"],"props":{"text":"£1.91m"}}},
+    {"command":"node.set","params":{"ids":["shape:8087492137844766"],"props":{"layout":{"gap":24}}}}]}
 Ran 2 commands on `dashboard.kdesign` (saved): 3000 × 2000 Changes: objects 6 changed.
 {"changes":{"changed":[{"edits":[{"after":24,"before":20,"field":"layout.gap"}],…},
-  {"edits":[{"after":266,"before":269,"field":"frame.width"},…],"id":8087492137844767,…},
-  {"edits":[…,{"after":"£1.91m","before":"£1.84m","field":"kind.characters"},…],…},…],
-  "created":[],"deleted":[],"moved":[]},…,"revision":"ouo1","saved":true}
+  {"edits":[{"after":266,"before":269,"field":"frame.width"},…],…,"id":"shape:8087492137844767",…},
+  {"edits":[…,{"after":"£1.91m\n","before":"£1.84m\n","field":"text"},…],…},…],
+  "created":[],"deleted":[],"moved":[]},…,"revision":"pke1","saved":true}
 
-> design_check {"path":"dashboard.kdesign","basis":"ouo1"}
+> design_check {"path":"dashboard.kdesign","basis":"pke1"}
 Checked `dashboard.kdesign`: the kit found nothing wrong.
 
 > design_export {"path":"dashboard.kdesign","to":"dashboard.png"}
 Exported `dashboard.kdesign` as PNG to `dashboard.png` (140943 bytes).
 ```
 
-The ids come from `design_inspect` with `target: {"pageId": 1}`, which lists the page's layers.
+The ids come from `design_inspect` with `target: {"id": "page:1"}`, which lists the page's layers.
 The receipt names every layer the run changed: the row's gap, the text, and the four cards that
 auto layout narrowed to make room. The agent's guide is [agent/guide.md](agent/guide.md).
 
