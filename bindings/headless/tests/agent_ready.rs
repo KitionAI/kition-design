@@ -133,8 +133,9 @@ fn previews_are_framed_and_targeted() {
         (fixture, answer["diagnostics"][0]["target"].clone())
     };
     let (fixture, target) = diagnostics;
-    // The diagnostic names its layer by its id (`target.path`), which a view takes as its `id`.
-    let answer = kit.execute(&fixture, "file.render", params(json!({ "target": { "id": target["path"] } })), Origin::Agent).unwrap().result.unwrap();
+    // The diagnostic names its layer by its id (`target.objectId`), which a view takes as its `id`.
+    let answer =
+        kit.execute(&fixture, "file.render", params(json!({ "target": { "id": target["objectId"] } })), Origin::Agent).unwrap().result.unwrap();
     assert_eq!((answer["width"].as_u64(), answer["height"].as_u64()), (Some(121), Some(81)), "the diagnostic's layer, on whole pixels");
     let _ = std::fs::remove_dir_all(root);
 }

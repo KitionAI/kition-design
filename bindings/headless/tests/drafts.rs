@@ -112,7 +112,8 @@ async fn a_draft_forks_compares_merges_and_discards_through_the_headless_kit() {
 
     // The agent's edit goes to its draft, a KDM state the headless kit forked; the file is as it was.
     let ran = f.rename_in_draft(home, "Drafted").await;
-    assert_eq!(ran["draft"], true, "{ran}");
+    assert_eq!(ran["draft"]["state"], "open", "{ran}");
+    assert!(ran["draft"]["version"].as_str().is_some_and(|version| !version.is_empty()), "{ran}");
     assert_eq!(f.file(), original, "a draft leaves the file as it is");
     let listed = drafts::list(f.workspace.path());
     assert_eq!(listed.len(), 1, "{listed:?}");
@@ -143,7 +144,7 @@ async fn a_draft_forks_compares_merges_and_discards_through_the_headless_kit() {
     // Ready for review, then merged: the file holds the draft, and the draft is gone.
     assert_eq!(f.ok("draft_ready", json!({})).await["state"], "ready");
     assert_eq!(f.compare().await["state"], "ready");
-    let merged = drafts::merge(&f.kits, FILE, false).await.unwrap_or_else(|error| panic!("merge: {}", error.message));
+    let merged = drafts::merge(&f.kits, FILE, false, None).await.unwrap_or_else(|error| panic!("merge: {}", error.message));
     assert_eq!(merged["merged"], true, "{merged}");
     assert_eq!(name_of(&page_names(&f.file()), home), "Drafted", "the merged file holds the draft's rename");
     assert!(drafts::list(f.workspace.path()).is_empty());
@@ -163,7 +164,7 @@ async fn a_draft_forks_compares_merges_and_discards_through_the_headless_kit() {
     colleague.execute("page.rename", json!({ "id": second, "name": "Theirs" })).unwrap();
     std::fs::write(f.workspace.path().join(FILE), colleague.save_file(Some(FILE)).unwrap()).unwrap();
     let changed = f.file();
-    let refused = drafts::merge(&f.kits, FILE, false).await.expect_err("a stale draft is not merged");
+    let refused = drafts::merge(&f.kits, FILE, false, None).await.expect_err("a stale draft is not merged");
     assert_eq!(refused.code, "stale", "{}", refused.message);
     assert_eq!(f.file(), changed, "the refused merge leaves the file as it is");
     drafts::discard(&f.kits, FILE).await.unwrap_or_else(|error| panic!("discard: {}", error.message));

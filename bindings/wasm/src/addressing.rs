@@ -82,7 +82,7 @@ fn additional(id: &str) -> &'static [Reference] {
         "measure.distances" => &[("to", NODE, false)],
         "library.setVariableMode" => &[("library", LIBRARY, true), ("ids", NODE, false)],
         "page.go" | "page.inspect" => &[("id", NODE, false)],
-        "file.render" => &[("target.id", NODE, false), ("target.part", NODE, false), ("target.path", NODE, false)],
+        "file.render" => &[("target.id", NODE, false), ("target.part", NODE, false), ("target.objectId", NODE, false)],
         _ => &[],
     }
 }

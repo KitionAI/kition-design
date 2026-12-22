@@ -163,14 +163,14 @@ fn the_render_command_declares_its_view() {
     assert!(command.reads.is_empty(), "it reads no editor state");
     let schema = command.schema.unwrap();
     let members: Vec<&String> = schema["target"]["properties"].as_object().unwrap().keys().collect();
-    for member in ["id", "area", "part", "path"] {
+    for member in ["id", "area", "part", "objectId"] {
         assert!(members.iter().any(|m| *m == member), "target takes {member}: {members:?}");
     }
 }
 
-/// A check's `target`, given to `file.render` as the check answers it (`{part, path}` for a layer,
+/// A check's `target`, given to `file.render` as the check answers it (`{part, objectId}` for a layer,
 /// `{part}` for a page), draws what it names: the same picture as the layer's or the page's `id`.
-/// A target that names no layer or page (a style, `{path: "style:…"}`) is refused, typed.
+/// A target that names no layer or page (a style, `{objectId: "style:…"}`) is refused, typed.
 #[test]
 fn a_checks_target_draws_what_it_names() {
     let repo = std::path::Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../.."));
@@ -182,10 +182,10 @@ fn a_checks_target_draws_what_it_names() {
         for diagnostic in doc.check() {
             let target = serde_json::to_value(&diagnostic.target).unwrap();
             let call = json!({ "target": target });
-            let path = target["path"].as_str().unwrap_or_default().to_owned();
+            let path = target["objectId"].as_str().unwrap_or_default().to_owned();
             if path.starts_with("style:") {
                 let error = doc.execute("file.render", call.clone()).unwrap_err();
-                assert!(error.starts_with("invalid-params:") && error.contains("target.path"), "{call}: {error}");
+                assert!(error.starts_with("invalid-params:") && error.contains("target.objectId"), "{call}: {error}");
                 continue;
             }
             if target.as_object().is_none_or(serde_json::Map::is_empty) {
@@ -211,10 +211,10 @@ fn a_checks_target_draws_what_it_names() {
 #[test]
 fn a_layer_named_on_another_page_is_refused() {
     let mut d = design();
-    let call = json!({ "target": { "part": page(d.page1), "path": shape(d.c) } });
+    let call = json!({ "target": { "part": page(d.page1), "objectId": shape(d.c) } });
     let error = d.doc.execute("file.render", call.clone()).unwrap_err();
     assert!(error.starts_with("invalid-params:") && error.contains(&page(d.page2)), "{call}: {error}");
-    let call = json!({ "target": { "id": shape(d.c), "path": shape(d.c) } });
+    let call = json!({ "target": { "id": shape(d.c), "objectId": shape(d.c) } });
     let error = d.doc.execute("file.render", call.clone()).unwrap_err();
     assert!(error.starts_with("invalid-params:"), "{call}: {error}");
 }

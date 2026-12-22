@@ -150,7 +150,7 @@ written.
 The design stores no link to another file in a value (`kdm.Link`): its images are asset references
 and its libraries `Library` objects. A link to a `.kdesign` names its place with the `view` members
 the kit's views take (`file.render`'s `target`): `id` (a page's id, `page:<n>`, or a layer's,
-`shape:<n>`), or a check's target as `design_check` gives it, `part` (the page's id) with `path`
+`shape:<n>`), or a check's target as `design_check` gives it, `part` (the page's id) with `objectId`
 (the layer's id), and `area` (`{x, y, width, height}` in page coordinates, on the page named).
 Every id is stable for the layer's lifetime and the same on every KDM state.
 

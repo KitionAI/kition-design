@@ -2,7 +2,7 @@ format: 1
 id: regressions/issue-check-target-preview
 feature: design.agent.preview
 intent: >-
-  A diagnostic's target, given to file.render as design_check answers it ({part, path} for a
+  A diagnostic's target, given to file.render as design_check answers it ({part, objectId} for a
   layer, {part} for a page), draws the layer or page it names, the same picture as that layer's
   or page's id; a layer named on another page than its part, or a target naming its view twice,
   is refused.

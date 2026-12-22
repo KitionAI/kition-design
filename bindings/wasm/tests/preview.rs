@@ -129,6 +129,8 @@ fn scale_and_size_budget() {
         json!({ "target": { "id": -1 } }),
         json!({ "target": { "path": "style:S:1" } }),
         json!({ "target": { "path": "layer:999999" } }),
+        json!({ "target": { "objectId": "style:S:1" } }),
+        json!({ "target": { "objectId": "shape:999999" } }),
         json!({ "target": {} }),
         json!({ "target": "layer:1" }),
     ] {

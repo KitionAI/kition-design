@@ -5,7 +5,7 @@
 //! (unused styles, colours a variable already holds, positions off the pixel grid).
 //!
 //! Every code is in [`CATALOGUE`] (shipped as `agent/checks.json`, one conformance fixture per
-//! code). Layers are named by `target.path`, their id `shape:<n>` (the ids an agent's commands take
+//! code). Layers are named by `target.objectId`, their id `shape:<n>` (the ids an agent's commands take
 //! in `ids`), and `target.part`, their page's id `page:<n>`; styles by `style:<id>`. Each diagnostic's `fix` is a
 //! command `<prefix>_run` takes as it is. Only the pages are checked: the library store's copies are
 //! checked in the library, and the layers inside an instance only for what an override changes
@@ -94,7 +94,7 @@ const SAME_COLOR: f32 = 0.5 / 255.0;
 const OFF_PIXEL: f64 = 0.01;
 
 fn on(n: &Node, page: &Part) -> Target {
-    Target { path: Some(format!("{}{}", crate::face::ids::SHAPE, n.id)), part: Some(page.0.clone()), ..Target::default() }
+    Target { object_id: Some(format!("{}{}", crate::face::ids::SHAPE, n.id).into()), part: Some(page.0.clone()), ..Target::default() }
 }
 
 /// The page a diagnostic is on, by its id (`page:<n>`, `agent.partIds`).
@@ -663,7 +663,7 @@ impl<'a> Checker<'a> {
             let name = if style.name.trim().is_empty() { style.id.clone() } else { style.name.clone() };
             self.found.push(
                 Diagnostic::new("design.unused-style", Severity::Info, format!("The style {name:?} is used by no layer."))
-                    .on(Target { path: Some(format!("style:{}", style.id)), ..Target::default() })
+                    .on(Target { object_id: Some(format!("style:{}", style.id).into()), ..Target::default() })
                     .fix("style.delete", Some(json!({ "style": style.id }))),
             );
         }
