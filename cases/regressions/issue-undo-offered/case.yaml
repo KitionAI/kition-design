@@ -1,0 +1,21 @@
+format: 1
+id: regressions/issue-undo-offered
+feature: design.editor.vector-editing
+intent: >-
+  `inspect()`'s `canUndo` and `canRedo`, by which the editor shows Undo and Redo, are true for the
+  person's own steps and while the pen draws a path, whose anchors Undo takes back one at a time; an
+  agent's steps do not count. They counted the history alone, so Undo was off while the first path of
+  a session was drawn.
+layer: gate
+source:
+  kind: issue
+  from: a review of what the menus' Undo is shown by (2026-12-23)
+  license: owned
+input: []
+steps:
+  - cargo-test: { package: kition-design-kit, test: collab, filter: undo_is_offered_for_the_persons_steps_and_for_the_anchors_of_a_path_being_drawn }
+expected:
+  - actual: out:cargo-test
+    compare: exit
+    value: 0
+since: "2026-12-23"

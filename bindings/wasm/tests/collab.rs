@@ -6,6 +6,7 @@ use kition_design_kit::DesignDocument;
 use kition_kit::KitDocument;
 use kition_kit::kdm::{Origin, UndoScope};
 use kition_kit::session::model::{Exchange, ModelErrorCode};
+use kition_kit::tools::{KitTools, PointerAction, PointerButton, ToolMods, ToolPointer};
 use serde_json::{Value, json};
 
 fn fixture() -> Vec<u8> {
@@ -124,6 +125,51 @@ fn undo_and_redo_are_the_persons() {
     doc.execute_as("edit.undo", json!({}), &Origin::agent("agent:test")).unwrap();
     assert_eq!(layers(&doc), before + 1);
     assert!(doc.can_undo(), "the person's rectangle is still theirs to undo");
+}
+
+/// What the editor offers Undo and Redo by (`inspect()`'s `canUndo` and `canRedo`, engine rules E6 and
+/// E14a): the person's own steps, and the anchors of a path the pen is drawing, which Undo takes back
+/// one at a time before the path is a step.
+#[test]
+fn undo_is_offered_for_the_persons_steps_and_for_the_anchors_of_a_path_being_drawn() {
+    let offered = |doc: &DesignDocument| {
+        let shown = doc.inspect().unwrap();
+        (shown["canUndo"].as_bool().unwrap(), shown["canRedo"].as_bool().unwrap())
+    };
+    let mut doc = DesignDocument::open("Design.kdesign", &fixture()).unwrap();
+    let agent = Origin::agent("agent:test");
+    agent_ellipse(&mut doc, &agent);
+    assert_eq!(offered(&doc), (false, false), "the agent's step is not the person's");
+    assert_eq!(doc.agent_inspect().unwrap()["canUndo"], false, "an agent reads the person's too");
+    doc.execute_as("edit.undo", json!({}), &agent).unwrap();
+    assert_eq!(offered(&doc), (false, false), "nor is what the agent took back");
+
+    doc.select_tool("pen", 1.0).unwrap();
+    for action in [PointerAction::Down, PointerAction::Up] {
+        let at = ToolPointer {
+            action,
+            x: 1300.0,
+            y: 1100.0,
+            mods: ToolMods::default(),
+            pressure: 1.0,
+            zoom: 1.0,
+            button: PointerButton::default(),
+            clicks: 1,
+        };
+        doc.pointer(&at).unwrap();
+    }
+    assert_eq!(offered(&doc), (true, false), "an anchor is drawn, the history is empty");
+    for (action, x) in [(PointerAction::Down, 1350.0), (PointerAction::Up, 1350.0)] {
+        let at =
+            ToolPointer { action, x, y: 1150.0, mods: ToolMods::default(), pressure: 1.0, zoom: 1.0, button: PointerButton::default(), clicks: 1 };
+        doc.pointer(&at).unwrap();
+    }
+    assert!(doc.undo().unwrap().0);
+    assert_eq!(offered(&doc), (true, true), "one anchor left, one to put back");
+    assert!(doc.redo().unwrap().0);
+    assert_eq!(offered(&doc), (true, false));
+    assert!(doc.undo().unwrap().0 && doc.undo().unwrap().0);
+    assert_eq!(offered(&doc), (false, false), "the path is gone with its last anchor");
 }
 
 #[test]

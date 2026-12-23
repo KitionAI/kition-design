@@ -278,7 +278,6 @@ impl DesignDocument {
         let ds = self.ds()?;
         let doc = &ds.doc;
         let area = self.area();
-        let (undo, redo) = self.session.undo_depth();
         let pages: Vec<Value> = doc
             .pages
             .iter()
@@ -307,10 +306,11 @@ impl DesignDocument {
             .and_then(|page| page.children.iter().find_map(|c| doc.node(*c).filter(|n| n.kind.is_frame_like() && n.visible).map(|n| n.id)))
             .and_then(|id| doc.world_bounds(id));
         Ok(json!({
-            "canUndo": undo > 0,
+            // The person's (engine rule E14a), a pen path's anchors with them.
+            "canUndo": self.can_undo(),
             "removedEdits": self.removed_edits,
             "contentRevision": content.1,
-            "canRedo": redo > 0,
+            "canRedo": self.can_redo(),
             "name": doc.name,
             "kind": doc.kind.id(),
             "area": area.to_json(),

@@ -13,6 +13,7 @@
   replaced; it replaced on the whole page and answered 0.
 - The Export section shows the size an export setting has: 1x and 512w showed as 1h and 512h. It takes
   512h too.
+- Undo is offered while the pen draws the first path of a session, whose anchors it takes back.
 - `node.set` with a `frame` of a place alone (`x`, `y`) no longer fixes the size of a text or a frame
   that sizes itself.
 - A `.kdesign` whose content is a host's snapshot (it has a `version`) is refused as damaged.
