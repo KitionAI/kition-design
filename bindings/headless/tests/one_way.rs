@@ -464,3 +464,37 @@ async fn a_checks_fix_runs_as_it_is_and_repairs_the_design() {
     assert_eq!(ws.query("check-off-pixel.kdesign", &id).await["kind"], kind, "{fix}");
     ws.close().await;
 }
+
+/// `edit.replace` changes the words in the layers `ids` names and in no other, and answers how many
+/// it replaced.
+#[tokio::test(flavor = "multi_thread")]
+async fn replace_changes_the_layers_named_and_counts_what_it_replaced() {
+    let ws = Workspace::new();
+    let path = "Words.kdesign";
+    ws.ok("design_create", json!({ "path": path })).await;
+    let page = ws.page(path).await;
+    let mut ids = Vec::new();
+    for (y, words) in [(0, "Hello world, hello again"), (100, "Hello there")] {
+        let text = json!({ "kind": "text", "parent": page, "frame": { "x": 0, "y": y }, "props": { "text": words } });
+        ids.push(ws.step(path, "node.add", text).await["id"].as_str().unwrap().to_owned());
+    }
+    let replace = |ids: Value, text: &str, more: Value| {
+        let mut params = json!({ "ids": ids, "text": text, "replacement": "Bye" });
+        params.as_object_mut().unwrap().extend(more.as_object().unwrap().clone());
+        params
+    };
+    let words = async |id: &str| -> String {
+        let text = ws.query(path, id).await["text"].clone();
+        let inserts: String = text.as_array().unwrap_or_else(|| panic!("{text}")).iter().filter_map(|run| run["insert"].as_str()).collect();
+        // The delta ends with its last line's newline.
+        inserts.trim_end_matches('\n').to_owned()
+    };
+    assert_eq!(ws.step(path, "edit.replace", replace(json!([ids[0]]), "Hello", json!({}))).await, json!({ "count": 2 }));
+    assert_eq!(words(&ids[0]).await, "Bye world, Bye again");
+    assert_eq!(words(&ids[1]).await, "Hello there", "a layer not named stays");
+    // A word in another case, then one both layers were searched for.
+    assert_eq!(ws.step(path, "edit.replace", replace(json!(ids), "bye", json!({ "matchCase": true }))).await, json!({ "count": 0 }));
+    assert_eq!(ws.step(path, "edit.replace", replace(json!(ids), "there", json!({}))).await, json!({ "count": 1 }));
+    assert_eq!(words(&ids[1]).await, "Hello Bye");
+    ws.close().await;
+}

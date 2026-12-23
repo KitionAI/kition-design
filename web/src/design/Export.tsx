@@ -28,9 +28,9 @@ const FORMATS: Array<[string, string]> = [
 const EXT: Record<string, string> = { png: 'png', jpg: 'jpg', svg: 'svg', pdf: 'pdf', webp: 'webp', vectorDrawable: 'xml' }
 const RASTER = new Set(['png', 'jpg', 'webp'])
 const SIZE_PRESETS = ['0.5x', '0.75x', '1x', '1.5x', '2x', '3x', '4x', '512w', '512h']
-const DEFAULT_SETTING: ExportSetting = { size: { by: 'scale', value: 1 }, suffix: '', format: 'png' }
+const DEFAULT_SETTING: ExportSetting = { size: { kind: 'scale', value: 1 }, suffix: '', format: 'png' }
 
-const sizeLabel = (s: ExportSize) => `${fmt(s.value)}${s.by === 'scale' ? 'x' : s.by === 'width' ? 'w' : 'h'}`
+const sizeLabel = (s: ExportSize) => `${fmt(s.value)}${s.kind === 'scale' ? 'x' : s.kind === 'width' ? 'w' : 'h'}`
 
 /** Parses "2x", "@2x", "2", "512w", "120h" (as `ExportSize::parse`). */
 function parseSize(text: string): ExportSize | null {
@@ -39,7 +39,7 @@ function parseSize(text: string): ExportSize | null {
   const value = Number(m[1])
   if (!(value > 0)) return null
   const unit = (m[2] ?? 'x').toLowerCase()
-  return { by: unit === 'w' ? 'width' : unit === 'h' ? 'height' : 'scale', value }
+  return { kind: unit === 'w' ? 'width' : unit === 'h' ? 'height' : 'scale', value }
 }
 
 type Job = { id: number; setting: ExportSetting; file: string }

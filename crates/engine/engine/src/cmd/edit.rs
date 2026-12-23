@@ -74,7 +74,7 @@ pub fn specs() -> Vec<CommandSpec> {
         spec!(
             "edit.replace",
             "Replace",
-            "{text, replacement, matchCase? (default false), wholeWord? (default false), all? (every match on the current page; default: the match shown, then the next is shown), layerNames? (layer names too; default false)}  answers {count, current, ids (the layers changed)}",
+            "{text, replacement, matchCase? (default false), wholeWord? (default false), all? (every match on the current page; default: the match shown, then the next is shown), ids? (with all: only in these layers), layerNames? (layer names too; default false)}  answers {count, current, ids (the layers changed), replaced (with all: how many matches)}",
             true,
             replace
         ),

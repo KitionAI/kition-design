@@ -1,0 +1,22 @@
+format: 1
+id: regressions/issue-export-size-label
+feature: design.file.import-export
+intent: >-
+  A layer's export setting shows and keeps the size chosen for it (512w, 512h, 2x). The panel read the
+  size by a member the engine does not write, so every size showed as a height (1h for 1x) and 512h
+  could not be chosen.
+layer: gate
+source:
+  kind: issue
+  from: a check of the editor against its guide (2026-12-23)
+  license: owned
+input: []
+steps:
+  - exec: { cmd: [node, web/tests/design.mjs, chromium] }
+expected:
+  - actual: out:exec
+    compare: exit
+    value: 0
+requires: [chromium]
+timeout_s: 600
+since: "2026-12-23"

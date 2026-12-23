@@ -291,6 +291,13 @@ try {
   step('a top-level frame shows its handoff status', (await byTest('design-design-status').count()) === 1)
   await byTest('design-design-export-add').click()
   step('+ adds an export setting', await until(async () => ((await node(TOP_FRAME)).exports ?? []).length === 1))
+  const size = byTest('design-design-export-0-size')
+  step('a new setting shows its size as a scale', await until(async () => (await size.inputValue()) === '1x'), await size.inputValue())
+  for (const [preset, kind] of [['2x', 'scale'], ['512w', 'width'], ['512h', 'height'], ['1x', 'scale']]) {
+    await byTest('design-design-export-0-size-presets').click()
+    await byTest(`design-design-export-0-size-${preset}`).click()
+    step(`the size ${preset} is set and shown`, await until(async () => (await size.inputValue()) === preset && (await node(TOP_FRAME)).exports[0].size.kind === kind), `${await size.inputValue()} ${JSON.stringify((await node(TOP_FRAME)).exports[0].size)}`)
+  }
   await byTest('design-design-export-0-format').click()
   await byTest('design-design-export-0-format-svg').click()
   step('the format menu sets SVG', await until(async () => (await node(TOP_FRAME)).exports[0].format === 'svg'))

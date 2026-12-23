@@ -9,6 +9,10 @@
 - Every `fix` `design_check` gives an agent is a step `design_run` takes as it is; most named commands
   only the person's editor has. A finding only the person can repair (a prototype flow, a variable, an
   unused style) has no `fix`, nor has a missing picture when no editor is open: the editor may have it.
+- `edit.replace` replaces in the layers `ids` names only, and its `count` is how many matches it
+  replaced; it replaced on the whole page and answered 0.
+- The Export section shows the size an export setting has: 1x and 512w showed as 1h and 512h. It takes
+  512h too.
 - `node.set` with a `frame` of a place alone (`x`, `y`) no longer fixes the size of a text or a frame
   that sizes itself.
 - A `.kdesign` whose content is a host's snapshot (it has a `version`) is refused as damaged.

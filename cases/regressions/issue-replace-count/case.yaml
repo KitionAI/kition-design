@@ -1,0 +1,20 @@
+format: 1
+id: regressions/issue-replace-count
+feature: design.agent.act
+intent: >-
+  `edit.replace` changes the words in the layers its `ids` names and in no other, and answers how many
+  matches it replaced. It answered 0 for a replacement it had made (what the engine counts is the
+  matches left), and it replaced in every layer of the page.
+layer: gate
+source:
+  kind: issue
+  from: an agent working on a design (2026-12-22)
+  license: owned
+input: []
+steps:
+  - cargo-test: { package: kition-design, test: one_way, filter: replace_changes_the_layers_named_and_counts_what_it_replaced }
+expected:
+  - actual: out:cargo-test
+    compare: exit
+    value: 0
+since: "2026-12-23"

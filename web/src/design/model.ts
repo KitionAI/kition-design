@@ -109,7 +109,7 @@ export type LayoutGrid = {
   hidden?: boolean
 }
 
-export type ExportSize = { by: 'scale' | 'width' | 'height'; value: number }
+export type ExportSize = { kind: 'scale' | 'width' | 'height'; value: number }
 export type ExportSetting = {
   size: ExportSize
   suffix: string

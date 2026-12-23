@@ -27,7 +27,7 @@ features:
     priority: P0
     status: has
     requirements: [AX13]
-    cases: [design.agent.act/auto-layout, regressions/issue-deterministic-save, regressions/issue-agent-pictures]
+    cases: [design.agent.act/auto-layout, regressions/issue-deterministic-save, regressions/issue-agent-pictures, regressions/issue-replace-count]
     since: "2026-11-17"
   - id: design.agent.recover
     title: An agent fixes what the check reports
@@ -260,7 +260,7 @@ features:
     paths: [web/src/menus/saveAsDesign.ts, web/src/menus/saveAsDesign.test.mjs, web/tests/hand/save-as-design.mjs, crates/engine/engine/src/cmd/file.rs, bindings/wasm/src/commands.rs, tools/xtask/src/main.rs, crates/engine/engine/src/cmd/edit.rs]
     target: "Figma"
     gap: "The engine has these commands; no case yet shows the area working end to end in the editor and surviving save and reopen."
-    cases: [design.file.import-export/save-as-design]
+    cases: [design.file.import-export/save-as-design, regressions/issue-export-size-label]
     since: "2026-11-17"
   - id: design.edit.history
     title: "Undo, redo, cut, copy, paste and other Edit menu commands"

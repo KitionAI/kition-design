@@ -140,16 +140,17 @@ pub(super) fn find(s: &mut Session, p: &Value) -> Result<Value> {
     show(s, &search, &list, next)
 }
 
-/// Replaces the search in one layer (its text, and with `layerNames` its name): true when it did.
-fn replace_layer(doc: &mut Document, i: NodeId, search: &Search, with: &str) -> Result<bool> {
+/// Replaces the search in one layer (its text, and with `layerNames` its name): how many matches
+/// it replaced (a name counts as one).
+fn replace_layer(doc: &mut Document, i: NodeId, search: &Search, with: &str) -> Result<usize> {
     let w: Vec<char> = with.chars().collect();
     let n = doc.get_mut(i)?;
-    let mut done = false;
+    let mut done = 0;
     if search.names
         && let Some(name) = search.replace_in(&n.name.chars().collect::<Vec<_>>(), &w)
     {
         n.name = name;
-        done = true;
+        done += 1;
     }
     if let NodeKind::Text(t) = &mut n.kind {
         // Occurrence by occurrence so styles shift correctly. The search resumes after each
@@ -162,34 +163,46 @@ fn replace_layer(doc: &mut Document, i: NodeId, search: &Search, with: &str) -> 
             t.replace_range(start, start + search.needle.len(), with);
             chars.splice(start..start + search.needle.len(), w.iter().copied());
             cursor = start + w.len();
-            done = true;
+            done += 1;
         }
     }
     Ok(done)
 }
 
 /// `edit.replace`: `replacement` for the search in the match shown (else the first), then the next
-/// match is shown; with `all`, in every match of the current page.
+/// match is shown; with `all`, in every match of the current page, or of the layers `ids` names, and
+/// `replaced` answers how many matches that were.
 pub(super) fn replace(s: &mut Session, p: &Value) -> Result<Value> {
     let search = Search::of("edit.replace", p, false)?;
     // Line breaks stored as the editor stores them (CRLF, CR, U+2028 and U+2029 become LF).
-    let with = crate::cmd::props::normalize_line_endings(&string(p, "replacement").unwrap_or_default());
+    let with = get(p, "replacement").map_or_else(|| Ok(String::new()), |_| req_string("edit.replace", p, "replacement"))?;
+    let with = crate::cmd::props::normalize_line_endings(&with);
     let page = s.page()?;
-    let list = hits(s.doc()?, page, &search);
+    let mut list = hits(s.doc()?, page, &search);
+    let all = bool_opt(p, "all")?.unwrap_or(false);
+    if let Some(within) = get(p, "ids").filter(|_| all) {
+        let within = within
+            .as_array()
+            .and_then(|ids| ids.iter().map(id_of).collect::<Option<Vec<NodeId>>>())
+            .ok_or_else(|| bad("edit.replace", "`ids` must be a list of layer ids"))?;
+        list.retain(|hit| within.contains(hit));
+    }
     if list.is_empty() {
         return show(s, &search, &list, None);
     }
-    if bool_opt(p, "all")?.unwrap_or(false) {
+    if all {
         let doc = s.doc_mut()?;
-        let mut replaced = Vec::new();
+        let (mut changed, mut replaced) = (Vec::new(), 0);
         for i in &list {
-            if replace_layer(doc, *i, &search, &with)? {
-                replaced.push(*i);
+            let here = replace_layer(doc, *i, &search, &with)?;
+            if here > 0 {
+                changed.push(*i);
+                replaced += here;
             }
         }
         s.found = None;
         let left = hits(s.doc()?, page, &search);
-        return Ok(json!({"count": left.len(), "current": 0, "ids": replaced}));
+        return Ok(json!({"count": left.len(), "current": 0, "ids": changed, "replaced": replaced}));
     }
     let at = shown(s, &search, &list).unwrap_or(0);
     let Some(&node) = list.get(at) else { return show(s, &search, &list, None) };

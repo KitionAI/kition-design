@@ -613,7 +613,7 @@ pub(crate) fn run(doc: &mut DesignDocument, command: &str, params: &Value) -> Re
                 }
             }
             let answer = engine(doc, command, params)?;
-            Ok(json!({ "count": answer.get("count").cloned().unwrap_or(json!(0)) }))
+            Ok(json!({ "count": answer.get("replaced").cloned().unwrap_or(json!(0)) }))
         }
         other => Err(format!("unknown-command: {other}")),
     }

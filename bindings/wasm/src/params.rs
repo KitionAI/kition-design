@@ -79,7 +79,7 @@ const EXTRA: &[(&str, &[(&str, Kind)])] = &[
     ("edit.delete", &[("index", Kind::Number), ("id", Kind::IndexOrName)]),
     ("edit.duplicate", &[("index", Kind::Number), ("id", Kind::IndexOrName), ("style", Kind::String), ("variable", Kind::String)]),
     ("edit.find", &[("index", Kind::Number), ("ids", Kind::Array), ("id", Kind::IndexOrName)]),
-    ("edit.replace", &[("index", Kind::Number), ("ids", Kind::Array), ("id", Kind::IndexOrName)]),
+    ("edit.replace", &[("index", Kind::Number), ("id", Kind::IndexOrName)]),
     ("edit.pasteOver", &[("index", Kind::Number), ("ids", Kind::Array), ("id", Kind::IndexOrName)]),
     ("edit.pasteProperties", &[("index", Kind::Number), ("id", Kind::IndexOrName)]),
     ("edit.pasteReplace", &[("index", Kind::Number), ("id", Kind::IndexOrName)]),
