@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- A picture an agent placed is there the next time the design is opened: the headless kit has no host
+  that keeps the pictures, so the `.kdesign` it saves carries them (`assets/<sha256>`), a design
+  opened from such a file saves as one again, and an agent's draft travels with its pictures.
+  Before, the file only named them, and the picture was gone after a restart.
 - A `.kdesign` whose content is a host's snapshot (it has a `version`) is refused as damaged.
 - A `design_run` that fails after a change puts the editor state back on the design it opens again:
   the answer no longer ends with "could not be put back".

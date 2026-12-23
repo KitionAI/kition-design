@@ -20,7 +20,7 @@ pub fn thumbnail(doc: &Document) -> Option<Vec<u8>> {
 }
 
 /// The `.kdesign` file for a document: its content, its published library and the entries kept
-/// from its file (no history, no image bytes).
+/// from its file (no history; image bytes only in a package).
 pub fn file_bytes(ds: &DocState) -> Result<Vec<u8>> {
     FileSnapshot::of(ds)?.encode()
 }
@@ -38,6 +38,8 @@ pub struct FileSnapshot {
     kdm_state: Vec<(String, Vec<u8>)>,
     /// The file's entries this build does not know, written back.
     kept: Vec<(String, Vec<u8>)>,
+    /// Whether the file carries its images' bytes.
+    package: bool,
 }
 
 impl FileSnapshot {
@@ -50,12 +52,13 @@ impl FileSnapshot {
             saved: ds.saved_doc.clone(),
             kdm_state: ds.kdm_state_entries()?,
             kept: ds.kept_entries.clone(),
+            package: ds.package,
         })
     }
 
     /// The file's bytes.
     pub fn encode(&self) -> Result<Vec<u8>> {
-        kition_design_format::save_with_entries(&self.doc, &self.kdm_state, &self.kept).map_err(|e| EngineError::Other(e.to_string()))
+        kition_design_format::save_as(&self.doc, &self.kdm_state, &self.kept, self.package).map_err(|e| EngineError::Other(e.to_string()))
     }
 
     /// Write `bytes` (this snapshot's [`encode`](Self::encode)) to the document's file: it is saved

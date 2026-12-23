@@ -3,7 +3,8 @@
 //! `library/manifest.json` holds the [`LibraryManifest`]; `library/content.json` the snapshot of
 //! the published assets as KDM content of its own (the same encoding as the file's content,
 //! [`kition_design_kdm::file::snapshot_content`]). Its images are references to the host's
-//! assets (`kition-asset:<sha256>`): no image bytes are in the file. Readers that don't know about
+//! assets (`kition-asset:<sha256>`), whose bytes are in the file only when it is a package
+//! ([`crate::package_every_file`]). Readers that don't know about
 //! libraries ignore these entries; files without them load unchanged.
 //!
 //! Files using a library read only these entries ([`read_library`]), with size limits on each,
@@ -13,6 +14,7 @@ use std::io::{Read, Seek};
 use std::sync::Arc;
 
 use kition_design_doc::{LibraryManifest, NodeKind, PublishedLibrary};
+use kition_design_kdm::kition_kit::session::MemoryBlobs;
 
 use crate::{FormatError, MAX_MEMBER, io_err};
 
@@ -72,7 +74,14 @@ pub(crate) fn read(entries: &[(String, Vec<u8>)], budget: u64) -> Result<Option<
     if content.len() as u64 > budget.min(MAX_MEMBER) {
         return Err(corrupt(format!("{SNAPSHOT} is too large")));
     }
-    let doc = kition_design_kdm::file::read_snapshot_content(content).map_err(corrupt)?;
+    let mut doc = kition_design_kdm::file::read_snapshot_content(content).map_err(corrupt)?;
+    // A package carries the bytes of the images its library names too.
+    let carried = if doc.images.is_empty() { MemoryBlobs::default() } else { crate::carried(entries) };
+    for (hash, image) in doc.images.iter_mut().filter(|(_, image)| image.bytes.is_empty()) {
+        if let Some(bytes) = carried.0.get(hash) {
+            image.bytes = Arc::new(bytes.to_vec());
+        }
+    }
     // Keep what the snapshot really holds; clip what people see.
     manifest.components.retain(|a| doc.node(a.id).is_some_and(|n| matches!(n.kind, NodeKind::Component { .. } | NodeKind::ComponentSet { .. })));
     manifest.styles.retain(|s| doc.styles.iter().any(|x| x.id == s.id));

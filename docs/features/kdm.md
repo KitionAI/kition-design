@@ -259,12 +259,14 @@ making `Node.kind` optional would misstate the model. All 100 generated tasks ea
   different modes merge per key. Aliases name variable keys.
 - **Images** are references to the host's assets (the kit asset standard): one `Image` object per
   image hash the design uses (its layers, the library store's and its paint styles), its `asset`
-  `kition-asset:<sha256>` with its `mime` and pixel `size`. No KDM state, change or file holds image
-  bytes: the editor keeps every image in the host's store (`asset.put`) and hands the engine the
+  `kition-asset:<sha256>` with its `mime` and pixel `size`. No KDM state, change or file the editor
+  writes holds image bytes: the editor keeps every image in the host's store (`asset.put`) and hands the engine the
   bytes of those it names and lacks (`assets`, `assetBytes`, `wantedAssets`, `addAsset`;
   `web/src/kit/assets.ts`), which keeps them by hash for the session. An image no layer uses any
   more loses its object (the bytes stay the host's; an undo that uses it again lists it again).
-  The blob bundles of the SDK's contract (`blobs`, `blobsSince`, `addBlobs`) are always empty. An
+  The blob bundles of the SDK's contract (`blobs`, `blobsSince`, `addBlobs`) are then empty. The
+  headless kit has no host that keeps images: its files carry them as `assets/<sha256>` entries and
+  its bundles hold them (`docs/architecture.md`, "The `.kdesign` file"). An
   image placed, pasted, dropped or chosen as a fill is kept in the host's store first, and refused
   with a notice where the host keeps no assets.
 - **Settings** (`Design.settings`, one key each, last writer wins per key): `name`, `kind`,
@@ -367,7 +369,7 @@ nothing: no `mimetype` first entry naming the design MIME, or a `meta.json` of a
 duplicate entry name, an encrypted entry, ZIP64, more than 100,000 entries, an entry over 512 MiB or
 an archive over 2 GiB uncompressed (`damaged`); a newer `formatVersion` (`newer-version`).
 
-There are no image bytes, no `document.json`, no change log, no compaction, no `versions/`, no `branches/` and no
+There are no image bytes (but in a package the headless kit wrote: `assets/<sha256>`), no `document.json`, no change log, no compaction, no `versions/`, no `branches/` and no
 `thumbnail.png` (the kit has no branches: a person saves a copy of the file instead;
 a host draws its own pictures). Saved versions are the host's checkpoints (Kit UI protocol 7m):
 the editor saves one with `saveCheckpoint`, lists, renames and deletes them with the host, and
@@ -595,7 +597,7 @@ Measured on an Apple M-series machine (release build, other builds running):
 | F3 | A text layer's characters are `Node.text`, a KDM `text` with one mark per style field (absolute values) and the list mark on each paragraph's break, the final break included (section 2.4); `kind` keeps the box settings. Superseded: the characters, runs and paragraphs in the `kind` register (two people typing kept one text) | kition-layout (`Story.text` with marks, the final break) |
 | F4 | Engine ids are data, minted in a per-session id space; no translation of references | deviation from kition-vector (which translates ids); the engine's own collaboration ids (`set_client_id`) make it safe, and a missed reference site cannot point at the wrong layer on another KDM state |
 | F5 | Comments on M23's reserved types | M23, kition-layout (comments declared up front) |
-| F6 | The `.kdesign` file is the shared native container: `mimetype`, `meta.json` and `content.json` (the KDM state's content; no `document.json`, no history, no image bytes: images are the host's assets), unknown entries written back; the history is the host's stored KDM state | kition-board `.kboard` (content file), kition-sdk data model 7.3 (M16b) |
+| F6 | The `.kdesign` file is the shared native container: `mimetype`, `meta.json` and `content.json` (the KDM state's content; no `document.json`, no history, no image bytes: images are the host's assets, but in a headless kit's package), unknown entries written back; the history is the host's stored KDM state | kition-board `.kboard` (content file), kition-sdk data model 7.3 (M16b) |
 | F7 | Derived edits (auto layout, text fit, group fit, instance propagation, bindings) only in local commands | design note 4.4 (autoflow never after a merge) |
 | F8 | Undo steps carry their scope; an undo of one scope keeps the other's later work | M12a |
 | F9 | The bridge is off in the engine's own tests and on in the bindings | kition-vector (KDM state made by the binding's calls) |

@@ -12,7 +12,8 @@
 //! (`library/manifest.json`, `library/content.json`, [`crate::library`]; the format section of
 //! `docs/architecture.md`). The file holds no image bytes: an image is an asset reference
 //! (`kition-asset:<sha256>`, `KitModel` M30) to bytes the host keeps, and a copy sent to someone
-//! else is packed with its assets by the host. The file holds no history (rule M16b): no change
+//! else is packed with its assets by the host; a package carries them as `assets/<sha256>` entries
+//! ([`crate::package_every_file`]). The file holds no history (rule M16b): no change
 //! log, no deleted content, no person's or agent's origin. Any other entry with a safe name is kept
 //! byte for byte and written back ([`Container::extra`]). This module knows bytes only: what
 //! `content.json` holds is the KDM's business (`kition_design_kdm::file` opens it).

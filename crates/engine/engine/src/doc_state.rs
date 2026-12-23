@@ -115,6 +115,9 @@ pub struct DocState {
     /// The entries the tab's `.kdesign` had that this build does not know, written back as they
     /// were by every save.
     pub(crate) kept_entries: Vec<(String, Vec<u8>)>,
+    /// Whether the tab's `.kdesign` is a package (it carries its images' bytes), as every save of
+    /// it then is.
+    pub(crate) package: bool,
     /// The file on disk as this tab last read or wrote it: a save refuses to replace what another
     /// app wrote to it since.
     pub(crate) on_disk: Option<library::Stamp>,
@@ -186,15 +189,18 @@ impl DocState {
             view_from_prefs: false,
             last_duplicate: None,
             kept_entries: Vec::new(),
+            package: false,
             on_disk: None,
         };
         st.zoom_to_fit();
         st
     }
 
-    /// Keeps the entries the file had that this build does not know, to write them back.
-    pub fn with_kept_entries(mut self, entries: Vec<(String, Vec<u8>)>) -> Self {
+    /// Keeps the entries the file had that this build does not know, to write them back, and
+    /// whether it is a package.
+    pub fn with_kept_entries(mut self, entries: Vec<(String, Vec<u8>)>, package: bool) -> Self {
         self.kept_entries = entries;
+        self.package = package;
         self
     }
 

@@ -10,11 +10,15 @@
 //! A `.kdesign` file carries its KDM state's content (`meta.json` and `content.json`: the state alone,
 //! no history); the history is the KDM state the host stores (`snapshot`), never the file. The members below still answer `kdm_state/*` so a host can relay changes
 //! between people editing the same design. A change carries no image bytes: an image is a reference
-//! to the host's asset (`kition-asset:<sha256>`, the kit asset standard), so the blob bundles of the
-//! SDK's contract (`blobs`, `blobsSince`, `addBlobs`) are always empty. The editor keeps the
+//! to the host's asset (`kition-asset:<sha256>`, the kit asset standard). The editor keeps the
 //! design's images in the host's asset store ([`DesignDocument::assets`],
 //! [`DesignDocument::asset_bytes`]) and hands the engine the bytes it lacks
-//! ([`DesignDocument::wanted_assets`], [`DesignDocument::add_asset`]).
+//! ([`DesignDocument::wanted_assets`], [`DesignDocument::add_asset`]), so the blob bundles of the
+//! SDK's contract (`blobs`, `blobsSince`, `addBlobs`, encoded `(64-char ASCII-hex sha256, u64 LE
+//! length, bytes) * N`) are empty there. No host keeps attachments for the headless kit
+//! (`kition_design_format::package_every_file`): its bundles hold the images the design names, so
+//! an agent's draft keeps its pictures. Every engine takes a bundle, and refuses one whose bytes do
+//! not hash to their name.
 //!
 //! `contractVersion()` stays 1, as kition-sdk's export macro answers it: Kition and
 //! `@kition/sdk/editor` refuse a newer number, and recognise contract 2 by the manifest and these
@@ -58,10 +62,10 @@ impl DesignDocument {
     /// a read-only document's file is never written (Kit UI protocol UI-R7). A file changed since
     /// wins whole, its comments with it.
     pub fn open_with_kdm_state_keeping(name: &str, bytes: &[u8], snapshot: &[u8], blobs: &[u8], file_unchanged: bool) -> Result<Self, String> {
+        let blobs = blobs_from(blobs);
         if bytes.is_empty() {
             let mut session = Session::empty();
-            check_no_blobs(blobs)?;
-            session.open_snapshot(snapshot, MemoryBlobs::default()).map_err(engine_error)?;
+            session.open_snapshot(snapshot, blobs?).map_err(engine_error)?;
             return Self::from_session(session);
         }
         if snapshot.is_empty() {
@@ -72,7 +76,7 @@ impl DesignDocument {
             // A file that does not open (its content is damaged) gives way to the stored KDM state.
             Err(error) => {
                 let mut session = Session::empty();
-                return match check_no_blobs(blobs).and_then(|()| session.open_snapshot(snapshot, MemoryBlobs::default()).map_err(engine_error)) {
+                return match blobs.and_then(|blobs| session.open_snapshot(snapshot, blobs).map_err(engine_error)) {
                     Ok(_) => Self::from_session(session),
                     Err(_) => Err(error),
                 };
@@ -98,12 +102,11 @@ impl DesignDocument {
                 .map_err(|error| format!("damaged: {error}"))?;
                 let merged = stored.snapshot().map_err(engine_error)?;
                 let mut session = crate::open_session(name, bytes)?;
-                check_no_blobs(blobs)?;
                 if file_unchanged {
                     // The KDM state holds the file's content and the comments the file lacks.
-                    session.adopt_kdm_state(&merged, MemoryBlobs::default()).map_err(engine_error)?;
+                    session.adopt_kdm_state(&merged, blobs?).map_err(engine_error)?;
                 } else {
-                    session.attach_kdm_state(&merged, MemoryBlobs::default()).map_err(engine_error)?;
+                    session.attach_kdm_state(&merged, blobs?).map_err(engine_error)?;
                 }
                 return Self::from_session(session);
             }
@@ -111,8 +114,7 @@ impl DesignDocument {
             session = crate::open_session(name, bytes)?;
         }
         let attached = (|| -> Result<Self, String> {
-            check_no_blobs(blobs)?;
-            session.attach_kdm_state(snapshot, MemoryBlobs::default()).map_err(engine_error)?;
+            session.attach_kdm_state(snapshot, blobs?).map_err(engine_error)?;
             Self::from_session(session)
         })();
         attached.or_else(|_| Self::open(name, bytes))
@@ -301,22 +303,34 @@ impl DesignDocument {
         kition_kit::session::model::Exchange::new().batch(self, &request, false).map_err(|failure| failure.to_json().to_string())
     }
 
-    /// The blobs a change needs: none, an empty bundle. An image is a reference to an asset the
-    /// host keeps, and every KDM state reads the bytes by hash from the host
-    /// ([`DesignDocument::add_asset`]).
+    /// The blobs another KDM state of this design needs: the images the design names in the
+    /// headless kit; an empty bundle where a host keeps them, and every KDM state reads the bytes
+    /// by hash from it ([`DesignDocument::add_asset`]).
     pub fn blobs(&mut self) -> Result<Vec<u8>, String> {
-        Ok(Vec::new())
+        let mut out = Vec::new();
+        if kition_design_format::packages_every_file() {
+            for asset in self.session.assets().map_err(engine_error)? {
+                let Some(hash) = asset.hash() else { continue };
+                let Some(bytes) = self.session.asset_bytes(hash).map_err(engine_error)? else { continue };
+                out.extend_from_slice(hash.as_bytes());
+                out.extend_from_slice(&(bytes.len() as u64).to_le_bytes());
+                out.extend_from_slice(&bytes);
+            }
+        }
+        Ok(out)
     }
 
-    /// Takes a peer's blobs: changes carry none, so only an empty bundle is accepted.
+    /// Takes the blobs that came with a headless KDM state's changes. Bytes that do not hash to
+    /// their name are refused.
     pub fn add_blobs(&mut self, bytes: &[u8]) -> Result<(), String> {
-        check_no_blobs(bytes)
+        self.session.add_blobs(&blobs_from(bytes)?).map(|_| ()).map_err(engine_error)
     }
 
-    /// The blobs newly needed since `since`: none, an empty bundle (see [`DesignDocument::blobs`]).
+    /// The blobs for the changes since `since`: [`DesignDocument::blobs`], whatever `since` holds
+    /// of them.
     pub fn blobs_since(&mut self, since: &[u8]) -> Result<Vec<u8>, String> {
         decode_version(since)?;
-        Ok(Vec::new())
+        self.blobs()
     }
 
     /// Every image the design names as its asset reference, `[{"asset", "mime"}]` (M30), sorted by reference
@@ -377,13 +391,25 @@ impl DesignDocument {
     }
 }
 
-/// A design's changes carry no blobs: an empty bundle is fine, anything else is refused.
-fn check_no_blobs(blobs: &[u8]) -> Result<(), String> {
-    if blobs.is_empty() {
-        Ok(())
-    } else {
-        Err("invalid-params: a design's changes carry no blobs (images are the host's assets); the bundle must be empty".into())
+/// The images of a blob bundle ([`DesignDocument::blobs`]); a truncated or malformed one, or one
+/// whose bytes do not hash to their name, is refused.
+fn blobs_from(bundle: &[u8]) -> Result<MemoryBlobs, String> {
+    let truncated = || "invalid-params: a truncated blob bundle".to_owned();
+    let mut blobs = MemoryBlobs::default();
+    let mut rest = bundle;
+    while !rest.is_empty() {
+        let (hash, after) = rest.split_at_checked(64).ok_or_else(truncated)?;
+        let (length, after) = after.split_first_chunk::<8>().ok_or_else(truncated)?;
+        let length = usize::try_from(u64::from_le_bytes(*length)).map_err(|_| truncated())?;
+        let (bytes, after) = after.split_at_checked(length).ok_or_else(truncated)?;
+        let named = kition_design_format::image_hash(bytes);
+        if named.as_bytes() != hash {
+            return Err("invalid-params: a blob bundle whose bytes do not hash to their name".into());
+        }
+        blobs.0.insert(named, Arc::from(bytes));
+        rest = after;
     }
+    Ok(blobs)
 }
 
 /// The object model (`KitObjectModel 1.0`, namespace `Design`) over the document's change exchange:

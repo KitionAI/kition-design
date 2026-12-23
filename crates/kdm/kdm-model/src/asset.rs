@@ -5,7 +5,8 @@
 //! KDM state. The bytes are the host's (the workspace's `.kition/objects/` on the person's machine,
 //! the object store on Kition One); the editor reads the ones the design shows through the host
 //! and hands them to the engine, which keeps them by hash for this session only (the session's
-//! blob store). A change, a `.kdesign` file and a published library carry references, never bytes.
+//! blob store). A change, a `.kdesign` file and a published library carry references; only a package
+//! (`kition_design_format::package_every_file`) carries the bytes beside them.
 
 pub use kition_kit::kdm::asset::{AssetRef, asset_hash_of, asset_ref, is_asset_hash};
 

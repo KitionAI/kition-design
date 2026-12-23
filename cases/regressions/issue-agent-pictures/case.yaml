@@ -1,0 +1,23 @@
+format: 1
+id: regressions/issue-agent-pictures
+feature: design.agent.act
+intent: >-
+  A picture an agent placed in a .kdesign was gone the next time the design was opened: the headless
+  kit saved a design that only names its images (kition-asset:<sha256>), as the editor does, but no
+  host keeps attachments for the headless kit, so the bytes were nowhere. A .kdesign the headless kit
+  writes is now a package, with the bytes of its images as assets/<sha256> (kit-assets standard K3,
+  K4). Through the kits' MCP server's tools, each step in a server of its own; an agent's draft
+  merged by another server too.
+layer: gate
+source:
+  kind: issue
+  from: Kition Design quality work, 2026-12-22
+  license: owned
+input: []
+steps:
+  - cargo-test: { package: kition-design, test: pictures_kept }
+expected:
+  - actual: out:cargo-test
+    compare: exit
+    value: 0
+since: "2026-12-23"

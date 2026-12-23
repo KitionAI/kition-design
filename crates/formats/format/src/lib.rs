@@ -4,7 +4,11 @@
 //! `content.json`) holding the document's **content** (kition-sdk data model 7.3, rule M16b): its
 //! `kit.design` KDM state's content (kition-sdk data model 7.4; [`kition_design_kdm::file`]). Entries
 //! this build does not know are kept and written back. No image bytes: an image is a reference to
-//! the host's asset (`kition-asset:<sha256>`, the kit asset standard). No history: no change log, no saved versions (the
+//! the host's asset (`kition-asset:<sha256>`, the kit asset standard). Only a **package** carries
+//! them too, one `assets/<sha256>` entry for each image the content or the library names (kit-assets
+//! standard K3, K4): what a process writes that no host keeps attachments for
+//! ([`package_every_file`]: the headless kit), and what a file opened from one saves as. A copy counts
+//! only while its bytes hash to its name. No history: no change log, no saved versions (the
 //! host's history store keeps checkpoints), no branches (a copy of the file is a new document),
 //! and no thumbnail (a host draws its own). A published file also holds its library (see
 //! [`library`]). Reading is lenient: a damaged library is skipped and reported; a file without its
@@ -25,6 +29,7 @@ pub use library::{is_valid_library_id, read_library, read_library_within};
 use std::collections::{BTreeMap, BTreeSet};
 use std::io::{Read, Seek, Write};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use kition_design_doc::{Document, ImageData};
 use kition_design_kdm::kition_kit::session::MemoryBlobs;
@@ -40,6 +45,22 @@ pub const VERSION: u32 = 1;
 const MAX_MEMBER: u64 = 512 * 1024 * 1024;
 /// Deflate level of JSON members (see [`json_options`]).
 const JSON_LEVEL: i64 = 3;
+
+/// Where a package carries the images' bytes: `assets/<sha256>`.
+const PACKED: &str = "assets/";
+
+static EVERY_FILE_A_PACKAGE: AtomicBool = AtomicBool::new(false);
+
+/// Whether every `.kdesign` this process writes is a package, for a process that no host keeps
+/// attachments for (the headless kit).
+pub fn package_every_file(on: bool) {
+    EVERY_FILE_A_PACKAGE.store(on, Ordering::Relaxed);
+}
+
+/// Whether this process keeps the images' bytes itself ([`package_every_file`]).
+pub fn packages_every_file() -> bool {
+    EVERY_FILE_A_PACKAGE.load(Ordering::Relaxed)
+}
 
 #[derive(Debug)]
 pub enum FormatError {
@@ -75,11 +96,13 @@ pub struct Loaded {
     pub kdm_state: Vec<(String, Vec<u8>)>,
     /// The file's entries this build does not know, by name, written back as they are.
     pub extra: Vec<(String, Vec<u8>)>,
+    /// Whether the file is a package (it carries its images' bytes), as it is then saved again.
+    pub package: bool,
 }
 
 impl From<Document> for Loaded {
     fn from(doc: Document) -> Self {
-        Self { doc, issues: Vec::new(), kdm_state: Vec::new(), extra: Vec::new() }
+        Self { doc, issues: Vec::new(), kdm_state: Vec::new(), extra: Vec::new(), package: false }
     }
 }
 
@@ -451,7 +474,7 @@ fn content_of(doc: &Document) -> Result<Vec<(String, Vec<u8>)>, FormatError> {
 
 /// A `.kdesign` holding `kdm_state` (the entries of the document's KDM state,
 /// `kition_design_kdm::file::save`) as its content; with none, `doc`'s content in a new KDM state;
-/// and `doc`'s published library. No image bytes.
+/// and `doc`'s published library. No image bytes but in a package.
 pub fn save_bytes_with_kdm_state(doc: &Document, kdm_state: &[(String, Vec<u8>)]) -> Result<Vec<u8>, FormatError> {
     save_with_entries(doc, kdm_state, &[])
 }
@@ -459,6 +482,12 @@ pub fn save_bytes_with_kdm_state(doc: &Document, kdm_state: &[(String, Vec<u8>)]
 /// [`save_bytes_with_kdm_state`] writing back `kept` too: the entries a file had that this build
 /// does not know ([`Loaded::extra`]), byte for byte.
 pub fn save_with_entries(doc: &Document, kdm_state: &[(String, Vec<u8>)], kept: &[(String, Vec<u8>)]) -> Result<Vec<u8>, FormatError> {
+    save_as(doc, kdm_state, kept, false)
+}
+
+/// [`save_with_entries`], as a package when `package` says so or this process packages every file
+/// ([`package_every_file`]): with the bytes `doc` holds of the images the file names.
+pub fn save_as(doc: &Document, kdm_state: &[(String, Vec<u8>)], kept: &[(String, Vec<u8>)], package: bool) -> Result<Vec<u8>, FormatError> {
     let made;
     let kdm_state = if kdm_state.is_empty() {
         made = content_of(doc)?;
@@ -474,8 +503,59 @@ pub fn save_with_entries(doc: &Document, kdm_state: &[(String, Vec<u8>)], kept: 
         Some(lib) => library::entries(lib)?,
         None => Vec::new(),
     };
-    extra.extend(kept.iter().filter(|(name, _)| !library::is_library_entry(name)).cloned());
+    extra.extend(kept.iter().filter(|(name, _)| !library::is_library_entry(name) && packed_hash(name).is_none()).cloned());
+    if package || packages_every_file() {
+        let named = named_assets(&content, &extra);
+        extra.extend(packed(doc, named));
+    }
     container::write(&container::Container { meta, content, extra }).map_err(|e| FormatError::Io(e.to_string()))
+}
+
+/// The hash a package's entry `name` (`assets/<sha256>`) says its bytes have.
+fn packed_hash(name: &str) -> Option<&str> {
+    name.strip_prefix(PACKED).filter(|hash| kition_design_kdm::asset::is_asset_hash(hash))
+}
+
+/// The hashes of the assets a file names: in its content and in its published library's.
+fn named_assets(content: &[u8], extra: &[(String, Vec<u8>)]) -> BTreeSet<String> {
+    fn collect(v: &Value, out: &mut BTreeSet<String>) {
+        match v {
+            Value::String(s) => out.extend(kition_design_kdm::asset::asset_hash_of(s).map(str::to_owned)),
+            Value::Array(items) => items.iter().for_each(|item| collect(item, out)),
+            Value::Object(members) => members.values().for_each(|item| collect(item, out)),
+            _ => {}
+        }
+    }
+    let library = extra.iter().filter(|(name, _)| library::is_library_entry(name)).map(|(_, bytes)| bytes.as_slice());
+    let mut out = BTreeSet::new();
+    for json in std::iter::once(content).chain(library) {
+        if let Ok(v) = serde_json::from_slice(json) {
+            collect(&v, &mut out);
+        }
+    }
+    out
+}
+
+/// A package's entries of the images `named` whose bytes `doc` or the library it published holds.
+fn packed(doc: &Document, named: BTreeSet<String>) -> Vec<(String, Vec<u8>)> {
+    let library = doc.published.iter().flat_map(|library| &library.doc.images);
+    let mut held: BTreeMap<String, &Arc<Vec<u8>>> = BTreeMap::new();
+    for (key, image) in doc.images.iter().chain(library).filter(|(_, image)| !image.bytes.is_empty()) {
+        // An image's key is its bytes' hash wherever this kit made it.
+        let hash = if named.contains(key) { key.clone() } else { image_hash(&image.bytes) };
+        held.entry(hash).or_insert(&image.bytes);
+    }
+    named.into_iter().filter_map(|hash| held.get(&hash).map(|bytes| (format!("{PACKED}{hash}"), bytes.to_vec()))).collect()
+}
+
+/// The images' bytes a package's entries carry, by hash: a copy whose bytes do not hash to its name
+/// is a copy of nothing.
+pub(crate) fn carried(entries: &[(String, Vec<u8>)]) -> MemoryBlobs {
+    let copy = |(name, bytes): &(String, Vec<u8>)| {
+        let hash = packed_hash(name).filter(|hash| image_hash(bytes) == *hash)?;
+        Some((hash.to_owned(), Arc::from(bytes.as_slice())))
+    };
+    MemoryBlobs(entries.iter().filter_map(copy).collect())
 }
 
 /// The file `loaded` (as read) holding its document as it is now (`loaded.doc`, edited by
@@ -486,7 +566,7 @@ pub fn save_edited(loaded: &Loaded) -> Result<Vec<u8>, FormatError> {
         return save_bytes(&loaded.doc);
     }
     let entries = kition_design_kdm::file::rewrite(&loaded.kdm_state, &Arc::new(loaded.doc.clone())).map_err(io_err)?;
-    save_with_entries(&loaded.doc, &entries, &loaded.extra)
+    save_as(&loaded.doc, &entries, &loaded.extra, loaded.package)
 }
 
 /// Read a `.kdesign` archive from bytes. Returns the document and any repairs made.
@@ -518,8 +598,8 @@ fn container_error(e: container::ContainerError) -> FormatError {
     }
 }
 
-/// Read a `.kdesign` archive with its KDM state entries. Its images read with their size and no
-/// bytes: the bytes are the host's assets, which the editor hands over. Entries this build does
+/// Read a `.kdesign` archive with its KDM state entries. Its images read with their size, and with
+/// their bytes from a package; else the bytes are the host's assets, which the editor hands over. Entries this build does
 /// not know are kept ([`Loaded::extra`]).
 pub fn load_with_kdm_state(bytes: &[u8]) -> Result<Loaded, FormatError> {
     let parts = container::read(bytes).map_err(container_error)?;
@@ -528,15 +608,16 @@ pub fn load_with_kdm_state(bytes: &[u8]) -> Result<Loaded, FormatError> {
         (kition_design_kdm::file::META.to_owned(), serde_json::to_vec_pretty(&parts.meta).map_err(io_err)?),
         (kition_design_kdm::file::CONTENT.to_owned(), parts.content),
     ];
-    let mut doc = kition_design_kdm::file::read_content(&kdm_state, MemoryBlobs::default()).map_err(|e| content_error(&e))?;
+    let package = parts.extra.iter().any(|(name, _)| packed_hash(name).is_some());
+    let mut doc = kition_design_kdm::file::read_content(&kdm_state, carried(&parts.extra)).map_err(|e| content_error(&e))?;
     // New ids continue after the highest one the document holds.
     doc.set_client_id(0);
     match library::read(&parts.extra, u64::MAX) {
         Ok(lib) => doc.published = lib.map(Arc::new),
         Err(e) => issues.push(format!("the published library was skipped: {e}")),
     }
-    let extra = parts.extra.into_iter().filter(|(name, _)| !library::is_library_entry(name)).collect();
-    Ok(Loaded { doc, issues, kdm_state, extra })
+    let extra = parts.extra.into_iter().filter(|(name, _)| !library::is_library_entry(name) && packed_hash(name).is_none()).collect();
+    Ok(Loaded { doc, issues, kdm_state, extra, package })
 }
 
 /// A content that does not open, as a format error.
@@ -567,13 +648,16 @@ pub fn kdm_state_entries(bytes: &[u8]) -> Result<Vec<(String, Vec<u8>)>, FormatE
 
 /// `bytes` (a `.kdesign` file) as the file of a new document (`file.fork`): `kdm_state` (the new
 /// document's `meta.json` and `content.json`) in place of the file's. Every other entry (the
-/// published library, entries this build does not know) is kept as it is.
+/// published library, entries this build does not know) is kept as it is; of a package's images,
+/// those the new file names.
 pub fn replace_kdm_state(bytes: &[u8], kdm_state: &[(String, Vec<u8>)]) -> Result<Vec<u8>, FormatError> {
     let mut parts = container::read(bytes).map_err(container_error)?;
     let entry = |name: &str| kdm_state.iter().find(|(n, _)| n == name).map(|(_, bytes)| bytes);
     let meta = entry(kition_design_kdm::file::META).ok_or_else(|| FormatError::Io("no meta.json to write".into()))?;
     parts.meta = serde_json::from_slice(meta).map_err(io_err)?;
     parts.content = entry(kition_design_kdm::file::CONTENT).ok_or_else(|| FormatError::Io("no content.json to write".into()))?.clone();
+    let named = named_assets(&parts.content, &parts.extra);
+    parts.extra.retain(|(name, _)| packed_hash(name).is_none_or(|hash| named.contains(hash)));
     container::write(&parts).map_err(|e| FormatError::Io(e.to_string()))
 }
 

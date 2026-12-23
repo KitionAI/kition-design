@@ -193,7 +193,8 @@ pub fn specs() -> Vec<CommandSpec> {
             let (loaded, _) = load_path(&path, None)?;
             let i = s.active;
             if let Some(slot) = s.docs.get_mut(i) {
-                *slot = DocState::new(loaded.doc, Some(path.clone())).with_kdm_state(loaded.kdm_state).with_kept_entries(loaded.extra);
+                *slot =
+                    DocState::new(loaded.doc, Some(path.clone())).with_kdm_state(loaded.kdm_state).with_kept_entries(loaded.extra, loaded.package);
                 slot.on_disk = on_disk;
             }
             ok()

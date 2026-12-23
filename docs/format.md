@@ -24,8 +24,10 @@ Every entry carries the ZIP's fixed date, so the same content is the same entrie
 no history, no view of the design (the page shown, the zoom, the selection), no thumbnail and no
 image bytes: an image is an `Image` object whose `asset` is an asset reference
 (`{"asset": "kition-asset:<sha256>", "mime": "image/png", "size": …}`, `KitModel` M30) with the
-bitmap's `pixelWidth` and `pixelHeight` in pixels, and the host keeps the bytes. Any other entry with a safe
-name is kept byte for byte and written back after these.
+bitmap's `pixelWidth` and `pixelHeight` in pixels, and the host keeps the bytes. A file written where no
+host does (by the headless kit) is a package: it carries a copy of each image it names as
+`assets/<sha256>`, which counts only while its bytes hash to that name, and it is saved as a package
+again. Any other entry with a safe name is kept byte for byte and written back after these.
 
 A reader refuses a file, opening nothing, with one of three codes: `not-a-design` (no stored
 `mimetype` first entry naming the design's media type, or a `meta.json` that names another

@@ -7,8 +7,9 @@
 //! | `content.json` | the KDM state's content (`KdmState::content_snapshot`, kition-sdk data model 7.4): its state, no version, no history |
 //!
 //! No image bytes: an image is a reference to the host's asset (`Image.asset`,
-//! [`crate::asset`]), whose bytes the editor reads from the host. A file opens as the same document (same docId, same object ids) and is repaired once; a save writes
-//! the content again, the same bytes while the state is unchanged. The history lives in the
+//! [`crate::asset`]), whose bytes the editor reads from the host; a package carries them beside these
+//! entries (`kition_design_format`). A file opens as the same document (same docId, same object ids)
+//! and is repaired once; a save writes the content again, the same bytes while the state is unchanged. The history lives in the
 //! host's history store (the live KDM state's `snapshot()`), never in the file.
 
 use std::sync::Arc;

@@ -82,7 +82,8 @@ pub(super) fn open(s: &mut Session, p: &Value) -> Result<Value> {
         });
     }
     let summary = import_summary(&loaded.doc);
-    let mut ds = DocState::new(loaded.doc, native.then(|| path.clone())).with_kdm_state(loaded.kdm_state).with_kept_entries(loaded.extra);
+    let mut ds =
+        DocState::new(loaded.doc, native.then(|| path.clone())).with_kdm_state(loaded.kdm_state).with_kept_entries(loaded.extra, loaded.package);
     ds.on_disk = on_disk.filter(|_| native);
     s.docs.push(ds);
     s.active = s.docs.len() - 1;
@@ -100,7 +101,7 @@ fn open_data(s: &mut Session, data: &str, p: &Value, variables: Option<&Value>) 
     let (loaded, rest) = load_with(&bytes, &name, variables, &kition_design_format::rest::no_images)?;
     let warnings = rest || ext(&name) == "svg";
     let summary = import_summary(&loaded.doc);
-    s.docs.push(DocState::new(loaded.doc, None).with_kdm_state(loaded.kdm_state).with_kept_entries(loaded.extra));
+    s.docs.push(DocState::new(loaded.doc, None).with_kdm_state(loaded.kdm_state).with_kept_entries(loaded.extra, loaded.package));
     s.active = s.docs.len() - 1;
     let mut out = json!({"index": s.active, "summary": summary});
     out[if warnings { "warnings" } else { "repairs" }] = json!(loaded.issues);

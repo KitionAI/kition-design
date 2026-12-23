@@ -74,7 +74,12 @@ A `.kdesign` is the Kition document file of kition-sdk's `KitModel` (M25 to M27)
 by kition-sdk's `kition-container` (`crates/formats/format/src/container.rs`): a stored `mimetype`
 (`application/vnd.kition.design+zip`) first, then `meta.json` (`format` `kition.design`, `kit`
 `kit.design`) and `content.json`, the `kit.design` KDM state's content. It holds no image bytes (an
-image is an asset reference, M30), no history and no thumbnail. Errors are `not-a-design`,
+image is an asset reference, M30, whose bytes the host keeps), no history and no thumbnail. No host
+keeps attachments for the headless kit, so what it writes is a **package**
+(`kition_design_format::package_every_file`; kit-assets standard K3, K4): one `assets/<sha256>` entry
+more for each image the content or the library names, and its blob bundles hold the same bytes, so an
+agent's draft keeps its pictures. A copy counts only while its bytes hash to its name. A file opened
+from a package saves as one again, in the editor too. Errors are `not-a-design`,
 `damaged` and `newer-version`. The same document saved again has the same entries, in the same
 order, with the same compression methods and the same uncompressed bytes; the compressed bytes
 depend on the DEFLATE implementation of the build that wrote them.

@@ -17,6 +17,8 @@ use kition_headless::{FileIdentity, Headless, KitInfo};
 fn main() -> ExitCode {
     kition_design_kit::pin_fonts();
     kition_design_kit::serve_agents();
+    // No host keeps attachments for this process: what it writes carries its images' bytes.
+    kition_design_format::package_every_file(true);
     let built = KitInfo::from_manifest(include_str!("../../../kit.json"), kition_design_kit::SANDBOXED, kition_design_kit::EDITOR_STATE)
         .and_then(|kit| kition_design::DesignFiles::new().map(|files| (kit, files)));
     let (kit, files) = match built {
