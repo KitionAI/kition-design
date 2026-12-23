@@ -22,7 +22,7 @@ lacks is added to Tessera, not drawn in this repository.
   domain / CC0, or Creative Commons with redistribution allowed, and has a row below.
 - Fonts live in [KitionAI/kition-fonts](https://github.com/KitionAI/kition-fonts), never in this
   repository (see "Fonts" below). Everything builds, tests and runs without them. No Noto CJK or
-  Source Han: Chinese uses Droid Sans Fallback through `addFont`.
+  Source Han: Chinese uses Droid Sans Fallback and Korean Nanum Gothic, through `addFont`.
 - Demo and test content is synthetic or public domain; never personal photos or data.
 
 ## Assets in this repository
@@ -43,3 +43,8 @@ lacks is added to Tessera, not drawn in this repository.
 Builds embed fonts from the optional kition-fonts build input
 ([KitionAI/kition-fonts](https://github.com/KitionAI/kition-fonts), `KITION_FONTS_DIR`). Its own
 `ATTRIBUTION.md` and license files are authoritative; the packages ship each font's license.
+
+The editor's package carries three files of it, each with its license beside it (`fonts/`, copied by
+`web/scripts/build-engine.sh`): Droid Sans Fallback (Apache-2.0), Nanum Gothic Regular (OFL-1.1,
+Copyright (c) 2010, NHN Corporation, with Reserved Font Names Nanum and NanumGothic) and Inter
+(OFL-1.1).

@@ -513,3 +513,30 @@ fn the_web_builds_chinese_face_is_a_fallback() {
         assert!(fallbacks.iter().any(|f| f.family == "Droid Sans Fallback" && f.has_char('你')), "it draws 你");
     }
 }
+
+#[test]
+fn hangul_takes_the_korean_face_and_what_the_chinese_face_draws_stays_in_it() {
+    // Droid Sans Fallback has almost no Hangul, and no other face of a page or of the headless kit
+    // was tried for it: every syllable showed as a missing-glyph box (regressions/issue-korean-text).
+    // The Korean face comes after every other, so it takes nothing from them.
+    assert_eq!(FALLBACK_FAMILIES.last(), Some(&"NanumGothic"));
+    // With kition-fonts next to the repository, a page's faces: the two the editor adds.
+    let fonts = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../../kition-fonts/fonts");
+    let read = |file: &str| std::fs::read(fonts.join(file)).ok();
+    let (Some(droid), Some(nanum)) = (read("droid-sans-fallback/DroidSansFallbackFull.ttf"), read("nanum-gothic/NanumGothic-Regular.ttf")) else {
+        return;
+    };
+    let drawn_by = |db: &mut FontDb, c: char, style: &str| db.fallbacks_for(style).iter().find(|f| f.has_char(c)).map(|f| f.family.clone());
+    let mut page = FontDb::default();
+    page.add_bytes(droid);
+    assert_eq!(drawn_by(&mut page, '안', "Regular"), None, "the box");
+    page.add_bytes(nanum);
+    for style in ["Regular", "Bold"] {
+        for c in "안녕하세요한국어".chars() {
+            assert_eq!(drawn_by(&mut page, c, style).as_deref(), Some("NanumGothic"), "{c} {style}");
+        }
+        for c in "你好中あア。가".chars() {
+            assert_eq!(drawn_by(&mut page, c, style).as_deref(), Some("Droid Sans Fallback"), "{c} {style}");
+        }
+    }
+}

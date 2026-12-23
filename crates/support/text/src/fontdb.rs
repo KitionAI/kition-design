@@ -462,10 +462,12 @@ fn names(f: &skrifa::FontRef) -> (Option<String>, Option<String>) {
 
 /// Families tried, in order, for characters a text's own font lacks. Droid Sans Fallback, which
 /// the editor adds in a page (no system fonts there), draws Chinese and Japanese after the
-/// platforms' own CJK faces. The symbol fonts come last: Apple Symbols (macOS), Segoe UI Symbol
-/// (Windows) and the Noto symbol and math fonts (Linux), for signs such as ⌖ and ⤒ that no text
-/// face has.
-const FALLBACK_FAMILIES: [&str; 30] = [
+/// platforms' own CJK faces. The symbol fonts come after the text faces: Apple Symbols (macOS),
+/// Segoe UI Symbol (Windows) and the Noto symbol and math fonts (Linux), for signs such as ⌖ and ⤒
+/// that no text face has. Nanum Gothic, kition-fonts' Korean face (built into a native engine, added
+/// by the editor in a page), is last: it draws the Hangul no other face has, and what the others
+/// draw stays in them.
+const FALLBACK_FAMILIES: [&str; 31] = [
     "Inter",
     "Helvetica Neue",
     "Arial",
@@ -496,6 +498,7 @@ const FALLBACK_FAMILIES: [&str; 30] = [
     "Noto Sans Symbols 2",
     "Noto Sans Symbols2",
     "Noto Sans Math",
+    "NanumGothic",
 ];
 
 /// A system font file entry not yet loaded.

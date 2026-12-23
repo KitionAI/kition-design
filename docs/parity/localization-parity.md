@@ -45,7 +45,9 @@ browser's page translation. Text *content* in any script is supported by both ap
   doesn't give reads `other` (CLDR's "many" for millions in French, Spanish and Portuguese reads
   as the plural).
 - **Script support in documents:** Unicode bidi with Arabic shaping and mirrored brackets in text
-  layers; right-to-left list markers and indents. Devanagari shapes through harfrust. No vertical
+  layers; right-to-left list markers and indents. Devanagari shapes through harfrust. Characters a
+  text's own font lacks are drawn by Droid Sans Fallback (Chinese, Japanese) and Nanum Gothic
+  (Korean; Regular only, so bold Korean text is not bolder), which the package carries. No vertical
   text (Figma has none either).
 - **Script support in the UI:** the editor is HTML, so the browser lays out and draws its text;
   its own faces are Inter and, for Chinese, Japanese and Korean, Droid Sans Fallback, which
@@ -67,7 +69,7 @@ browser's page translation. Text *content* in any script is supported by both ap
 | Indonesian | id | 2,292 / 2,352 (97.4%, draft) | yes | Latin | no | draft |
 | Japanese | ja | 2,304 / 2,352 (98.0%, draft) | yes | CJK text in documents; UI text drawn by the browser (the editor's CJK face: Droid Sans Fallback) | no | draft |
 | German | de | 2,226 / 2,352 (94.6%, draft) | yes | Latin; long words elide in narrow fields | no | draft |
-| Korean | ko | 2,216 / 2,352 (94.2%, draft) | yes | Hangul text in documents; UI text drawn by the browser (the editor's CJK face: Droid Sans Fallback) | no | draft |
+| Korean | ko | 2,216 / 2,352 (94.2%, draft) | yes | Hangul text in documents (Nanum Gothic); UI text drawn by the browser (the editor's CJK face: Droid Sans Fallback) | no | draft |
 | Vietnamese | vi | 2,352 / 2,352 (100%, draft) | yes | Latin with stacked diacritics | no | draft |
 | Thai | th | 1,791 / 1,791 UI strings, 589 of 598 command labels, 31 menu wordings (draft) | yes | Thai text in documents; UI text in the browser's Thai face | no | draft |
 
