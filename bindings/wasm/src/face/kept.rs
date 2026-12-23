@@ -752,8 +752,11 @@ fn set_one(doc: &mut DesignDocument, id: NodeId, look: &Map<String, Value>) -> R
         let linear = Affine::rotate(rot.to_radians()) * if mirrored { Affine::FLIP_Y } else { Affine::IDENTITY };
         let centre = Point::new(x + w / 2.0, y + h / 2.0);
         let origin = centre - (linear * Point::new(w / 2.0, h / 2.0)).to_vec2();
-        engine_props.insert("width".into(), json!(w));
-        engine_props.insert("height".into(), json!(h));
+        // A size not given is not written: writing it would fix a text or a frame that sizes itself.
+        if frame.width.is_some() || frame.height.is_some() {
+            engine_props.insert("width".into(), json!(w));
+            engine_props.insert("height".into(), json!(h));
+        }
         if rotation.is_some() || flip_given {
             engine_props.insert("rotation".into(), json!(rot));
         }
@@ -803,7 +806,7 @@ pub(crate) fn shear(doc: &Document, id: NodeId) -> Option<f64> {
     (skew.abs() > 1e-6).then_some(round(skew))
 }
 
-fn round(v: f64) -> f64 {
+pub(crate) fn round(v: f64) -> f64 {
     (v * 1000.0).round() / 1000.0
 }
 

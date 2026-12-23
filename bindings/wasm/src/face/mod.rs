@@ -6,6 +6,7 @@
 use kition_design_doc::{Document, NodeId};
 use serde_json::{Map, Value, json};
 
+pub(crate) mod fixes;
 pub(crate) mod hooks;
 pub(crate) mod ids;
 pub(crate) mod kept;

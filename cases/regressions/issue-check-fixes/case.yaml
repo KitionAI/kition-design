@@ -1,0 +1,22 @@
+format: 1
+id: regressions/issue-check-fixes
+feature: design.agent.recover
+intent: >-
+  Every `fix` an agent's `design_check` gives is a step `design_run` takes as it is, and running it
+  repairs what it was given for. Most fixes named commands of the person's editor (`fill.remove`,
+  `arrange.roundToPixels`, `style.delete`), which `design_run` refuses. What only the person can change
+  has no `fix`.
+layer: gate
+source:
+  kind: issue
+  from: an audit of the kits' agent interface (2026-12-22)
+  license: owned
+input: []
+steps:
+  - cargo-test: { package: kition-design, test: one_way, filter: a_checks_fix_runs_as_it_is_and_repairs_the_design }
+  - cargo-test: { package: kition-design-kit, test: checks, filter: an_agents_fix_of_a_missing_picture_takes_its_paint_off }
+expected:
+  - actual: out:cargo-test
+    compare: exit
+    value: 0
+since: "2026-12-23"

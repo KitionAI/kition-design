@@ -411,3 +411,56 @@ async fn a_design_saves_unchanged_and_keeps_its_ids() {
     }
     ws.close().await;
 }
+
+/// Every fix `design_check` gives is a step `design_run` takes as it is, and it repairs what it was
+/// given for (KHP A21); what only the person's editor changes has no fix.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_checks_fix_runs_as_it_is_and_repairs_the_design() {
+    let folder = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../conformance");
+    let codes: Vec<Value> = serde_json::from_str(&std::fs::read_to_string(folder.join("../agent/checks.json")).unwrap()).unwrap();
+    let ws = Workspace::new();
+    let mut without = Vec::new();
+    for entry in &codes {
+        let (code, name) = (entry["code"].as_str().unwrap(), entry["fixture"].as_str().unwrap());
+        ws.write(name, &std::fs::read(folder.join(name)).unwrap());
+        let of = |found: &Value| -> Vec<Value> {
+            found["diagnostics"].as_array().unwrap().iter().filter(|found| found["code"] == code).cloned().collect()
+        };
+        let before = of(&ws.ok("design_check", json!({ "path": name })).await);
+        let first = before.first().unwrap_or_else(|| panic!("{name} does not report {code}"));
+        let Some(fix) = first.get("fix") else {
+            without.push(code);
+            continue;
+        };
+        ws.step(name, fix["command"].as_str().unwrap(), fix["params"].clone()).await;
+        let after = of(&ws.ok("design_check", json!({ "path": name })).await);
+        assert!(after.iter().all(|left| left["target"] != first["target"]), "{code}: {fix} left {after:?}");
+        assert!(after.len() < before.len(), "{code}: {fix} left {after:?}");
+    }
+    assert_eq!(
+        without,
+        [
+            // The picture may be in the person's editor: only its paint names it.
+            "design.missing-image",
+            "design.broken-interaction",
+            "design.broken-flow",
+            "design.missing-variable",
+            "design.missing-style",
+            "design.font-substituted",
+            "design.unbound-color",
+            "design.unused-style",
+            "design.truncated",
+        ]
+    );
+
+    // On whole pixels, a text that sizes itself still does.
+    let page = ws.page("check-off-pixel.kdesign").await;
+    let text = json!({ "kind": "text", "parent": page, "frame": { "x": 10.5, "y": 200 }, "props": { "text": "Fits itself" } });
+    let id = ws.step("check-off-pixel.kdesign", "node.add", text).await["id"].as_str().unwrap().to_owned();
+    let kind = ws.query("check-off-pixel.kdesign", &id).await["kind"].clone();
+    let found = ws.ok("design_check", json!({ "path": "check-off-pixel.kdesign" })).await;
+    let fix = found["diagnostics"].as_array().unwrap().iter().find(|found| found["target"]["objectId"] == id.as_str()).unwrap()["fix"].clone();
+    ws.step("check-off-pixel.kdesign", fix["command"].as_str().unwrap(), fix["params"].clone()).await;
+    assert_eq!(ws.query("check-off-pixel.kdesign", &id).await["kind"], kind, "{fix}");
+    ws.close().await;
+}

@@ -237,3 +237,17 @@ fn the_backdrop_is_the_nearest_sibling_under_the_text() {
     assert!(low.contains(&format!("shape:{on_dark}")), "{low:?}");
     assert!(!low.contains(&format!("shape:{on_light}")), "{low:?}");
 }
+
+/// In the person's editor, which has every picture the host keeps, an agent's fix of a picture that
+/// is nowhere takes its paint off the layer.
+#[test]
+fn an_agents_fix_of_a_missing_picture_takes_its_paint_off() {
+    let missing = |found: &[Diagnostic]| found.iter().find(|found| found.code == "design.missing-image").cloned();
+    let mut doc = fixture("check-missing-image.kdesign");
+    let found = missing(&doc.agent_check()).unwrap();
+    let fix = found.fix.unwrap();
+    let id = found.target.object_id.unwrap();
+    assert_eq!((fix.command.as_str(), fix.params.clone().unwrap()), ("node.set", serde_json::json!({ "ids": [id], "props": { "fills": [] } })));
+    doc.execute_as(&fix.command, fix.params.unwrap(), &kition_kit::kdm::Origin::agent("agent:test")).unwrap();
+    assert_eq!(missing(&doc.agent_check()), None);
+}

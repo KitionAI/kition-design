@@ -741,8 +741,21 @@ impl KitDocument for DesignDocument {
         }
     }
 
-    /// What is wrong with the design, errors first, every code in [`check::CATALOGUE`] ([`check`]).
+    /// What is wrong with the design, errors first, every code in [`check::CATALOGUE`] ([`check`]);
+    /// in the kit executable for agents as an agent reads it.
     fn check(&self) -> Vec<kition_kit::diagnostics::Diagnostic> {
+        if self.reads_for_agent() { self.agent_check() } else { self.found() }
+    }
+
+    /// The check as an agent reads it: every `fix` a step `design_run` takes ([`face::fixes`]).
+    fn agent_check(&self) -> Vec<kition_kit::diagnostics::Diagnostic> {
+        self.ds().map(|ds| face::fixes::for_agent(&ds.doc, self.found())).unwrap_or_default()
+    }
+}
+
+impl DesignDocument {
+    /// What the check finds, its fixes as the person's editor runs them.
+    fn found(&self) -> Vec<kition_kit::diagnostics::Diagnostic> {
         let unreadable = libraries::unreadable(self);
         self.ds().map(|ds| check::check_libraries(&ds.doc, &unreadable)).unwrap_or_default()
     }

@@ -7,7 +7,8 @@
 //! Every code is in [`CATALOGUE`] (shipped as `agent/checks.json`, one conformance fixture per
 //! code). Layers are named by `target.objectId`, their id `shape:<n>` (the ids an agent's commands take
 //! in `ids`), and `target.part`, their page's id `page:<n>`; styles by `style:<id>`. Each diagnostic's `fix` is a
-//! command `<prefix>_run` takes as it is. Only the pages are checked: the library store's copies are
+//! command the person's editor runs; an agent's check gives it as the step `<prefix>_run` takes
+//! (`face/fixes.rs`). Only the pages are checked: the library store's copies are
 //! checked in the library, and the layers inside an instance only for what an override changes
 //! (text). A code found more than [`PER_CODE`] times is listed that often, and `design.truncated`
 //! counts the rest.
@@ -164,7 +165,7 @@ fn run(doc: &Document, has_font: &mut dyn FnMut(&str) -> bool, unreadable: &BTre
     }
     checker.unused_styles();
     let mut found = checker.found.finish();
-    // A fix names layers by their ids, as `<prefix>_run` takes them.
+    // A fix names layers by their ids.
     for fix in found.iter_mut().filter_map(|d| d.fix.as_mut()) {
         if let Some(Value::Object(params)) = fix.params.as_mut() {
             for key in ["id", "ids", "start"] {
@@ -504,13 +505,8 @@ impl<'a> Checker<'a> {
         let c = n.transform.as_coeffs();
         let unrotated = c[1].abs() < 1e-9 && c[2].abs() < 1e-9 && c[0] > 0.0 && c[3] > 0.0;
         let off = |v: f64| v.is_finite() && (v - v.round()).abs() > OFF_PIXEL;
-        // A size the layer does not choose (an auto-sizing text box, a frame that hugs its
-        // content) is whatever its content needs.
-        let fixed = |sizing: Sizing| sizing == Sizing::Fixed;
-        let size_off = match &n.kind {
-            NodeKind::Text(t) => !matches!(t.auto_resize, TextAutoResize::WidthAndHeight | TextAutoResize::Height) && (off(n.width) || off(n.height)),
-            _ => (fixed(n.child_layout.sizing_h) && off(n.width)) || (fixed(n.child_layout.sizing_v) && off(n.height)),
-        };
+        let (wide, high) = own_size(n);
+        let size_off = (wide && off(n.width)) || (high && off(n.height));
         if unrotated && (off(c[4]) || off(c[5]) || size_off) {
             let at = |v: f64| format!("{}", (v * 100.0).round() / 100.0);
             self.found.push(
@@ -668,6 +664,16 @@ impl<'a> Checker<'a> {
             );
         }
     }
+}
+
+/// Whether the layer chooses its width and its height: a size it does not choose (an auto-sizing
+/// text box, a frame that hugs its content) is whatever its content needs.
+pub(crate) fn own_size(n: &Node) -> (bool, bool) {
+    if let NodeKind::Text(t) = &n.kind {
+        let own = !matches!(t.auto_resize, TextAutoResize::WidthAndHeight | TextAutoResize::Height);
+        return (own, own);
+    }
+    (n.child_layout.sizing_h == Sizing::Fixed, n.child_layout.sizing_v == Sizing::Fixed)
 }
 
 /// Paints nothing of its own: no visible fill, no stroke, no effect.
