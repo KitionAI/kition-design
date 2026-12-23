@@ -47,4 +47,5 @@ Builds embed fonts from the optional kition-fonts build input
 The editor's package carries three files of it, each with its license beside it (`fonts/`, copied by
 `web/scripts/build-engine.sh`): Droid Sans Fallback (Apache-2.0), Nanum Gothic Regular (OFL-1.1,
 Copyright (c) 2010, NHN Corporation, with Reserved Font Names Nanum and NanumGothic) and Inter
-(OFL-1.1).
+(OFL-1.1). Droid Sans Fallback is also compiled, unmodified, into the headless executable
+(`bindings/headless/build.rs`).

@@ -90,7 +90,9 @@ built `dist/`, so build them in the checkouts first. The linked install rewrites
 `web/public/engine/` and copies fonts into `web/public/fonts/`. It needs a C compiler for wasm32
 (Homebrew's llvm `clang` on macOS) for the engine's C dependencies, and takes the fonts from a
 [kition-fonts](https://github.com/KitionAI/kition-fonts) checkout next to this repository (or the
-one `KITION_FONTS_DIR` names). `pnpm dev` serves the editor in the development host
+one `KITION_FONTS_DIR` names). The headless executable takes its Chinese font (Droid Sans Fallback)
+from the same checkout (`bindings/headless/build.rs`): without one it builds with a warning and draws
+simplified Chinese as boxes, and `bindings/headless/tests/cjk_text.rs` fails. `pnpm dev` serves the editor in the development host
 (`web/dev.html`); [web/README.md](../web/README.md) describes the editor's folders.
 
 The headless executable also serves the kit's tools to any MCP client through `kition mcp`, a

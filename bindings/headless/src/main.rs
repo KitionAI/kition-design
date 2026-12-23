@@ -5,7 +5,8 @@
 //! `.kdesign` embeds its KDM state, `kition_design::DesignFiles`). It never shows a window, and the
 //! engine never reads or writes files on the agent's behalf (commands run confined to no folder).
 //!
-//! It lays out and draws text with the fonts built into it alone (`kition_design_kit::pin_fonts`):
+//! It lays out and draws text with the fonts built into it alone (`kition_design_kit::pin_fonts`,
+//! and the Chinese font `build.rs` compiles in):
 //! never the machine's fonts nor a font folder named in the environment, so a preview and a text
 //! layer's size are the same on every machine for the same build.
 
@@ -14,8 +15,14 @@ use std::sync::Arc;
 
 use kition_headless::{FileIdentity, Headless, KitInfo};
 
+// `CHINESE_FONT`: the font file the build compiled in, if it had one.
+include!(concat!(env!("OUT_DIR"), "/font.rs"));
+
 fn main() -> ExitCode {
     kition_design_kit::pin_fonts();
+    if let Some(font) = CHINESE_FONT {
+        kition_design_kit::add_font(font);
+    }
     kition_design_kit::serve_agents();
     // No host keeps attachments for this process: what it writes carries its images' bytes.
     kition_design_format::package_every_file(true);

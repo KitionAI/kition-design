@@ -16,6 +16,8 @@
 - Korean text shows on the canvas and in what an agent draws: the package carries Nanum Gothic (2 MB),
   used for what the other fonts cannot draw. Every syllable was a box. Chinese and Japanese text looks
   as before. The font picker offers it as NanumGothic.
+- Simplified Chinese text shows in the pictures an agent makes: the headless kit carries the editor's
+  Chinese font (4 MB). A character its Japanese fonts do not have was a box.
 - Undo is offered while the pen draws the first path of a session, whose anchors it takes back.
 - `node.set` with a `frame` of a place alone (`x`, `y`) no longer fixes the size of a text or a frame
   that sizes itself.
