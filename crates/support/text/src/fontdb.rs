@@ -11,6 +11,8 @@ use skrifa::raw::{FileRef, TableProvider};
 use skrifa::string::StringId;
 use skrifa::{GlyphId, MetadataProvider};
 
+use kition_fontbook::PackagedFont;
+
 use crate::color::{ColorLayer, Rasters};
 
 /// A font from the optional kition-fonts build input (empty unless built with `KITION_FONTS_DIR`).
@@ -102,7 +104,8 @@ pub struct Face {
     pub underline_pos: f64,
     pub underline_thickness: f64,
     pub strike_pos: f64,
-    pub shaper: harfrust::ShaperData,
+    /// None for a face whose file is still to come.
+    pub shaper: Option<harfrust::ShaperData>,
     /// OpenType GSUB feature tags the face provides (e.g. `smcp`).
     gsub_features: Vec<[u8; 4]>,
     /// Variation axes (empty for static fonts) and named instances.
@@ -111,6 +114,8 @@ pub struct Face {
     /// The `trak` table's normal track: (size in points, tracking in font units), by size.
     track: Vec<(f64, f64)>,
     charmap: HashMap<u32, u32>,
+    /// A font of the package whose file is still to come, with its place there.
+    to_come: Option<(usize, &'static PackagedFont)>,
     outlines: Mutex<HashMap<(u32, Coords), Arc<BezPath>>>,
     advances: Mutex<HashMap<(u32, Coords), f64>>,
     /// Colour glyph tables (see [`crate::color`]): bitmap strikes and/or COLR layers.
@@ -200,12 +205,13 @@ impl Face {
             underline_pos: under.0,
             underline_thickness: under.1.max(upem * 0.02),
             strike_pos: strike,
-            shaper,
+            shaper: Some(shaper),
             gsub_features,
             track,
             axes,
             instances,
             charmap,
+            to_come: None,
             bytes,
             outlines: Mutex::new(HashMap::new()),
             advances: Mutex::new(HashMap::new()),
@@ -214,6 +220,48 @@ impl Face {
             rasters: Mutex::new(Rasters::default()),
             layers: Mutex::new(HashMap::new()),
         })
+    }
+
+    /// The face of a font of the package whose file is still to come ([`crate::package`]).
+    pub(crate) fn to_come(at: usize, shipped: &crate::package::Shipped) -> Face {
+        let font = shipped.font;
+        Face {
+            id: NEXT_FACE.fetch_add(1, Ordering::Relaxed),
+            family: font.family.to_owned(),
+            style: font.style.to_owned(),
+            postscript: None,
+            weight: font.weight,
+            italic: font.italic,
+            bytes: FontBytes::Static(&[]),
+            index: 0,
+            upem: shipped.upem,
+            ascent: shipped.ascent,
+            descent: shipped.descent,
+            line_gap: shipped.line_gap,
+            cap_height: shipped.cap_height,
+            x_height: shipped.x_height,
+            underline_pos: shipped.underline.0,
+            underline_thickness: shipped.underline.1,
+            strike_pos: shipped.strike_pos,
+            shaper: None,
+            gsub_features: Vec::new(),
+            axes: Vec::new(),
+            instances: Vec::new(),
+            track: Vec::new(),
+            charmap: HashMap::new(),
+            to_come: Some((at, font)),
+            outlines: Mutex::default(),
+            advances: Mutex::default(),
+            bitmap_strikes: false,
+            colr: false,
+            rasters: Mutex::default(),
+            layers: Mutex::default(),
+        }
+    }
+
+    /// The place in the package of a face whose file is still to come.
+    pub(crate) fn place_to_come(&self) -> Option<usize> {
+        self.to_come.map(|(at, _)| at)
     }
 
     /// Whether the face's GSUB table has feature `tag` (e.g. `b"smcp"`).
@@ -227,10 +275,19 @@ impl Face {
     }
 
     pub fn has_char(&self, c: char) -> bool {
+        if let Some((_, font)) = self.to_come {
+            return font.covers(c);
+        }
         self.charmap.get(&(c as u32)).is_some_and(|g| *g != 0)
     }
 
+    /// The glyph of `c` (0: none). Asked when a text is measured or drawn, so a face whose file is
+    /// still to come asks for it here; its glyphs are the characters.
     pub fn glyph_for(&self, c: char) -> u32 {
+        if let Some((at, font)) = self.to_come {
+            crate::package::want(at);
+            return if font.covers(c) { u32::from(c) } else { 0 };
+        }
         self.charmap.get(&(c as u32)).copied().unwrap_or(0)
     }
 
@@ -271,6 +328,9 @@ impl Face {
 
     /// Horizontal advance in font units at variation `coords`.
     pub fn advance_at(&self, gid: u32, coords: &Coords) -> f64 {
+        if self.to_come.is_some() {
+            return self.upem * crate::package::guessed_width(gid);
+        }
         let key = (gid, coords.clone());
         if let Some(a) = self.advances.lock().unwrap_or_else(std::sync::PoisonError::into_inner).get(&key) {
             return *a;
@@ -460,12 +520,12 @@ fn names(f: &skrifa::FontRef) -> (Option<String>, Option<String>) {
     (family, style)
 }
 
-/// Families tried, in order, for characters a text's own font lacks. Droid Sans Fallback, which
-/// the editor adds in a page (no system fonts there), draws Chinese and Japanese after the
+/// Families tried, in order, for characters a text's own font lacks. Droid Sans Fallback, a file of
+/// the package in a page (no system fonts there: [`crate::package`]), draws Chinese and Japanese after the
 /// platforms' own CJK faces. The symbol fonts come after the text faces: Apple Symbols (macOS),
 /// Segoe UI Symbol (Windows) and the Noto symbol and math fonts (Linux), for signs such as ⌖ and ⤒
-/// that no text face has. Nanum Gothic, kition-fonts' Korean face (built into a native engine, added
-/// by the editor in a page), is last: it draws the Hangul no other face has, and what the others
+/// that no text face has. Nanum Gothic, kition-fonts' Korean face (built into a native engine, a file
+/// of the package in a page), is last: it draws the Hangul no other face has, and what the others
 /// draw stays in them.
 const FALLBACK_FAMILIES: [&str; 31] = [
     "Inter",
@@ -554,19 +614,52 @@ pub fn db() -> &'static RwLock<FontDb> {
     raw_db()
 }
 
-fn raw_db() -> &'static RwLock<FontDb> {
+pub(crate) fn raw_db() -> &'static RwLock<FontDb> {
     DB.get_or_init(|| {
-        let mut db = FontDb::default();
-        for f in KITION_FONTS {
-            if let Some(face) = Face::from_bytes(FontBytes::Static(f.bytes), 0, Some(f.family), Some(f.style)) {
-                db.add(face);
-            }
+        let mut db = FontDb::embedded(|_| true);
+        // In a page the two large fonts are files of the package, read once a text needs them.
+        if cfg!(target_arch = "wasm32") {
+            db.add_package();
         }
         RwLock::new(db)
     })
 }
 
 impl FontDb {
+    /// The fonts compiled in, of the families `keeps` answers true for.
+    pub(crate) fn embedded(keeps: impl Fn(&KitionFont) -> bool) -> Self {
+        let mut db = FontDb::default();
+        for f in KITION_FONTS.iter().filter(|f| keeps(f)) {
+            if let Some(face) = Face::from_bytes(FontBytes::Static(f.bytes), 0, Some(f.family), Some(f.style)) {
+                db.add(face);
+            }
+        }
+        db
+    }
+
+    /// The fonts of the package, their files still to come.
+    pub(crate) fn add_package(&mut self) {
+        crate::package::IN_USE.store(true, Ordering::Relaxed);
+        for (at, shipped) in crate::package::PACKAGE.iter().enumerate() {
+            self.add(Face::to_come(at, shipped));
+        }
+    }
+
+    /// The font at `at` in the package came: its face takes the place of the one that stood for it.
+    /// `None`: it could not be read, and its family is not there.
+    pub(crate) fn settle_package(&mut self, at: usize, face: Option<Face>) {
+        let Some(slot) = self.faces.iter().position(|f| f.to_come.is_some_and(|(place, _)| place == at)) else { return };
+        if let (Some(face), Some(old)) = (face, self.faces.get_mut(slot)) {
+            *old = Arc::new(face);
+            return;
+        }
+        // The slot stays, so the other faces keep their places; no family leads to it any more.
+        self.families.retain(|_, (_, faces)| {
+            faces.retain(|i| *i != slot);
+            !faces.is_empty()
+        });
+    }
+
     pub fn add(&mut self, face: Face) -> Arc<Face> {
         let key = face.family.to_lowercase();
         let display = face.family.clone();

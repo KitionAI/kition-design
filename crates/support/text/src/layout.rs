@@ -1145,7 +1145,7 @@ fn shape_segment(chars: &[char], seg: &Segment, face: &Arc<Face>, features: &[Fe
     let values = face.axis_values(style);
     let coords = face.coords(&values);
     let mut raw: Vec<(u32, u32, i32, i32, i32)> = Vec::new();
-    if let Some(hb) = face.hb() {
+    if let (Some(hb), Some(data)) = (face.hb(), &face.shaper) {
         let instance = (!coords.is_empty()).then(|| {
             let vars = face
                 .axes
@@ -1154,7 +1154,7 @@ fn shape_segment(chars: &[char], seg: &Segment, face: &Arc<Face>, features: &[Fe
                 .filter_map(|(a, v)| <[u8; 4]>::try_from(a.tag.as_bytes()).ok().map(|t| Variation { tag: Tag::new(&t), value: *v as f32 }));
             ShaperInstance::from_variations(&hb, vars)
         });
-        let shaper = face.shaper.shaper(&hb).instance(instance.as_ref()).build();
+        let shaper = data.shaper(&hb).instance(instance.as_ref()).build();
         let mut buf = UnicodeBuffer::new();
         for (u, src, _) in &mapped {
             buf.add(*u, *src as u32);

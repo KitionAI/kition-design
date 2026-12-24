@@ -99,7 +99,7 @@ fn kition_fonts(dir: &std::path::Path, manifest_rel: &str, wasm: bool, embed_cjk
         if matches!(*family, "Source Sans 3" | "Source Serif 4") {
             continue;
         }
-        // CJK fonts are large; they are left out unless asked (the host adds them with `addFont`).
+        // CJK fonts are large; they are left out unless asked (a page reads one from the package: `src/package.rs`).
         let cjk = scripts.contains("Hans");
         if cjk && !embed_cjk {
             continue;

@@ -1,0 +1,26 @@
+format: 1
+id: regressions/issue-package-fonts
+feature: design.editor.input-method
+intent: >-
+  A design loads the Chinese and Korean fonts of the editor's package when it has such text, each on its
+  own (engine contract E9c; every design loaded both, 5.8 MB, before it opened). The engine names the file
+  before it measures the text, since a text that sizes itself keeps its measured box in the design: for a
+  command's text, a file it brings in, a batch's steps, an SVG about to be opened, the text of a design just
+  opened and another person's change. The boxes stored and the pictures drawn are those of an engine that
+  had every font from the start.
+layer: gate
+dimension: function
+source:
+  kind: issue
+  from: kition-sdk issue 16
+  license: owned
+input: []
+steps:
+  - cargo-test: { package: kition-design-text, test: package_fonts }
+  - cargo-test: { package: kition-design-text, filter: "package::tests::a_font_to_come_measures_as_its_file_does" }
+  - cargo-test: { package: kition-design-kit, test: package_fonts }
+expected:
+  - actual: out:exit
+    compare: exit
+    value: 0
+since: "2026-12-24"

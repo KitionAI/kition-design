@@ -12,6 +12,7 @@ pub mod display;
 pub mod fontdb;
 mod layout;
 mod onpath;
+pub mod package;
 
 pub use breaks::{backspace_step, grapheme_step};
 pub use color::{ColorBitmap, ColorInk, ColorLayer};

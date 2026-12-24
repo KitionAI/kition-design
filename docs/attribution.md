@@ -22,7 +22,7 @@ lacks is added to Tessera, not drawn in this repository.
   domain / CC0, or Creative Commons with redistribution allowed, and has a row below.
 - Fonts live in [KitionAI/kition-fonts](https://github.com/KitionAI/kition-fonts), never in this
   repository (see "Fonts" below). Everything builds, tests and runs without them. No Noto CJK or
-  Source Han: Chinese uses Droid Sans Fallback and Korean Nanum Gothic, through `addFont`.
+  Source Han: Chinese uses Droid Sans Fallback and Korean Nanum Gothic, files of the package.
 - Demo and test content is synthetic or public domain; never personal photos or data.
 
 ## Assets in this repository

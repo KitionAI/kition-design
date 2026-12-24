@@ -39,7 +39,7 @@
 //! | `menus` | — | the upstream main menu as catalog rows `[{ path, label, command }]`, separators `---` |
 //! | `checked` | — | the View and Preferences toggles that are on: `{ ids: [command id], pixelPreview: { on, scale: 1 or 2 } }` (`view.pixelPreview { scale }` sets the scale) |
 //! | `exportSettings` | — | `{ jobs: [{ id, setting, file }] }` for the selection (the Export section) |
-//! | `fontFamilies` | `{ query? }` | `{ families: [{ family, styles: [style] }] }`: every family the engine draws (embedded, added with `addFont`), in its order; `query` keeps the names containing it (any case) |
+//! | `fontFamilies` | `{ query? }` | `{ families: [{ family, styles: [style] }] }`: every family the engine draws (embedded, files of the package, loaded with `text.loadFont`), in its order; `query` keeps the names containing it (any case) |
 //! | `font` | `{ family, style? }` | `{ family, style, found, styles, features, axes, instances }` for the Type settings popover (see [`font`]) |
 //! | `missingFonts` | — | `text.missingFonts` |
 //! | `textStyles` | `{ query? }` | `{ styles: [{ id, name, folder, label, description, style }] }`: local text styles with their typography (`style`, `node.set`'s keys), for the style picker and `textPreview` |

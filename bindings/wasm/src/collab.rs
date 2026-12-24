@@ -160,12 +160,15 @@ impl DesignDocument {
                     }
                     self.kept.after_receive(&before, after);
                 }
+                self.fonts_looked.set(false);
                 return Ok(if changed { Damage::Full } else { Damage::None });
             }
             self.session.import_live(request).map_err(engine_error)?;
+            self.fonts_looked.set(false);
             return Ok(Damage::None);
         }
         self.aside(|doc| doc.session.import_changes(bytes).map_err(engine_error))?;
+        self.fonts_looked.set(false);
         Ok(Damage::Full)
     }
 
@@ -248,6 +251,7 @@ impl DesignDocument {
     /// fails with the KDM's message.
     pub fn merge_changes(&mut self, bytes: &[u8], origin: &Origin) -> Result<Value, String> {
         let (wrote, since, scope) = self.aside(|doc| doc.session.merge_draft(bytes, origin).map_err(engine_error))?;
+        self.fonts_looked.set(false);
         let kdm = self.session.kdm().ok_or("the design left its KDM state")?;
         let summary = kdm.kdm_state().diff_since(&since).map_err(engine_error)?;
         let damage = if wrote { Damage::Full } else { Damage::None };

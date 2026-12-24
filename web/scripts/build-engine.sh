@@ -19,7 +19,7 @@ wasm-pack build bindings/wasm --target web --release --no-typescript --out-dir "
 rm -f "$out/.gitignore" "$out/package.json"
 # The faces the editor needs that the web build does not embed, from the kition-fonts checkout next
 # to the repository (or KITION_FONTS_DIR): Droid Sans Fallback and Nanum Gothic, which the engine
-# gets through `addFont` for Chinese and Japanese text and for Korean text (never Noto CJK or Source
+# asks for once a design has Chinese or Japanese text, or Korean text (never Noto CJK or Source
 # Han), and Inter, the upstream editor's UI face. Everything still runs without them (system faces instead).
 fonts="${KITION_FONTS_DIR:-$repo/../kition-fonts}/fonts"
 fonts_out="$web/public/fonts"

@@ -47,6 +47,7 @@ mod context;
 mod damage;
 mod face;
 mod files;
+mod fonts;
 pub mod libraries;
 pub mod lists;
 mod live;
@@ -148,6 +149,9 @@ pub struct DesignDocument {
     /// (`drag.autopan`, [`crate::tools`]).
     told_autopan: bool,
     removed_edits: u64,
+    /// The design's text was looked through for the fonts it needs since it last changed from
+    /// outside ([`DesignDocument::fonts_needed`]).
+    fonts_looked: std::cell::Cell<bool>,
     /// The last inspected copy-on-write content and its revision, also for hosts without a KDM state.
     inspected_content: RefCell<(Weak<kition_design_doc::Document>, u64)>,
     /// The area the last tool event changed, for its answer's `damage` ([`damage`]).
@@ -248,6 +252,7 @@ impl DesignDocument {
             told_gesture: None,
             told_autopan: false,
             removed_edits: 0,
+            fonts_looked: std::cell::Cell::new(false),
             inspected_content: Default::default(),
             damage: None,
             platform: kition_design_engine::keymap::Platform::Mac,
@@ -727,6 +732,23 @@ impl KitDocument for DesignDocument {
         formats
     }
 
+    fn package_fonts(&self) -> Vec<String> {
+        self.fonts_needed()
+    }
+
+    fn package_fonts_to_open(name: &str, bytes: &[u8]) -> Vec<String> {
+        fonts::to_open(name, bytes)
+    }
+
+    fn add_package_font(file: &str, bytes: Vec<u8>) -> usize {
+        kition_design_text::package::add(file, bytes)
+    }
+
+    /// Only fonts of the package, in a page: a command measures its text, so it waits for them.
+    fn command_fonts(&self, command: &str, params: &Value) -> Vec<kition_kit::fonts::FontUse> {
+        Self::want_command_fonts(command, params).into_iter().map(kition_kit::fonts::FontUse::family).collect()
+    }
+
     fn export(&self, format: &str, options: &Value) -> Result<Vec<u8>, String> {
         use base64::{Engine as _, engine::general_purpose::STANDARD};
         if !Self::exports().contains(&format) {
@@ -917,8 +939,8 @@ pub fn pin_fonts() {
     kition_design_text::opt_out_of_system_fonts();
 }
 
-/// Adds a font file's faces for text the embedded faces do not cover (standard E9); answers how
-/// many families it added.
+/// Adds a font file's faces for text the embedded faces do not cover, in a native build (a page
+/// reads its package's files, [`fonts`]); answers how many families it added.
 pub fn add_font(bytes: &[u8]) -> usize {
     kition_design_text::fontdb::load_font_bytes(bytes.to_vec()).len()
 }
@@ -992,12 +1014,6 @@ pub mod web {
 
     fn error(message: String) -> JsError {
         JsError::new(&message)
-    }
-
-    /// Adds a font file's faces (standard E9); answers how many families it added.
-    #[wasm_bindgen(js_name = addFont, wasm_bindgen = kition_kit::wasm_bindgen)]
-    pub fn add_font(bytes: &[u8]) -> u32 {
-        u32::try_from(crate::add_font(bytes)).unwrap_or(u32::MAX)
     }
 
     #[wasm_bindgen(js_class = "DesignDocument", wasm_bindgen = kition_kit::wasm_bindgen)]

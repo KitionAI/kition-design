@@ -495,7 +495,7 @@ fn core_text_lists_the_installed_font_files() {
 #[test]
 fn the_web_builds_chinese_face_is_a_fallback() {
     // In a page there are no system fonts: Chinese and Japanese typed into a Latin layer (a new
-    // text starts in Inter) are drawn by Droid Sans Fallback, which the editor adds with `addFont`
+    // text starts in Inter) are drawn by Droid Sans Fallback, a font file of the editor's package
     // (no Noto CJK or Source Han). It was never tried for missing characters, so a composed "你好"
     // showed as missing-glyph boxes (regressions/issue-hand-chinese-glyphs).
     // The platforms' own CJK faces come first where they are installed.
