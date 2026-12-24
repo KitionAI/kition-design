@@ -22,6 +22,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap, VecDeque};
 use std::sync::Arc;
 
 use kition_design_doc::{Collection, Comment, Document, LibraryLink, Message, Node, NodeId, Style, TextData, Variable, used_images};
+use kition_kit::kdm::list::sync_list;
 use kition_kit::kdm::{NodeRef, ObjectId, Tx};
 use kition_kit::session::{BlobSink, write_rich_text, write_text};
 use serde_json::{Map, Value, json};
@@ -29,7 +30,6 @@ use serde_json::{Map, Value, json};
 use crate::fields::{self, Fields};
 use crate::ids::{CollectionIds, Ids, Thread};
 use crate::items::{self, BOUND, LISTS};
-use crate::list::sync_list;
 use crate::store::{self, COPIES, STORE_PAGE, STORE_TREE};
 use crate::text;
 use crate::{KdmResult, MAX_DEPTH, kdm_err, root_id};
@@ -222,7 +222,7 @@ impl Writer<'_, '_> {
             order.push(object);
         }
         let gone: Vec<String> = self.ids.images.keys().filter(|h| !used.contains(*h)).cloned().collect();
-        self.wrote |= sync_list(self.tx, &root, "images", &order)?;
+        self.wrote |= sync_list(self.tx, &root, "images", &order)? > 0;
         for hash in gone {
             if let Some(o) = self.ids.images.remove(&hash)
                 && self.tx.exists(&o)
@@ -327,7 +327,7 @@ impl Writer<'_, '_> {
                     }
                 }
             }
-            self.wrote |= sync_list(self.tx, object, field, &desired)?;
+            self.wrote |= sync_list(self.tx, object, field, &desired)? > 0;
             for (o, _) in current.iter().zip(&used).filter(|(_, used)| !**used) {
                 if self.tx.exists(o) {
                     self.tx.delete(o)?;
@@ -565,7 +565,7 @@ impl Writer<'_, '_> {
             };
             order.push(object);
         }
-        self.wrote |= sync_list(self.tx, &root, "libraries", &order)?;
+        self.wrote |= sync_list(self.tx, &root, "libraries", &order)? > 0;
         let gone: Vec<String> = self.ids.libraries.keys().filter(|k| !keep.contains(*k)).cloned().collect();
         for key in gone {
             if let Some(o) = self.ids.libraries.remove(&key)
@@ -612,7 +612,7 @@ impl Writer<'_, '_> {
             };
             order.push(object);
         }
-        self.wrote |= sync_list(self.tx, &root, COPIES, &order)?;
+        self.wrote |= sync_list(self.tx, &root, COPIES, &order)? > 0;
         let gone: Vec<(String, String)> = self.ids.copies.keys().filter(|k| !keep.contains(*k)).cloned().collect();
         for key in gone {
             if let Some(o) = self.ids.copies.remove(&key)
@@ -653,7 +653,7 @@ impl Writer<'_, '_> {
             };
             order.push(object);
         }
-        self.wrote |= sync_list(self.tx, &root, "styles", &order)?;
+        self.wrote |= sync_list(self.tx, &root, "styles", &order)? > 0;
         let gone: Vec<String> = self.ids.styles.keys().filter(|k| !keep.contains(*k)).cloned().collect();
         for key in gone {
             if let Some(o) = self.ids.styles.remove(&key)
@@ -722,7 +722,7 @@ impl Writer<'_, '_> {
                     };
                     mode_order.push(o);
                 }
-                self.wrote |= sync_list(self.tx, &entry.object, "modes", &mode_order)?;
+                self.wrote |= sync_list(self.tx, &entry.object, "modes", &mode_order)? > 0;
                 let gone: Vec<String> = entry.modes.keys().filter(|k| !mode_keep.contains(*k)).cloned().collect();
                 for key in gone {
                     if let Some(o) = entry.modes.remove(&key)
@@ -736,7 +736,7 @@ impl Writer<'_, '_> {
             order.push(entry.object.clone());
             self.ids.collections.insert(c.id.clone(), entry);
         }
-        self.wrote |= sync_list(self.tx, &root, "collections", &order)?;
+        self.wrote |= sync_list(self.tx, &root, "collections", &order)? > 0;
         let gone: Vec<String> = self.ids.collections.keys().filter(|k| !keep.contains(*k)).cloned().collect();
         for key in gone {
             if let Some(e) = self.ids.collections.remove(&key) {
@@ -793,7 +793,7 @@ impl Writer<'_, '_> {
             }
             order.push(object);
         }
-        self.wrote |= sync_list(self.tx, &root, "variables", &order)?;
+        self.wrote |= sync_list(self.tx, &root, "variables", &order)? > 0;
         let gone: Vec<String> = self.ids.variables.keys().filter(|k| !keep.contains(*k)).cloned().collect();
         for key in gone {
             if let Some(o) = self.ids.variables.remove(&key)
@@ -900,7 +900,7 @@ impl Writer<'_, '_> {
                     self.wrote = true;
                 }
             }
-            self.wrote |= sync_list(self.tx, &thread.object, "comments", &objects)?;
+            self.wrote |= sync_list(self.tx, &thread.object, "comments", &objects)? > 0;
             thread.messages = objects;
             self.ids.threads.insert(c.id, thread);
         }

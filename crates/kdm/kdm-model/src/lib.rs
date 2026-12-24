@@ -32,7 +32,6 @@ pub mod fields;
 pub mod file;
 mod ids;
 pub mod items;
-mod list;
 mod merge;
 mod read;
 mod session;
