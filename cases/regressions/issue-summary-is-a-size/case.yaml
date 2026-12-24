@@ -1,0 +1,16 @@
+format: 1
+id: regressions/issue-summary-is-a-size
+feature: design.agent.observe
+intent: >-
+  The one line `design_inspect` sums a design up with says what is in it (`2 pages, 40 layers`, `1 page, 1
+  layer` for a new one). It was the size of the picture (`1440 × 900`).
+layer: gate
+dimension: ai
+source: { kind: issue, from: "an app that writes into open and closed files through the gateway", license: owned }
+input: []
+steps:
+  - cargo-test: { package: kition-design-kit, test: host_steps, filter: a_design_is_summed_up_by_what_is_in_it }
+expected:
+  - { actual: out:cargo-test, compare: exit, value: 0 }
+since: "2026-12-24"
+timeout_s: 900

@@ -211,6 +211,13 @@ impl DesignDocument {
         kition_kit::dispatch::role() == Some(kition_kit::dispatch::Role::Agent) || self.session.origin().kind == kition_kit::kdm::OriginKind::Agent
     }
 
+    /// Whether the command `command` running now is in the form `design_commands` lists: one an
+    /// agent runs, called by an agent or by a host through the tools (`origin: "system"`), on a
+    /// closed design and on an open one. The editor's other commands have the editor's form alone.
+    pub(crate) fn listed(&self, command: &str) -> bool {
+        Self::offered_to_agents(command) && kition_kit::dispatch::takes_listed_form(self.session.origin().kind)
+    }
+
     /// The editor's state, kept for [`DesignDocument::put_back`], as `{snapshot, page, selection}`.
     pub(crate) fn take_editor_state(&self) -> Value {
         let Some(state) = self.session.editor_state() else { return Value::Null };

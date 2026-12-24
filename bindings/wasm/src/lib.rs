@@ -496,7 +496,7 @@ impl KitDocument for DesignDocument {
                 self.session.set_selection(Vec::new());
             }
         }
-        if self.is_agent() {
+        if self.is_agent() || self.listed(command) {
             return self.execute_for_agent(command, &params);
         }
         // The face's own commands: the person's editor names layers by the engine's numbers, as
@@ -578,6 +578,16 @@ impl KitDocument for DesignDocument {
     /// (`contentArea`: the area the top-level layers cover in document pixels, null on an empty page).
     fn inspect(&self) -> Result<Value, String> {
         self.inspected(self.reads_for_agent())
+    }
+
+    /// What is in the design: its pages and layers, `empty` with no layer.
+    fn summary(&self) -> String {
+        let Ok(ds) = self.ds() else { return "empty".to_owned() };
+        let count = |n: usize, one: &str| if n == 1 { format!("1 {one}") } else { format!("{n} {one}s") };
+        match ds.doc.nodes().filter(|node| !node.is_page()).count() {
+            0 => "empty".to_owned(),
+            layers => format!("{}, {}", count(ds.doc.pages.len(), "page"), count(layers, "layer")),
+        }
     }
 
     /// The design as an agent reads it through the person's open editor (`ai/inspect`): what the
@@ -837,8 +847,8 @@ impl DesignDocument {
         commands
     }
 
-    /// An agent's command ([`face`]): its ids turned into the engine's numbers, run on the page it
-    /// names with the editor's state put back afterwards ([`DesignDocument::bracketed`]), and its
+    /// An agent's command ([`face`]), or a host's step through the tools: its ids turned into the
+    /// engine's numbers, run on the page it names with the editor's state put back afterwards ([`DesignDocument::bracketed`]), and its
     /// answer's layers and pages named by their ids.
     fn execute_for_agent(&mut self, command: &str, params: &Value) -> Result<Value, String> {
         face::refuse_editor_only(command, params)?;

@@ -386,7 +386,7 @@ pub(crate) fn scale_factor(handle: Handle, q: Point, w0: f64, h0: f64, anchor: (
     } else {
         anchor_pt
     };
-    let ratio = |on: bool, to: f64, from: f64, p: f64| (on && (from - p).abs() > EPS).then(|| (to - p) / (from - p));
+    let ratio = |on: bool, to: f64, from: f64, p: f64| (on && (from - p).abs() > EPS).then_some((to - p) / (from - p));
     let kx = ratio(ax_x, q.x, h.x, pivot.x);
     let ky = ratio(ax_y, q.y, h.y, pivot.y);
     let k = match (kx, ky) {

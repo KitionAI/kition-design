@@ -19,7 +19,7 @@ features:
     priority: P0
     status: has
     requirements: [AX13]
-    cases: [design.agent.observe/widest-layer, regressions/issue-2, regressions/issue-3]
+    cases: [design.agent.observe/widest-layer, regressions/issue-2, regressions/issue-3, regressions/issue-summary-is-a-size]
     since: "2026-11-17"
   - id: design.agent.act
     title: An agent sets up auto layout on a frame
@@ -27,7 +27,7 @@ features:
     priority: P0
     status: has
     requirements: [AX13]
-    cases: [design.agent.act/auto-layout, regressions/issue-deterministic-save, regressions/issue-agent-pictures, regressions/issue-replace-count, regressions/issue-headless-cjk-text]
+    cases: [design.agent.act/auto-layout, regressions/issue-deterministic-save, regressions/issue-agent-pictures, regressions/issue-replace-count, regressions/issue-headless-cjk-text, regressions/issue-host-steps-refused]
     since: "2026-11-17"
   - id: design.agent.recover
     title: An agent fixes what the check reports
