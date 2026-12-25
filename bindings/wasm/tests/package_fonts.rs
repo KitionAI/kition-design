@@ -45,7 +45,7 @@ const SVG: &[u8] =
     br##"<svg xmlns="http://www.w3.org/2000/svg" width="200" height="60"><text x="100" y="40" font-size="20" text-anchor="middle">&#x5b63;&#24230;</text></svg>"##;
 
 fn read(file: &str) -> Option<Vec<u8>> {
-    let fonts = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../kition-fonts/fonts");
+    let fonts = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../kition-resources/fonts");
     std::fs::read(fonts.join(file)).ok()
 }
 
@@ -76,7 +76,7 @@ fn stored_and_drawn(doc: &DesignDocument) -> (Vec<Value>, Vec<u8>) {
 #[test]
 fn a_design_asks_for_the_fonts_its_text_needs_before_it_measures_it() {
     if read(DROID).is_none() || read(NANUM).is_none() || kition_design_text::INTER.is_none() {
-        eprintln!("skipped: no kition-fonts checkout beside the repository, or built without it");
+        eprintln!("skipped: no kition-resources checkout beside the repository, or built without it");
         return;
     }
     let none: [&str; 0] = [];

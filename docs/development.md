@@ -90,8 +90,8 @@ built `dist/`, so build them in the checkouts first. The linked install rewrites
 `web/public/engine/` and copies the fonts `resources.lock.json` lists into `web/public/resources/`,
 each named by its SHA-256 (kition-sdk's `tools/resources.mjs`, which also writes that list). It
 needs a C compiler for wasm32 (Homebrew's llvm `clang` on macOS) for the engine's C dependencies,
-and takes the fonts from a [kition-fonts](https://github.com/KitionAI/kition-fonts) checkout next to
-this repository (or the one `KITION_FONTS_DIR` names). The headless executable draws with the same
+and takes the fonts from a [kition-resources](https://github.com/KitionAI/kition-resources) checkout next to
+this repository (or the one `KITION_RESOURCES_DIR` names). The headless executable draws with the same
 files: a build puts them in a `resources/` folder beside it (`bindings/headless/build.rs`), and
 without the checkout it warns, puts none there, and draws Chinese, Korean and Arabic as boxes.
 `pnpm dev` serves the editor in the development host (`web/dev.html`);

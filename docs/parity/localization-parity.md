@@ -51,7 +51,7 @@ browser's page translation. Text *content* in any script is supported by both ap
   text (Figma has none either).
 - **Script support in the UI:** the editor is HTML, so the browser lays out and draws its text;
   its own faces are Inter and, for Chinese, Japanese and Korean, Droid Sans Fallback, which
-  `pnpm engine` copies from kition-fonts (`web/src/main.tsx`, `web/scripts/build-engine.sh`);
+  `pnpm engine` copies from kition-resources (`web/src/main.tsx`, `web/scripts/build-engine.sh`);
   other scripts use the browser's faces. No mirrored (right-to-left) layout of panels. No font file
   is in this repo.
 

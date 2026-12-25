@@ -18,7 +18,7 @@ fn drawn(text: &str) -> Vec<u8> {
 fn korean_text_draws_with_the_kits_own_fonts() {
     kition_design_text::opt_out_of_system_fonts();
     if !kition_design_text::has_family("NanumGothic") {
-        eprintln!("skipped: no kition-fonts checkout beside the repository");
+        eprintln!("skipped: no kition-resources checkout beside the repository");
         return;
     }
     // Characters no face has are all the same box; two syllables that differ are not.

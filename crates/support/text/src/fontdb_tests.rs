@@ -328,7 +328,7 @@ fn the_scan_offers_installed_styles_an_embedded_family_lacks() {
 fn font_bytes_load_into_the_db() {
     assert!(load_font_bytes(b"not a font".to_vec()).is_empty());
     assert!(load_font_bytes(Vec::new()).is_empty());
-    // With Inter (absent in a build without kition-fonts): a file's family is added, and loading the
+    // With Inter (absent in a build without kition-resources): a file's family is added, and loading the
     // same file again returns it without adding its faces twice.
     if let Some(inter) = INTER {
         let families = load_font_bytes(inter.to_vec());
@@ -432,7 +432,7 @@ fn faces_by_postscript_name() {
 #[test]
 fn every_platform_has_a_thai_font_in_the_fallbacks() {
     // Thai typed into a Latin layer (new text starts in Inter) is drawn by the first fallback that
-    // has it: Noto Sans Thai (kition-fonts, Linux), Leelawadee UI or Tahoma (Windows), Thonburi
+    // has it: Noto Sans Thai (kition-resources, Linux), Leelawadee UI or Tahoma (Windows), Thonburi
     // (macOS). They come after the Latin faces, which go on drawing Latin text.
     let at = |family: &str| FALLBACK_FAMILIES.iter().position(|f| *f == family);
     let latin = at("Segoe UI").unwrap();
@@ -504,8 +504,9 @@ fn the_web_builds_chinese_face_is_a_fallback() {
     for system in ["PingFang SC", "Hiragino Sans", "Noto Sans CJK SC", "Microsoft YaHei", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR"] {
         assert!(at(system).is_some_and(|i| i < droid), "{system} comes before it");
     }
-    // With kition-fonts next to the repository, the file the editor adds draws a Chinese character.
-    let file = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../../kition-fonts/fonts/droid-sans-fallback/DroidSansFallbackFull.ttf");
+    // With kition-resources next to the repository, the file the editor adds draws a Chinese character.
+    let file =
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../../kition-resources/fonts/droid-sans-fallback/DroidSansFallbackFull.ttf");
     if let Ok(bytes) = std::fs::read(&file) {
         let families = load_font_bytes(bytes);
         assert_eq!(families, ["Droid Sans Fallback"]);
@@ -520,8 +521,8 @@ fn hangul_takes_the_korean_face_and_what_the_chinese_face_draws_stays_in_it() {
     // was tried for it: every syllable showed as a missing-glyph box (regressions/issue-korean-text).
     // The Korean face comes after every other, so it takes nothing from them.
     assert_eq!(FALLBACK_FAMILIES.last(), Some(&"NanumGothic"));
-    // With kition-fonts next to the repository, a page's faces: the two the editor adds.
-    let fonts = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../../kition-fonts/fonts");
+    // With kition-resources next to the repository, a page's faces: the two the editor adds.
+    let fonts = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../../kition-resources/fonts");
     let read = |file: &str| std::fs::read(fonts.join(file)).ok();
     let (Some(droid), Some(nanum)) = (read("droid-sans-fallback/DroidSansFallbackFull.ttf"), read("nanum-gothic/NanumGothic-Regular.ttf")) else {
         return;

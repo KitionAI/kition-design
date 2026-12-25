@@ -1,10 +1,10 @@
-//! What a build takes from the kition-fonts checkout (`build.rs`: Inter) and what the kit brings
+//! What a build takes from the kition-resources checkout (`build.rs`: Inter) and what the kit brings
 //! (`resources.lock.json`) are fonts the renderer draws. Case: `regressions/issue-colr-v1-emoji`.
 #![allow(clippy::unwrap_used, clippy::panic, clippy::indexing_slicing)]
 
 /// Whether a font file's glyphs are colour the renderer does not draw: a `COLR` table without
 /// version 0 layers (only COLR v1 paint graphs) and no bitmap strikes (`sbix`, `CBDT`, `EBDT`).
-/// kition-fonts' Noto Color Emoji is such a font: its outlines are empty, so it draws nothing, and it
+/// kition-resources' Noto Color Emoji is such a font: its outlines are empty, so it draws nothing, and it
 /// takes the place of the system's own Noto Color Emoji (CBDT strikes on Linux), which the system font
 /// scan does not load beside a face of the same name and style.
 fn undrawable_colour_font(bytes: &[u8]) -> bool {
@@ -58,9 +58,9 @@ fn colour_fonts_the_renderer_does_not_draw_are_not_embedded() {
     let fonts: Vec<&str> =
         lock["files"].as_array().unwrap().iter().filter(|file| file.get("license").is_some()).map(|file| file["path"].as_str().unwrap()).collect();
     assert!(fonts.contains(&"fonts/inter/Inter-Variable.ttf"), "{fonts:?}");
-    let checkout = root.join("../kition-fonts");
+    let checkout = root.join("../kition-resources");
     if !checkout.is_dir() {
-        eprintln!("skipped: no kition-fonts checkout beside the repository");
+        eprintln!("skipped: no kition-resources checkout beside the repository");
         return;
     }
     for font in fonts {

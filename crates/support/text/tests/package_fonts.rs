@@ -11,7 +11,7 @@ const NANUM: &str = "nanum-gothic/NanumGothic-Regular.ttf";
 const ARABIC: &str = "noto-sans-arabic/NotoSansArabic-Variable.ttf";
 
 fn read(file: &str) -> Option<Vec<u8>> {
-    let fonts = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../../kition-fonts/fonts");
+    let fonts = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../../kition-resources/fonts");
     std::fs::read(fonts.join(file)).ok()
 }
 
@@ -30,11 +30,11 @@ fn drawn(text: &TextLayout) -> (Vec<String>, usize) {
 #[test]
 fn a_text_asks_for_the_file_of_its_font_and_no_other() {
     let (Some(droid), Some(nanum), Some(arabic)) = (read(DROID), read(NANUM), read(ARABIC)) else {
-        eprintln!("skipped: no kition-fonts checkout beside the repository");
+        eprintln!("skipped: no kition-resources checkout beside the repository");
         return;
     };
     if kition_design_text::INTER.is_none() {
-        eprintln!("skipped: built without kition-fonts");
+        eprintln!("skipped: built without kition-resources");
         return;
     }
     package::fonts_from_package();

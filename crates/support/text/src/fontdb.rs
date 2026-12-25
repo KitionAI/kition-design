@@ -631,7 +631,7 @@ impl FontDb {
     }
 
     /// What a process has that no host brings files to: Inter, and in a test the files of the
-    /// kition-fonts checkout.
+    /// kition-resources checkout.
     fn own() -> Self {
         #[allow(unused_mut)]
         let mut db = Self::inter();
