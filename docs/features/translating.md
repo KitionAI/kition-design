@@ -71,9 +71,9 @@ them (เฟรม, เลเยอร์, คอมโพเนนต์, อ�
 only `other`, and dates read `{day} {month} {year}` with Thai month abbreviations.
 
 The editor draws its interface in Inter and loads Droid Sans Fallback for Chinese, Japanese and
-Korean text (`web/src/main.tsx`); `pnpm engine` copies both faces from a kition-fonts checkout into
-`web/public/resources/fonts` (`web/scripts/build-engine.sh`), and without them the browser's own faces are
-used.
+Korean text (`web/src/main.tsx`); the host lends the page both faces (`resources.lock.json`), and in
+development `pnpm engine` copies them from a kition-fonts checkout into `web/public/resources`
+(`web/scripts/build-engine.sh`). Until a face is there the browser's own are used.
 
 ## Adding a language
 

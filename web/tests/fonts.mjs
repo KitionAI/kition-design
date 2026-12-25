@@ -1,7 +1,7 @@
 // The font files of the editor's package its engine asks for (`packageResources`), with the
 // built engine and no browser:
 //   node tests/fonts.mjs
-// Every file the engine asks for is in the package with its licence; a design in Latin asks for none and
+// Every file the engine asks for is in the kit's lock, and in the package, with its licence; a design in Latin asks for none and
 // one in Chinese or Korean for its own alone. With them Korean text draws real glyphs, each syllable its
 // own, not the missing-glyph box, and Latin, Chinese and Japanese text looks as it does without the
 // Korean face. Needs `pnpm engine`. Prints PASS or FAIL per step.
@@ -10,34 +10,34 @@ import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 const web = fileURLToPath(new URL('..', import.meta.url))
-const fonts = path.join(web, 'public/resources/fonts')
+const lock = JSON.parse(fs.readFileSync(path.join(web, '../resources.lock.json'), 'utf8'))
+/** Where the package has the file the engine names `name`: by its content. */
+const fileAt = (name) => {
+  const file = lock.files.find((file) => file.path === name)
+  return file && path.join(web, 'public/resources', `${file.sha256}${path.extname(name)}`)
+}
 const engineDir = path.join(web, 'public/engine')
-const CHINESE = 'DroidSansFallbackFull.ttf'
-const KOREAN = 'NanumGothic-Regular.ttf'
+const CHINESE = 'fonts/droid-sans-fallback/DroidSansFallbackFull.ttf'
+const KOREAN = 'fonts/nanum-gothic/NanumGothic-Regular.ttf'
 let failed = 0
 const step = (what, ok, detail = '') => {
   if (!ok) failed += 1
   console.log(`${ok ? 'PASS' : 'FAIL'}: ${what}${detail ? ` (${detail})` : ''}`)
 }
 
-const absent = [CHINESE, 'DroidSansFallback-NOTICE.txt', KOREAN, 'NanumGothic-OFL.txt'].filter((file) => !fs.existsSync(path.join(fonts, file)))
+const licence = (name) => lock.files.find((file) => file.path === name)?.license?.text
+const absent = [CHINESE, licence(CHINESE), KOREAN, licence(KOREAN)].filter((file) => !file || !fileAt(file) || !fs.existsSync(fileAt(file)))
 step('every font is in the package, with its licence', absent.length === 0, absent.join(', '))
 
 const { default: prepare, DesignDocument } = await import(pathToFileURL(path.join(engineDir, 'kition_design_kit.js')).href)
 await prepare({ module_or_path: fs.readFileSync(path.join(engineDir, 'kition_design_kit_bg.wasm')) })
 
-/** The font files the engine asks for, by name; the page reads each from its package's `resources/` folder. */
-const FONTS = 'fonts/'
-const names = (paths) => JSON.parse(paths).map((file) => {
-  if (!file.startsWith(FONTS)) throw new Error(`${file} is no font`)
-  return file.slice(FONTS.length)
-})
 /** What the engine asked for, in order; `without` files are told as ones that cannot be read. */
 const asked = []
 const give = (doc, without) => {
-  for (const file of names(doc.packageResources())) {
+  for (const file of JSON.parse(doc.packageResources())) {
     asked.push(file)
-    DesignDocument.addPackageResource(FONTS + file, without.includes(file) ? new Uint8Array(0) : fs.readFileSync(path.join(fonts, file)))
+    DesignDocument.addPackageResource(file, without.includes(file) ? new Uint8Array(0) : fs.readFileSync(fileAt(file)))
   }
 }
 

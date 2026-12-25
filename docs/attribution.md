@@ -44,8 +44,8 @@ Builds embed fonts from the optional kition-fonts build input
 ([KitionAI/kition-fonts](https://github.com/KitionAI/kition-fonts), `KITION_FONTS_DIR`). Its own
 `ATTRIBUTION.md` and license files are authoritative; the packages ship each font's license.
 
-The editor's package carries three files of it, each with its license beside it (`resources/fonts/`, copied by
-`web/scripts/build-engine.sh`): Droid Sans Fallback (Apache-2.0), Nanum Gothic Regular (OFL-1.1,
+The editor draws with three files of it, which its package does not carry: `resources.lock.json` lists
+them, each with its license file, and the host brings both from the packages it names: Droid Sans Fallback (Apache-2.0), Nanum Gothic Regular (OFL-1.1,
 Copyright (c) 2010, NHN Corporation, with Reserved Font Names Nanum and NanumGothic) and Inter
 (OFL-1.1). Droid Sans Fallback is also compiled, unmodified, into the headless executable
 (`bindings/headless/build.rs`).

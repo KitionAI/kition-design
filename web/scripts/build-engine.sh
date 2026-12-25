@@ -17,22 +17,7 @@ export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$repo/target}"
 cd "$repo"
 wasm-pack build bindings/wasm --target web --release --no-typescript --out-dir "$out"
 rm -f "$out/.gitignore" "$out/package.json"
-# The faces the editor needs that the web build does not embed, from the kition-fonts checkout next
-# to the repository (or KITION_FONTS_DIR): Droid Sans Fallback and Nanum Gothic, which the engine
-# asks for once a design has Chinese or Japanese text, or Korean text (never Noto CJK or Source
-# Han), and Inter, the upstream editor's UI face. Everything still runs without them (system faces instead).
-fonts="${KITION_FONTS_DIR:-$repo/../kition-fonts}/fonts"
-fonts_out="$web/public/resources/fonts"
-rm -rf "$fonts_out"
-mkdir -p "$fonts_out"
-copy() { # <dir> <font file> <licence file> <licence name in the package>
-  if [ -f "$fonts/$1/$2" ]; then
-    cp "$fonts/$1/$2" "$fonts_out/"
-    cp "$fonts/$1/$3" "$fonts_out/$4"
-  else
-    echo "warning: no $1/$2 in the kition-fonts checkout at $fonts" >&2
-  fi
-}
-copy droid-sans-fallback DroidSansFallbackFull.ttf NOTICE DroidSansFallback-NOTICE.txt
-copy nanum-gothic NanumGothic-Regular.ttf OFL.txt NanumGothic-OFL.txt
-copy inter Inter-Variable.ttf OFL.txt Inter-OFL.txt
+# The files the kit brings that are not in the engine (kit.json `resources`), and their lock, where a
+# page reads them that no host keeps them for: Inter, and Droid Sans Fallback and Nanum Gothic, which
+# the engine asks for once a design has Chinese or Japanese text, or Korean text.
+node "${KITION_SDK_DIR:-$repo/../kition-sdk}/tools/resources.mjs" folder --kit "$repo" --out "$web/public"

@@ -9,8 +9,8 @@ use kition_design_text::package;
 use kition_kit::KitDocument;
 use serde_json::{Value, json};
 
-const DROID: &str = "DroidSansFallbackFull.ttf";
-const NANUM: &str = "NanumGothic-Regular.ttf";
+const DROID: &str = "droid-sans-fallback/DroidSansFallbackFull.ttf";
+const NANUM: &str = "nanum-gothic/NanumGothic-Regular.ttf";
 const CHINESE: &str = "\u{5b63}\u{5ea6}\u{8ba1}\u{5212} Q3";
 const KOREAN: &str = "\u{c548}\u{b155}";
 
@@ -45,7 +45,7 @@ const SVG: &[u8] =
 
 fn read(file: &str) -> Option<Vec<u8>> {
     let fonts = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../kition-fonts/fonts");
-    ["droid-sans-fallback", "nanum-gothic"].iter().find_map(|folder| std::fs::read(fonts.join(folder).join(file)).ok())
+    std::fs::read(fonts.join(file)).ok()
 }
 
 fn give(file: &str) {

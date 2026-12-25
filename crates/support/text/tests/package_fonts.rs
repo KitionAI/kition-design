@@ -6,12 +6,12 @@
 use kition_design_doc::{TextData, TextStyle};
 use kition_design_text::{TextLayout, family_names, family_styles, has_family, layout, package};
 
-const DROID: &str = "DroidSansFallbackFull.ttf";
-const NANUM: &str = "NanumGothic-Regular.ttf";
+const DROID: &str = "droid-sans-fallback/DroidSansFallbackFull.ttf";
+const NANUM: &str = "nanum-gothic/NanumGothic-Regular.ttf";
 
 fn read(file: &str) -> Option<Vec<u8>> {
     let fonts = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../../kition-fonts/fonts");
-    ["droid-sans-fallback", "nanum-gothic"].iter().find_map(|folder| std::fs::read(fonts.join(folder).join(file)).ok())
+    std::fs::read(fonts.join(file)).ok()
 }
 
 fn laid(characters: &str, font_family: &str) -> TextLayout {
