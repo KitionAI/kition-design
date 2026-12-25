@@ -388,9 +388,10 @@ features:
     priority: P1
     status: partial
     commands: [tool.move, tool.scale, tool.hand, tool.frame, tool.section, tool.slice, tool.rectangle, tool.line, tool.arrow, tool.ellipse, tool.polygon, tool.star, tool.pen, tool.pencil, tool.text, tool.comment, tool.shapeBuilder, tool.set, tool.place, tool.pencilBrush, tool.scaleAnchor, tool.textOnPath, tool.sticky, tool.shape, tool.connector, tool.marker, tool.highlighter, tool.eraser, tool.stamp]
-    paths: [crates/engine/engine/src/cmd/view.rs, crates/engine/engine/src/boards/board.rs, bindings/wasm/src/tools.rs, crates/engine/engine/src/canvas/tools/keys.rs]
+    paths: [crates/engine/engine/src/cmd/view.rs, crates/engine/engine/src/boards/board.rs, bindings/wasm/src/tools.rs, crates/engine/engine/src/canvas/tools/keys.rs, web/src/shell/Toolbar.tsx, web/tests/hand/toolbar.mjs]
     target: "Figma"
     gap: "The engine has these commands; no case yet shows the area working end to end in the editor and surviving save and reopen."
+    cases: [regressions/issue-toolbar-narrow-canvas]
     since: "2026-11-17"
   - id: design.object.layers-api
     title: "Create, read, move and reorder layers by id"

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Every button of the bottom toolbar can be pressed in Kition's smallest window and in the default
+  window with AI Chat open: in a narrow canvas the toolbar wraps, above the help button. Move, Frame,
+  Prototype and Inspect among others were cut off or lay under the help button.
 - A host's steps through the tools (`origin: "system"`) take the parameters and ids `design_commands` lists, on a file that is open too, and answer the same ids. The kit read them as its editor's own calls and refused what the guide shows, such as `node.add`.
 - The summary of a design says what is in it (`2 pages, 40 layers`). It was the size of the picture.
 
