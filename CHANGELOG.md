@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.2.2026122601
+
 - A host's steps through the tools (`origin: "system"`) take the parameters and ids `design_commands` lists, on a file that is open too, and answer the same ids. The kit read them as its editor's own calls and refused what the guide shows, such as `node.add`.
 - The summary of a design says what is in it (`2 pages, 40 layers`). It was the size of the picture.
 - The editor reads the Chinese and Korean fonts once a design has such text, not each time a design
