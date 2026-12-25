@@ -1,4 +1,4 @@
-// The font files of the editor's package its engine asks for (src/engine.ts `packageFonts`), with the
+// The font files of the editor's package its engine asks for (`packageResources`), with the
 // built engine and no browser:
 //   node tests/fonts.mjs
 // Every file the engine asks for is in the package with its licence; a design in Latin asks for none and
@@ -10,7 +10,7 @@ import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 const web = fileURLToPath(new URL('..', import.meta.url))
-const fonts = path.join(web, 'public/fonts')
+const fonts = path.join(web, 'public/resources/fonts')
 const engineDir = path.join(web, 'public/engine')
 const CHINESE = 'DroidSansFallbackFull.ttf'
 const KOREAN = 'NanumGothic-Regular.ttf'
@@ -26,12 +26,18 @@ step('every font is in the package, with its licence', absent.length === 0, abse
 const { default: prepare, DesignDocument } = await import(pathToFileURL(path.join(engineDir, 'kition_design_kit.js')).href)
 await prepare({ module_or_path: fs.readFileSync(path.join(engineDir, 'kition_design_kit_bg.wasm')) })
 
+/** The font files the engine asks for, by name; the page reads each from its package's `resources/` folder. */
+const FONTS = 'fonts/'
+const names = (paths) => JSON.parse(paths).map((file) => {
+  if (!file.startsWith(FONTS)) throw new Error(`${file} is no font`)
+  return file.slice(FONTS.length)
+})
 /** What the engine asked for, in order; `without` files are told as ones that cannot be read. */
 const asked = []
 const give = (doc, without) => {
-  for (const file of JSON.parse(doc.packageFonts())) {
+  for (const file of names(doc.packageResources())) {
     asked.push(file)
-    DesignDocument.addPackageFont(file, without.includes(file) ? new Uint8Array(0) : fs.readFileSync(path.join(fonts, file)))
+    DesignDocument.addPackageResource(FONTS + file, without.includes(file) ? new Uint8Array(0) : fs.readFileSync(path.join(fonts, file)))
   }
 }
 

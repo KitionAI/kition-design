@@ -22,8 +22,8 @@ const KIT_UI = defineKitUi({
 /** The editor's own faces (Inter, upstream's UI font, and the CJK fallback), from the package's folder. */
 function loadFonts() {
   const faces = [
-    new FontFace('Inter', `url(${new URL('./fonts/Inter-Variable.ttf', document.baseURI).href})`, { weight: '100 900' }),
-    new FontFace('Droid Sans Fallback', `url(${new URL('./fonts/DroidSansFallbackFull.ttf', document.baseURI).href})`),
+    new FontFace('Inter', `url(${new URL('./resources/fonts/Inter-Variable.ttf', document.baseURI).href})`, { weight: '100 900' }),
+    new FontFace('Droid Sans Fallback', `url(${new URL('./resources/fonts/DroidSansFallbackFull.ttf', document.baseURI).href})`),
   ]
   for (const face of faces) {
     document.fonts.add(face)

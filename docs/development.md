@@ -87,7 +87,7 @@ built `dist/`, so build them in the checkouts first. The linked install rewrites
 `web/pnpm-lock.yaml`; do not commit that lockfile.
 
 `pnpm engine` (`web/scripts/build-engine.sh`) builds the engine to WebAssembly into
-`web/public/engine/` and copies fonts into `web/public/fonts/`. It needs a C compiler for wasm32
+`web/public/engine/` and copies fonts into `web/public/resources/fonts/`. It needs a C compiler for wasm32
 (Homebrew's llvm `clang` on macOS) for the engine's C dependencies, and takes the fonts from a
 [kition-fonts](https://github.com/KitionAI/kition-fonts) checkout next to this repository (or the
 one `KITION_FONTS_DIR` names). The headless executable takes its Chinese font (Droid Sans Fallback)

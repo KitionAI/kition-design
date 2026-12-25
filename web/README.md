@@ -6,7 +6,7 @@ shows it in an iframe over the Kit UI protocol; the engine (`bindings/wasm`) run
 
 ```sh
 pnpm install
-sh scripts/build-engine.sh   # engine → public/engine, fonts → public/fonts (from ../kition-fonts)
+sh scripts/build-engine.sh   # engine → public/engine, fonts → public/resources/fonts (from ../kition-fonts)
 pnpm dev                     # http://127.0.0.1:5196/dev.html
 pnpm typecheck && pnpm build
 pnpm test:flow               # Chromium and WebKit, through the dev host

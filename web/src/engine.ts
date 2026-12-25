@@ -14,10 +14,6 @@ export function engineManifest(viewer = false): KitModuleManifest {
     module: 'kition_design_kit',
     documentClass: 'DesignDocument',
     ...(viewer ? { setup: [{ method: 'enterViewer', args: [] }] } : {}),
-    // Where the engine's own fonts are that the web build does not embed (build-engine.sh copies them
-    // from kition-fonts): Droid Sans Fallback for Chinese and Japanese text (never Noto CJK or Source
-    // Han) and Nanum Gothic for Korean. It asks for one once text needs it, before it measures that text.
-    packageFonts: new URL('./fonts/', document.baseURI).href,
     commentCommands: COMMENT_COMMANDS,
   }
 }

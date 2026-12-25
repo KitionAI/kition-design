@@ -13,6 +13,32 @@ const DROID: &str = "DroidSansFallbackFull.ttf";
 const NANUM: &str = "NanumGothic-Regular.ttf";
 const CHINESE: &str = "\u{5b63}\u{5ea6}\u{8ba1}\u{5212} Q3";
 const KOREAN: &str = "\u{c548}\u{b155}";
+
+/// The font files a document needs of the kit's package, by name.
+trait FontsWanted {
+    fn fonts_wanted(&self) -> Vec<String>;
+}
+
+impl FontsWanted for DesignDocument {
+    fn fonts_wanted(&self) -> Vec<String> {
+        font_files(self.package_resources())
+    }
+}
+
+/// Those opening a file needs.
+fn fonts_to_open(name: &str, bytes: &[u8]) -> Vec<String> {
+    font_files(DesignDocument::package_resources_to_open(name, bytes))
+}
+
+fn font_files(paths: Vec<String>) -> Vec<String> {
+    paths.iter().map(|path| kition_kit::resources::file_of(kition_kit::resources::FONTS, path).expect("a font of the package").to_owned()).collect()
+}
+
+/// Gives the engine a font file of the kit's package: whether it has something new.
+fn give_font(file: &str, bytes: Vec<u8>) -> bool {
+    DesignDocument::add_package_resource(&format!("{}/{file}", kition_kit::resources::FONTS), bytes)
+}
+
 /// A line centred on x = 100 by its width; its characters are references in the source.
 const SVG: &[u8] =
     br##"<svg xmlns="http://www.w3.org/2000/svg" width="200" height="60"><text x="100" y="40" font-size="20" text-anchor="middle">&#x5b63;&#24230;</text></svg>"##;
@@ -23,13 +49,13 @@ fn read(file: &str) -> Option<Vec<u8>> {
 }
 
 fn give(file: &str) {
-    assert_eq!(DesignDocument::add_package_font(file, read(file).unwrap()), 1, "{file}");
+    assert!(give_font(file, read(file).unwrap()), "{file}");
 }
 
 /// Runs a command as the page's worker does: the fonts it needs are read before it runs.
 fn run(doc: &mut DesignDocument, command: &str, params: Value) -> (Vec<String>, Value) {
     let families = doc.command_fonts(command, &params);
-    let files = doc.package_fonts();
+    let files = doc.fonts_wanted();
     assert_eq!(families.len(), files.len(), "the command waits for each of them");
     files.iter().for_each(|file| give(file));
     (files, doc.execute(command, params).unwrap())
@@ -77,10 +103,10 @@ fn a_design_asks_for_the_fonts_its_text_needs_before_it_measures_it() {
     // A design with Chinese text names the file once it is open, before it is drawn; a picture and
     // the design's own file need nothing to be read.
     package::as_in_a_page();
-    assert_eq!(DesignDocument::package_fonts_to_open("a.kdesign", &file), none);
-    assert_eq!(DesignDocument::package_fonts_to_open("a.png", CHINESE.as_bytes()), none);
+    assert_eq!(fonts_to_open("a.kdesign", &file), none);
+    assert_eq!(fonts_to_open("a.png", CHINESE.as_bytes()), none);
     let opened = DesignDocument::open("a.kdesign", &file).unwrap();
-    assert_eq!(opened.package_fonts(), [DROID]);
+    assert_eq!(opened.fonts_wanted(), [DROID]);
     let without = stored_and_drawn(&opened);
     assert_eq!(without.0, every_font.0, "the boxes are the file's");
     assert!(without.1 != every_font.1);
@@ -89,7 +115,7 @@ fn a_design_asks_for_the_fonts_its_text_needs_before_it_measures_it() {
 
     // An SVG's text is placed by its width while it is read: its font is asked for before that.
     package::as_in_a_page();
-    assert_eq!(DesignDocument::package_fonts_to_open("a.svg", SVG), [DROID]);
+    assert_eq!(fonts_to_open("a.svg", SVG), [DROID]);
     give(DROID);
     assert_eq!(stored_and_drawn(&DesignDocument::open("a.svg", SVG).unwrap()), every_svg);
 
@@ -111,13 +137,13 @@ fn a_design_asks_for_the_fonts_its_text_needs_before_it_measures_it() {
         let families: Vec<String> = doc.command_fonts(command, &params).into_iter().map(|font| font.font_family).collect();
         let of = |file: &&str| if *file == DROID { "Droid Sans Fallback" } else { "NanumGothic" };
         assert_eq!(families, files.iter().map(of).collect::<Vec<_>>(), "{command} {params}");
-        assert_eq!(doc.package_fonts(), files, "{command} {params}");
+        assert_eq!(doc.fonts_wanted(), files, "{command} {params}");
     }
 
     // Another person's text is looked through when it comes.
     package::as_in_a_page();
     let mut mine = DesignDocument::open("a.kdesign", &file).unwrap();
-    assert_eq!(mine.package_fonts(), [DROID]);
+    assert_eq!(mine.fonts_wanted(), [DROID]);
     give(DROID);
     let version = mine.version().unwrap();
     let mut theirs = DesignDocument::open("a.kdesign", &file).unwrap();
@@ -126,7 +152,7 @@ fn a_design_asks_for_the_fonts_its_text_needs_before_it_measures_it() {
     // Their engine asked for it: this one starts again with the Chinese font alone.
     package::as_in_a_page();
     give(DROID);
-    assert_eq!(mine.package_fonts(), none);
+    assert_eq!(mine.fonts_wanted(), none);
     mine.import_changes(&change).unwrap();
-    assert_eq!(mine.package_fonts(), [NANUM]);
+    assert_eq!(mine.fonts_wanted(), [NANUM]);
 }

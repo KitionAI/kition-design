@@ -22,7 +22,7 @@ rm -f "$out/.gitignore" "$out/package.json"
 # asks for once a design has Chinese or Japanese text, or Korean text (never Noto CJK or Source
 # Han), and Inter, the upstream editor's UI face. Everything still runs without them (system faces instead).
 fonts="${KITION_FONTS_DIR:-$repo/../kition-fonts}/fonts"
-fonts_out="$web/public/fonts"
+fonts_out="$web/public/resources/fonts"
 rm -rf "$fonts_out"
 mkdir -p "$fonts_out"
 copy() { # <dir> <font file> <licence file> <licence name in the package>

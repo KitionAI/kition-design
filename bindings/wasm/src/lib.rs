@@ -732,16 +732,16 @@ impl KitDocument for DesignDocument {
         formats
     }
 
-    fn package_fonts(&self) -> Vec<String> {
-        self.fonts_needed()
+    fn package_resources(&self) -> Vec<String> {
+        kition_kit::resources::paths(kition_kit::resources::FONTS, self.fonts_needed())
     }
 
-    fn package_fonts_to_open(name: &str, bytes: &[u8]) -> Vec<String> {
-        fonts::to_open(name, bytes)
+    fn package_resources_to_open(name: &str, bytes: &[u8]) -> Vec<String> {
+        kition_kit::resources::paths(kition_kit::resources::FONTS, fonts::to_open(name, bytes))
     }
 
-    fn add_package_font(file: &str, bytes: Vec<u8>) -> usize {
-        kition_design_text::package::add(file, bytes)
+    fn add_package_resource(path: &str, bytes: Vec<u8>) -> bool {
+        kition_kit::resources::file_of(kition_kit::resources::FONTS, path).is_some_and(|file| kition_design_text::package::add(file, bytes) > 0)
     }
 
     /// Only fonts of the package, in a page: a command measures its text, so it waits for them.

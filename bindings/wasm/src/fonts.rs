@@ -80,7 +80,7 @@ fn svg_text(bytes: &[u8]) -> Cow<'_, str> {
     Cow::Owned(text.into_owned() + &referred)
 }
 
-/// The files opening `name` needs before it is read ([`kition_kit::KitDocument::package_fonts_to_open`]).
+/// The files opening `name` needs before it is read ([`kition_kit::KitDocument::package_resources_to_open`]).
 pub(crate) fn to_open(name: &str, bytes: &[u8]) -> Vec<String> {
     want_for_file(name, bytes);
     package::wanted()
