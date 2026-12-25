@@ -328,8 +328,8 @@ impl Face {
 
     /// Horizontal advance in font units at variation `coords`.
     pub fn advance_at(&self, gid: u32, coords: &Coords) -> f64 {
-        if self.to_come.is_some() {
-            return self.upem * crate::package::guessed_width(gid);
+        if let Some((_, font)) = self.to_come {
+            return self.upem * f64::from(font.room_for(gid)) / 1000.0;
         }
         let key = (gid, coords.clone());
         if let Some(a) = self.advances.lock().unwrap_or_else(std::sync::PoisonError::into_inner).get(&key) {

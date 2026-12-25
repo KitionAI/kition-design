@@ -71,7 +71,11 @@ fn a_text_asks_for_the_file_of_its_font_and_no_other() {
     assert!(package::awaits());
     package::want_for(["\u{4f60}", "\u{c548}\u{b155}"]);
     assert_eq!(package::wanted(), [NANUM]);
+    // What a person types is measured and kept before the font came: the measure is the font's.
+    let typed = [laid("\u{4f60}\u{597d}", "Inter").width, laid("\u{c548}\u{b155}", "Inter").width];
     assert_eq!(package::add(NANUM, nanum), 1);
+    assert_eq!(typed, [laid("\u{4f60}\u{597d}", "Inter").width, laid("\u{c548}\u{b155}", "Inter").width]);
+    assert!(typed[1] < typed[0], "a Korean syllable is narrower than a square: {typed:?}");
     assert_eq!(drawn(&laid("\u{c548}\u{b155}", "Inter")), (vec!["NanumGothic".into()], 2));
     assert!(!package::awaits() && package::wanted().is_empty());
 }

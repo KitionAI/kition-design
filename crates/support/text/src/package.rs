@@ -2,11 +2,12 @@
 //! Chinese and Japanese and Nanum Gothic for Korean, 5.8 MB together (Kition platform E9c). The
 //! engine knows their names, their characters and their measures before it has them, picks a face as
 //! if it had both, and asks for the file of the one a text needs ([`wanted`]). Until it came the text
-//! takes a guessed room and is not drawn.
+//! takes the room the file gives nearly all of its characters ([`PackagedFont::room_for`]) and is not
+//! drawn.
 //!
-//! A text that sizes itself keeps its measured box in the design, so nothing that is stored may be
-//! measured with a guess: [`want_for`] finds what a command's text, or a file about to be opened,
-//! needs before it is measured.
+//! A text that sizes itself keeps its measured box in the design, so what is stored by a command, or
+//! read from another app's file, waits for the file itself: [`want_for`] finds what a command's text,
+//! or a file about to be opened, needs before it is measured. A person's typing does not wait.
 
 use std::collections::BTreeSet;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -70,12 +71,6 @@ fn files() -> MutexGuard<'static, Package> {
 /// A text is measured or drawn with the font at `at`, whose file is still to come.
 pub(crate) fn want(at: usize) {
     files().want(at);
-}
-
-/// The width a character gets until its font came, in ems: a full one for the scripts whose
-/// characters fill a square, half a one for the others.
-pub(crate) fn guessed_width(c: u32) -> f64 {
-    if c >= 0x1100 && !(0xFF61..=0xFFDC).contains(&c) { 1.0 } else { 0.5 }
 }
 
 /// The files of the package that text needs and that have not come, by name.
