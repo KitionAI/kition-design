@@ -13,7 +13,6 @@ export function engineManifest(viewer = false): KitModuleManifest {
     base: new URL('./engine/', document.baseURI).href,
     module: 'kition_design_kit',
     documentClass: 'DesignDocument',
-    locked: true,
     ...(viewer ? { setup: [{ method: 'enterViewer', args: [] }] } : {}),
     commentCommands: COMMENT_COMMANDS,
   }
