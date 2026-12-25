@@ -1,4 +1,5 @@
-//! The font database: embedded kition-fonts faces plus (on desktop) the system's fonts.
+//! The font database: Inter, compiled in, the kit's other fonts ([`crate::package`]) and, in a native
+//! process that asks for them, the system's.
 
 use std::collections::{BTreeMap, HashMap};
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
@@ -15,14 +16,7 @@ use kition_fontbook::PackagedFont;
 
 use crate::color::{ColorLayer, Rasters};
 
-/// A font from the optional kition-fonts build input (empty unless built with `KITION_FONTS_DIR`).
-pub struct KitionFont {
-    pub family: &'static str,
-    pub style: &'static str,
-    pub bytes: &'static [u8],
-}
-
-include!(concat!(env!("OUT_DIR"), "/kition_fonts.rs"));
+include!(concat!(env!("OUT_DIR"), "/inter.rs"));
 
 #[derive(Clone)]
 pub enum FontBytes {
@@ -245,8 +239,8 @@ impl Face {
             strike_pos: shipped.strike_pos,
             shaper: None,
             gsub_features: Vec::new(),
-            axes: Vec::new(),
-            instances: Vec::new(),
+            axes: shipped.axes(),
+            instances: shipped.instances(),
             track: Vec::new(),
             charmap: HashMap::new(),
             to_come: Some((at, font)),
@@ -521,12 +515,10 @@ fn names(f: &skrifa::FontRef) -> (Option<String>, Option<String>) {
 }
 
 /// Families tried, in order, for characters a text's own font lacks. Droid Sans Fallback, a file of
-/// the package in a page (no system fonts there: [`crate::package`]), draws Chinese and Japanese after the
-/// platforms' own CJK faces. The symbol fonts come after the text faces: Apple Symbols (macOS),
+/// the kit ([`crate::package`]), draws Chinese and Japanese after the platforms' own CJK faces. The symbol fonts come after the text faces: Apple Symbols (macOS),
 /// Segoe UI Symbol (Windows) and the Noto symbol and math fonts (Linux), for signs such as ⌖ and ⤒
-/// that no text face has. Nanum Gothic, kition-fonts' Korean face (built into a native engine, a file
-/// of the package in a page), is last: it draws the Hangul no other face has, and what the others
-/// draw stays in them.
+/// that no text face has. Nanum Gothic, the kit's Korean face, is last: it draws the Hangul no other
+/// face has, and what the others draw stays in them.
 const FALLBACK_FAMILIES: [&str; 31] = [
     "Inter",
     "Helvetica Neue",
@@ -605,7 +597,7 @@ static SCANNED: OnceLock<()> = OnceLock::new();
 #[cfg(not(target_arch = "wasm32"))]
 static SCANS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
 
-/// The process-wide font database (embedded fonts loaded on first use; system fonts indexed first
+/// The process-wide font database (the kit's own fonts loaded on first use; system fonts indexed first
 /// when [`scan_system_fonts_on_demand`] was called).
 pub fn db() -> &'static RwLock<FontDb> {
     if ON_DEMAND.load(Ordering::Relaxed) {
@@ -615,34 +607,41 @@ pub fn db() -> &'static RwLock<FontDb> {
 }
 
 pub(crate) fn raw_db() -> &'static RwLock<FontDb> {
-    DB.get_or_init(|| {
-        let mut db = FontDb::embedded(|_| true);
-        // In a page the two large fonts are files of the package, read once a text needs them.
-        if cfg!(target_arch = "wasm32") {
-            db.add_package();
-        }
-        RwLock::new(db)
-    })
+    DB.get_or_init(|| RwLock::new(if crate::package::in_use() { FontDb::of_kit() } else { FontDb::own() }))
 }
 
 impl FontDb {
-    /// The fonts compiled in, of the families `keeps` answers true for.
-    pub(crate) fn embedded(keeps: impl Fn(&KitionFont) -> bool) -> Self {
+    /// Inter, which is compiled in.
+    fn inter() -> Self {
         let mut db = FontDb::default();
-        for f in KITION_FONTS.iter().filter(|f| keeps(f)) {
-            if let Some(face) = Face::from_bytes(FontBytes::Static(f.bytes), 0, Some(f.family), Some(f.style)) {
-                db.add(face);
-            }
+        if let Some(face) = INTER.and_then(|bytes| Face::from_bytes(FontBytes::Static(bytes), 0, Some("Inter"), Some("Regular"))) {
+            db.add(face);
         }
         db
     }
 
-    /// The fonts of the package, their files still to come.
-    pub(crate) fn add_package(&mut self) {
-        crate::package::IN_USE.store(true, Ordering::Relaxed);
+    /// What a page and the headless program draw with: Inter and the kit's other fonts, their files
+    /// still to come.
+    pub(crate) fn of_kit() -> Self {
+        let mut db = Self::inter();
         for (at, shipped) in crate::package::PACKAGE.iter().enumerate() {
-            self.add(Face::to_come(at, shipped));
+            db.add(Face::to_come(at, shipped));
         }
+        db
+    }
+
+    /// What a process has that no host brings files to: Inter, and in a test the files of the
+    /// kition-fonts checkout.
+    fn own() -> Self {
+        #[allow(unused_mut)]
+        let mut db = Self::inter();
+        #[cfg(any(test, feature = "testing"))]
+        for (font, bytes) in crate::package::checkout() {
+            if let Some(face) = Face::from_bytes(FontBytes::Static(bytes), 0, Some(font.family), Some(font.style)) {
+                db.add(face);
+            }
+        }
+        db
     }
 
     /// The font at `at` in the package came: its face takes the place of the one that stood for it.
@@ -1275,13 +1274,13 @@ pub fn load_font_bytes(bytes: Vec<u8>) -> Vec<String> {
 }
 
 /// `KITION_DESIGN_NO_SYSTEM_FONTS` is set (and not `0`), or the process opted out
-/// ([`opt_out_of_system_fonts`]): renders use only the embedded fonts.
+/// ([`opt_out_of_system_fonts`]): renders use only the kit's own fonts.
 #[cfg(not(target_arch = "wasm32"))]
 fn system_fonts_opted_out() -> bool {
     OPTED_OUT.load(Ordering::Relaxed) || std::env::var_os("KITION_DESIGN_NO_SYSTEM_FONTS").is_some_and(|v| !v.is_empty() && v != "0")
 }
 
-/// Use only the embedded fonts for the rest of the process, as `KITION_DESIGN_NO_SYSTEM_FONTS` does
+/// Use only the kit's own fonts for the rest of the process, as `KITION_DESIGN_NO_SYSTEM_FONTS` does
 /// (headless runs with `--no-system-fonts`): no call scans the system fonts after this.
 pub fn opt_out_of_system_fonts() {
     OPTED_OUT.store(true, Ordering::Relaxed);

@@ -4,15 +4,20 @@ version.workspace = true
 publish = false
 edition.workspace = true
 license.workspace = true
-description = "Kition Design text: font database (embedded kition-fonts + system fonts), shaping, line layout, glyph outlines"
+description = "Kition Design text: font database (the kit's fonts + system fonts), shaping, line layout, glyph outlines"
 
 [lints]
 workspace = true
 
+[features]
+# The files of the kit's fonts, read from the kition-fonts checkout `KITION_FONTS_DIR` names (or the one
+# beside the repository), for the tests of the crates that draw text.
+testing = []
+
 [dependencies]
 kition-design-geom = { workspace = true }
 kition-design-doc = { workspace = true }
-# The fonts of the kit's package, known before their files are read.
+# The kit's fonts, known before their files are read.
 kition-fontbook = { workspace = true }
 skrifa = { workspace = true }
 harfrust = { workspace = true }
@@ -20,6 +25,9 @@ harfrust = { workspace = true }
 png = { workspace = true }
 unicode-bidi = { workspace = true }
 unicode-segmentation = { workspace = true }
+
+[dev-dependencies]
+serde_json = { workspace = true }
 
 # Fonts that font managers (RightFont, FontBase, Typeface) activate without copying them into a font
 # folder are known only to Core Text. Its safe wrappers list every available font's file (Core Text

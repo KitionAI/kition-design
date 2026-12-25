@@ -36,6 +36,8 @@ kition-fontbook = { git = "https://github.com/KitionAI/kition-sdk", rev = "f3dc5
 kition-media-playback = { git = "https://github.com/KitionAI/kition-sdk", rev = "f3dc504d4378b342100db0bffa99a5fab1244fea" }
 kition-media-assembly = { git = "https://github.com/KitionAI/kition-sdk", rev = "f3dc504d4378b342100db0bffa99a5fab1244fea" }
 kition-headless = { git = "https://github.com/KitionAI/kition-sdk", rev = "f3dc504d4378b342100db0bffa99a5fab1244fea" }
+# The files the kit brings, beside the program a build writes.
+kition-resources = { git = "https://github.com/KitionAI/kition-sdk", rev = "f3dc504d4378b342100db0bffa99a5fab1244fea" }
 # The Kition document file (`mimetype`, `meta.json`, `content.json`): the `.kdesign` container.
 kition-container = { git = "https://github.com/KitionAI/kition-sdk", rev = "f3dc504d4378b342100db0bffa99a5fab1244fea" }
 # The shared document types: every colour is `kdm.Color` (stored, read and taken by commands).

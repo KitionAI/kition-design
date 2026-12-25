@@ -1,8 +1,8 @@
-//! The fonts that are files of the kit's package in a page (Kition platform E9c,
-//! [`kition_design_text::package`]): which of them the design's text needs, asked for before
-//! anything is measured with them. A text that sizes itself keeps its measured box in the file, so
-//! a command's text, and a file whose reader measures text, are looked through first. Natively every
-//! font is compiled in, and all of this answers nothing.
+//! The kit's fonts that are files its host brings (Kition platform E9c,
+//! [`kition_design_text::package`]), to a page and to the headless program: which of them the design's
+//! text needs, asked for before anything is measured with them. A text that sizes itself keeps its
+//! measured box in the file, so a command's text, and a file whose reader measures text, are looked
+//! through first.
 
 use std::borrow::Cow;
 
@@ -101,7 +101,7 @@ impl DesignDocument {
     }
 
     /// Asks for the files the text of `command` needs, before it runs and measures it; answers their
-    /// families, so the page has the command wait for them.
+    /// families, so the command waits for them.
     pub(crate) fn want_command_fonts(command: &str, params: &Value) -> Vec<&'static str> {
         if !package::awaits() {
             return Vec::new();
@@ -121,11 +121,10 @@ impl DesignDocument {
         if command == "command.batch" {
             for step in params.get("commands").and_then(Value::as_array).into_iter().flatten() {
                 if let (Some(command), Some(params)) = (step.get("command").and_then(Value::as_str), step.get("params")) {
-                    families.extend(Self::want_command_fonts(command, params));
+                    let more = Self::want_command_fonts(command, params);
+                    families.extend(more.into_iter().filter(|family| !families.contains(family)).collect::<Vec<_>>());
                 }
             }
-            families.sort_unstable();
-            families.dedup();
         }
         families
     }

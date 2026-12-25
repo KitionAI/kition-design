@@ -1,5 +1,6 @@
-# Local builds pick up the optional kition-fonts checkout next to this repo. When the directory is
-# missing the build warns and carries on with system fonts.
+# The kition-fonts checkout next to this repository: a build takes Inter from it and puts the fonts the kit
+# brings beside the headless program (each build script warns and continues without it), and the tests
+# that draw text read them there.
 [env]
 KITION_FONTS_DIR = { value = "../kition-fonts", relative = true }
 

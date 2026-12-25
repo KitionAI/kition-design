@@ -174,8 +174,8 @@ each.
 
 | | Figma | Kition Design |
 |---|---|---|
-| Local fonts | yes (font helper / desktop app) | no: the kit lays out text with the faces built into it and, in a page, the font files of its own package that the design needs, never the machine's fonts (`bindings/wasm/src/lib.rs`) |
-| Bundled/shared fonts | Google Fonts in the cloud | optional `KITION_FONTS_DIR` build input (KitionAI/kition-fonts) |
+| Local fonts | yes (font helper / desktop app) | no: the kit lays out text with Inter and the font files it brings that the design needs, never the machine's fonts (`crates/support/text/src/package.rs`) |
+| Bundled/shared fonts | Google Fonts in the cloud | the files `resources.lock.json` lists (from KitionAI/kition-fonts) |
 | Variable fonts | yes | yes (axes, named instances, per-range axis values) |
 | Missing-font replacement on open | yes | listed, not replaced: the editor's Missing fonts dialog lists them (`query('missingFonts')`, `web/src/dialogs/FileDialogs.tsx`), and their text draws in a fallback font |
 

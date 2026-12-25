@@ -19,4 +19,5 @@ kition-design-pathops = { workspace = true }
 thiserror = { workspace = true }
 
 [dev-dependencies]
+kition-design-text = { workspace = true, features = ["testing"] }
 roxmltree = "0.21"

@@ -278,8 +278,8 @@ fn content(doc: &Document, page: NodeId) -> Option<Rect> {
 }
 
 /// `file.render`: the view the call names, at its scale within its size budget. Pure: it reads the
-/// design and the call alone, and draws on the calling thread (one band) with the fonts built into
-/// the kit, so the same call answers the same bytes whatever the editor shows and however many
+/// design and the call alone, and draws on the calling thread (one band) with the kit's own
+/// fonts, so the same call answers the same bytes whatever the editor shows and however many
 /// threads the host runs.
 fn render(doc: &DesignDocument, params: &Value) -> Result<Value, String> {
     let ds = doc.ds()?;

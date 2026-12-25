@@ -5,28 +5,22 @@
 //! `.kdesign` embeds its KDM state, `kition_design::DesignFiles`). It never shows a window, and the
 //! engine never reads or writes files on the agent's behalf (commands run confined to no folder).
 //!
-//! It lays out and draws text with the fonts built into it alone (`kition_design_kit::pin_fonts`,
-//! and the Chinese font `build.rs` compiles in):
-//! never the machine's fonts nor a font folder named in the environment, so a preview and a text
-//! layer's size are the same on every machine for the same build.
+//! It lays out and draws text with Inter, which is compiled in, and with the files the kit brings
+//! (`resources.lock.json`), asked of the host once a text needs one, as a page does: never with the
+//! machine's fonts, so a preview and a text layer's size are the same on every machine for the same build.
 
 use std::process::ExitCode;
 use std::sync::Arc;
 
 use kition_headless::{FileIdentity, Headless, KitInfo};
 
-// `CHINESE_FONT`: the font file the build compiled in, if it had one.
-include!(concat!(env!("OUT_DIR"), "/font.rs"));
-
 fn main() -> ExitCode {
-    kition_design_kit::pin_fonts();
-    if let Some(font) = CHINESE_FONT {
-        kition_design_kit::add_font(font);
-    }
+    kition_design_kit::fonts_from_package();
     kition_design_kit::serve_agents();
     // No host keeps attachments for this process: what it writes carries its images' bytes.
     kition_design_format::package_every_file(true);
     let built = KitInfo::from_manifest(include_str!("../../../kit.json"), kition_design_kit::SANDBOXED, kition_design_kit::EDITOR_STATE)
+        .and_then(|kit| kit.with_resources(include_str!("../../../resources.lock.json")))
         .and_then(|kit| kition_design::DesignFiles::new().map(|files| (kit, files)));
     let (kit, files) = match built {
         Ok(built) => built,

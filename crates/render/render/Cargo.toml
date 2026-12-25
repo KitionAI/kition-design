@@ -25,3 +25,6 @@ log = { workspace = true }
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 rayon = "1"
+
+[dev-dependencies]
+kition-design-text = { workspace = true, features = ["testing"] }

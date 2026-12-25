@@ -75,7 +75,8 @@ fn installed_families_are_not_listed() {
 #[test]
 fn a_family_found_only_by_the_system_scan_is_not_missing() {
     kition_design_text::scan_system_fonts();
-    let embedded: Vec<String> = kition_design_text::KITION_FONTS.iter().map(|f| f.family.to_lowercase()).collect();
+    let of_kit = kition_design_text::package::checkout().iter().map(|(font, _)| font.family.to_lowercase());
+    let embedded: Vec<String> = of_kit.chain(["inter".to_owned()]).collect();
     let Some(family) = kition_design_text::family_names().into_iter().find(|f| !embedded.contains(&f.to_lowercase())) else {
         eprintln!("skipped: no system fonts on this machine");
         return;
@@ -223,9 +224,9 @@ fn fonts_load_from_files_and_rescans_report_new_families() {
     assert!(s.execute("text.loadFont", &json!({"data": "bm90IGEgZm9udA=="})).is_err(), "not a font file");
     assert!(s.execute("text.loadFont", &json!({"data": "%%%"})).is_err());
     assert!(s.execute("text.loadFont", &json!({"path": "no-such-dir/x.ttf"})).is_err());
-    if let Some(f) = kition_design_text::KITION_FONTS.first() {
+    if let Some(inter) = kition_design_text::INTER {
         use base64::Engine as _;
-        let data = base64::engine::general_purpose::STANDARD.encode(f.bytes);
+        let data = base64::engine::general_purpose::STANDARD.encode(inter);
         let r = s.execute("text.loadFont", &json!({"data": data})).unwrap();
         assert_eq!(r["families"].as_array().map(Vec::len), Some(1));
     }

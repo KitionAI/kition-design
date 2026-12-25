@@ -1,7 +1,7 @@
-//! Chinese, Japanese and Korean text an agent sets comes out as itself (regressions/
-//! issue-headless-cjk-text): the `kition-design` executable carries the fonts the editor gives its
-//! engine for it (`bindings/headless/build.rs`). Through the kits' MCP server's tools on the
-//! executable, as an agent calls them. Needs the kition-fonts checkout the executable was built with.
+//! Chinese, Japanese, Korean and Arabic text an agent sets comes out as itself (regressions/
+//! issue-headless-cjk-text): the `kition-design` executable draws it with the files the kit brings, as
+//! the editor does (`bindings/headless/build.rs` puts them beside it). Through the kits' MCP server's
+//! tools on the executable, as an agent calls them. Needs the kition-fonts checkout.
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::indexing_slicing)]
 
 use std::path::PathBuf;
@@ -10,8 +10,8 @@ use kition_kits::tools::{self, CallOptions};
 use kition_kits::{KitDefinition, KitManager};
 use serde_json::{Value, json};
 
-/// Simplified Chinese the Japanese fonts lack, then traditional Chinese, Japanese and Korean.
-const TEXT: [&str; 8] = ["们", "发", "门", "體", "図", "あ", "안", "녕"];
+/// Simplified Chinese the Japanese fonts lack, then traditional Chinese, Japanese, Korean and Arabic.
+const TEXT: [&str; 9] = ["们", "发", "门", "體", "図", "あ", "안", "녕", "م"];
 /// Characters no font has: each is the same missing-glyph box.
 const NOTHING: [&str; 2] = ["\u{F8F0}", "\u{F8F1}"];
 
@@ -62,7 +62,7 @@ impl Desk {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn an_agent_draws_chinese_japanese_and_korean_text() {
+async fn an_agent_draws_chinese_japanese_korean_and_arabic_text() {
     let desk = Desk::new();
     let [nothing, other] = [desk.drawn(NOTHING[0]).await, desk.drawn(NOTHING[1]).await];
     assert!(nothing == other, "the control: one box for what no font has");

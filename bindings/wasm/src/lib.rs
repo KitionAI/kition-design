@@ -744,7 +744,7 @@ impl KitDocument for DesignDocument {
         kition_kit::resources::file_of(kition_kit::resources::FONTS, path).is_some_and(|file| kition_design_text::package::add(file, bytes) > 0)
     }
 
-    /// Only fonts of the package, in a page: a command measures its text, so it waits for them.
+    /// Only the kit's fonts: a command measures its text, so it waits for them.
     fn command_fonts(&self, command: &str, params: &Value) -> Vec<kition_kit::fonts::FontUse> {
         Self::want_command_fonts(command, params).into_iter().map(kition_kit::fonts::FontUse::family).collect()
     }
@@ -932,18 +932,9 @@ kition_kit::export_kit_document!(DesignDocument as "DesignDocument");
 kition_kit::export_comment_members!(__kition_kit_export::WebDocument as "DesignDocument");
 kition_kit::export_kit_tools!(DesignDocument as "DesignDocument");
 
-/// Lays out and draws text with the fonts built into the kit alone (the kition-fonts faces the
-/// build embeds), never the machine's: what the headless kit does, so its previews and text sizes
-/// do not depend on the machine it runs on.
-pub fn pin_fonts() {
-    kition_design_text::opt_out_of_system_fonts();
-}
-
-/// Adds a font file's faces for text the embedded faces do not cover, in a native build (a page
-/// reads its package's files, [`fonts`]); answers how many families it added.
-pub fn add_font(bytes: &[u8]) -> usize {
-    kition_design_text::fontdb::load_font_bytes(bytes.to_vec()).len()
-}
+/// Has this process draw with Inter and the files its host brings, as a page does, and never with the
+/// machine's fonts: what the headless program does before it serves.
+pub use kition_design_text::package::fonts_from_package;
 
 impl DesignDocument {
     /// The design's file as a host saves it ([`KitDocument::save`]), for code that holds the

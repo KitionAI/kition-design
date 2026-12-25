@@ -2,7 +2,7 @@
 // built engine and no browser:
 //   node tests/fonts.mjs
 // Every file the engine asks for is in the kit's lock, and in the package, with its licence; a design in Latin asks for none and
-// one in Chinese or Korean for its own alone. With them Korean text draws real glyphs, each syllable its
+// one in Chinese, Korean or Arabic for its own alone. With them Korean text draws real glyphs, each syllable its
 // own, not the missing-glyph box, and Latin, Chinese and Japanese text looks as it does without the
 // Korean face. Needs `pnpm engine`. Prints PASS or FAIL per step.
 import fs from 'node:fs'
@@ -19,6 +19,7 @@ const fileAt = (name) => {
 const engineDir = path.join(web, 'public/engine')
 const CHINESE = 'fonts/droid-sans-fallback/DroidSansFallbackFull.ttf'
 const KOREAN = 'fonts/nanum-gothic/NanumGothic-Regular.ttf'
+const ARABIC = 'fonts/noto-sans-arabic/NotoSansArabic-Variable.ttf'
 let failed = 0
 const step = (what, ok, detail = '') => {
   if (!ok) failed += 1
@@ -26,7 +27,7 @@ const step = (what, ok, detail = '') => {
 }
 
 const licence = (name) => lock.files.find((file) => file.path === name)?.license?.text
-const absent = [CHINESE, licence(CHINESE), KOREAN, licence(KOREAN)].filter((file) => !file || !fileAt(file) || !fs.existsSync(fileAt(file)))
+const absent = [CHINESE, KOREAN, ARABIC].flatMap((name) => [name, licence(name)]).filter((file) => !file || !fileAt(file) || !fs.existsSync(fileAt(file)))
 step('every font is in the package, with its licence', absent.length === 0, absent.join(', '))
 
 const { default: prepare, DesignDocument } = await import(pathToFileURL(path.join(engineDir, 'kition_design_kit.js')).href)
@@ -94,6 +95,9 @@ step('without the Korean face each syllable is the same box', alone.status === 0
 step('with it each syllable is its own glyph', !same(glyphs[0], glyphs[1]) && !same(glyphs[0], box) && !same(glyphs[1], box))
 const first = spawnSync(process.execPath, [fileURLToPath(import.meta.url), 'first'], { encoding: 'utf8' })
 step('the first command of a new engine waits for its font and measures with it', first.status === 0, /\((.*)\)/.exec(first.stdout)?.[1])
+const arabic = ['\u0645', '\u0631'].map((text) => picture(text))
+step('Arabic text asks for its own', asked.join() === [CHINESE, KOREAN, ARABIC].join(), asked.join(', '))
+step('each of its letters is its own glyph', !same(arabic[0], arabic[1]) && arabic.every((picture) => !same(picture, box)))
 step('Latin, Chinese and Japanese text looks as it did', others.every((text, i) => same(picture(text), before[i])))
 
 if (failed) {

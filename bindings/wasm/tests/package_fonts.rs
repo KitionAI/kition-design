@@ -1,4 +1,4 @@
-//! The page has the kit's large fonts as files (Kition platform E9c): a design asks for the file its
+//! The kit's large fonts are files its host brings (Kition platform E9c): a design asks for the file its
 //! text needs, before anything is measured with it, since a text that sizes itself keeps its measured
 //! box in the design (regressions/issue-package-fonts). A test binary of its own, in one test: the
 //! fonts are the process's.
@@ -11,6 +11,7 @@ use serde_json::{Value, json};
 
 const DROID: &str = "droid-sans-fallback/DroidSansFallbackFull.ttf";
 const NANUM: &str = "nanum-gothic/NanumGothic-Regular.ttf";
+const ARABIC: &str = "noto-sans-arabic/NotoSansArabic-Variable.ttf";
 const CHINESE: &str = "\u{5b63}\u{5ea6}\u{8ba1}\u{5212} Q3";
 const KOREAN: &str = "\u{c548}\u{b155}";
 
@@ -74,7 +75,7 @@ fn stored_and_drawn(doc: &DesignDocument) -> (Vec<Value>, Vec<u8>) {
 
 #[test]
 fn a_design_asks_for_the_fonts_its_text_needs_before_it_measures_it() {
-    if read(DROID).is_none() || read(NANUM).is_none() || kition_design_text::KITION_FONTS.is_empty() {
+    if read(DROID).is_none() || read(NANUM).is_none() || kition_design_text::INTER.is_none() {
         eprintln!("skipped: no kition-fonts checkout beside the repository, or built without it");
         return;
     }
@@ -87,7 +88,7 @@ fn a_design_asks_for_the_fonts_its_text_needs_before_it_measures_it() {
     };
 
     // What an engine with every font from the start makes.
-    package::as_in_a_page();
+    package::fonts_from_package();
     [DROID, NANUM].into_iter().for_each(give);
     let (mut every, _) = write(&["Quarterly report", CHINESE]);
     let every_font = stored_and_drawn(&every);
@@ -95,14 +96,14 @@ fn a_design_asks_for_the_fonts_its_text_needs_before_it_measures_it() {
     let every_svg = stored_and_drawn(&DesignDocument::open("a.svg", SVG).unwrap());
 
     // Latin text needs none of them; Chinese brings its file and no other, before it is measured.
-    package::as_in_a_page();
+    package::fonts_from_package();
     let (doc, files) = write(&["Quarterly report", CHINESE]);
     assert_eq!(files, [vec![], vec![DROID.to_owned()]]);
     assert_eq!(stored_and_drawn(&doc), every_font);
 
     // A design with Chinese text names the file once it is open, before it is drawn; a picture and
     // the design's own file need nothing to be read.
-    package::as_in_a_page();
+    package::fonts_from_package();
     assert_eq!(fonts_to_open("a.kdesign", &file), none);
     assert_eq!(fonts_to_open("a.png", CHINESE.as_bytes()), none);
     let opened = DesignDocument::open("a.kdesign", &file).unwrap();
@@ -114,7 +115,7 @@ fn a_design_asks_for_the_fonts_its_text_needs_before_it_measures_it() {
     assert_eq!(stored_and_drawn(&opened), every_font);
 
     // An SVG's text is placed by its width while it is read: its font is asked for before that.
-    package::as_in_a_page();
+    package::fonts_from_package();
     assert_eq!(fonts_to_open("a.svg", SVG), [DROID]);
     give(DROID);
     assert_eq!(stored_and_drawn(&DesignDocument::open("a.svg", SVG).unwrap()), every_svg);
@@ -123,25 +124,29 @@ fn a_design_asks_for_the_fonts_its_text_needs_before_it_measures_it() {
     let data = |bytes: &[u8]| base64::Engine::encode(&base64::engine::general_purpose::STANDARD, bytes);
     let cases = [
         ("file.import", json!({ "name": "a.svg", "data": data(SVG) }), vec![DROID]),
-        ("file.import", json!({ "name": "a.fig", "data": data(b"any") }), vec![DROID, NANUM]),
+        ("file.import", json!({ "name": "a.fig", "data": data(b"any") }), vec![DROID, ARABIC, NANUM]),
         ("file.import", json!({ "name": "a.png", "data": data(b"any") }), vec![]),
         ("command.batch", json!({ "commands": [{ "command": "text.add", "params": { "text": KOREAN } }] }), vec![NANUM]),
-        ("command.batch", json!({ "commands": [{ "command": "library.place", "params": { "id": 1 } }] }), vec![DROID, NANUM]),
+        ("command.batch", json!({ "commands": [{ "command": "library.place", "params": { "id": 1 } }] }), vec![DROID, ARABIC, NANUM]),
         ("model.batch", json!({ "ops": [{ "op": "set", "id": "a", "props": { "text": KOREAN } }] }), vec![NANUM]),
         ("text.style", json!({ "fontFamily": "NanumGothic" }), vec![NANUM]),
         ("node.set", json!({ "id": 1, "name": "Caf\u{e9} \u{2014} \u{201C}x\u{201D}" }), vec![]),
     ];
     for (command, params, files) in cases {
-        package::as_in_a_page();
+        package::fonts_from_package();
         let doc = DesignDocument::create("Fonts.kdesign", 400, 300).unwrap();
         let families: Vec<String> = doc.command_fonts(command, &params).into_iter().map(|font| font.font_family).collect();
-        let of = |file: &&str| if *file == DROID { "Droid Sans Fallback" } else { "NanumGothic" };
+        let of = |file: &&str| match *file {
+            DROID => "Droid Sans Fallback",
+            ARABIC => "Noto Sans Arabic",
+            _ => "NanumGothic",
+        };
         assert_eq!(families, files.iter().map(of).collect::<Vec<_>>(), "{command} {params}");
         assert_eq!(doc.fonts_wanted(), files, "{command} {params}");
     }
 
     // Another person's text is looked through when it comes.
-    package::as_in_a_page();
+    package::fonts_from_package();
     let mut mine = DesignDocument::open("a.kdesign", &file).unwrap();
     assert_eq!(mine.fonts_wanted(), [DROID]);
     give(DROID);
@@ -150,7 +155,7 @@ fn a_design_asks_for_the_fonts_its_text_needs_before_it_measures_it() {
     theirs.execute("text.add", json!({ "text": KOREAN, "x": 20, "y": 120 })).unwrap();
     let change = theirs.export_changes(&version).unwrap();
     // Their engine asked for it: this one starts again with the Chinese font alone.
-    package::as_in_a_page();
+    package::fonts_from_package();
     give(DROID);
     assert_eq!(mine.fonts_wanted(), none);
     mine.import_changes(&change).unwrap();

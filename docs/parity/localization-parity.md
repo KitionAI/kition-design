@@ -46,8 +46,8 @@ browser's page translation. Text *content* in any script is supported by both ap
   as the plural).
 - **Script support in documents:** Unicode bidi with Arabic shaping and mirrored brackets in text
   layers; right-to-left list markers and indents. Devanagari shapes through harfrust. Characters a
-  text's own font lacks are drawn by Droid Sans Fallback (Chinese, Japanese) and Nanum Gothic
-  (Korean; Regular only, so bold Korean text is not bolder), which the package carries. No vertical
+  text's own font lacks are drawn by Droid Sans Fallback (Chinese, Japanese), Noto Sans Arabic and Nanum
+  Gothic (Korean; Regular only, so bold Korean text is not bolder), files the kit brings. No vertical
   text (Figma has none either).
 - **Script support in the UI:** the editor is HTML, so the browser lays out and draws its text;
   its own faces are Inter and, for Chinese, Japanese and Korean, Droid Sans Fallback, which

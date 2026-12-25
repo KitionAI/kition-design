@@ -16,7 +16,8 @@
     "editorState": ["/page", "/tree", "/background", "/area", "/initialArea", "/contentArea", "/selection", "/selectionArea", "/tool", "/editing", "/textEdit", "/vectorEdit", "/interaction", "/hover", "/contentRevision"]
   },
   "resources": {
-    "kit": ["fonts/inter", "fonts/droid-sans-fallback", "fonts/nanum-gothic"]
+    "kit": ["fonts/inter", "fonts/droid-sans-fallback", "fonts/nanum-gothic"],
+    "use": ["fonts/noto-sans-arabic"]
   },
   "formats": [
     {

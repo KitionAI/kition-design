@@ -1,7 +1,7 @@
 //! Kition Design text: fonts, shaping and layout.
 //!
-//! Fonts come from the optional kition-fonts build input (Inter and friends, embedded at build time)
-//! and, on native targets, from the system's font folders. [`layout`] turns a text node's
+//! Inter is compiled in, the kit's other fonts are files its host brings ([`package`]), and a native
+//! process can ask for the system's. [`layout`] turns a text node's
 //! [`TextData`](kition_design_doc::TextData) into positioned glyphs, lines and decorations; the renderer
 //! fills [`Glyph::path`]s and the editor uses [`TextLayout::caret`] / [`TextLayout::hit`].
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable)]
@@ -17,9 +17,9 @@ pub mod package;
 pub use breaks::{backspace_step, grapheme_step};
 pub use color::{ColorBitmap, ColorInk, ColorLayer};
 pub use fontdb::{
-    Axis, Coords, Face, FontDb, KITION_FONTS, NamedInstance, Rescan, axis_label, db, face_with_char, family_names, family_styles, find_face,
-    has_family, installed_fonts_known, load_font_bytes, no_coords, opt_out_of_system_fonts, rescan_system_fonts, scan_system_fonts,
-    scan_system_fonts_on_demand, system_fonts_scanned,
+    Axis, Coords, Face, FontDb, INTER, NamedInstance, Rescan, axis_label, db, face_with_char, family_names, family_styles, find_face, has_family,
+    installed_fonts_known, load_font_bytes, no_coords, opt_out_of_system_fonts, rescan_system_fonts, scan_system_fonts, scan_system_fonts_on_demand,
+    system_fonts_scanned,
 };
 pub use layout::{Decoration, Glyph, Line, TextLayout, layout};
 pub use onpath::OnPath;

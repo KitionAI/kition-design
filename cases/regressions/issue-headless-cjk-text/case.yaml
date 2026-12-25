@@ -4,8 +4,8 @@ feature: design.agent.act
 intent: >-
   Chinese, Japanese and Korean text an agent sets is drawn as itself in the pictures the headless
   kit exports and in none of them as the missing-glyph box. The executable had no Chinese font, so a
-  simplified character its Japanese fonts lack was a box; it carries the one the editor gives its
-  engine.
+  simplified character its Japanese fonts lack was a box; it draws with the files the kit brings, the
+  same as the editor.
 layer: gate
 dimension: function
 source:

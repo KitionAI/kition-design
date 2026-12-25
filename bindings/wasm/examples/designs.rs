@@ -3,7 +3,7 @@
 //! `examples/<id>.kdesign` for each example design of the engine's `examples` module: mobile-app,
 //! landing-page, dashboard, design-system, wireframe-kit, social-posts, slides and icon-set.
 //!
-//! Text is measured with the embedded fonts only, as the editor on the web measures it, so a build
+//! Text is measured with the kit's own fonts only, as the editor on the web measures it, so a build
 //! writes the same layers on every machine. Each file is in the form the kit saves after opening it
 //! (`tests/samples.rs`), and `tests/example_designs.rs` checks that the committed files are these
 //! designs. With `KITION_REPRODUCIBLE_IDS` and `SOURCE_DATE_EPOCH` set, two builds write the same

@@ -34,6 +34,7 @@ kition-media-assembly = { workspace = true }
 kition-media-playback = { workspace = true }
 
 [dev-dependencies]
+kition-design-text = { workspace = true, features = ["testing"] }
 # Counted ids for the tests that build the same document twice (KITION_REPRODUCIBLE_IDS); never in
 # [dependencies]: a shipped engine draws its ids at random.
 kition-kit = { workspace = true, features = ["session", "reproducible-ids"] }

@@ -290,12 +290,12 @@ fn a_rescan_offers_fonts_installed_since() {
     assert_eq!(waiting(&db), ["Black"]);
 }
 
-/// The first scan offers the installed styles an embedded family lacks (release builds embed
-/// Poppins Regular, Italic and Bold; an installed SemiBold and Medium went unseen). Embedded styles win.
+/// The first scan offers the installed styles a family of the kit lacks (one with Regular, Italic and
+/// Bold; an installed SemiBold and Medium went unseen). The kit's styles win.
 #[test]
 fn the_scan_offers_installed_styles_an_embedded_family_lacks() {
-    // Any embedded or installed font stands in for the embedded face (none without kition-fonts on CI).
-    let stand_in = KITION_FONTS.first().map(|f| f.bytes.to_vec()).or_else(|| {
+    // Inter or any installed font stands in for the embedded face.
+    let stand_in = INTER.map(<[u8]>::to_vec).or_else(|| {
         let mut installed = BTreeMap::new();
         for dir in system_font_dirs() {
             scan_dir(&dir, 0, &mut installed);
@@ -328,14 +328,14 @@ fn the_scan_offers_installed_styles_an_embedded_family_lacks() {
 fn font_bytes_load_into_the_db() {
     assert!(load_font_bytes(b"not a font".to_vec()).is_empty());
     assert!(load_font_bytes(Vec::new()).is_empty());
-    // With the embedded fonts (absent on CI builds without kition-fonts): a file's family is added,
-    // and loading the same file again returns it without adding its faces twice.
-    if let Some(f) = KITION_FONTS.first() {
-        let families = load_font_bytes(f.bytes.to_vec());
+    // With Inter (absent in a build without kition-fonts): a file's family is added, and loading the
+    // same file again returns it without adding its faces twice.
+    if let Some(inter) = INTER {
+        let families = load_font_bytes(inter.to_vec());
         assert_eq!(families.len(), 1);
         assert!(families.iter().all(|f| has_family(f)));
         let faces = db().read().unwrap().face_count();
-        assert_eq!(load_font_bytes(f.bytes.to_vec()), families);
+        assert_eq!(load_font_bytes(inter.to_vec()), families);
         assert_eq!(db().read().unwrap().face_count(), faces);
     }
 }
@@ -419,12 +419,12 @@ fn faces_by_postscript_name() {
     );
     assert_eq!(db.postscript_face("brandsans-bold"), Some(("Brand Sans".to_string(), "Bold".to_string())));
     assert_eq!(db.postscript_face("BrandSans-Light"), None);
-    if let Some(f) = KITION_FONTS.first()
-        && let Some(face) = Face::from_bytes(FontBytes::Static(f.bytes), 0, Some(f.family), Some(f.style))
+    if let Some(inter) = INTER
+        && let Some(face) = Face::from_bytes(FontBytes::Static(inter), 0, Some("Inter"), Some("Regular"))
         && let Some(ps) = face.postscript.clone()
     {
         db.add(face);
-        assert_eq!(db.postscript_face(&ps), Some((f.family.to_string(), f.style.to_string())));
+        assert_eq!(db.postscript_face(&ps), Some(("Inter".to_string(), "Regular".to_string())));
     }
     assert!(postscript_face("").is_none());
 }

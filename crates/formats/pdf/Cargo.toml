@@ -22,4 +22,5 @@ thiserror = { workspace = true }
 log = { workspace = true }
 
 [dev-dependencies]
+kition-design-text = { workspace = true, features = ["testing"] }
 flate2 = "1"

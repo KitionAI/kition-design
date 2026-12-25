@@ -22,7 +22,7 @@ lacks is added to Tessera, not drawn in this repository.
   domain / CC0, or Creative Commons with redistribution allowed, and has a row below.
 - Fonts live in [KitionAI/kition-fonts](https://github.com/KitionAI/kition-fonts), never in this
   repository (see "Fonts" below). Everything builds, tests and runs without them. No Noto CJK or
-  Source Han: Chinese uses Droid Sans Fallback and Korean Nanum Gothic, files of the package.
+  Source Han: Chinese uses Droid Sans Fallback and Korean Nanum Gothic, files the kit brings.
 - Demo and test content is synthetic or public domain; never personal photos or data.
 
 ## Assets in this repository
@@ -38,14 +38,14 @@ lacks is added to Tessera, not drawn in this repository.
 | `assets/readme/made-3.png` | The Kition authors | Rendered by Kition Design from the showcase sample design-tokens-light-dark | Apache-2.0 | kition-showcase `design/design-tokens-light-dark/thumb.png` |
 | `assets/readme/made-4.png` | The Kition authors | Rendered by Kition Design from the showcase sample button-component-set | Apache-2.0 | kition-showcase `design/button-component-set/thumb.png` |
 
-## Fonts (build input, not in this repository)
+## Fonts (not in this repository)
 
-Builds embed fonts from the optional kition-fonts build input
-([KitionAI/kition-fonts](https://github.com/KitionAI/kition-fonts), `KITION_FONTS_DIR`). Its own
-`ATTRIBUTION.md` and license files are authoritative; the packages ship each font's license.
+The kit draws with fonts of [KitionAI/kition-fonts](https://github.com/KitionAI/kition-fonts), whose own
+`ATTRIBUTION.md` and license files are authoritative.
 
-The editor draws with three files of it, which its package does not carry: `resources.lock.json` lists
-them, each with its license file, and the host brings both from the packages it names: Droid Sans Fallback (Apache-2.0), Nanum Gothic Regular (OFL-1.1,
-Copyright (c) 2010, NHN Corporation, with Reserved Font Names Nanum and NanumGothic) and Inter
-(OFL-1.1). Droid Sans Fallback is also compiled, unmodified, into the headless executable
-(`bindings/headless/build.rs`).
+Inter (OFL-1.1) is compiled, unmodified, into the editor's engine and into the headless executable
+(`crates/support/text/build.rs`). The other fonts are in neither, nor in the kit's packages:
+`resources.lock.json` lists them, each with its license file, and the host brings both from the packages
+it names, to the editor and to the headless executable: Droid Sans Fallback (Apache-2.0), Noto Sans Arabic
+(OFL-1.1) and Nanum Gothic Regular (OFL-1.1, Copyright (c) 2010, NHN Corporation, with Reserved Font Names
+Nanum and NanumGothic). The list has Inter too: the editor's own interface is set in it.

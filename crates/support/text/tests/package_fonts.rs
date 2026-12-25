@@ -8,6 +8,7 @@ use kition_design_text::{TextLayout, family_names, family_styles, has_family, la
 
 const DROID: &str = "droid-sans-fallback/DroidSansFallbackFull.ttf";
 const NANUM: &str = "nanum-gothic/NanumGothic-Regular.ttf";
+const ARABIC: &str = "noto-sans-arabic/NotoSansArabic-Variable.ttf";
 
 fn read(file: &str) -> Option<Vec<u8>> {
     let fonts = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../../kition-fonts/fonts");
@@ -28,15 +29,15 @@ fn drawn(text: &TextLayout) -> (Vec<String>, usize) {
 
 #[test]
 fn a_text_asks_for_the_file_of_its_font_and_no_other() {
-    let (Some(droid), Some(nanum)) = (read(DROID), read(NANUM)) else {
+    let (Some(droid), Some(nanum), Some(arabic)) = (read(DROID), read(NANUM), read(ARABIC)) else {
         eprintln!("skipped: no kition-fonts checkout beside the repository");
         return;
     };
-    if !kition_design_text::KITION_FONTS.iter().any(|font| font.family == "Inter") {
+    if kition_design_text::INTER.is_none() {
         eprintln!("skipped: built without kition-fonts");
         return;
     }
-    package::as_in_a_page();
+    package::fonts_from_package();
 
     // The font menu lists them, and nothing is read for that.
     assert!(has_family("Droid Sans Fallback") && family_names().contains(&"NanumGothic".to_owned()));
@@ -58,7 +59,7 @@ fn a_text_asks_for_the_file_of_its_font_and_no_other() {
     assert!(package::wanted().is_empty() && !has_family("Droid Sans Fallback"));
 
     // A page whose files come: a command's text and family are asked about before it is measured.
-    package::as_in_a_page();
+    package::fonts_from_package();
     package::want_for(["droid sans fallback"]);
     assert_eq!(package::wanted(), [DROID], "a family of the package by its name");
     let generation = kition_design_text::layout_generation();
@@ -77,5 +78,19 @@ fn a_text_asks_for_the_file_of_its_font_and_no_other() {
     assert_eq!(typed, [laid("\u{4f60}\u{597d}", "Inter").width, laid("\u{c548}\u{b155}", "Inter").width]);
     assert!(typed[1] < typed[0], "a Korean syllable is narrower than a square: {typed:?}");
     assert_eq!(drawn(&laid("\u{c548}\u{b155}", "Inter")), (vec!["NanumGothic".into()], 2));
+    assert!(package::wanted().is_empty());
+
+    // Arabic is drawn in the font for it, whose styles the font menu has before its file came.
+    let styles = family_styles("Noto Sans Arabic");
+    assert_eq!((styles.len(), styles.first().map(String::as_str)), (9, Some("Thin")));
+    let word = "\u{645}\u{631}\u{62d}\u{628}\u{627}";
+    let coming = laid(word, "Inter");
+    assert_eq!((drawn(&coming), package::wanted()), ((vec!["Noto Sans Arabic".into()], 0), vec![ARABIC.to_owned()]));
+    assert_eq!(package::add(ARABIC, arabic), 1);
+    let there = laid(word, "Inter");
+    assert_eq!(there.height.to_bits(), coming.height.to_bits());
+    assert_eq!(drawn(&there), (vec!["Noto Sans Arabic".into()], there.glyphs.len()));
+    assert!(there.width < coming.width, "its letters are joined");
+    assert_eq!(family_styles("Noto Sans Arabic"), styles);
     assert!(!package::awaits() && package::wanted().is_empty());
 }
