@@ -14,7 +14,7 @@ const lock = JSON.parse(fs.readFileSync(path.join(web, '../resources.lock.json')
 /** Where the package has the file the engine names `name`: by its content. */
 const fileAt = (name) => {
   const file = lock.files.find((file) => file.path === name)
-  return file && path.join(web, 'public/resources', `${file.sha256}${path.extname(name)}`)
+  return file && path.join(web, 'public/resources/fonts', `${file.sha256}${path.extname(name)}`)
 }
 const engineDir = path.join(web, 'public/engine')
 const CHINESE = 'fonts/droid-sans-fallback/DroidSansFallbackFull.ttf'
