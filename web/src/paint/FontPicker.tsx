@@ -51,7 +51,11 @@ export function useFamilyPreview(family: string, color: string, size = 13): stri
       const scale = previewScale()
       answer = invoke<Uint8Array>('textPreview', JSON.stringify({ family, size, color, scale, maxWidth: 400, maxHeight: 24 }))
         .then((bytes) => URL.createObjectURL(new Blob([bytes as BlobPart], { type: 'image/png' })))
-        .catch(() => null)
+        .catch(() => {
+          // The family's file may be on its way: the next row that shows it asks again.
+          previews.delete(key)
+          return null
+        })
       previews.set(key, answer)
     }
     void answer.then((u) => {
