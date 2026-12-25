@@ -465,7 +465,16 @@
 /* Upstream lays the label out in `text` and its fallback colour never applies: both tabs draw in `text`. */
 .kui-tabs.design-tabs.design-right-tabstrip[data-size] .kui-tabs-tab { color: var(--design-text); line-height: 24px; }
 
-/* Bottom toolbar pill (2.1 §4). */
+/* Bottom toolbar pill (2.1 §4), in a row as wide as the canvas that the narrow layout asks about. */
+.design-pill-row {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 10;
+  container-type: inline-size;
+}
+
 .design-pill {
   position: absolute;
   bottom: 12px;
@@ -480,10 +489,11 @@
   border-radius: 13px;
   background: var(--design-panel);
   box-shadow: 0 3px 6px rgba(0, 0, 0, 0.04), 0 1.5px 3px rgba(0, 0, 0, 0.06), 0 0.5px 1px rgba(0, 0, 0, 0.09);
-  z-index: 10;
   user-select: none;
 }
 
+/* The main pill's width (2.1 §4.1): groups, carets, side buttons, divider and mode switcher. */
+.design-pill[data-main] { width: 554px; }
 
 /* Tool buttons are Tessera's IconButton (sm, 32 px); 4 px apart. */
 .design-tool { flex: none; margin-right: 4px; }
@@ -586,6 +596,28 @@
 }
 
 .kui-button.design-help:hover:not(:disabled) { background: var(--design-panel); }
+
+/*
+ * A canvas where the help button would cover the pill's buttons or its edges would cut them: the pill takes the canvas's
+ * width above the help button, its buttons wrap, and a divider is a line of its own.
+ */
+@container (width < 610px) {
+  .design-pill-row .design-pill {
+    right: 4px;
+    bottom: 56px;
+    left: 4px;
+    flex-wrap: wrap;
+    justify-content: center;
+    row-gap: 4px;
+    width: auto;
+    height: auto;
+    padding: 4px;
+    transform: none;
+  }
+
+  .design-pill-row .design-pill-divider { flex-basis: 100%; height: 1px; margin: 0; }
+  .design-pill-row .design-pill-hint { margin: 0; white-space: normal; text-align: center; }
+}
 
 /* ------------------------------------------------------------------------------------------ */
 /* Controls (src/ui)                                                                            */

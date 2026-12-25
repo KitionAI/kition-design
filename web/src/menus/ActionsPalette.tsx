@@ -27,6 +27,8 @@ type Style = { id: string; name: string }
 
 const MAX_HITS = 60
 const CONTENT_HEIGHT = 450
+/** The one-line toolbar pill's 554 px and the frame's 1 px stroke a side. */
+const PALETTE_WIDTH = 556
 
 function viewCentre(designKit: DesignKit) {
   const view = designKit.canvas.current?.view()
@@ -68,8 +70,11 @@ export function ActionsPalette({ anchor, onClose }: { anchor: Element | null; on
     const place = () => {
       const rect = anchor?.getBoundingClientRect()
       if (!rect) return
-      // The frame's 1 px stroke is drawn outside the pill's width and the fixed height.
-      setAt({ left: rect.left, top: rect.top - 8 - (CONTENT_HEIGHT + 16), width: rect.width + 2 })
+      // The frame's 1 px stroke is drawn outside the pill's width and the fixed height. Over a pill
+      // that wraps in a narrow canvas the palette keeps the one-line pill's width, in the window.
+      const width = Math.min(PALETTE_WIDTH, window.innerWidth - 16)
+      const left = Math.max(8, Math.min(rect.left + (rect.width + 2 - width) / 2, window.innerWidth - 8 - width))
+      setAt({ left, top: Math.max(8, rect.top - 8 - (CONTENT_HEIGHT + 16)), width })
     }
     place()
     window.addEventListener('resize', place)

@@ -17,9 +17,6 @@ import { prettyShortcut, tip } from '../ui/shortcuts'
 import { ActionsPalette } from '../menus/ActionsPalette'
 import { ALL_TOOLS, TOOL_GROUPS, VECTOR_TOOLS, type ToolDef, type ToolGroup } from './tools'
 
-/** The main pill's width (2.1 §4.1): groups, carets, side buttons, divider and mode switcher. */
-const PILL_WIDTH = 554
-
 export function Toolbar() {
   const { inspect, t } = useDesignKit()
   const activeTool = useTools((tools) => tools.active)
@@ -30,8 +27,10 @@ export function Toolbar() {
   else content = <MainPill pill={pill} />
   const main = !inspect.vectorEdit && activeTool !== 'shapeBuilder'
   return (
-    <div ref={pill} className="design-pill" style={main ? { width: PILL_WIDTH } : { paddingRight: 4 }} {...regionProps('toolbar', t('region.toolbar'))} data-testid="design-toolbar" onPointerDown={(event) => event.stopPropagation()}>
-      {content}
+    <div className="design-pill-row">
+      <div ref={pill} className="design-pill" data-main={main || undefined} style={main ? undefined : { paddingRight: 4 }} {...regionProps('toolbar', t('region.toolbar'))} data-testid="design-toolbar" onPointerDown={(event) => event.stopPropagation()}>
+        {content}
+      </div>
     </div>
   )
 }
@@ -95,7 +94,7 @@ function MainPill({ pill }: { pill: React.RefObject<HTMLDivElement | null> }) {
         const tool = info(shownTool(group))
         const pressed = group.tools.some((item) => item.id === active)
         return (
-          <span key={group.key} style={{ display: 'contents' }}>
+          <span key={group.key} style={{ display: 'flex', alignItems: 'center' }}>
             <IconButton
               size="sm"
               icon={tool.icon}
@@ -127,21 +126,24 @@ function MainPill({ pill }: { pill: React.RefObject<HTMLDivElement | null> }) {
           </span>
         )
       })}
-      <IconButton
-        size="sm"
-        icon={BlocksIcon}
-        label={t('Resources')}
-        iconSize={18}
-        className="design-tool"
-        data-tip={tip(t('Resources'), 'Shift+I')}
-        data-testid="design-resources"
-        onClick={() => {
-        ui.setLeftTab('assets')
-        ui.setLeftOpen(true)
-      }}
-        tooltip="none"
-      />
-      <IconButton size="sm" icon={ZapIcon} label={t('Actions')} iconSize={18} className="design-tool" pressed={ui.actions} data-tip={tip(t('Actions'), 'Cmd+K')} data-testid="design-actions" onClick={() => ui.setActions(!ui.actions)} tooltip="none" />
+      {/* Resources and Actions wrap together. */}
+      <span style={{ display: 'flex', alignItems: 'center' }}>
+        <IconButton
+          size="sm"
+          icon={BlocksIcon}
+          label={t('Resources')}
+          iconSize={18}
+          className="design-tool"
+          data-tip={tip(t('Resources'), 'Shift+I')}
+          data-testid="design-resources"
+          onClick={() => {
+          ui.setLeftTab('assets')
+          ui.setLeftOpen(true)
+        }}
+          tooltip="none"
+        />
+        <IconButton size="sm" icon={ZapIcon} label={t('Actions')} iconSize={18} className="design-tool" pressed={ui.actions} data-tip={tip(t('Actions'), 'Cmd+K')} data-testid="design-actions" onClick={() => ui.setActions(!ui.actions)} tooltip="none" />
+      </span>
       <span className="design-pill-divider" />
       <Segmented
         size="md"
