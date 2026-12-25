@@ -228,7 +228,10 @@ fn font_queries_list_families_with_styles_and_one_family_in_full() {
 #[test]
 fn text_styles_and_text_previews() {
     let (mut doc, _, _) = design();
-    let family = doc.query("fontFamilies", &json!({})).unwrap()["families"][0]["family"].as_str().unwrap().to_owned();
+    // The first family of the list may be a font of Chinese alone, which cannot write its own name.
+    let family = "Inter";
+    let families = doc.query("fontFamilies", &json!({})).unwrap();
+    assert!(families["families"].as_array().unwrap().iter().any(|f| f["family"] == family), "{families}");
     let row = doc.text_preview(&json!({ "family": family, "scale": 2 })).unwrap();
     assert!(is_png(&row));
     let (w, h) = png_size(&row);

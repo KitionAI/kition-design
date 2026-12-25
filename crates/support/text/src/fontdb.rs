@@ -285,6 +285,11 @@ impl Face {
         self.charmap.get(&(c as u32)).copied().unwrap_or(0)
     }
 
+    /// Whether the face's file is still to come, which is asked for then: nothing can be drawn in it.
+    pub fn awaits_file(&self) -> bool {
+        self.to_come.inspect(|(at, _)| crate::package::want(*at)).is_some()
+    }
+
     pub fn hb(&self) -> Option<harfrust::FontRef<'_>> {
         harfrust::FontRef::from_index(self.bytes.data(), self.index).ok()
     }

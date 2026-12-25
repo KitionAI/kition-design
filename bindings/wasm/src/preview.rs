@@ -110,6 +110,9 @@ pub fn text_preview(doc: &DesignDocument, params: &Value) -> Result<Vec<u8>, Str
         if !face.family.eq_ignore_ascii_case(&family) || !text.chars().all(|c| c.is_whitespace() || face.has_char(c)) {
             return Err(format!("no-preview: {family} does not draw this text"));
         }
+        if face.awaits_file() {
+            return Err(format!("no-preview: the file of {family} has not come yet"));
+        }
         (TextStyle { font_family: family.clone(), font_style, font_size: 13.0, ..TextStyle::default() }, family)
     };
     if let Some(size) = number("size").filter(|s| *s > 0.0) {

@@ -145,6 +145,15 @@ fn a_design_asks_for_the_fonts_its_text_needs_before_it_measures_it() {
         assert_eq!(doc.fonts_wanted(), files, "{command} {params}");
     }
 
+    // A family's preview asks for its file, and is drawn once it came.
+    package::fonts_from_package();
+    let doc = DesignDocument::create("Fonts.kdesign", 400, 300).unwrap();
+    let family = json!({ "family": "NanumGothic" });
+    assert!(doc.text_preview(&family).unwrap_err().contains("has not come yet"));
+    assert_eq!(doc.fonts_wanted(), [NANUM]);
+    give(NANUM);
+    assert!(doc.text_preview(&family).unwrap().starts_with(b"\x89PNG"));
+
     // Another person's text is looked through when it comes.
     package::fonts_from_package();
     let mut mine = DesignDocument::open("a.kdesign", &file).unwrap();
