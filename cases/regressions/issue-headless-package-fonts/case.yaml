@@ -1,0 +1,16 @@
+format: 1
+id: regressions/issue-headless-package-fonts
+feature: design.editor.input-method
+intent: >-
+  `kition-design` holds Inter and no other font: the rest are files the kit's lock lists, which it reads
+  beside itself or in the machine's folder for all kits. Before, a release build held ten families the
+  editor never had.
+layer: gate
+dimension: function
+source: { kind: synthetic, from: the move of the fonts out of the executable, license: owned }
+input: []
+steps:
+  - cargo-test: { package: kition-design, test: fonts }
+expected:
+  - { actual: out:exit, compare: exit, value: 0 }
+since: "2026-12-24"
