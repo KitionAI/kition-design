@@ -118,6 +118,36 @@ fn two_sessions_on_one_line_keep_each_others_edits() {
 }
 
 /// The file of `s`'s document as a host saves it.
+/// A size tried on in a gesture that is still held does not put back the words the other person
+/// wrote in the text meanwhile (regressions/issue-peer-change-of-typed-text).
+#[test]
+fn a_gesture_on_a_text_someone_else_writes_in_keeps_both() {
+    let mut a = session();
+    a.execute("text.add", &json!({ "text": "one", "x": 0, "y": 0 })).unwrap();
+    let id = a.selection()[0];
+    let before = a.doc().unwrap().node(id).unwrap().kind.text().unwrap().style.font_size;
+    let mut b = peer(&mut a);
+    a.begin_interaction("Size").unwrap();
+    a.execute("text.style", &json!({ "ids": [id.0], "fontSize": 40 })).unwrap();
+    b.execute("node.set", &json!({ "ids": [id.0], "props": { "characters": "one more" } })).unwrap();
+    relay(&mut b, &mut a);
+    let shows = |s: &Session| {
+        let node = s.doc().unwrap().node(id).unwrap().clone();
+        let text = node.kind.text().unwrap();
+        (text.characters.clone(), text.style.font_size, text.runs.len(), kition_design_text::auto_size(&node), node.width)
+    };
+    let (characters, size, runs, fit, width) = shows(&a);
+    assert_eq!((characters.as_str(), size, runs), ("one more", 40.0, 0));
+    assert!((fit.unwrap().0 - width).abs() < 1e-6, "the box is that of the text of both");
+    a.commit_interaction().unwrap();
+    relay(&mut a, &mut b);
+    assert_eq!((shows(&b).0.as_str(), shows(&b).1), ("one more", 40.0));
+    assert_eq!(a.state_hash().unwrap(), b.state_hash().unwrap());
+    a.undo().unwrap();
+    assert_eq!((shows(&a).0.as_str(), shows(&a).1), ("one more", before), "the size alone");
+    view_matches(&mut a);
+}
+
 fn file_bytes(s: &mut Session) -> Vec<u8> {
     cmd::file::file_bytes(s.ds().unwrap()).unwrap()
 }

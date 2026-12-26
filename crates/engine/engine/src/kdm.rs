@@ -29,11 +29,12 @@
 use std::collections::HashSet;
 use std::sync::{Arc, Mutex};
 
-use kition_design_collab::{Change, KdmState, Mode, diff};
+use kition_design_collab::{Change, KdmState, Mode, Prop, diff};
 use kition_design_kdm::DesignSession;
 use kition_design_kdm::file::{self, Entries, FileBase};
 use kition_design_kdm::kition_kit::kdm::{ActorId, Origin, OriginKind, UndoScope, Version};
 use kition_design_kdm::kition_kit::session::MemoryBlobs;
+use kition_design_kdm::text::{Rejoined, canonical, rejoin};
 
 use super::*;
 
@@ -148,6 +149,47 @@ impl Clone for Link {
     fn clone(&self) -> Self {
         Self::new(&self.synced)
     }
+}
+
+/// The texts of `doc` that both an open edit and someone else changed. A text layer's characters,
+/// styles and settings are one property of a layer, so `edit` done again over their design put the
+/// edit's text in place of theirs: each such text holds what both changed instead, and so do its
+/// name and its overrides. `base` is the design the edit began on, `edited` with the edit, `theirs`
+/// what came. Answers those texts.
+fn rejoin_texts(doc: &mut Document, base: &Document, edited: &Document, theirs: &Document, edit: &[Change]) -> Vec<(NodeId, Rejoined)> {
+    let mut out: Vec<(NodeId, Rejoined)> = Vec::new();
+    for change in edit {
+        let Change::Set { id, prop: Prop::Kind, .. } = change else { continue };
+        let (Some(was), Some(mine), Some(other)) = (base.node(*id), edited.node(*id), theirs.node(*id)) else { continue };
+        let (Some(text), Some(my_text), Some(their_text)) = (was.kind.text(), mine.kind.text(), other.kind.text()) else { continue };
+        if was.name == other.name && canonical(text) == canonical(their_text) {
+            continue;
+        }
+        let both = match rejoin(text, my_text, their_text) {
+            Ok(both) => both,
+            Err(error) => {
+                log::warn!("a text two people changed is left as edited here: {error}");
+                continue;
+            }
+        };
+        if out.is_empty() {
+            // Only what is put together here is settled again.
+            doc.take_dirty();
+        }
+        let Ok(node) = doc.get_mut(*id) else { continue };
+        if let Some(name) = textedit::name_of_both(was, mine, other, &both.text) {
+            node.name = name;
+        }
+        node.overrides.extend(other.overrides.difference(&was.overrides).cloned());
+        if let Some(text) = node.kind.text_mut() {
+            *text = both.text.clone();
+        }
+        out.push((*id, both));
+    }
+    if !out.is_empty() {
+        crate::normalize(doc, theirs);
+    }
+    out
 }
 
 impl DocState {
@@ -441,6 +483,7 @@ impl DocState {
         }
         let Some(kdm) = self.link.kdm.as_ref() else { return };
         let before = self.document_itself().clone();
+        let base = self.committed();
         let view = Self::view_of(kdm, &before);
         self.link.synced = view.clone();
         if let Some(it) = &mut self.interaction {
@@ -449,7 +492,7 @@ impl DocState {
         *self.document_itself_mut() = view;
         self.apply_client();
         if self.preview.is_none() {
-            self.resume_edit(&before, edit);
+            self.resume_edit(&base, &before, edit);
             self.keep_page();
             self.clean_selection();
         }
@@ -457,10 +500,12 @@ impl DocState {
     }
 
     /// The open edit goes on over the document that came: `edit` is done again (what is no longer
-    /// possible is left out), and the text cursor stays at its letter. `before` is the document as
-    /// edited until now. Editing a text that is gone ends, with nothing of it left behind.
-    fn resume_edit(&mut self, before: &Document, edit: &[Change]) {
+    /// possible is left out), a text both changed holds what both wrote ([`rejoin_texts`]), and the
+    /// text cursor stays at its letter. `before` is the document as edited until now, `base` as it was
+    /// when the edit began. Editing a text that is gone ends, with nothing of it left behind.
+    fn resume_edit(&mut self, base: &Document, before: &Document, edit: &[Change]) {
         let mut shown = self.doc.clone();
+        let mut texts = Vec::new();
         if !edit.is_empty() {
             let mut scene = KdmState::new((*shown).clone());
             if let Err(error) = scene.apply(edit, Mode::Lenient) {
@@ -469,6 +514,7 @@ impl DocState {
             let mut doc = scene.document().clone();
             // The scene holds what is synced; the published library is the file's.
             doc.published.clone_from(&shown.published);
+            texts = rejoin_texts(&mut doc, base, before, &shown, edit);
             shown = Arc::new(doc);
         }
         if let Some(typing) = self.text_edit.as_mut() {
@@ -476,13 +522,18 @@ impl DocState {
                 self.interaction = None;
                 return;
             }
-            let text = |d: &Document| d.node(typing.id).and_then(|n| n.kind.text()).map(|t| t.characters.clone()).unwrap_or_default();
-            for splice in kition_design_kdm::kition_kit::session::diff_text(&text(before), &text(&shown)).iter().rev() {
-                let shift = |pos: usize| {
-                    if pos < splice.index { pos } else { pos.saturating_sub(splice.delete).max(splice.index) + splice.insert.chars().count() }
-                };
-                typing.anchor = shift(typing.anchor);
-                typing.caret = shift(typing.caret);
+            if let Some((_, both)) = texts.iter().find(|(id, _)| *id == typing.id) {
+                typing.anchor = both.caret(typing.anchor);
+                typing.caret = both.caret(typing.caret);
+            } else {
+                let text = |d: &Document| d.node(typing.id).and_then(|n| n.kind.text()).map(|t| t.characters.clone()).unwrap_or_default();
+                for splice in kition_design_kdm::kition_kit::session::diff_text(&text(before), &text(&shown)).iter().rev() {
+                    let shift = |pos: usize| {
+                        if pos < splice.index { pos } else { pos.saturating_sub(splice.delete).max(splice.index) + splice.insert.chars().count() }
+                    };
+                    typing.anchor = shift(typing.anchor);
+                    typing.caret = shift(typing.caret);
+                }
             }
         }
         self.doc = shown;

@@ -2,7 +2,7 @@
 
 use std::sync::{LazyLock, Mutex};
 
-use kition_design_doc::{Document, ListStyle, NodeId, NodeKind, TextData};
+use kition_design_doc::{Document, ListStyle, Node, NodeId, NodeKind, TextData};
 
 use crate::{EngineError, Preedit, Result, Session, TextEdit};
 
@@ -169,6 +169,23 @@ fn text_layer_name(characters: &str) -> Option<String> {
 /// panel shows an unnamed text as `Text`.
 fn name_follows_text(name: &str, derived: Option<&str>) -> bool {
     name.is_empty() || name == "Text" || derived == Some(name)
+}
+
+/// The name of the text layer `was`, `edited` here while someone else made `other` of it, now that
+/// `text` is what both wrote: what its characters give it where that is where its name comes from,
+/// or the name the other one chose meanwhile; `None` for a name that is not its characters' (it stays
+/// as it is).
+pub(crate) fn name_of_both(was: &Node, edited: &Node, other: &Node, text: &TextData) -> Option<String> {
+    let derived = |n: &Node| n.kind.text().and_then(|t| text_layer_name(&t.characters));
+    let follows = |n: &Node| name_follows_text(&n.name, derived(n).as_deref());
+    if edited.source.is_some() || !follows(edited) {
+        return None;
+    }
+    if other.name != was.name && !follows(other) {
+        return Some(other.name.clone());
+    }
+    let now = text_layer_name(&text.characters);
+    Some(if now == derived(was) { was.name.clone() } else { now.unwrap_or_default() })
 }
 
 fn range(te: &TextEdit) -> (usize, usize) {

@@ -43,6 +43,10 @@ fn size(doc: &DesignDocument, id: &Value) -> f64 {
     }
 }
 
+fn name_of(doc: &DesignDocument, id: &Value) -> String {
+    doc.session().ds().unwrap().doc.node(kition_design_doc::NodeId(id.as_u64().unwrap())).unwrap().name.clone()
+}
+
 /// The text in `file`.
 fn text_in(file: &[u8], id: &Value) -> String {
     characters(&DesignDocument::open(NAME, file).unwrap(), id)
@@ -451,4 +455,51 @@ fn typing_while_a_text_style_is_hovered_is_kept() {
     assert_eq!((characters(&doc, &id), size(&doc, &id)), ("one two".to_owned(), 16.0));
     doc.execute("text.edit.end", json!({})).unwrap();
     assert_eq!(text_in(&save(&mut doc), &id), "one two");
+}
+
+/// Someone else changes the very text the person is typing in, from a peer or from a draft: the
+/// words and the look each of the two gave it are there, after the edit and in the file, the typing
+/// goes on at its letter, and the person's undo takes back the typing alone
+/// (regressions/issue-peer-change-of-typed-text).
+#[test]
+fn a_change_of_the_text_being_typed_keeps_both() {
+    for draft in [false, true] {
+        let (mut doc, id) = design();
+        let mut other = peer(&mut doc);
+        let since = doc.version().unwrap();
+        doc.execute("text.edit.begin", json!({ "id": id, "caret": 3 })).unwrap();
+        KitTools::text(&mut doc, " two", 1.0).unwrap();
+        other.execute("node.set", json!({ "ids": [id], "props": { "characters": "Big one" } })).unwrap();
+        other.execute("text.style", json!({ "id": id, "fontSize": 40 })).unwrap();
+        let changes = other.export_changes(&since).unwrap();
+        if draft {
+            doc.merge_changes(&changes, &Origin::agent("agent:drafter")).unwrap();
+        } else {
+            doc.import_changes(&changes).unwrap();
+        }
+        assert_eq!((characters(&doc, &id), size(&doc, &id)), ("Big one two".to_owned(), 40.0));
+        KitTools::text(&mut doc, " three", 1.0).unwrap();
+        doc.execute("text.edit.end", json!({})).unwrap();
+        assert_eq!((characters(&doc, &id), size(&doc, &id)), ("Big one two three".to_owned(), 40.0));
+        let reopened = DesignDocument::open(NAME, &save(&mut doc)).unwrap();
+        assert_eq!((characters(&reopened, &id), size(&reopened, &id)), ("Big one two three".to_owned(), 40.0));
+        assert_eq!(name_of(&reopened, &id), "Big one two three", "the name its characters give it");
+        assert!(doc.undo().unwrap().0);
+        assert_eq!((characters(&doc, &id), size(&doc, &id)), ("Big one".to_owned(), 40.0), "the typing alone");
+    }
+}
+
+/// A name someone else gives the layer while its text is typed stays its name.
+#[test]
+fn a_name_given_to_the_text_being_typed_stays() {
+    let (mut doc, id) = design();
+    let mut other = peer(&mut doc);
+    let since = doc.version().unwrap();
+    doc.execute("text.edit.begin", json!({ "id": id, "caret": 3 })).unwrap();
+    KitTools::text(&mut doc, " two", 1.0).unwrap();
+    other.execute("object.rename", json!({ "ids": [id], "name": "Headline" })).unwrap();
+    doc.import_changes(&other.export_changes(&since).unwrap()).unwrap();
+    KitTools::text(&mut doc, " three", 1.0).unwrap();
+    doc.execute("text.edit.end", json!({})).unwrap();
+    assert_eq!((characters(&doc, &id), name_of(&doc, &id)), ("one two three".to_owned(), "Headline".to_owned()));
 }
