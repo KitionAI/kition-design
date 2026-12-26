@@ -1,0 +1,19 @@
+format: 1
+id: regressions/issue-undo-depth
+feature: design.editor.vector-editing
+intent: >-
+  After more edits than the document's shared state keeps steps of, Undo is offered for the steps
+  it can take back and is then off; each of them takes an edit back, and Redo gives all of them
+  again. The engine counted its own, longer history: Undo stayed on for the older edits and
+  changed nothing.
+layer: gate
+source:
+  kind: issue
+  from: the review before the launch (2026-12-26)
+  license: owned
+input: []
+steps:
+  - cargo-test: { package: kition-design-kit, test: collab, filter: undo_is_offered_as_long_as_it_changes_something }
+expected:
+  - { actual: exit, compare: exit, value: 0 }
+since: "2026-12-26"

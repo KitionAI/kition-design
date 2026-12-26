@@ -232,6 +232,41 @@ fn undo_after_a_new_edit_takes_back_one_edit_at_a_time() {
     assert!(!doc.can_redo());
 }
 
+/// The KDM state keeps fewer steps than the engine's history: Undo is offered for those it can take
+/// back and no longer, and an agent's older step is still the agent's to take back
+/// (regressions/issue-undo-depth).
+#[test]
+fn undo_is_offered_as_long_as_it_changes_something() {
+    const MOVES: u32 = 130;
+    let mut doc = DesignDocument::open("Design.kdesign", &fixture()).unwrap();
+    let agent = Origin::agent("agent:test");
+    agent_ellipse(&mut doc, &agent);
+    let shape = doc.session().doc().unwrap().nodes().find(|n| matches!(n.kind, kition_design_doc::NodeKind::Rectangle)).unwrap().id;
+    let x = |doc: &DesignDocument| doc.session().doc().unwrap().world_bounds(shape).unwrap().x0;
+    let start = x(&doc);
+    for step in 1..=MOVES {
+        doc.execute("node.set", json!({ "ids": [shape.0], "props": { "x": start + f64::from(step) } })).unwrap();
+    }
+    let end = start + f64::from(MOVES);
+    assert_eq!(x(&doc), end);
+    let mut undone = 0;
+    while undone < MOVES && doc.can_undo() {
+        undone += 1;
+        assert!(doc.undo().unwrap().0);
+        assert_eq!(x(&doc), end - f64::from(undone), "undo {undone} takes a move back");
+    }
+    assert!(undone > 50, "undone {undone}");
+    assert!(!doc.undo().unwrap().0, "nothing is left");
+    for _ in 0..undone {
+        assert!(doc.redo().unwrap().0);
+    }
+    assert_eq!(x(&doc), end);
+    assert!(!doc.can_redo());
+    let before = layers(&doc);
+    doc.execute_as("edit.undo", json!({ "scope": "agent" }), &agent).unwrap();
+    assert_eq!((layers(&doc), x(&doc)), (before - 1, end));
+}
+
 /// One command of an agent's is one step to undo, whatever the engine does for it: a page added
 /// before another, and layers moved, turned, scaled and mirrored at once
 /// (regressions/issue-agent-one-step).

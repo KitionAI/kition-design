@@ -332,8 +332,28 @@ impl DocState {
             .fold(0, u32::saturating_add)
     }
 
+    /// Lets go of the steps the KDM state can't take back: it keeps the newest steps of each scope
+    /// only, fewer than the history's own limit, and undoing an older one would change nothing.
+    fn drop_unreachable(&mut self) {
+        let Some(kdm) = self.link.kdm.as_ref() else { return };
+        let mut gone: HashSet<u64> = HashSet::new();
+        for scope in [UndoScope::Person, UndoScope::Agent] {
+            let mut left = Some(kdm.kdm_state().undo_depth(scope));
+            for step in self.history.undo.iter().rev().filter(|e| e.scope == scope) {
+                left = left.and_then(|left| left.checked_sub(step.steps as usize));
+                if left.is_none() {
+                    gone.insert(step.serial);
+                }
+            }
+        }
+        if !gone.is_empty() {
+            self.history.undo.retain(|e| !gone.contains(&e.serial));
+        }
+    }
+
     /// Remembers the history as the bridge leaves it.
     fn mark(&mut self) {
+        self.drop_unreachable();
         self.link.mark = self.history.pushed;
         self.link.last = self.history.undo.iter().map(|e| (e.serial, e.steps)).collect();
     }
