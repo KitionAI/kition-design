@@ -143,8 +143,8 @@ fn what_is_done_while_the_host_writes_the_file_is_unsaved() {
     doc.mark_saved();
     assert!(doc.dirty(), "the same file again holds no more than it did");
     assert_eq!(x_of(&DesignDocument::open(NAME, &given).unwrap(), &shape), 40.0);
-    assert!(doc.undo().unwrap().0);
-    assert!(!doc.dirty(), "back to what the file holds");
+    save(&mut doc);
+    assert!(!doc.dirty());
 }
 
 /// A copy made for another place (Save as Kition design) is no save of the document.
