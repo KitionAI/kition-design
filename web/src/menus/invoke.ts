@@ -125,14 +125,13 @@ const ask = (kind: string, data: Record<string, unknown> = {}) => dispatchUiRequ
  */
 async function saveImportedAsDesign(designKit: DesignKit) {
   const { host } = designKit.editor
+  const { path } = host.init.document
   const notices = { unavailable: own(designKit, 'asset.notKept'), missing: own(designKit, 'asset.missing') }
   try {
     const written = await saveImported({
-      // The editor's newest state: another document may be open since the row was chosen.
-      design: () => {
-        const { doc } = current ?? designKit
-        return doc && { doc, path: host.init.document.path }
-      },
+      path,
+      // Of the editor's newest state: the design may be read anew, or another opened, meanwhile.
+      design: () => (host.init.document.path === path ? (current ?? designKit).doc : null),
       changed: own(designKit, 'file.changedMeanwhile'),
       keepImages: (doc, images) => documentAssets(host, doc).keepAll(images, notices),
       write: (path, bytes) => host.exportFile(path, bytes),

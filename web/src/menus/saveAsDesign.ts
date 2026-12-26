@@ -47,15 +47,12 @@ export async function saveAsDesign(host: SaveAsHost, bytes: Uint8Array): Promise
 /** An image the engine lists of the design (`kit/assets.ts`). */
 type Image = { asset: string; mime: string }
 
-/** The engine's document open now, and the file it was opened from. */
-export type OpenDesign<Doc> = { doc: Doc; path: string }
-
 type Engine = { invoke: <R>(method: string, ...args: unknown[]) => Promise<R> }
 
 /** Saving the imported design that is open. */
-export type SaveImported<Doc extends Engine> = Omit<SaveAsHost, 'path'> & {
-  /** The design open at the moment it is asked, or null. */
-  design: () => OpenDesign<Doc> | null
+export type SaveImported<Doc extends Engine> = SaveAsHost & {
+  /** The engine's document of the design at `path` when it is asked, or null once another design is open. */
+  design: () => Doc | null
   /** The person's notice when the design kept changing while it was read. */
   changed: string
   /** Keeps `images`, all that the file names, in the host's store; fails, with the reason, when it cannot keep one. */
@@ -68,35 +65,28 @@ export type SaveImported<Doc extends Engine> = Omit<SaveAsHost, 'path'> & {
  * written.
  */
 export async function saveImported<Doc extends Engine>(host: SaveImported<Doc>): Promise<string> {
-  const { doc, path, bytes, images } = await nativeFile(host.design, host.changed)
+  const { doc, bytes, images } = await nativeFile(host.design, host.changed)
   await host.keepImages(doc, images)
-  return saveAsDesign({ path, write: host.write, open: host.open }, bytes)
+  return saveAsDesign(host, bytes)
 }
 
 /**
  * The design's native file and the images it names, both of one document at one version. A design
- * that changed between the two is read again once, then refused with `changed`.
+ * that changed between the two, or was read anew by the editor, is read again once, then refused
+ * with `changed`.
  */
-async function nativeFile<Doc extends Engine>(open: () => OpenDesign<Doc> | null, changed: string): Promise<OpenDesign<Doc> & { bytes: Uint8Array; images: Image[] }> {
+async function nativeFile<Doc extends Engine>(design: () => Doc | null, changed: string): Promise<{ doc: Doc; bytes: Uint8Array; images: Image[] }> {
   for (let attempt = 0; attempt < 2; attempt += 1) {
-    const design = open()
-    if (!design) throw new Error('no document is open')
-    const { doc, path } = design
-    const isOpen = () => {
-      const now = open()
-      return now?.doc === doc && now.path === path
-    }
+    const doc = design()
+    if (!doc) break
     try {
       const version = await doc.invoke<Uint8Array>('version')
       const bytes = await doc.invoke<Uint8Array>('nativeFile')
       const images = JSON.parse(await doc.invoke<string>('assets')) as Image[]
-      if (sameBytes(version, await doc.invoke<Uint8Array>('version')) && isOpen()) {
-        if (!bytes.byteLength) throw new Error('the design was not written')
-        return { doc, path, bytes, images }
-      }
+      if (sameBytes(version, await doc.invoke<Uint8Array>('version')) && design() === doc) return { doc, bytes, images }
     } catch (error) {
       // A document that was closed meanwhile no longer answers.
-      if (isOpen()) throw error
+      if (design() === doc) throw error
     }
   }
   throw new Error(changed)
