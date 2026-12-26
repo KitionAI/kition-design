@@ -18,6 +18,7 @@
 
 use std::borrow::Cow;
 use std::collections::BTreeMap;
+use std::ops::Range;
 
 use kition_design_doc::{ParaList, StyleRun, TextData, TextStyle};
 use kition_kit::session::{TextEdit, TextRun, diff_text};
@@ -223,10 +224,185 @@ pub fn canonical(t: &TextData) -> TextData {
     out
 }
 
+/// What was done to a text's characters since it began: which of those it began with are still
+/// there, and between which of them the others were written. It is kept edit by edit
+/// ([`Splices::replace`]). Told from the text before and after alone ([`Splices::between`]) a letter
+/// that stands twice can be taken for the other one, and two far places changed for everything
+/// between them.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Splices {
+    /// How many characters the text began with.
+    len: usize,
+    stretches: Vec<Stretch>,
+}
+
+/// Characters side by side: `kept` ones, which stood at `at..at + len` when the text began, or ones
+/// written before the character that stood at `at`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct Stretch {
+    at: usize,
+    len: usize,
+    kept: bool,
+}
+
+impl Stretch {
+    /// Its characters `from..to`.
+    fn part(self, from: usize, to: usize) -> Self {
+        Self { at: if self.kept { self.at + from } else { self.at }, len: to.saturating_sub(from), kept: self.kept }
+    }
+
+    /// The place in the text as it began right after these characters.
+    fn after(self) -> usize {
+        if self.kept { self.at + self.len } else { self.at }
+    }
+}
+
+impl Splices {
+    /// Nothing done to a text of `len` characters.
+    pub fn new(len: usize) -> Self {
+        let mut out = Self { len, stretches: Vec::new() };
+        out.push(Stretch { at: 0, len, kept: true });
+        out
+    }
+
+    /// What may have made `after` of `before`, told from the two alone.
+    pub fn between(before: &str, after: &str) -> Self {
+        let mut out = Self::new(before.chars().count());
+        for edit in diff_text(before, after).iter().rev() {
+            out.replace(edit.index, edit.index + edit.delete, edit.insert.chars().count());
+        }
+        out
+    }
+
+    /// What `edits`, one after the other, made of the field of `before` where they made the field of
+    /// `after` of it; `None` where they made something else.
+    pub fn of_edits(before: &TextData, after: &TextData, edits: &[TextEdit]) -> Option<Self> {
+        let field = |t: &TextData| t.characters.chars().chain(std::iter::once('\n')).collect::<Vec<char>>();
+        let (mut now, len) = (field(before), before.char_count());
+        let mut out = Self::new(len + 1);
+        for edit in edits {
+            let to = edit.index.checked_add(edit.delete).filter(|to| *to <= now.len())?;
+            now.splice(edit.index..to, edit.insert.chars());
+            out.replace(edit.index, to, edit.insert.chars().count());
+        }
+        // The final break is the field's, not the text's.
+        let last = out.stretches.last_mut().filter(|last| last.kept && last.after() == len + 1)?;
+        last.len -= 1;
+        if last.len == 0 {
+            out.stretches.pop();
+        }
+        out.len = len;
+        (now == field(after)).then_some(out)
+    }
+
+    fn push(&mut self, stretch: Stretch) {
+        if stretch.len == 0 {
+            return;
+        }
+        match self.stretches.last_mut() {
+            Some(last) if last.kept == stretch.kept && last.after() == stretch.at => last.len += stretch.len,
+            _ => self.stretches.push(stretch),
+        }
+    }
+
+    /// One more edit: the characters `from..to` of the text as it is now gave way to `written` others.
+    /// These stand after the character before them, wherever the ones they took the place of stood.
+    pub fn replace(&mut self, from: usize, to: usize, written: usize) {
+        let mut rest = Vec::new();
+        let mut at = 0usize;
+        for stretch in std::mem::take(&mut self.stretches) {
+            let end = at + stretch.len;
+            if at < from {
+                self.push(stretch.part(0, from.min(end) - at));
+            }
+            if end > to {
+                rest.push(stretch.part(to.max(at) - at, stretch.len));
+            }
+            at = end;
+        }
+        self.write(written);
+        for stretch in rest {
+            self.push(stretch);
+        }
+    }
+
+    /// `count` more characters written at the end of what is there so far.
+    fn write(&mut self, count: usize) {
+        let at = self.stretches.last().map_or(0, |last| last.after());
+        self.push(Stretch { at, len: count, kept: false });
+    }
+
+    /// Whether this can be what made `after` of `before`: the characters it kept are the same.
+    fn explains(&self, before: &str, after: &str) -> bool {
+        let (before, after): (Vec<char>, Vec<char>) = (before.chars().collect(), after.chars().collect());
+        let count: usize = self.stretches.iter().map(|stretch| stretch.len).sum();
+        let mut now = 0usize;
+        self.len == before.len()
+            && count == after.len()
+            && self.stretches.iter().all(|stretch| {
+                let at = now;
+                now += stretch.len;
+                !stretch.kept || before.get(stretch.at..stretch.after()).is_some_and(|was| after.get(at..now) == Some(was))
+            })
+    }
+
+    /// Where each character the text began with is now (`None`: deleted).
+    fn places(&self) -> Vec<Option<usize>> {
+        let mut out = vec![None; self.len];
+        let mut now = 0usize;
+        for stretch in &self.stretches {
+            if stretch.kept {
+                for (i, slot) in out.iter_mut().skip(stretch.at).take(stretch.len).enumerate() {
+                    *slot = Some(now + i);
+                }
+            }
+            now += stretch.len;
+        }
+        out
+    }
+
+    /// The characters written, as they are now, by the character they were written before.
+    fn written(&self) -> BTreeMap<usize, Range<usize>> {
+        let mut out = BTreeMap::new();
+        let mut now = 0usize;
+        for stretch in &self.stretches {
+            if !stretch.kept {
+                out.insert(stretch.at, now..now + stretch.len);
+            }
+            now += stretch.len;
+        }
+        out
+    }
+
+    /// Where a selection made in the text as it began is now ([`Rejoined::selection`]). A caret alone
+    /// goes behind what was written where it stood.
+    pub fn selection(&self, anchor: usize, caret: usize) -> (usize, usize) {
+        let places = self.places();
+        selected(&places, anchor, caret).unwrap_or_else(|| {
+            let end = self.stretches.iter().map(|stretch| stretch.len).sum();
+            let at = places.iter().skip(anchor.min(caret)).flatten().next().copied().unwrap_or(end);
+            (at, at)
+        })
+    }
+}
+
+/// Where the selection from `anchor` to `caret` is once its characters are at `places`: its ends hold
+/// to the first and the last selected character still there, so that what someone else writes beside
+/// them stays outside, and it keeps its direction. `None` when nothing selected is left.
+fn selected(places: &[Option<usize>], anchor: usize, caret: usize) -> Option<(usize, usize)> {
+    let (from, to) = (anchor.min(caret), anchor.max(caret));
+    let mut there = places.get(from..to.min(places.len()))?.iter().flatten().copied();
+    let first = there.next()?;
+    let end = there.next_back().unwrap_or(first) + 1;
+    Some(if anchor < caret { (first, end) } else { (end, first) })
+}
+
 /// A text two people changed at once, as [`rejoin`] puts it together.
 #[derive(Clone, Debug)]
 pub struct Rejoined {
     pub text: TextData,
+    /// What was edited here, as if it were done to the other one's text.
+    pub splices: Splices,
     /// Where each character of the text as edited here is now (`None`: the other one deleted it).
     places: Vec<Option<usize>>,
 }
@@ -236,6 +412,16 @@ impl Rejoined {
     /// it stood after, or after the nearest one before that which is still there.
     pub fn caret(&self, at: usize) -> usize {
         self.places.iter().take(at).rev().find_map(|place| place.map(|p| p + 1)).unwrap_or(0)
+    }
+
+    /// Where the selection from `anchor` to `caret` of the text as edited here is now: its ends hold
+    /// to the selected characters. Where none of them is left, and for a caret alone,
+    /// [`Rejoined::caret`].
+    pub fn selection(&self, anchor: usize, caret: usize) -> (usize, usize) {
+        selected(&self.places, anchor, caret).unwrap_or_else(|| {
+            let at = self.caret(anchor.min(caret));
+            (at, at)
+        })
     }
 }
 
@@ -260,25 +446,6 @@ impl Characters {
     fn marks(&self, at: usize) -> Option<&Marks> {
         self.runs.get(self.chars.get(at)?.1)
     }
-}
-
-/// Where each of a text's `len` characters is after `edits` (`None`: deleted).
-fn places(len: usize, edits: &[TextEdit]) -> Vec<Option<usize>> {
-    let mut out = Vec::with_capacity(len);
-    let mut at = 0usize;
-    let mut keep = |out: &mut Vec<Option<usize>>, to: usize, inserted: usize| {
-        while out.len() < to {
-            out.push(Some(at));
-            at += 1;
-        }
-        at += inserted;
-    };
-    for edit in edits {
-        keep(&mut out, edit.index, edit.insert.chars().count());
-        out.extend(std::iter::repeat_n(None, edit.delete));
-    }
-    keep(&mut out, len, 0);
-    out
 }
 
 /// `theirs` with what `mine` changed of `base`, key by key.
@@ -310,38 +477,23 @@ fn settings(t: &TextData) -> KdmResult<Marks> {
 /// The text `other`, someone else's change of `base`, with what `edited` changed of `base` done to it
 /// again: the characters each of the two wrote are there, those either deleted are not, and a
 /// character's marks, a paragraph's and the text's settings are `edited`'s where it changed them,
-/// `other`'s elsewhere. What was typed where the other one wrote too goes after theirs, and what each
-/// of the two wrote takes on what the other one changed of the style around it.
-pub fn rejoin(base: &TextData, edited: &TextData, other: &TextData) -> KdmResult<Rejoined> {
+/// `other`'s elsewhere. `mine` and `theirs` are what was done to the characters on the way to `edited`
+/// and to `other`, where it is known. What the two wrote at one place stands there one after the other,
+/// `other`'s first, and before what either wrote over the text that follows. Both take on what the
+/// other one changed of the style around them.
+pub fn rejoin(base: &TextData, (edited, mine): (&TextData, Option<&Splices>), (other, theirs): (&TextData, Option<&Splices>)) -> KdmResult<Rejoined> {
+    let known = |splices: Option<&Splices>, now: &TextData| {
+        let splices = splices.filter(|splices| splices.explains(&base.characters, &now.characters));
+        splices.cloned().unwrap_or_else(|| Splices::between(&base.characters, &now.characters))
+    };
+    let (my_splices, their_splices) = (known(mine, edited), known(theirs, other));
     let (was, mine, theirs) = (Characters::of(base)?, Characters::of(edited)?, Characters::of(other)?);
-    let edits = diff_text(&base.characters, &edited.characters);
+    let (to_mine, to_theirs) = (my_splices.places(), their_splices.places());
     let len = was.chars.len();
-    let to_mine = places(len, &edits);
-    let to_theirs = places(len, &diff_text(&base.characters, &other.characters));
-    let there = |at: usize| to_theirs.get(at).copied().flatten();
 
-    // What was typed: its characters, each with the place it stood at in `base`, by the character of
-    // `other` it goes before.
-    let mut typed: BTreeMap<usize, Vec<(usize, usize)>> = BTreeMap::new();
-    let (mut from, mut at) = (0usize, 0usize);
-    for edit in &edits {
-        at += edit.index.saturating_sub(from);
-        let next = edit.index + edit.delete;
-        let end = theirs.chars.len();
-        let place = if next >= len {
-            end
-        } else {
-            there(next)
-                .or_else(|| edit.index.checked_sub(1).and_then(there).map(|p| p + 1))
-                .unwrap_or_else(|| (next..len).find_map(there).unwrap_or(end))
-        };
-        let count = edit.insert.chars().count();
-        typed.entry(place).or_default().extend((at..at + count).map(|i| (i, edit.index)));
-        at += count;
-        from = next;
-    }
-    // The style new characters are in, at a place of `base`, once the other one's change of the style
-    // there is done to them too: that of the character before the place, or after it at the start.
+    // The style new characters are in, written before character `index` of `base`, once the other
+    // one's change of the style there is done to them too: that of the character before the place, or
+    // after it at the start.
     let (base_style, my_style, other_style) = (char_marks(&base.style)?, char_marks(&edited.style)?, char_marks(&other.style)?);
     let taking_on = |marks: &Marks, index: usize, changed: &Characters, places: &[Option<usize>], style: &Marks| {
         let near = index.saturating_sub(1);
@@ -359,39 +511,46 @@ pub fn rejoin(base: &TextData, edited: &TextData, other: &TextData) -> KdmResult
         out
     };
 
-    let mut from_base: Vec<Option<usize>> = vec![None; theirs.chars.len()];
-    for (i, place) in to_theirs.iter().enumerate() {
-        if let Some(slot) = place.and_then(|p| from_base.get_mut(p)) {
-            *slot = Some(i);
-        }
-    }
     let mut runs = Runs::default();
     let mut now: Vec<Option<usize>> = vec![None; mine.chars.len()];
+    // What was edited here, done to the other one's text.
+    let mut splices = Splices { len: theirs.chars.len(), stretches: Vec::new() };
     let mut count = 0usize;
-    let mut put = |c: char, marks: &Marks, of_mine: Option<usize>| {
+    let mut put = |c: char, marks: &Marks, of_mine: Option<usize>, of_theirs: Option<usize>| {
         runs.push(c.encode_utf8(&mut [0; 4]), marks);
         if let Some(slot) = of_mine.and_then(|i| now.get_mut(i)) {
             *slot = Some(count);
         }
+        match of_theirs {
+            Some(at) => splices.push(Stretch { at, len: 1, kept: true }),
+            None => splices.write(1),
+        }
         count += 1;
     };
-    // How far into `base` the characters of `other` have come.
-    let mut passed = 0usize;
-    for i in 0..=theirs.chars.len() {
-        for &(m, index) in typed.get(&i).into_iter().flatten() {
-            let (Some(&(c, _)), Some(marks)) = (mine.chars.get(m), mine.marks(m)) else { continue };
-            put(c, &taking_on(marks, index, &theirs, &to_theirs, &other_style), Some(m));
+    let (my_words, their_words) = (my_splices.written(), their_splices.written());
+    for place in 0..=len {
+        let (m, t) = (to_mine.get(place).copied().flatten(), to_theirs.get(place).copied().flatten());
+        for over in [false, true] {
+            // Written over the character that stood here, or beside it.
+            if (place < len && t.is_none()) == over {
+                for i in their_words.get(&place).cloned().unwrap_or_default() {
+                    let (Some(&(c, _)), Some(marks)) = (theirs.chars.get(i), theirs.marks(i)) else { continue };
+                    put(c, &taking_on(marks, place, &mine, &to_mine, &my_style), None, Some(i));
+                }
+            }
+            if (place < len && m.is_none()) == over {
+                for i in my_words.get(&place).cloned().unwrap_or_default() {
+                    let (Some(&(c, _)), Some(marks)) = (mine.chars.get(i), mine.marks(i)) else { continue };
+                    put(c, &taking_on(marks, place, &theirs, &to_theirs, &other_style), Some(i), None);
+                }
+            }
         }
-        let (Some(&(c, _)), Some(marks)) = (theirs.chars.get(i), theirs.marks(i)) else { continue };
-        let Some(b) = from_base.get(i).copied().flatten() else {
-            put(c, &taking_on(marks, passed, &mine, &to_mine, &my_style), None);
+        // One that either deleted stays deleted.
+        let (Some(m), Some(t)) = (m, t) else { continue };
+        let (Some(was), Some(edited), Some(&(c, _)), Some(marks)) = (was.marks(place), mine.marks(m), theirs.chars.get(t), theirs.marks(t)) else {
             continue;
         };
-        passed = b + 1;
-        // One deleted here stays deleted.
-        let Some(m) = to_mine.get(b).copied().flatten() else { continue };
-        let (Some(was), Some(edited)) = (was.marks(b), mine.marks(m)) else { continue };
-        put(c, &joined(was, edited, marks), Some(m));
+        put(c, &joined(was, edited, marks), Some(m), Some(t));
     }
     let last = |t: &TextData| -> KdmResult<Marks> { Ok(final_mark(t)?.map(|v| (LIST.to_owned(), v)).into_iter().collect()) };
     runs.push("\n", &joined(&last(base)?, &last(edited)?, &last(other)?));
@@ -400,7 +559,7 @@ pub fn rejoin(base: &TextData, edited: &TextData, other: &TextData) -> KdmResult
     let mut text: TextData = serde_json::from_value(Value::Object(kept.into_iter().collect())).map_err(kdm_err)?;
     text.style = style_from(&joined(&base_style, &my_style, &other_style));
     apply_runs(&mut text, &runs.out);
-    Ok(Rejoined { text, places: now })
+    Ok(Rejoined { text, splices, places: now })
 }
 
 /// Whether two texts give the same field (characters, styles, paragraphs).
@@ -510,7 +669,7 @@ mod tests {
 
     /// `base` edited by both: the characters, and where a caret at `at` of `mine` is.
     fn both(base: &str, mine: &str, theirs: &str, at: usize) -> (String, usize) {
-        let joined = rejoin(&text(base), &text(mine), &text(theirs)).unwrap();
+        let joined = rejoin(&text(base), (&text(mine), None), (&text(theirs), None)).unwrap();
         assert!(joined.text.runs.is_empty(), "one style: {:?}", joined.text.runs);
         let caret = joined.caret(at);
         (joined.text.characters, caret)
@@ -536,6 +695,109 @@ mod tests {
         assert_eq!(both("one two", "", "one new two", 0), ("new ".into(), 0), "but what the other one wrote is not");
     }
 
+    /// Written over the same characters or beside them, the words of the two stand in one order,
+    /// whichever of the two is here.
+    #[test]
+    fn words_written_over_others_stay_where_those_were() {
+        assert_eq!(both("abc", "X", "abc!", 1), ("X!".into(), 1));
+        assert_eq!(both("abc", "abc!", "X", 4), ("X!".into(), 2));
+        assert_eq!(both("abc def", "XYZ def", "abc, def", 3), ("XYZ, def".into(), 3));
+        assert_eq!(both("abc def", "abc, def", "XYZ def", 4), ("XYZ, def".into(), 4));
+        assert_eq!(both("abc def", "abc XYZ", ">abc def", 7), (">abc XYZ".into(), 8));
+        assert_eq!(both("abc", "X", "Y", 1), ("YX".into(), 2), "both wrote over it: theirs first");
+    }
+
+    /// `edits` (from, to, what is written) done one after the other to `base`: the text, and them.
+    fn done(base: &str, edits: &[(usize, usize, &str)]) -> (TextData, Splices) {
+        let mut t = text(base);
+        let mut splices = Splices::new(t.char_count());
+        for (from, to, with) in edits {
+            t.replace_range(*from, *to, with);
+            splices.replace(*from, *to, with.chars().count());
+        }
+        (t, splices)
+    }
+
+    /// What was typed is put together edit by edit: a letter that stands twice, or much written at
+    /// one end and a little at the other, is not taken for something else.
+    #[test]
+    fn what_each_did_counts_not_what_the_texts_look_like() {
+        // The first `a` is deleted here and the second one there: none is left.
+        let (mine, my_splices) = done("aab", &[(0, 1, "")]);
+        let (theirs, their_splices) = done("aab", &[(1, 2, "")]);
+        let joined = rejoin(&text("aab"), (&mine, Some(&my_splices)), (&theirs, Some(&their_splices))).unwrap();
+        assert_eq!(joined.text.characters, "b");
+        // Another `l` typed between the two, and a word written after the first of them.
+        let (mine, my_splices) = done("ball", &[(3, 3, "l")]);
+        let (theirs, their_splices) = done("ball", &[(4, 4, " two")]);
+        let joined = rejoin(&text("ball"), (&mine, Some(&my_splices)), (&theirs, Some(&their_splices))).unwrap();
+        assert_eq!((joined.text.characters.as_str(), joined.caret(4)), ("balll two", 4));
+
+        // A long paste at the start and a letter at the end, while the other one deletes the middle.
+        let paste = "x".repeat(1024);
+        let (mine, splices) = done("abc", &[(0, 0, &paste), (1027, 1027, "!")]);
+        let theirs = text("ac");
+        let joined = rejoin(&text("abc"), (&mine, Some(&splices)), (&theirs, None)).unwrap();
+        assert_eq!(joined.text.characters, format!("{paste}ac!"), "the deleted letter stays deleted");
+        assert_eq!(joined.caret(1028), 1027);
+    }
+
+    /// The edits of what is put together are those done here, on the other one's text now: the next
+    /// change of theirs is put together with them as well.
+    #[test]
+    fn a_second_change_of_theirs_finds_the_edits_still_known() {
+        let (mine, splices) = done("abc", &[(0, 3, "X"), (1, 1, "Y")]);
+        let first = text("abc!");
+        let joined = rejoin(&text("abc"), (&mine, Some(&splices)), (&first, None)).unwrap();
+        assert_eq!(joined.text.characters, "XY!");
+        assert!(joined.splices.explains("abc!", "XY!"));
+        assert_eq!(joined.splices, done("abc!", &[(0, 3, "XY")]).1);
+        let second = text(">abc!?");
+        let joined = rejoin(&first, (&joined.text, Some(&joined.splices)), (&second, None)).unwrap();
+        assert_eq!(joined.text.characters, ">XY!?");
+    }
+
+    #[test]
+    fn edits_that_do_not_make_the_text_are_not_taken() {
+        let edit = |index: usize, delete: usize, insert: &str| TextEdit { index, delete, insert: insert.into() };
+        let (before, after) = (text("aab"), text("ab!"));
+        let edits = [edit(1, 1, ""), edit(2, 0, "!")];
+        assert_eq!(Splices::of_edits(&before, &after, &edits), Some(done("aab", &[(1, 2, ""), (2, 2, "!")]).1));
+        assert_eq!(Splices::of_edits(&before, &after, &edits[..1]), None, "one is missing");
+        assert_eq!(Splices::of_edits(&before, &after, &[edit(7, 1, "")]), None);
+        assert_eq!(Splices::of_edits(&text("a"), &text(""), &[edit(0, 2, ""), edit(0, 0, "\n")]), None, "the final break written anew");
+        assert_eq!(Splices::of_edits(&text("a"), &text(""), &[edit(0, 1, "")]), Some(done("a", &[(0, 1, "")]).1));
+        // Splices that are not those of the text are left aside.
+        let (_, other) = done("aab", &[(0, 1, "")]);
+        let joined = rejoin(&before, (&text("aabc"), Some(&other)), (&after, None)).unwrap();
+        assert_eq!(joined.text.characters, "ab!c");
+    }
+
+    /// The ends of a selection hold to the selected text.
+    #[test]
+    fn a_selection_holds_to_its_text() {
+        let select = |base: &str, mine: &str, theirs: &str, anchor: usize, caret: usize| {
+            let joined = rejoin(&text(base), (&text(mine), None), (&text(theirs), None)).unwrap();
+            let (anchor, caret) = joined.selection(anchor, caret);
+            (joined.text.characters, anchor, caret)
+        };
+        assert_eq!(select("ab", "ab!", "aXb", 1, 2), ("aXb!".into(), 2, 3), "`b` alone");
+        assert_eq!(select("ab", "ab!", "aXb", 2, 1), ("aXb!".into(), 3, 2), "and in its direction");
+        assert_eq!(select("abc", "abc!", "abXc", 1, 2), ("abXc!".into(), 1, 2), "at its other end too");
+        assert_eq!(select("abcd", "abcd!", "abXcd", 1, 3), ("abXcd!".into(), 1, 4), "what is written inside is in it");
+        assert_eq!(select("abcd", "abcd!", "ad", 1, 3), ("ad!".into(), 1, 1), "nothing of it is left");
+        assert_eq!(select("abcd", "abcd!", "acd", 1, 3), ("acd!".into(), 1, 2));
+
+        // The same where nothing was typed yet; a caret alone goes behind what is written at it.
+        let after = |before: &str, after: &str, anchor: usize, caret: usize| Splices::between(before, after).selection(anchor, caret);
+        assert_eq!(after("ab", "aXb", 1, 2), (2, 3));
+        assert_eq!(after("ab", "aXb", 2, 1), (3, 2));
+        assert_eq!(after("ab", "abX", 1, 2), (1, 2));
+        assert_eq!(after("ab", "aXb", 1, 1), (2, 2));
+        assert_eq!(after("ab", "abX", 2, 2), (3, 3));
+        assert_eq!(after("abc", "a", 1, 2), (1, 1));
+    }
+
     #[test]
     fn styles_both_set_are_there() {
         let base = text("one two");
@@ -546,16 +808,16 @@ mod tests {
         theirs.restyle(0, 7, |s| s.font_size = 40.0);
         theirs.replace_range(0, 0, "Big ");
         theirs.align_h = kition_design_doc::TextAlignH::Center;
-        let joined = rejoin(&base, &mine, &theirs).unwrap().text;
+        let joined = rejoin(&base, (&mine, None), (&theirs, None)).unwrap().text;
         assert_eq!(joined.characters, "Big one two three");
         assert_eq!((joined.style.font_size, joined.align_h), (40.0, kition_design_doc::TextAlignH::Center));
         for (i, bold) in [(0, false), (4, false), (8, true), (10, true), (16, true)] {
             let style = joined.style_at(i);
             assert_eq!((style.font_size, style.font_style == "Bold"), (40.0, bold), "character {i}");
         }
-        assert_eq!(rejoin(&base, &theirs, &mine).unwrap().text, joined, "whichever of the two is here");
-        assert_eq!(rejoin(&base, &mine, &base).unwrap().text, canonical(&mine), "with no change of theirs, the text as edited");
-        assert_eq!(rejoin(&base, &base, &theirs).unwrap().text, canonical(&theirs));
+        assert_eq!(rejoin(&base, (&theirs, None), (&mine, None)).unwrap().text, joined, "whichever of the two is here");
+        assert_eq!(rejoin(&base, (&mine, None), (&base, None)).unwrap().text, canonical(&mine), "with no change of theirs, the text as edited");
+        assert_eq!(rejoin(&base, (&base, None), (&theirs, None)).unwrap().text, canonical(&theirs));
     }
 
     #[test]
@@ -565,7 +827,7 @@ mod tests {
         mine.replace_range(3, 3, "\nc");
         let mut theirs = base.clone();
         theirs.set_para_lists(0, 0, |p| p.list = ListStyle::Bulleted);
-        let joined = rejoin(&base, &mine, &theirs).unwrap().text;
+        let joined = rejoin(&base, (&mine, None), (&theirs, None)).unwrap().text;
         assert_eq!(joined.characters, "a\nb\nc");
         assert_eq!((0..3).map(|p| joined.para_list(p).list).collect::<Vec<_>>(), [ListStyle::Bulleted, ListStyle::None, ListStyle::None]);
     }

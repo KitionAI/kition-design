@@ -7,12 +7,13 @@
 //! view patched from the KDM state. Edits are diff-bridged: the engine changes its own [`Document`] and
 //! [`DesignSession::record`] writes what changed as one transaction, then adopts it as the view.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, HashMap};
 use std::sync::Arc;
 
-use kition_design_doc::Document;
+use kition_design_doc::{Document, NodeId};
 use kition_kit::kdm::{ActorId, DocId, KdmError, KdmState, ObjectId, Origin, OriginKind, Tx, UndoOutcome, UndoScope, Version};
-use kition_kit::session::{BlobSource, KitError, MemoryBlobs};
+use kition_kit::session::{BlobSource, KitError, MemoryBlobs, TextEdit};
+use serde_json::Value;
 
 use crate::ids::Ids;
 use crate::read::{Reuse, read_document, read_with};
@@ -334,6 +335,28 @@ impl DesignSession {
 
     pub fn export_changes(&self, since: &Version) -> Result<Vec<u8>> {
         self.kdm_state.export_changes(since).map_err(kit_err)
+    }
+
+    /// What the changes since `since` did to the characters of the texts' fields, layer by layer, one
+    /// after the other as this KDM state took them in ([`crate::text::Splices::of_edits`]). A layer
+    /// is left out when its text was not edited, and all are when the changes are not kept one by one
+    /// that far back.
+    pub fn text_edits(&self, since: &Version) -> HashMap<NodeId, Vec<TextEdit>> {
+        let mut out: HashMap<NodeId, Vec<TextEdit>> = HashMap::new();
+        let changes = self.export_changes(since).ok().and_then(|bytes| serde_json::from_slice::<Value>(&bytes).ok());
+        let Some(changes) = changes.as_ref().and_then(|value| value.get("changes")?.as_array()) else { return out };
+        for op in changes.iter().filter_map(|change| change.get("ops")?.as_array()).flatten() {
+            let number = |key: &str| op.get(key).and_then(Value::as_u64).and_then(|n| usize::try_from(n).ok());
+            let insert = match op.get("op").and_then(Value::as_str) {
+                Some("textInsert") => op.get("text").and_then(Value::as_str).unwrap_or_default().to_owned(),
+                Some("textDelete") => String::new(),
+                _ => continue,
+            };
+            let layer = op.get("id").and_then(Value::as_str).and_then(|id| self.ids.node_of(&ObjectId::from_string(id)));
+            let (Some(layer), Some(index), Some("text")) = (layer, number("index"), op.get("field").and_then(Value::as_str)) else { continue };
+            out.entry(layer).or_default().push(TextEdit { index, delete: number("count").unwrap_or(0), insert });
+        }
+        out
     }
 
     pub fn version(&self) -> Version {

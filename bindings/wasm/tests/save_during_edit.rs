@@ -78,6 +78,40 @@ fn png(level: u8) -> Vec<u8> {
     out
 }
 
+/// The design with `characters` in its text.
+fn holding(characters: &str) -> (DesignDocument, Value) {
+    let (mut doc, id) = design();
+    doc.execute("node.set", json!({ "ids": [id], "props": { "characters": characters } })).unwrap();
+    save(&mut doc);
+    (doc, id)
+}
+
+/// The font size of each letter.
+fn sizes(doc: &DesignDocument, id: &Value) -> Vec<f64> {
+    let node = kition_design_doc::NodeId(id.as_u64().unwrap());
+    let design = doc.session().ds().unwrap().doc.clone();
+    let text = design.node(node).unwrap().kind.text().unwrap();
+    (0..text.char_count()).map(|i| text.style_at(i).font_size).collect()
+}
+
+/// Selects the letters from `anchor` to `caret` of the text being typed in.
+fn select(doc: &mut DesignDocument, anchor: usize, caret: usize) {
+    doc.execute("text.edit.caret", json!({ "index": anchor })).unwrap();
+    doc.execute("text.edit.caret", json!({ "index": caret, "extend": true })).unwrap();
+}
+
+/// The two ends of the selection in the text being typed in: where it began, and the text cursor.
+fn selected(doc: &DesignDocument) -> (u64, u64) {
+    let edit = doc.inspect().unwrap()["textEdit"].clone();
+    (edit["anchor"].as_u64().unwrap(), edit["caret"].as_u64().unwrap())
+}
+
+/// `to` takes in what `from` did since.
+fn send(from: &mut DesignDocument, to: &mut DesignDocument) {
+    let since = to.version().unwrap();
+    to.import_changes(&from.export_changes(&since).unwrap()).unwrap();
+}
+
 /// Autosave takes the file while the text is still being typed: the typing is not in that file, so
 /// the design stays unsaved until a save after the edit writes it.
 #[test]
@@ -502,6 +536,108 @@ fn a_name_given_to_the_text_being_typed_stays() {
     KitTools::text(&mut doc, " three", 1.0).unwrap();
     doc.execute("text.edit.end", json!({})).unwrap();
     assert_eq!((characters(&doc, &id), name_of(&doc, &id)), ("one two three".to_owned(), "Headline".to_owned()));
+}
+
+/// What each of two did to one text is put together edit by edit, whichever of the two types here:
+/// a word written over another keeps what is written beside that one, a letter that stands twice is
+/// not taken for the other, and a long paste brings back nothing that was deleted
+/// (regressions/issue-text-both-replace).
+#[test]
+fn what_two_did_to_one_text_is_put_together_edit_by_edit() {
+    let paste = "x".repeat(1024);
+    // The text, what is typed here over the letters `from..to`, the other one's text, and both.
+    type Edits<'a> = &'a [(usize, usize, &'a str)];
+    let cases: [(&str, Edits, &str, String); 6] = [
+        ("abc", &[(0, 3, "X")], "abc!", "X!".into()),
+        ("abc", &[(3, 3, "!")], "X", "X!".into()),
+        ("abc def", &[(0, 3, "XYZ")], "abc, def", "XYZ, def".into()),
+        ("abc def", &[(3, 3, ",")], "XYZ def", "XYZ, def".into()),
+        ("abc", &[(0, 0, paste.as_str()), (1027, 1027, "!")], "ac", format!("{paste}ac!")),
+        ("aab", &[(0, 1, "")], "ab", "b".into()),
+    ];
+    for (text, edits, theirs, both) in cases {
+        for draft in [false, true] {
+            let case = format!("{text:?} is {theirs:?} for the other one, draft {draft}");
+            let (mut doc, id) = holding(text);
+            let mut other = peer(&mut doc);
+            let since = doc.version().unwrap();
+            doc.execute("text.edit.begin", json!({ "id": id, "caret": 0 })).unwrap();
+            for (from, to, typed) in edits {
+                select(&mut doc, *from, *to);
+                if typed.is_empty() {
+                    doc.execute("text.edit.key", json!({ "key": "Delete" })).unwrap();
+                } else {
+                    KitTools::text(&mut doc, typed, 1.0).unwrap();
+                }
+            }
+            other.execute("node.set", json!({ "ids": [id], "props": { "characters": theirs } })).unwrap();
+            let changes = other.export_changes(&since).unwrap();
+            if draft {
+                doc.merge_changes(&changes, &Origin::agent("agent:drafter")).unwrap();
+            } else {
+                doc.import_changes(&changes).unwrap();
+            }
+            assert_eq!(characters(&doc, &id), both, "{case}");
+            doc.execute("text.edit.end", json!({})).unwrap();
+            assert_eq!(text_in(&save(&mut doc), &id), both, "{case}: in the file");
+            if !draft {
+                send(&mut doc, &mut other);
+                assert_eq!(characters(&other, &id), both, "{case}: for the other one");
+                assert_eq!(doc.state_json().unwrap(), other.state_json().unwrap(), "{case}");
+            }
+            assert!(doc.undo().unwrap().0);
+            assert_eq!(characters(&doc, &id), theirs, "{case}: Undo takes back the typing alone");
+        }
+    }
+}
+
+/// What the person selected in the text stays selected when someone else writes beside it, and the
+/// next letter goes over that alone (regressions/issue-selection-while-typing).
+#[test]
+fn a_letter_typed_over_a_selection_takes_nothing_of_someone_elses() {
+    for (anchor, caret) in [(1, 2), (2, 1)] {
+        let (mut doc, id) = holding("ab");
+        let mut other = peer(&mut doc);
+        doc.execute("text.edit.begin", json!({ "id": id, "caret": 2 })).unwrap();
+        KitTools::text(&mut doc, "!", 1.0).unwrap();
+        select(&mut doc, anchor, caret);
+        other.execute("node.set", json!({ "ids": [id], "props": { "characters": "aXb" } })).unwrap();
+        send(&mut other, &mut doc);
+        assert_eq!((characters(&doc, &id), selected(&doc)), ("aXb!".to_owned(), (anchor as u64 + 1, caret as u64 + 1)));
+        KitTools::text(&mut doc, "Z", 1.0).unwrap();
+        doc.execute("text.edit.end", json!({})).unwrap();
+        assert_eq!(characters(&doc, &id), "aXZ!");
+    }
+}
+
+/// Each letter has the look either of the two gave it, the other person sees the same text, and each
+/// of them can take back their own change alone (regressions/issue-text-both-replace).
+#[test]
+fn the_look_of_each_letter_is_kept_and_each_of_the_two_undoes_their_own() {
+    let look = |parts: &[(usize, f64)]| parts.iter().flat_map(|(count, size)| std::iter::repeat_n(*size, *count)).collect::<Vec<f64>>();
+    let (mut doc, id) = holding("one two");
+    let mut other = peer(&mut doc);
+    doc.execute("text.edit.begin", json!({ "id": id, "caret": 7 })).unwrap();
+    KitTools::text(&mut doc, " three", 1.0).unwrap();
+    doc.execute("text.style", json!({ "id": id, "start": 7, "end": 13, "fontSize": 20 })).unwrap();
+    other.execute("text.style", json!({ "id": id, "start": 0, "end": 3, "fontSize": 40 })).unwrap();
+    send(&mut other, &mut doc);
+    assert_eq!(sizes(&doc, &id), look(&[(3, 40.0), (4, 16.0), (6, 20.0)]));
+    KitTools::text(&mut doc, "!", 1.0).unwrap();
+    doc.execute("text.edit.end", json!({})).unwrap();
+    send(&mut doc, &mut other);
+    for one in [&doc, &other] {
+        assert_eq!((characters(one, &id), sizes(one, &id)), ("one two three!".to_owned(), look(&[(3, 40.0), (4, 16.0), (7, 20.0)])));
+    }
+    assert_eq!(doc.state_json().unwrap(), other.state_json().unwrap());
+
+    assert!(other.undo().unwrap().0);
+    assert_eq!((characters(&other, &id), sizes(&other, &id)), ("one two three!".to_owned(), look(&[(7, 16.0), (7, 20.0)])), "the size alone");
+    send(&mut other, &mut doc);
+    assert!(doc.undo().unwrap().0);
+    assert_eq!((characters(&doc, &id), sizes(&doc, &id)), ("one two".to_owned(), look(&[(7, 16.0)])), "the typing alone");
+    send(&mut doc, &mut other);
+    assert_eq!(doc.state_json().unwrap(), other.state_json().unwrap());
 }
 
 /// What undo and redo bring back is saved when it is what the file holds, and unsaved when it is

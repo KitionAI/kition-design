@@ -2,6 +2,7 @@
 //! session takes the changes in order, and a `.kdesign` carries its KDM state's content.
 
 use super::*;
+use kition_design_kdm::kition_kit::kdm::live_port::LiveRequest;
 use kition_design_kdm::kition_kit::kdm::{Origin, UndoScope, Version};
 
 fn session() -> Session {
@@ -115,6 +116,56 @@ fn two_sessions_on_one_line_keep_each_others_edits() {
     assert!(a.doc().unwrap().node(three).is_none());
     assert!(a.doc().unwrap().node(two).is_some());
     assert_eq!(a.state_hash().unwrap(), b.state_hash().unwrap());
+}
+
+/// What `from` did since the last change, as the host orders it: change `seq`, taken in by `to`.
+fn relay_in_order(seq: u64, from: &mut Session, to: &mut Session) {
+    let export = |ticket: &[u8]| from.export_changes(&Version::decode(ticket).unwrap()).map_err(|error| error.to_string());
+    let changes = LiveRequest::Export.through(export, str::to_owned).unwrap();
+    to.import_live(LiveRequest::Receive(seq, changes.clone(), None)).unwrap();
+    from.import_live(LiveRequest::Accept(seq, changes)).unwrap();
+}
+
+/// The selected letters stay selected, in the direction they were, when someone else writes right
+/// before them, also while an input method composes over them, and in a design that several people
+/// have open, where every letter goes to the others at once. A caret alone goes behind what is written at
+/// it (regressions/issue-selection-while-typing).
+#[test]
+fn a_selection_in_the_text_being_typed_holds_to_its_letters() {
+    for (live, composing, anchor, caret) in
+        [(false, false, 1, 2), (false, true, 2, 1), (true, false, 1, 2), (true, true, 1, 2), (true, true, 2, 1), (true, false, 1, 1)]
+    {
+        let case = format!("live {live}, composing {composing}, from {anchor} to {caret}");
+        let mut a = session();
+        a.execute("text.add", &json!({ "text": "ab", "x": 0, "y": 0 })).unwrap();
+        let id = a.selection()[0];
+        let mut b = peer(&mut a);
+        if live {
+            for s in [&mut a, &mut b] {
+                s.import_live(LiveRequest::Start(1)).unwrap();
+            }
+        }
+        let shown = |s: &Session| s.doc().unwrap().node(id).unwrap().kind.text().unwrap().characters.clone();
+        let selected = |s: &Session| s.ds().unwrap().text_edit.as_ref().map(|edit| (edit.anchor, edit.caret));
+        textedit::begin(&mut a, id, Some(anchor), false).unwrap();
+        textedit::set_caret(&mut a, caret, true).unwrap();
+        if composing {
+            textedit::preedit(&mut a, "zi", None).unwrap();
+        }
+        b.execute("node.set", &json!({ "ids": [id.0], "props": { "characters": "aXb" } })).unwrap();
+        if live {
+            relay_in_order(2, &mut b, &mut a);
+        } else {
+            relay(&mut b, &mut a);
+        }
+        assert_eq!((shown(&a).as_str(), selected(&a)), ("aXb", Some((anchor + 1, caret + 1))), "{case}");
+        let composed = a.ds().unwrap().text_edit.as_ref().and_then(|edit| edit.preedit.as_ref()).map(|preedit| preedit.text.clone());
+        assert_eq!(composed.as_deref(), composing.then_some("zi"), "{case}");
+        textedit::insert(&mut a, "Z").unwrap();
+        assert_eq!(shown(&a), if anchor == caret { "aXZb" } else { "aXZ" }, "{case}: over what was selected, and nothing else");
+        textedit::end(&mut a).unwrap();
+        view_matches(&mut a);
+    }
 }
 
 /// The file of `s`'s document as a host saves it.

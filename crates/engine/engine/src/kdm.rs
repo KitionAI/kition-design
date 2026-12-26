@@ -26,15 +26,15 @@
 //! ([`Session::kdm_resets`]): the document keeps working on its own history and the next edit makes
 //! a fresh KDM state.
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, Mutex};
 
 use kition_design_collab::{Change, KdmState, Mode, Prop, diff};
 use kition_design_kdm::DesignSession;
 use kition_design_kdm::file::{self, Entries, FileBase};
 use kition_design_kdm::kition_kit::kdm::{ActorId, Origin, OriginKind, UndoScope, Version};
-use kition_design_kdm::kition_kit::session::MemoryBlobs;
-use kition_design_kdm::text::{Rejoined, canonical, rejoin};
+use kition_design_kdm::kition_kit::session::{MemoryBlobs, TextEdit as Edit};
+use kition_design_kdm::text::{Rejoined, Splices, canonical, rejoin};
 
 use super::*;
 
@@ -156,8 +156,15 @@ impl Clone for Link {
 /// styles and settings are one property of a layer, so `edit` done again over their design put the
 /// edit's text in place of theirs: each such text holds what both changed instead, and so do its
 /// name and its overrides. `base` is the design the edit began on, `edited` with the edit, `theirs`
-/// what came. Answers those texts.
-fn rejoin_texts(doc: &mut Document, base: &Document, edited: &Document, theirs: &Document, edit: &[Change]) -> Vec<(NodeId, Rejoined)> {
+/// what came, with what was done to its texts' characters (`came`). `typed` is the text being typed
+/// in and what was done to its characters. Answers those texts.
+fn rejoin_texts(
+    doc: &mut Document,
+    (base, edited, theirs): (&Document, &Document, &Document),
+    edit: &[Change],
+    typed: Option<(NodeId, &Splices)>,
+    came: &HashMap<NodeId, Vec<Edit>>,
+) -> Vec<(NodeId, Rejoined)> {
     let mut out: Vec<(NodeId, Rejoined)> = Vec::new();
     for change in edit {
         let Change::Set { id, prop: Prop::Kind, .. } = change else { continue };
@@ -166,7 +173,9 @@ fn rejoin_texts(doc: &mut Document, base: &Document, edited: &Document, theirs: 
         if was.name == other.name && canonical(text) == canonical(their_text) {
             continue;
         }
-        let both = match rejoin(text, my_text, their_text) {
+        let mine_done = typed.filter(|(layer, _)| layer == id).map(|(_, splices)| splices);
+        let theirs_done = came.get(id).and_then(|edits| Splices::of_edits(text, their_text, edits));
+        let both = match rejoin(text, (my_text, mine_done), (their_text, theirs_done.as_ref())) {
             Ok(both) => both,
             Err(error) => {
                 log::warn!("a text two people changed is left as edited here: {error}");
@@ -494,10 +503,11 @@ impl DocState {
     }
 
     /// After an import: the document follows the KDM state. An open edit ([`Self::open_edit`],
-    /// taken before the import) goes on over it, and the selection lets go of what is gone. A live
-    /// text preview ends (it was of the document before); a saved version shown stays, and the
-    /// person comes back to the new document.
-    pub(crate) fn follow_kdm(&mut self, edit: &[Change]) {
+    /// taken before the import, at version `since`) goes on over it, and the selection lets go of
+    /// what is gone. A live text preview ends (it was of the document before); a saved version shown
+    /// stays, and the person comes back to the new document. The history lets go of the steps the
+    /// import took from the KDM state's.
+    pub(crate) fn follow_kdm(&mut self, edit: &[Change], since: Option<&Version>) {
         self.note_floor();
         if let Some(base) = self.text_preview.take() {
             self.doc = base;
@@ -513,7 +523,7 @@ impl DocState {
         *self.document_itself_mut() = view;
         self.apply_client();
         if self.preview.is_none() {
-            self.resume_edit(&base, &before, edit);
+            self.resume_edit(&base, &before, edit, since);
             self.keep_page();
             self.clean_selection();
         }
@@ -522,11 +532,14 @@ impl DocState {
 
     /// The open edit goes on over the document that came: `edit` is done again (what is no longer
     /// possible is left out), a text both changed holds what both wrote ([`rejoin_texts`]), and the
-    /// text cursor stays at its letter. `before` is the document as edited until now, `base` as it was
-    /// when the edit began. Editing a text that is gone ends, with nothing of it left behind.
-    fn resume_edit(&mut self, base: &Document, before: &Document, edit: &[Change]) {
+    /// text cursor and the selection stay at their letters. `before` is the document as edited until
+    /// now, `base` as it was when the edit began, `since` the KDM state's version then. Editing a text
+    /// that is gone ends, with nothing of it left behind.
+    fn resume_edit(&mut self, base: &Document, before: &Document, edit: &[Change], since: Option<&Version>) {
         let mut shown = self.doc.clone();
         let mut texts = Vec::new();
+        let open = !edit.is_empty() || self.text_edit.is_some();
+        let came = since.filter(|_| open).zip(self.link.kdm.as_ref()).map(|(since, kdm)| kdm.text_edits(since)).unwrap_or_default();
         if !edit.is_empty() {
             let mut scene = KdmState::new((*shown).clone());
             if let Err(error) = scene.apply(edit, Mode::Lenient) {
@@ -535,7 +548,8 @@ impl DocState {
             let mut doc = scene.document().clone();
             // The scene holds what is synced; the published library is the file's.
             doc.published.clone_from(&shown.published);
-            texts = rejoin_texts(&mut doc, base, before, &shown, edit);
+            let typed = self.text_edit.as_ref().map(|typing| (typing.id, &typing.splices));
+            texts = rejoin_texts(&mut doc, (base, before, &shown), edit, typed, &came);
             shown = Arc::new(doc);
         }
         if let Some(typing) = self.text_edit.as_mut() {
@@ -544,17 +558,15 @@ impl DocState {
                 return;
             }
             if let Some((_, both)) = texts.iter().find(|(id, _)| *id == typing.id) {
-                typing.anchor = both.caret(typing.anchor);
-                typing.caret = both.caret(typing.caret);
-            } else {
-                let text = |d: &Document| d.node(typing.id).and_then(|n| n.kind.text()).map(|t| t.characters.clone()).unwrap_or_default();
-                for splice in kition_design_kdm::kition_kit::session::diff_text(&text(before), &text(&shown)).iter().rev() {
-                    let shift = |pos: usize| {
-                        if pos < splice.index { pos } else { pos.saturating_sub(splice.delete).max(splice.index) + splice.insert.chars().count() }
-                    };
-                    typing.anchor = shift(typing.anchor);
-                    typing.caret = shift(typing.caret);
-                }
+                (typing.anchor, typing.caret) = both.selection(typing.anchor, typing.caret);
+                typing.splices = both.splices.clone();
+            } else if let Some((was, now)) = before.node(typing.id).and_then(|n| n.kind.text()).zip(shown.node(typing.id).and_then(|n| n.kind.text()))
+                && was.characters != now.characters
+            {
+                let splices = came.get(&typing.id).and_then(|edits| Splices::of_edits(was, now, edits));
+                let splices = splices.unwrap_or_else(|| Splices::between(&was.characters, &now.characters));
+                (typing.anchor, typing.caret) = splices.selection(typing.anchor, typing.caret);
+                typing.splices = Splices::new(now.char_count());
             }
         }
         self.doc = shown;
@@ -785,7 +797,7 @@ impl Session {
         let follow = changed && (result.is_ok() || kdm.view_loaded());
         let ds = self.ds_mut()?;
         if follow {
-            ds.follow_kdm(&edit);
+            ds.follow_kdm(&edit, Some(&before));
         } else if changed {
             ds.detach_kdm();
         }
@@ -798,7 +810,9 @@ impl Session {
         use kition_design_kdm::kition_kit::kdm::live_port::LiveRequest;
         let start = matches!(request, LiveRequest::Start(_)) && !self.kdm().is_some_and(DesignSession::ordered);
         let edit = if matches!(request, LiveRequest::Receive(..)) { self.ds()?.open_edit()? } else { Vec::new() };
-        let changed = self.active_kdm()?.import_live(request).map_err(kdm_error)?;
+        let kdm = self.active_kdm()?;
+        let before = kdm.version();
+        let changed = kdm.import_live(request).map_err(kdm_error)?;
         let ds = self.ds_mut()?;
         if start {
             ds.history.undo.clear();
@@ -806,7 +820,7 @@ impl Session {
             ds.mark();
         }
         if changed {
-            ds.follow_kdm(&edit);
+            ds.follow_kdm(&edit, Some(&before));
         }
         Ok(changed)
     }
@@ -849,7 +863,7 @@ impl Session {
             ds.detach_kdm();
             return result.map_err(kdm_error).map(|()| (true, before, scope));
         }
-        ds.follow_kdm(&edit);
+        ds.follow_kdm(&edit, Some(&before));
         // The KDM state records a merge in the person's scope (M12a), whoever made the draft: the
         // engine's history takes the step where the KDM state put it.
         if let Some(scope) = scope {
@@ -898,7 +912,7 @@ impl Session {
         }
         kdm.record(&Origin::system("comments"), &Arc::new(after)).map_err(kdm_error)?;
         let was = ds.doc.clone();
-        ds.follow_kdm(&[]);
+        ds.follow_kdm(&[], None);
         let now = ds.committed();
         ds.file_follows(&was, &now);
         Ok(())
@@ -931,7 +945,7 @@ impl Session {
         if !same {
             Arc::make_mut(&mut ds.doc).published.clone_from(&fresh.doc.published);
         }
-        ds.follow_kdm(&[]);
+        ds.follow_kdm(&[], None);
         ds.take_file_parts(fresh);
         ds.saved_as_committed();
         Ok(())
@@ -989,7 +1003,7 @@ impl Session {
         ds.link.kdm = Some(kdm);
         ds.link.file = None;
         ds.link.base = None;
-        ds.follow_kdm(&[]);
+        ds.follow_kdm(&[], None);
         ds.mark();
         ds.saved_as_committed();
         Ok(())

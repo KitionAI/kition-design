@@ -1,0 +1,24 @@
+format: 1
+id: regressions/issue-text-both-replace
+feature: design.collab.live
+intent: >-
+  Two people change one text at once: a word one writes over others, or a long paste, and what the
+  other one adds or deletes there are put together edit by edit, whichever of the two is here, and a
+  letter that stands twice is not taken for the other one. The two texts alone were compared: `abc`
+  replaced by `X` while someone appended `!` became `!X`, and after a paste of 1,024 characters a
+  letter someone deleted came back. The look each of the two gave the letters stays, and each Undo
+  takes back that person's own.
+layer: gate
+dimension: data-safety
+source:
+  kind: issue
+  from: the second review of the fixes before the launch (2026-12-26)
+  license: owned
+input: []
+steps:
+  - cargo-test: { package: kition-design-kit, test: save_during_edit, filter: what_two_did_to_one_text_is_put_together_edit_by_edit }
+  - cargo-test: { package: kition-design-kit, test: save_during_edit, filter: the_look_of_each_letter_is_kept_and_each_of_the_two_undoes_their_own }
+  - cargo-test: { package: kition-design-kdm, filter: "text::tests::" }
+expected:
+  - { actual: exit, compare: exit, value: 0 }
+since: "2026-12-26"

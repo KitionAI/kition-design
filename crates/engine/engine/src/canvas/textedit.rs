@@ -3,6 +3,7 @@
 use std::sync::{LazyLock, Mutex};
 
 use kition_design_doc::{Document, ListStyle, Node, NodeId, NodeKind, TextData};
+use kition_design_kdm::text::Splices;
 
 use crate::{EngineError, Preedit, Result, Session, TextEdit};
 
@@ -92,12 +93,14 @@ pub fn begin(s: &mut Session, id: NodeId, caret: Option<usize>, created: bool) -
     s.begin_interaction("Edit text")?;
     let ds = s.ds_mut()?;
     // Editing the same layer again (a double-click into a text just made) keeps it new.
-    let created = created || ds.text_edit.as_ref().is_some_and(|te| te.id == id && te.created);
+    let again = ds.text_edit.clone().filter(|te| te.id == id);
+    let created = created || again.as_ref().is_some_and(|te| te.created);
+    let splices = again.map_or_else(|| Splices::new(n), |te| te.splices);
     let (caret, anchor) = match caret {
         Some(c) => (c.min(n), c.min(n)),
         None => (n, 0),
     };
-    ds.text_edit = Some(TextEdit { id, caret, anchor, created, editing_session: next_editing_session(), preedit: None });
+    ds.text_edit = Some(TextEdit { id, caret, anchor, created, editing_session: next_editing_session(), preedit: None, splices });
     ds.selection = vec![id];
     ds.revision += 1;
     s.live_text_notice(id);
@@ -192,6 +195,13 @@ fn range(te: &TextEdit) -> (usize, usize) {
     (te.caret.min(te.anchor), te.caret.max(te.anchor))
 }
 
+/// Writes `with` over the characters `from..to` of the text being edited, and into what was done to it
+/// ([`TextEdit::splices`]).
+fn splice(t: &mut TextData, te: &mut TextEdit, from: usize, to: usize, with: &str) {
+    t.replace_range(from, to, with);
+    te.splices.replace(from, to, with.chars().count());
+}
+
 /// Apply an unconditional text-model mutation through `edit_if`, whose success clears the
 /// composition, clamps caret and anchor to the character count, marks a `characters` override
 /// when the node is source-backed, normalizes the document and bumps the revision.
@@ -244,6 +254,9 @@ fn edit_if(s: &mut Session, f: impl FnOnce(&mut TextData, &mut TextEdit) -> bool
     if ds.kdm().is_some_and(kition_design_kdm::DesignSession::ordered) {
         s.commit_interaction()?;
         s.begin_interaction("Edit text")?;
+        if let Some(te) = s.ds_mut()?.text_edit.as_mut() {
+            te.splices = Splices::new(len);
+        }
     }
     Ok(true)
 }
@@ -335,14 +348,14 @@ fn insert_model(s: &mut Session, text: &str, ime_commit: bool) -> Result<ImeInse
                 _ => ListStyle::None,
             };
             if list != ListStyle::None {
-                t.replace_range(start, a, "");
+                splice(t, te, start, a, "");
                 t.set_para_lists(start, start, |pl| pl.list = list);
                 (te.caret, te.anchor) = (start, start);
                 outcome = ImeInsertion::Transformed;
                 return;
             }
         }
-        t.replace_range(a, b, &text);
+        splice(t, te, a, b, &text);
         te.caret = a + text.chars().count();
         te.anchor = te.caret;
     })?;
@@ -488,7 +501,7 @@ pub fn key(s: &mut Session, key: &str, shift: bool, word: bool, line: bool) -> R
                     };
                     (a, to)
                 };
-                t.replace_range(a, b, "");
+                splice(t, te, a, b, "");
                 te.caret = a;
                 te.anchor = a;
             });
@@ -592,10 +605,10 @@ pub fn delete_surrounding_bytes(s: &mut Session, before_bytes: usize, after_byte
         }
         // Delete after the selection first so the before range's indices stay valid.
         if after > 0 {
-            t.replace_range(b, b + after, "");
+            splice(t, te, b, b + after, "");
         }
         if before > 0 {
-            t.replace_range(a - before, a, "");
+            splice(t, te, a - before, a, "");
         }
         // Keep the selection: both ends move left by the deleted prefix, reversed or not.
         te.caret = te.caret.saturating_sub(before);
@@ -625,10 +638,10 @@ pub fn delete_surrounding_chars(s: &mut Session, before_chars: usize, after_char
             return false;
         }
         if after > 0 {
-            t.replace_range(b, b + after, "");
+            splice(t, te, b, b + after, "");
         }
         if before > 0 {
-            t.replace_range(a - before, a, "");
+            splice(t, te, a - before, a, "");
         }
         te.caret = te.caret.saturating_sub(before);
         te.anchor = te.anchor.saturating_sub(before);

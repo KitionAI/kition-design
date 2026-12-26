@@ -68,6 +68,10 @@ pub struct TextEdit {
     /// An IME composition in progress, shown inline at the caret; the document gets it on commit.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub preedit: Option<Preedit>,
+    /// What was typed and deleted so far, edit by edit: what someone else changes of the text
+    /// meanwhile is put together with it ([`crate::kdm`]).
+    #[serde(skip)]
+    pub splices: kition_design_kdm::text::Splices,
 }
 
 /// IME composition text (not yet in the document) and the IME's cursor inside it (chars).

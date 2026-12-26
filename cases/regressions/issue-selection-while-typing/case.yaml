@@ -1,0 +1,21 @@
+format: 1
+id: regressions/issue-selection-while-typing
+feature: design.collab.live
+intent: >-
+  Letters are selected in the text being typed in when someone else writes beside them: the same
+  letters stay selected, in the same direction, also in live editing and while an input method
+  composes, and the next letter goes over those alone. The selection took in what the other one
+  wrote, and the next letter deleted it.
+layer: gate
+dimension: data-safety
+source:
+  kind: issue
+  from: the second review of the fixes before the launch (2026-12-26)
+  license: owned
+input: []
+steps:
+  - cargo-test: { package: kition-design-kit, test: save_during_edit, filter: a_letter_typed_over_a_selection_takes_nothing_of_someone_elses }
+  - cargo-test: { package: kition-design-engine, filter: "kdm_tests::a_selection_in_the_text_being_typed_holds_to_its_letters" }
+expected:
+  - { actual: exit, compare: exit, value: 0 }
+since: "2026-12-26"
