@@ -1200,3 +1200,36 @@ pub(crate) fn plan(doc: &Document, command: &str, params: &Value) -> (String, Va
         _ => as_is,
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use kition_kit::KitDocument;
+
+    use super::*;
+
+    /// When a later part of a command is refused, the parts before it are taken back: the design, its KDM
+    /// state and both histories are as before the command (regressions/issue-agent-one-step).
+    #[test]
+    fn a_command_with_a_refused_part_changes_nothing() {
+        let mut doc = DesignDocument::create("Design.kdesign", 400, 300).unwrap();
+        doc.execute("shape.rectangle", json!({ "x": 40, "y": 40, "width": 120, "height": 80 })).unwrap();
+        let id = doc.ds().unwrap().selection[0];
+        doc.execute("transform.move", json!({ "ids": [id], "dx": 5, "dy": 0 })).unwrap();
+        assert!(doc.undo().unwrap().0);
+        let held = |doc: &mut DesignDocument| {
+            let history = doc.query("history", &json!({})).unwrap();
+            (doc.version().unwrap(), doc.state_json().unwrap(), history, doc.can_redo())
+        };
+        let before = held(&mut doc);
+        let refused: Result<Value, String> = as_one_step(&mut doc, "node.transform", |doc| {
+            engine(doc, "transform.move", json!({ "ids": [id], "dx": 30, "dy": 0 }))?;
+            assert_eq!(doc.ds()?.doc.world_bounds(id).map(|bounds| bounds.x0), Some(70.0), "the first part ran");
+            engine(doc, "transform.rotate", json!({ "ids": [id] }))
+        });
+        assert!(refused.is_err());
+        assert_eq!(doc.ds().unwrap().doc.world_bounds(id).map(|bounds| bounds.x0), Some(40.0));
+        assert_eq!(held(&mut doc), before);
+        assert!(doc.redo().unwrap().0, "what was undone before can still be redone");
+        assert_eq!(doc.ds().unwrap().doc.world_bounds(id).map(|bounds| bounds.x0), Some(45.0));
+    }
+}

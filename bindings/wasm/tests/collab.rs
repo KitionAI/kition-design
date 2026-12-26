@@ -298,12 +298,21 @@ fn a_command_of_an_agents_is_one_undo_step() {
     let params = json!({ "ids": [format!("shape:{}", layer.0)], "dx": 30, "rotate": 30, "scale": 2, "flip": "vertical" });
     doc.execute_as("node.transform", params, &agent).unwrap();
     let after = placed(&doc);
-    assert_ne!(after, before);
-    assert_eq!(steps(&doc), 2);
+    // Turned by 30 degrees clockwise and then mirrored top to bottom, twice the size, about a centre 30 to
+    // the right.
+    let (sin, cos) = 30f64.to_radians().sin_cos();
+    let (width, height, centre) = (240.0, 160.0, (130.0, 80.0));
+    let [a, b, c, d] = [cos, -sin, -sin, -cos];
+    let expected = [a, b, c, d, centre.0 - (a * width + c * height) / 2.0, centre.1 - (b * width + d * height) / 2.0];
+    assert!(after.iter().zip(expected).all(|(is, should)| (is - should).abs() < 1e-6), "{after:?}, not {expected:?}");
+    let size = |doc: &DesignDocument| doc.session().doc().unwrap().node(layer).map(|node| (node.width, node.height)).unwrap();
+    assert_eq!((size(&doc), steps(&doc)), ((width, height), 2));
     undo(&mut doc, "edit.undo");
     assert_eq!((placed(&doc), steps(&doc)), (before, 1));
+    assert_eq!(size(&doc), (120.0, 80.0));
     undo(&mut doc, "edit.redo");
     assert_eq!((placed(&doc), steps(&doc)), (after, 2));
+    assert_eq!(size(&doc), (width, height));
 }
 
 /// The same design as someone else has it open.

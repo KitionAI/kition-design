@@ -14,6 +14,7 @@ source:
 input: []
 steps:
   - cargo-test: { package: kition-design-kit, test: collab, filter: a_command_of_an_agents_is_one_undo_step }
+  - cargo-test: { package: kition-design-kit, filter: "face::kept::tests::a_command_with_a_refused_part_changes_nothing" }
 expected:
   - { actual: exit, compare: exit, value: 0 }
 since: "2026-12-26"
