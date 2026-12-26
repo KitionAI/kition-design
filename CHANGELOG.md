@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- Closing a design after a save keeps the text that was still being typed, or the gesture still held, while the save ran. The design was marked as saved without it.
+- Looking at an older version, or resting the pointer on a text style, no longer writes what is shown into the design, for you or for the others in it.
+- A design file that a newer Kition Design saved is refused with that reason. An older stored state opened in its place, and the next save wrote it over the file. A published library that this version cannot read stays in the file as it is, and the editor says so.
+- When another program saves the file of an open design, the design takes all of it, the comments and pictures too. The next save wrote the old ones back.
+- Save as Kition Design waits until every image is kept, and says why when one is not. The new file could open without its images.
+- Replace changes the match that is shown, or none. It changed the next one when none was shown yet.
+- `edit.replace` with ids on several pages replaces on all of them; it answered success after the first one's page. A width an agent sets alone leaves an automatic height automatic.
+
 ## 0.2.2026122601
 
 - A host's steps through the tools (`origin: "system"`) take the parameters and ids `design_commands` lists, on a file that is open too, and answer the same ids. The kit read them as its editor's own calls and refused what the guide shows, such as `node.add`.
