@@ -14,6 +14,7 @@
 - After an undo and a new edit, each Undo takes back one edit. One of them could take an older edit with it.
 - Undo is off once there is nothing left it can take back. After more than 100 edits it stayed on and did nothing.
 - When someone else deleted the layer your last step changed, Undo takes back the step before it. It did nothing, and a later Undo or Redo could go one step too far.
+- A double-click with the pen adds no extra point after more than 100 edits either.
 - Looking at an older version, or resting the pointer on a text style, no longer writes what is shown into the design, for you or for the others in it. What you type while a style is tried on stays.
 - A design file that a newer Kition Design saved is refused with that reason. An older stored state opened in its place, and the next save wrote it over the file. A published library that this version cannot read stays in the file as it is, and the editor says so.
 - When another program saves the file of an open design, the design takes all of it, the comments and pictures too. The next save wrote the old ones back.

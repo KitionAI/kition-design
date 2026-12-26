@@ -560,8 +560,8 @@ pub struct ToolState {
     /// or editing text or vectors).
     pub dev_mode: bool,
     /// The pen's last press in vector edit mode that began a new path or split a segment: where,
-    /// and the undo depth before it (a double-click there takes that edit back).
-    pub(crate) pen_press: Option<(Point, usize)>,
+    /// and the newest undo step before it (a double-click there takes that edit back).
+    pub(crate) pen_press: Option<(Point, u64)>,
     /// Pen snap targets, kept while hovering (see `vectoredit::point_snap`).
     pub(crate) pen_targets: Option<crate::vectoredit::point_snap::PenTargets>,
     /// The Scale tool's anchor: column and row (0 start, 1 middle, 2 end) of the point of the

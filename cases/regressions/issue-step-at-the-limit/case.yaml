@@ -1,0 +1,20 @@
+format: 1
+id: regressions/issue-step-at-the-limit
+feature: design.editor.vector-editing
+intent: >-
+  With as many steps to undo as the design keeps, a drag of a field still ends as a step made, and a
+  double-click with the pen takes back the point its first press added. Whether a step was made was
+  told from their number, which no longer grew.
+layer: gate
+dimension: function
+source:
+  kind: issue
+  from: the second review of the fixes before the launch (2026-12-26)
+  license: owned
+input: []
+steps:
+  - cargo-test: { package: kition-design-kit, test: collab, filter: an_interaction_is_a_step_with_a_full_history_too }
+  - cargo-test: { package: kition-design-engine, filter: "pen_by_hand_tests::a_pen_double_click_adds_nothing_with_a_full_history" }
+expected:
+  - { actual: exit, compare: exit, value: 0 }
+since: "2026-12-26"

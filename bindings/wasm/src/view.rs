@@ -82,9 +82,9 @@ impl DesignDocument {
         if !std::mem::take(&mut self.interaction) || self.ds()?.interaction.is_none() {
             return Ok(false);
         }
-        let before = self.session.undo_depth().0;
+        let before = self.session.newest_step();
         self.session.commit_interaction().map_err(engine_error)?;
-        Ok(self.session.undo_depth().0 > before)
+        Ok(self.session.newest_step() > before)
     }
 
     /// Abandons the interaction the editor began, putting the document back as it was at begin:

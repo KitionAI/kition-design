@@ -223,10 +223,10 @@ impl Session {
     /// edited with the Move tool. Its first press may have begun something (a new path's first
     /// point, a segment split): that is taken back first, so the double-click adds nothing.
     fn pen_double_click_in_edit(&mut self, id: NodeId, ev: &PointerEvent) -> Result<()> {
-        if let Some((at, depth)) = self.tool.pen_press.take()
+        if let Some((at, step)) = self.tool.pen_press.take()
             && (at - ev.p()).hypot() * ev.zoom < 8.0
         {
-            while self.undo_depth().0 > depth && self.undo()? {}
+            while self.newest_step() > step && self.undo()? {}
         }
         if editing(self).is_err() {
             super::begin(self, id)?;
@@ -755,7 +755,7 @@ impl Session {
                 let at = if h.is_none() && !ev.shift { self.snap_pen(ev, Some(id), &[])?.0 } else { ev.p() };
                 let Some(plan) = self.pen_plan(ve, h, w.inverse() * at, ev.shift) else { return Ok(true) };
                 // A press that begins something new (no open end): a double-click here takes it back.
-                self.tool.pen_press = ve.anchor.is_none().then(|| (ev.p(), self.undo_depth().0));
+                self.tool.pen_press = ve.anchor.is_none().then(|| (ev.p(), self.newest_step()));
                 self.begin_interaction("Pen")?;
                 let out = ve.pen_out;
                 let mut v = None;

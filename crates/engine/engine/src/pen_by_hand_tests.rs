@@ -157,6 +157,25 @@ fn a_pen_double_click_in_edit_mode_adds_nothing_and_goes_to_the_move_tool() {
     assert_eq!(edit_tool(&s), Some(VTool::Move));
 }
 
+/// The same after as many edits as steps are kept: the first press of the double-click is a new step,
+/// though there are no more of them than before it (regressions/issue-step-at-the-limit).
+#[test]
+fn a_pen_double_click_adds_nothing_with_a_full_history() {
+    let mut s = Session::new();
+    s.enable_kdm();
+    let r = s.execute("vector.add", &json!({"points": [[0, 0], [100, 0]], "closed": false})).unwrap();
+    let id = crate::params::id_of(&r["id"]).unwrap();
+    for n in 0..110 {
+        s.execute("object.rename", &json!({"ids": [id], "name": format!("Path {n}")})).unwrap();
+    }
+    assert_eq!(s.undo_depth(), (100, 0));
+    s.execute("vector.edit.begin", &json!({"id": id})).unwrap();
+    s.execute("vector.edit.tool", &json!({"tool": "pen"})).unwrap();
+    double_click(&mut s, 300.0, 300.0);
+    assert_eq!(shape(&s, id), (2, 1), "the new path's first point is taken back");
+    assert_eq!(s.doc().unwrap().node(id).unwrap().name, "Path 109", "and nothing else");
+}
+
 #[test]
 fn a_bend_click_on_a_sharp_point_curves_it() {
     let mut s = Session::new();

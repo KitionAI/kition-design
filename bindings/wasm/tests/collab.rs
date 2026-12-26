@@ -420,6 +420,24 @@ fn a_snapshot_taken_in_leaves_no_step_to_undo_or_redo() {
     assert_eq!((x_of(&doc, &a), history(&doc)), (30.0, (1, 0)));
 }
 
+/// An interaction that changed something says so when it ends, also when the history already holds as
+/// many steps as it keeps; one that changed nothing does not (regressions/issue-step-at-the-limit).
+#[test]
+fn an_interaction_is_a_step_with_a_full_history_too() {
+    let mut doc = DesignDocument::open("Design.kdesign", &fixture()).unwrap();
+    let rect = the_rect(&doc);
+    for step in 1..=120 {
+        set_x(&mut doc, &rect, 40.0 + f64::from(step));
+    }
+    assert!(doc.begin_interaction("Scrub").unwrap());
+    set_x(&mut doc, &rect, 300.0);
+    assert!(doc.commit_interaction().unwrap(), "a step was made");
+    assert!(doc.begin_interaction("Scrub").unwrap());
+    assert!(!doc.commit_interaction().unwrap(), "nothing changed");
+    assert!(doc.undo().unwrap().0);
+    assert_eq!(x_of(&doc, &rect), 160.0);
+}
+
 /// Changes carry no blobs: the bundles are empty, and a bundle with bytes is refused.
 #[test]
 fn the_blob_bundles_are_empty_and_bytes_are_refused() {

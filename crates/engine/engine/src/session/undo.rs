@@ -19,6 +19,17 @@ impl Session {
         }
     }
 
+    /// The serial of the newest step to undo in the undo scope of [`Session::origin`], 0 without one:
+    /// a step recorded since is newer. How many steps there are does not tell, since the oldest one goes when
+    /// there are too many. (A live session numbers no steps: how many there are.)
+    pub fn newest_step(&self) -> u64 {
+        let scope = self.undo_scope();
+        match self.ds() {
+            Ok(ds) if !self.live_doc(ds.uid) => ds.history.undo.iter().rev().find(|e| e.scope == scope).map_or(0, |e| e.serial),
+            _ => u64::try_from(self.undo_depth().0).unwrap_or(u64::MAX),
+        }
+    }
+
     /// The labels of the active document's last `n` undo steps of [`Session::origin`]'s undo
     /// scope, the next one first.
     pub fn undo_labels(&self, n: usize) -> Vec<String> {
