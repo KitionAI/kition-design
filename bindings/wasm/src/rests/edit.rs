@@ -421,29 +421,34 @@ fn unplace_descendants(rest: &mut Rest<'_>, root: NodeId) {
     }
 }
 
-/// Find and replace scan every layer of the pages they search (`cmd/edit/props.rs` hits): its kind (is
-/// it text) and characters, or its name; a changed text re-sizes and its parent re-flows.
+/// Find and replace scan every layer of the current page, or the layers `ids` names and what is
+/// inside them (`cmd/edit/props.rs` hits): its kind (is it text) and characters, or its name; a
+/// changed text re-sizes and its parent re-flows. Other layers of a named one's page are not read.
 fn find_replace(rest: &mut Rest<'_>) {
     let doc = rest.doc;
     let names = rest.params.get("layerNames").and_then(Value::as_bool) == Some(true);
     let find = rest.params.get("text").and_then(Value::as_str).unwrap_or_default().to_lowercase();
-    for page in rest.searched_pages() {
-        let layers = doc.subtree(page);
-        for layer in &layers {
-            rest.drop(layer.0);
+    let layers = super::searched(doc, rest.page(), rest.params);
+    for layer in &layers {
+        rest.drop(layer.0);
+    }
+    for layer in layers {
+        let Some(n) = doc.node(layer) else { continue };
+        if n.is_page() {
+            rest.need(layer.0, &["~hierarchy"], false);
+            continue;
         }
-        rest.need(page.0, &["~hierarchy"], false);
-        for &layer in layers.iter().skip(1) {
-            let Some(n) = doc.node(layer) else { continue };
-            let text = n.kind.text();
-            if names {
-                rest.need(layer.0, &["name", "kind"], true);
-            } else if text.is_some() {
-                rest.need(layer.0, &["kind"], true);
-            }
-            if !find.is_empty() && text.is_some_and(|t| t.characters.to_lowercase().contains(&find)) {
-                flow(rest, layer);
-            }
+        let text = n.kind.text();
+        if names {
+            rest.need(layer.0, &["name", "kind"], true);
+        } else if text.is_some() {
+            rest.need(layer.0, &["kind"], true);
+        } else if rest.params.get("ids").is_some_and(Value::is_array) {
+            // A named layer no premise lists would be held whole: only which layers it holds counts.
+            rest.need(layer.0, &["~children"], false);
+        }
+        if !find.is_empty() && text.is_some_and(|t| t.characters.to_lowercase().contains(&find)) {
+            flow(rest, layer);
         }
     }
 }

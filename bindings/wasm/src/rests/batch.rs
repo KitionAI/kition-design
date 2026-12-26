@@ -51,6 +51,8 @@ pub(crate) fn scratch(design: &DesignDocument) -> Result<DesignDocument, String>
     if let Some(state) = design.session.editor_state() {
         session.restore_editor_state(&state).map_err(engine_error)?;
     }
+    // Replace changes the match shown, on the copy as on the design.
+    session.found.clone_from(&design.session.found);
     session.libraries = design.session.libraries.clone();
     session.set_origin(Some(design.session.origin()));
     Ok(DesignDocument {

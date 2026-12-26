@@ -3,7 +3,8 @@ id: regressions/issue-replace-shown-match
 feature: design.edit.history
 intent: >-
   Replace changes the match that is shown, and none when it cannot be replaced (a match in a
-  layer's name) or none is shown yet: it changed the next one, which the person had not seen.
+  layer's name), when none is shown yet or when something else was selected since: it changed one
+  the person was not looking at. In a shared design the lease names the layer it changes.
 layer: gate
 dimension: function
 source:

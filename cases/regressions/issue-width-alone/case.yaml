@@ -3,7 +3,8 @@ id: regressions/issue-width-alone
 feature: design.agent.oneway
 intent: >-
   An agent that sets a width alone leaves the height as it was, automatic included, and a turned
-  text in its place: the call wrote the current height too, which made it fixed.
+  text in its place: the call wrote the current height too, which made it fixed. One call of an
+  agent is one undo step, whole or not at all.
 layer: gate
 dimension: ai
 source:
@@ -13,6 +14,8 @@ source:
 input: []
 steps:
   - cargo-test: { package: kition-design-kit, test: named_layers, filter: an_agents_width_alone }
+  - cargo-test: { package: kition-design-kit, test: named_layers, filter: an_agents_outline_with_one_side_is_where_its_coordinates_put_it }
+  - cargo-test: { package: kition-design-kit, test: named_layers, filter: an_agents_call_is_one_step_or_nothing }
 expected:
-  - { actual: "out:cargo-test", compare: exit, value: 0 }
+  - { actual: exit, compare: exit, value: 0 }
 since: "2026-12-25"

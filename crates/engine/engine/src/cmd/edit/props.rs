@@ -91,10 +91,10 @@ fn hits(doc: &Document, page: NodeId, search: &Search) -> Vec<NodeId> {
         .collect()
 }
 
-/// The match `found` holds for this search, if it still is one.
+/// The match `found` holds for this search in the active document, if it still is one.
 fn shown(s: &Session, search: &Search, hits: &[NodeId]) -> Option<usize> {
-    let key = search.key();
-    s.found.as_ref().filter(|(k, _)| *k == key).and_then(|(_, n)| hits.iter().position(|h| h == n))
+    let (key, uid) = (search.key(), s.ds().ok()?.uid);
+    s.found.as_ref().filter(|(k, doc, _)| *k == key && *doc == uid).and_then(|(.., n)| hits.iter().position(|h| h == n))
 }
 
 /// Shows match `i` of `hits` (selects it) and answers `{count, current}` (KitCommon 3.1).
@@ -102,15 +102,15 @@ fn show(s: &mut Session, search: &Search, hits: &[NodeId], i: Option<usize>) -> 
     let Some((i, node)) = i.and_then(|i| hits.get(i).map(|n| (i, *n))) else {
         return clear_find(s);
     };
-    s.found = Some((search.key(), node));
+    s.found = Some((search.key(), s.ds()?.uid, node));
     s.set_selection(vec![node]);
     Ok(json!({"count": hits.len(), "current": i + 1, "id": node}))
 }
 
 /// Clear only the selection that still shows the last find result.
 fn clear_find(s: &mut Session) -> Result<Value> {
-    if let Some((_, previous)) = s.found.take()
-        && s.selection() == [previous]
+    if let Some((_, uid, previous)) = s.found.take()
+        && s.ds().is_ok_and(|ds| ds.uid == uid && ds.selection == [previous])
     {
         s.set_selection(vec![]);
     }
@@ -173,15 +173,15 @@ fn replace_layer(doc: &mut Document, i: NodeId, search: &Search, with: &str) -> 
 /// The search `edit.find` shows a match of, when it is `search` whatever it says of layer names:
 /// find has them unless told otherwise, replace changes them only when told to.
 fn stepping(s: &Session, search: &Search) -> Option<Search> {
-    let (key, _) = s.found.as_ref()?;
+    let (key, ..) = s.found.as_ref()?;
     [true, false].into_iter().map(|names| Search { names, ..search.clone() }).find(|search| search.key() == *key)
 }
 
 /// `edit.replace`: `replacement` for the search in the match shown, then the next match is shown. A
-/// match it does not replace (a layer's name, without `layerNames`) stays as it is, and with no
-/// match shown the first one is shown and nothing is replaced. With `all`, in every match of the
-/// current page, or of the layers `ids` names on any page, and `replaced` answers how many matches
-/// that were.
+/// match it does not replace (a layer's name, without `layerNames`) stays as it is. A match is shown
+/// while it is the selection: with none, or once the person selected something else, the first one is
+/// shown and nothing is replaced. With `all`, in every match of the current page, or of the layers
+/// `ids` names on any page, and `replaced` answers how many matches that were.
 pub(super) fn replace(s: &mut Session, p: &Value) -> Result<Value> {
     let search = Search::of("edit.replace", p, false)?;
     // Line breaks stored as the editor stores them (CRLF, CR, U+2028 and U+2029 become LF).
@@ -194,12 +194,12 @@ pub(super) fn replace(s: &mut Session, p: &Value) -> Result<Value> {
             Some(within) => {
                 let within = within
                     .as_array()
-                    .and_then(|ids| ids.iter().map(id_of).collect::<Option<Vec<NodeId>>>())
+                    .and_then(|ids| ids.iter().map(id_of).collect::<Option<BTreeSet<NodeId>>>())
                     .ok_or_else(|| bad("edit.replace", "`ids` must be a list of layer ids"))?;
                 let doc = s.doc()?;
-                let mut list: Vec<NodeId> = doc.pages.iter().flat_map(|page| hits(doc, *page, &search)).collect();
-                list.retain(|hit| within.contains(hit));
-                list
+                let on: BTreeSet<NodeId> = within.iter().filter_map(|id| doc.page_of(*id)).collect();
+                let pages = doc.pages.iter().filter(|page| on.contains(*page));
+                pages.flat_map(|page| hits(doc, *page, &search)).filter(|hit| within.contains(hit)).collect()
             }
         };
         if list.is_empty() {
@@ -220,7 +220,8 @@ pub(super) fn replace(s: &mut Session, p: &Value) -> Result<Value> {
     }
     let steps = stepping(s, &search).unwrap_or_else(|| search.clone());
     let list = hits(s.doc()?, page, &steps);
-    let Some((at, &node)) = shown(s, &steps, &list).and_then(|at| Some((at, list.get(at)?))) else {
+    let selection = s.selection();
+    let Some((at, &node)) = shown(s, &steps, &list).and_then(|at| Some((at, list.get(at)?))).filter(|(_, node)| selection == [**node]) else {
         let mut r = show(s, &steps, &list, (!list.is_empty()).then_some(0))?;
         r["ids"] = json!([]);
         return Ok(r);

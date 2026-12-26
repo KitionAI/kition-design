@@ -2,8 +2,8 @@ format: 1
 id: regressions/issue-replace-across-pages
 feature: design.agent.act
 intent: >-
-  `edit.replace` with `ids` on several pages replaces in all of them: it searched only the page of
-  the first and reported success.
+  `edit.replace` with `ids` on several pages replaces in all of them, and rests on the layers it
+  names alone: it searched only the page of the first and reported success.
 layer: gate
 dimension: ai
 source:
@@ -13,6 +13,7 @@ source:
 input: []
 steps:
   - cargo-test: { package: kition-design-kit, test: named_layers, filter: an_agent_replaces_in_the_layers_it_names_on_every_page }
+  - cargo-test: { package: kition-design-kit, test: named_layers, filter: an_agents_replace_rests_on_the_layers_it_names }
 expected:
-  - { actual: "out:cargo-test", compare: exit, value: 0 }
+  - { actual: exit, compare: exit, value: 0 }
 since: "2026-12-25"

@@ -4,6 +4,7 @@
 //! `agent.editorOnly`, which names the kept way for each).
 
 use kition_design_doc::{Document, NodeId};
+use kition_design_engine::{EngineError, Session};
 use kition_design_geom::{Affine, Point};
 use serde_json::{Map, Value, json};
 
@@ -717,13 +718,28 @@ fn node_set(doc: &mut DesignDocument, d: &Document, given: &Map<String, Value>) 
     for id in &list {
         props::engine_set(d, *id, look)?;
     }
-    for id in list {
-        set_one(doc, id, look)?;
-    }
+    as_one_step(doc, "node.set", |doc| list.into_iter().try_for_each(|id| set_one(doc, id, look)))?;
     Ok(json!({}))
 }
 
-/// One layer's `node.set`: the engine's members, the text, then the box.
+/// Runs the engine commands of `run` as one undo step called as `command` is: whole, or none of them
+/// when one is refused.
+fn as_one_step(doc: &mut DesignDocument, command: &str, run: impl FnOnce(&mut DesignDocument) -> Result<(), String>) -> Result<(), String> {
+    let label = kition_design_engine::find_command(command).map_or(command, |spec| spec.label);
+    // The engine groups its own session; the commands run on the document that holds it.
+    let mut session = std::mem::replace(&mut doc.session, Session::empty());
+    let result = session.grouped(label, |session| {
+        std::mem::swap(session, &mut doc.session);
+        let result = run(doc);
+        std::mem::swap(session, &mut doc.session);
+        result.map_err(EngineError::Other)
+    });
+    doc.session = session;
+    result.map_err(crate::engine_error)
+}
+
+/// One layer's `node.set`: the engine's members, the text and the box together, then the box's place
+/// again when the layer took another size than it was reckoned with.
 fn set_one(doc: &mut DesignDocument, id: NodeId, look: &Map<String, Value>) -> Result<(), String> {
     let d = doc.ds()?.doc.clone();
     let set = props::engine_set(&d, id, look)?;
@@ -741,17 +757,8 @@ fn set_one(doc: &mut DesignDocument, id: NodeId, look: &Map<String, Value>) -> R
             engine(doc, "object.flipV", json!({ "ids": [id.0] }))?;
         }
         // A size not given is not written: writing it would fix a text or a frame that sizes itself.
-        // The side left out may follow the one given, so the box is placed by the size it then has.
-        let mut size = Map::new();
-        size.extend(frame.width.map(|w| ("width".to_owned(), json!(w))));
-        size.extend(frame.height.map(|h| ("height".to_owned(), json!(h))));
-        let (mut w, mut h) = (frame.width.unwrap_or(node.width), frame.height.unwrap_or(node.height));
-        let one_side = size.len() == 1;
-        engine_props.extend(size);
-        if one_side {
-            engine(doc, "node.set", json!({ "id": id.0, "props": std::mem::take(&mut engine_props) }))?;
-            (w, h) = doc.ds()?.doc.node(id).map_or((w, h), |sized| (sized.width, sized.height));
-        }
+        engine_props.extend(frame.width.map(|w| ("width".to_owned(), json!(w))));
+        engine_props.extend(frame.height.map(|h| ("height".to_owned(), json!(h))));
         // A flipH is a flipV turned half a turn (the engine keeps mirrors as flipV).
         let extra = if flip_given && frame.flip_h == Some(true) && frame.flip_v != Some(true) { 180.0 } else { 0.0 };
         let rotation = frame.rotation.map(|r| r + extra).or(if extra != 0.0 { Some(now.rotation.unwrap_or(0.0) + extra) } else { None });
@@ -760,13 +767,25 @@ fn set_one(doc: &mut DesignDocument, id: NodeId, look: &Map<String, Value>) -> R
         let y = frame.y.unwrap_or(now.y.unwrap_or(0.0));
         let mirrored = if flip_given { want_flip } else { flipped };
         let linear = Affine::rotate(rot.to_radians()) * if mirrored { Affine::FLIP_Y } else { Affine::IDENTITY };
-        let centre = Point::new(x + w / 2.0, y + h / 2.0);
-        let origin = centre - (linear * Point::new(w / 2.0, h / 2.0)).to_vec2();
+        // Where the layer's own origin is when its unturned box of `w` by `h` is at `x`, `y`.
+        let origin = |w: f64, h: f64| Point::new(x + w / 2.0, y + h / 2.0) - (linear * Point::new(w / 2.0, h / 2.0)).to_vec2();
+        let reckoned = origin(frame.width.unwrap_or(node.width), frame.height.unwrap_or(node.height));
         if rotation.is_some() || flip_given {
             engine_props.insert("rotation".into(), json!(rot));
         }
-        engine_props.insert("x".into(), json!(origin.x));
-        engine_props.insert("y".into(), json!(origin.y));
+        engine_props.insert("x".into(), json!(reckoned.x));
+        engine_props.insert("y".into(), json!(reckoned.y));
+        engine(doc, "node.set", json!({ "id": id.0, "props": engine_props }))?;
+        // The side left out may have followed the one given (a text that wraps, a linked ratio): a
+        // turned layer then goes by as much as that moves its origin.
+        let d = &doc.ds()?.doc;
+        let Some(got) = d.node(id) else { return Ok(()) };
+        let by = origin(got.width, got.height) - reckoned;
+        if by.hypot() > 1e-6 {
+            let at = d.frame_relative(id).translation() + by;
+            engine(doc, "node.set", json!({ "id": id.0, "props": { "x": at.x, "y": at.y } }))?;
+        }
+        return Ok(());
     }
     if engine_props.is_empty() {
         return Ok(());

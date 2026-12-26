@@ -236,11 +236,6 @@ impl<'a> Rest<'a> {
         self.design.ds().ok().map(|ds| ds.page)
     }
 
-    /// The pages a find or replace searches: the current one, and those of the layers `ids` names.
-    pub(crate) fn searched_pages(&self) -> Vec<NodeId> {
-        searched_pages(self.doc, self.page(), self.params)
-    }
-
     fn finish(self) -> Under {
         let mut under = self.under;
         under.premises = self
@@ -257,15 +252,12 @@ impl<'a> Rest<'a> {
     }
 }
 
-/// [`Rest::searched_pages`] of a call with `params` on page `current`.
-pub(crate) fn searched_pages(doc: &Document, current: Option<NodeId>, params: &Value) -> Vec<NodeId> {
-    let mut pages: Vec<NodeId> = current.into_iter().collect();
-    for page in node_list(params.get("ids")).into_iter().flatten().filter_map(|id| crate::context::page_of(doc, id)) {
-        if !pages.contains(&page) {
-            pages.push(page);
-        }
-    }
-    pages
+/// The layers a find or replace with `params` reads, each once: those `ids` names with what
+/// is inside them, on whatever page, else the whole page `current`.
+pub(crate) fn searched(doc: &Document, current: Option<NodeId>, params: &Value) -> Vec<NodeId> {
+    let roots = node_list(params.get("ids")).unwrap_or_else(|| current.into_iter().collect());
+    let mut seen = BTreeSet::new();
+    roots.into_iter().flat_map(|root| doc.subtree(root)).filter(|layer| seen.insert(*layer)).collect()
 }
 
 pub(crate) fn node_id(value: &Value) -> Option<NodeId> {
