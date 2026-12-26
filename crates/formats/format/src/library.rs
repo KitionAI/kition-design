@@ -58,11 +58,13 @@ pub(crate) fn entries(lib: &PublishedLibrary) -> Result<Vec<(String, Vec<u8>)>, 
     Ok(vec![(MANIFEST.to_owned(), manifest), (SNAPSHOT.to_owned(), content.to_vec())])
 }
 
-/// The published library among a file's entries (`None` when the file was never published).
-/// `budget` caps the bytes its snapshot may have (beyond the per-part caps).
+/// The published library among a file's entries (`None` when the file was never published: it has
+/// neither entry of one). `budget` caps the bytes its snapshot may have (beyond the per-part caps).
 pub(crate) fn read(entries: &[(String, Vec<u8>)], budget: u64) -> Result<Option<PublishedLibrary>, FormatError> {
     let entry = |name: &str| entries.iter().find(|(n, _)| n == name).map(|(_, bytes)| bytes.as_slice());
-    let Some(manifest) = entry(MANIFEST) else { return Ok(None) };
+    let Some(manifest) = entry(MANIFEST) else {
+        return entry(SNAPSHOT).map_or(Ok(None), |_| Err(corrupt(format!("{MANIFEST}: no such entry"))));
+    };
     if manifest.len() as u64 > MAX_MANIFEST {
         return Err(corrupt(format!("{MANIFEST} is too large")));
     }

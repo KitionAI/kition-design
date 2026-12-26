@@ -46,13 +46,14 @@ impl DesignDocument {
     /// continues. A `.kdesign` of another document opens with its
     /// own content. Any other file opens on the stored KDM state, with the file recorded on top as
     /// one `import` transaction when the KDM state does not hold it; a stored KDM state that does not
-    /// open is ignored and the file opens as [`KitDocument::open`] opens it; a file that does not
-    /// open gives way to the stored KDM state. Empty `bytes` mean there is no file yet, only the
-    /// KDM state (a sync room's snapshot): the design is the KDM state's alone, and a KDM state that
-    /// does not open is an error. The `.kdesign` file wins in the comments too:
-    /// [`Self::open_with_kdm_state_keeping`] keeps the stored ones when the file is unchanged since.
+    /// open is ignored and the file opens as [`KitDocument::open`] opens it; a damaged file gives
+    /// way to the stored KDM state, one a newer Kition Design wrote is refused. Empty `bytes` mean
+    /// there is no file yet, only the KDM state (a sync room's snapshot): the design is the KDM
+    /// state's alone, and a KDM state that does not open is an error. The `.kdesign` file wins in
+    /// the comments too: [`Self::open_with_kdm_state_keeping`] keeps the stored ones when the file
+    /// is unchanged since.
     pub fn open_with_kdm_state(name: &str, bytes: &[u8], snapshot: &[u8], blobs: &[u8]) -> Result<Self, String> {
-        Self::open_with_kdm_state_keeping(name, bytes, snapshot, blobs, false)
+        Self::open_stored(name, bytes, snapshot, blobs, None)
     }
 
     /// [`Self::open_with_kdm_state`], with `file_unchanged` (the frame's `fileUnchanged`, the fifth
@@ -60,8 +61,15 @@ impl DesignDocument {
     /// KDM state's comment threads and comments are the document's and stay
     /// (`kition_kit::session::take_file_keeping_comments`). A commenter's live there alone, since
     /// a read-only document's file is never written (Kit UI protocol UI-R7). A file changed since
-    /// wins whole, its comments with it.
+    /// wins whole, its comments with it, and one that does not open is refused: the stored KDM
+    /// state is not what that file holds, and the next save would write it over the file.
     pub fn open_with_kdm_state_keeping(name: &str, bytes: &[u8], snapshot: &[u8], blobs: &[u8], file_unchanged: bool) -> Result<Self, String> {
+        Self::open_stored(name, bytes, snapshot, blobs, Some(file_unchanged))
+    }
+
+    /// Both openings; `file_unchanged` is `None` when the host did not say.
+    pub(crate) fn open_stored(name: &str, bytes: &[u8], snapshot: &[u8], blobs: &[u8], file_unchanged: Option<bool>) -> Result<Self, String> {
+        let keeps_comments = file_unchanged == Some(true);
         let blobs = blobs_from(blobs);
         if bytes.is_empty() {
             let mut session = Session::empty();
@@ -73,7 +81,8 @@ impl DesignDocument {
         }
         let mut session = match crate::open_session(name, bytes) {
             Ok(session) => session,
-            // A file that does not open (its content is damaged) gives way to the stored KDM state.
+            Err(error) if file_unchanged == Some(false) || kition_design_format::saved_by_newer(bytes) => return Err(error),
+            // The damaged file gives way to the KDM state stored of it.
             Err(error) => {
                 let mut session = Session::empty();
                 return match blobs.and_then(|blobs| session.open_snapshot(snapshot, blobs).map_err(engine_error)) {
@@ -94,7 +103,7 @@ impl DesignDocument {
                     // Another document's file: its own content.
                     return Ok(doc);
                 }
-                if file_unchanged {
+                if keeps_comments {
                     kition_design_kdm::kition_kit::session::take_file_keeping_comments(&mut stored, file)
                 } else {
                     kition_design_kdm::kition_kit::session::take_file(&mut stored, file)
@@ -102,7 +111,7 @@ impl DesignDocument {
                 .map_err(|error| format!("damaged: {error}"))?;
                 let merged = stored.snapshot().map_err(engine_error)?;
                 let mut session = crate::open_session(name, bytes)?;
-                if file_unchanged {
+                if keeps_comments {
                     // The KDM state holds the file's content and the comments the file lacks.
                     session.adopt_kdm_state(&merged, blobs?).map_err(engine_error)?;
                 } else {
@@ -695,7 +704,7 @@ pub mod web {
             blobs: &[u8],
             file_unchanged: Option<bool>,
         ) -> Result<WebDocument, JsError> {
-            crate::DesignDocument::open_with_kdm_state_keeping(name, bytes, snapshot, blobs, file_unchanged == Some(true)).map(Self).map_err(error)
+            crate::DesignDocument::open_stored(name, bytes, snapshot, blobs, file_unchanged).map(Self).map_err(error)
         }
 
         #[wasm_bindgen(getter, js_name = hasKdmState)]

@@ -1,0 +1,20 @@
+format: 1
+id: regressions/issue-newer-file-kept
+feature: design.file.content-only
+intent: >-
+  A file a newer Kition Design saved, or one changed since the host stored its KDM state, is
+  refused with its own reason when it does not open: the stored state opened in its place, and the
+  next save wrote it over the file. The file the state was stored with still opens from the state
+  when it is damaged.
+layer: gate
+dimension: data-safety
+source:
+  kind: issue
+  from: a design saved by a newer Kition Design (2026-12-25)
+  license: owned
+input: []
+steps:
+  - cargo-test: { package: kition-design-kit, test: stored_state }
+expected:
+  - { actual: "out:cargo-test", compare: exit, value: 0 }
+since: "2026-12-25"

@@ -224,7 +224,7 @@ features:
     status: has
     paths: [crates/kdm/kdm-model/src/file.rs, crates/formats/format/src/lib.rs, crates/formats/format/src/container.rs, crates/formats/format/src/container_tests.rs, crates/engine/engine/src/kdm.rs, crates/engine/engine/src/cmd/file/save.rs, bindings/wasm/src/lib.rs, bindings/wasm/src/collab.rs, bindings/wasm/tests/content_file.rs, bindings/wasm/tests/samples.rs, bindings/headless/tests/identity.rs]
     gap: "A host without view state (capability view-state) opens a design on its first page, fitted."
-    cases: [design.file.content-only/no-history, design.file.content-only/agent-saves-sealed, design.file.content-only/container, design.file.content-only/view-state, regressions/issue-kdesign-host-snapshot, regressions/issue-save-during-edit, regressions/issue-reread-file-parts]
+    cases: [design.file.content-only/no-history, design.file.content-only/agent-saves-sealed, design.file.content-only/container, design.file.content-only/view-state, regressions/issue-kdesign-host-snapshot, regressions/issue-save-during-edit, regressions/issue-reread-file-parts, regressions/issue-newer-file-kept]
     since: "2026-11-22"
   - id: design.collab.live
     title: "Ordered editing of shared designs with personal undo and peer colours"
@@ -551,7 +551,7 @@ features:
     commands: [library.publish, library.list, library.add, library.swap, library.remove, library.updates, library.acceptUpdates, library.place, library.swapAt, library.import, library.applyStyle, library.importVariable, library.bindVariable, library.aliasVariable, library.setVariableMode, library.extendCollection]
     paths: [crates/engine/engine/src/cmd/library.rs, bindings/wasm/src/lists.rs, bindings/wasm/examples/sample_library.rs, bindings/wasm/src/files.rs]
     target: "Figma"
-    cases: [regressions/issue-design-library-delete]
+    cases: [regressions/issue-design-library-delete, regressions/issue-unreadable-library-kept]
     gap: "The engine has these commands; no case yet shows the area working end to end in the editor and surviving save and reopen."
     since: "2026-11-17"
   - id: design.proto.interactions

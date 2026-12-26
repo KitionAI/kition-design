@@ -67,6 +67,8 @@ pub enum FormatError {
     Io(String),
     Corrupt(String),
     Newer(u32),
+    /// The container reads, its content is a newer Kition Design's: why it does not.
+    NewerContent(String),
 }
 
 impl std::fmt::Display for FormatError {
@@ -75,6 +77,7 @@ impl std::fmt::Display for FormatError {
             FormatError::Io(e) => write!(f, "{e}"),
             FormatError::Corrupt(e) => write!(f, "not a valid Kition Design file: {e}"),
             FormatError::Newer(v) => write!(f, "this file was saved by a newer Kition Design (format version {v})"),
+            FormatError::NewerContent(e) => write!(f, "this file was saved by a newer Kition Design ({e})"),
         }
     }
 }
@@ -94,7 +97,8 @@ pub struct Loaded {
     /// The file's KDM state entries (`meta.json`, `content.json`): the content the document was read
     /// from, which the engine's bridge opens as the document's KDM state.
     pub kdm_state: Vec<(String, Vec<u8>)>,
-    /// The file's entries this build does not know, by name, written back as they are.
+    /// The file's entries this build does not know, by name, written back as they are; and those of
+    /// a published library that does not read, with its pictures.
     pub extra: Vec<(String, Vec<u8>)>,
     /// Whether the file is a package (it carries its images' bytes), as it is then saved again.
     pub package: bool,
@@ -486,7 +490,8 @@ pub fn save_with_entries(doc: &Document, kdm_state: &[(String, Vec<u8>)], kept: 
 }
 
 /// [`save_with_entries`], as a package when `package` says so or this process packages every file
-/// ([`package_every_file`]): with the bytes `doc` holds of the images the file names.
+/// ([`package_every_file`]): with the bytes `doc` holds of the images the file names. A published
+/// library among `kept` (one that did not read) stays with its pictures until `doc` publishes one.
 pub fn save_as(doc: &Document, kdm_state: &[(String, Vec<u8>)], kept: &[(String, Vec<u8>)], package: bool) -> Result<Vec<u8>, FormatError> {
     let made;
     let kdm_state = if kdm_state.is_empty() {
@@ -503,10 +508,16 @@ pub fn save_as(doc: &Document, kdm_state: &[(String, Vec<u8>)], kept: &[(String,
         Some(lib) => library::entries(lib)?,
         None => Vec::new(),
     };
-    extra.extend(kept.iter().filter(|(name, _)| !library::is_library_entry(name) && packed_hash(name).is_none()).cloned());
+    let publishes = doc.published.is_some();
+    extra.extend(kept.iter().filter(|(name, _)| !(publishes && library::is_library_entry(name)) && packed_hash(name).is_none()).cloned());
     if package || packages_every_file() {
         let named = named_assets(&content, &extra);
         extra.extend(packed(doc, named));
+        for entry in kept.iter().filter(|(name, _)| !publishes && packed_hash(name).is_some()) {
+            if !extra.iter().any(|(name, _)| *name == entry.0) {
+                extra.push(entry.clone());
+            }
+        }
     }
     container::write(&container::Container { meta, content, extra }).map_err(|e| FormatError::Io(e.to_string()))
 }
@@ -612,22 +623,35 @@ pub fn load_with_kdm_state(bytes: &[u8]) -> Result<Loaded, FormatError> {
     let mut doc = kition_design_kdm::file::read_content(&kdm_state, carried(&parts.extra)).map_err(|e| content_error(&e))?;
     // New ids continue after the highest one the document holds.
     doc.set_client_id(0);
+    // A library that does not read is left out of the design and stays in the file, with the
+    // pictures that may be its own: those it names, and those the design does not.
+    let mut library_kept = None;
     match library::read(&parts.extra, u64::MAX) {
         Ok(lib) => doc.published = lib.map(Arc::new),
-        Err(e) => issues.push(format!("the published library was skipped: {e}")),
+        Err(e) => {
+            issues.push(format!("the published library cannot be read, and stays in the file as it is until you publish again: {e}"));
+            let of_design = kdm_state.last().map(|(_, content)| named_assets(content, &[])).unwrap_or_default();
+            library_kept = Some((named_assets(&[], &parts.extra), of_design));
+        }
     }
-    let extra = parts.extra.into_iter().filter(|(name, _)| !library::is_library_entry(name) && packed_hash(name).is_none()).collect();
+    let stays = |name: &str| match (packed_hash(name), &library_kept) {
+        (Some(hash), Some((of_library, of_design))) => of_library.contains(hash) || !of_design.contains(hash),
+        (None, None) => !library::is_library_entry(name),
+        (packed, _) => packed.is_none(),
+    };
+    let extra = parts.extra.into_iter().filter(|(name, _)| stays(name)).collect();
     Ok(Loaded { doc, issues, kdm_state, extra, package })
 }
 
 /// A content that does not open, as a format error.
 fn content_error(e: &impl std::fmt::Display) -> FormatError {
     let m = e.to_string();
-    if m.starts_with("newer-version") || m.contains("newer Kition Design") {
-        FormatError::Corrupt(format!("this file was saved by a newer Kition Design ({m})"))
-    } else {
-        FormatError::Corrupt(m)
-    }
+    if m.starts_with("newer-version") || m.contains("newer Kition Design") { FormatError::NewerContent(m) } else { FormatError::Corrupt(m) }
+}
+
+/// Whether `bytes` are a `.kdesign` file a newer Kition Design wrote, which this build does not read.
+pub fn saved_by_newer(bytes: &[u8]) -> bool {
+    matches!(load_with_kdm_state(bytes), Err(FormatError::Newer(_) | FormatError::NewerContent(_)))
 }
 
 /// The KDM state entries (`meta.json`, `content.json`) of a `.kdesign` file, read without the

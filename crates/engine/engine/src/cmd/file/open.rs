@@ -74,12 +74,8 @@ pub(super) fn open(s: &mut Session, p: &Value) -> Result<Value> {
     remember(s, &path);
     let native = !rest && matches!(ext(&path).as_str(), "kdesign" | "json");
     let warnings = rest || ext(&path) == "svg";
-    // A native file that lost something (a damaged image, say): the app says so, not only the result.
-    if native && !loaded.issues.is_empty() {
-        s.message = Some(match loaded.issues.as_slice() {
-            [one] => format!("{}: {one}", file_stem(&path)),
-            more => format!("{}: {} problems were repaired or left out while opening it, e.g. {}", file_stem(&path), more.len(), more[0]),
-        });
+    if native {
+        say_repairs(s, &path, &loaded.issues);
     }
     let summary = import_summary(&loaded.doc);
     let mut ds =
@@ -92,6 +88,15 @@ pub(super) fn open(s: &mut Session, p: &Value) -> Result<Value> {
     Ok(out)
 }
 
+/// A native file that lost something (a damaged image, say): the app says so, not only the result.
+fn say_repairs(s: &mut Session, name: &str, issues: &[String]) {
+    s.message = match issues {
+        [] => return,
+        [one] => Some(format!("{}: {one}", file_stem(name))),
+        [first, ..] => Some(format!("{}: {} problems were repaired or left out while opening it, e.g. {first}", file_stem(name), issues.len())),
+    };
+}
+
 /// [`open`] for a file given as base64 `data` (a file dropped without a path on disk): `name` tells
 /// the format. It opens as a new document with no path, so the first save asks where to put it.
 fn open_data(s: &mut Session, data: &str, p: &Value, variables: Option<&Value>) -> Result<Value> {
@@ -100,6 +105,9 @@ fn open_data(s: &mut Session, data: &str, p: &Value, variables: Option<&Value>) 
     let bytes = base64::engine::general_purpose::STANDARD.decode(data.trim()).map_err(|e| bad("file.open", e.to_string()))?;
     let (loaded, rest) = load_with(&bytes, &name, variables, &kition_design_format::rest::no_images)?;
     let warnings = rest || ext(&name) == "svg";
+    if !rest && ext(&name) == "kdesign" {
+        say_repairs(s, &name, &loaded.issues);
+    }
     let summary = import_summary(&loaded.doc);
     s.docs.push(DocState::new(loaded.doc, None).with_kdm_state(loaded.kdm_state).with_kept_entries(loaded.extra, loaded.package));
     s.active = s.docs.len() - 1;

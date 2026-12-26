@@ -153,6 +153,10 @@ export function App({ host, strings }: { host: HostConnection; strings: DesignSt
     initial: 'move',
     hostTools: HOST_TOOLS,
     onDialog: (name, params) => dispatchUiRequests([{ kind: name, data: params }]),
+  // What the engine has to say (a part of the file it could not read, a click that failed).
+  useEffect(() => {
+    if (engineTools.status) toast.info(engineTools.status)
+  }, [engineTools.status])
     // The engine's overlays in the upstream editor's style (canvas/engineOverlays.ts).
     overlayStyle: DESIGN_OVERLAY_STYLE,
     drawOverlay: drawDesignOverlay,
