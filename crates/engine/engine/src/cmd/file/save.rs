@@ -43,12 +43,12 @@ pub struct FileSnapshot {
 }
 
 impl FileSnapshot {
-    /// The file of `ds` now.
+    /// The file of `ds` now: the document as committed, which its KDM state holds.
     pub fn of(ds: &DocState) -> Result<Self> {
         Ok(Self {
             uid: ds.uid,
             path: ds.path.clone(),
-            doc: ds.doc.clone(),
+            doc: ds.committed(),
             saved: ds.saved_doc.clone(),
             kdm_state: ds.kdm_state_entries()?,
             kept: ds.kept_entries.clone(),
@@ -130,11 +130,9 @@ fn save_to(s: &mut Session, path: Option<String>) -> Result<Value> {
     }
     let mut snapshot = FileSnapshot::of(ds)?;
     let follows_path = ds.path.as_deref().map_or(ds.doc.name == "Untitled", |old| ds.doc.name == file_stem(old));
-    if let Some(path) = path.as_deref()
-        && follows_path
-        && ds.path.as_deref() != Some(path)
-    {
-        Arc::make_mut(&mut snapshot.doc).name = file_stem(path);
+    let renamed = path.as_deref().filter(|path| follows_path && ds.path.as_deref() != Some(*path)).map(file_stem);
+    if let Some(name) = &renamed {
+        Arc::make_mut(&mut snapshot.doc).name.clone_from(name);
     }
     let bytes = snapshot.encode()?;
     let Some(path) = path else {
@@ -143,7 +141,9 @@ fn save_to(s: &mut Session, path: Option<String>) -> Result<Value> {
         return Ok(json!({"name": name, "bytes": bytes.len(), "data": base64::engine::general_purpose::STANDARD.encode(&bytes)}));
     };
     write(&path, &bytes)?;
-    ds.doc = snapshot.doc;
+    if let Some(name) = renamed {
+        ds.committed_as(snapshot.doc, name);
+    }
     ds.path = Some(path.clone());
     ds.note_on_disk();
     mark_saved(s, &json!({}))?;

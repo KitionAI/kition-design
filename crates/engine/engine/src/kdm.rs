@@ -74,6 +74,22 @@ fn client_for(doc: &Document, actor: ActorId) -> u32 {
     client
 }
 
+/// Gives the images `doc` only names the bytes `found` has for them. Answers whether it had any.
+fn fill_images(doc: &mut Arc<Document>, found: impl Fn(&str) -> Option<Arc<Vec<u8>>>) -> bool {
+    let missing = doc.images.iter().filter(|(_, image)| image.bytes.is_empty());
+    let late: Vec<_> = missing.filter_map(|(hash, _)| Some((hash.clone(), found(hash).filter(|bytes| !bytes.is_empty())?))).collect();
+    if late.is_empty() {
+        return false;
+    }
+    let doc = Arc::make_mut(doc);
+    for (hash, bytes) in late {
+        if let Some(image) = doc.images.get_mut(&hash) {
+            image.bytes = bytes;
+        }
+    }
+    true
+}
+
 /// One document's bridge state.
 #[derive(Debug)]
 pub struct Link {
@@ -157,28 +173,28 @@ impl DocState {
         self
     }
 
-    /// The document as committed: the base of an interaction in progress, else the document.
-    fn committed(&self) -> Arc<Document> {
-        self.interaction.as_ref().map_or_else(|| self.doc.clone(), |it| it.doc.clone())
-    }
-
     /// Gives the document this session's id space (the saved document stays saved).
     fn apply_client(&mut self) {
-        let client = self.link.client;
-        if client == 0 || (self.doc.client_id() == client && self.doc.next_id().0 >= self.link.floor) {
+        let (client, floor) = (self.link.client, self.link.floor);
+        let doc = self.document_itself();
+        if client == 0 || (doc.client_id() == client && doc.next_id().0 >= floor) {
             return;
         }
-        let saved = Arc::ptr_eq(&self.doc, &self.saved_doc);
-        let doc = Arc::make_mut(&mut self.doc);
+        let (saved, edited) = (Arc::ptr_eq(doc, &self.saved_doc), self.edit_open());
+        let doc = Arc::make_mut(self.document_itself_mut());
         doc.set_client_id(client);
-        if let Some(below) = self.link.floor.checked_sub(1) {
+        if let Some(below) = floor.checked_sub(1) {
             doc.reserve_ids(NodeId(below));
         }
+        let doc = self.document_itself().clone();
         if saved {
-            self.saved_doc = self.doc.clone();
+            self.saved_doc = doc.clone();
         }
-        if self.interaction.is_none() {
-            self.link.synced = self.doc.clone();
+        if !edited {
+            if let Some(it) = &mut self.interaction {
+                it.doc = doc.clone();
+            }
+            self.link.synced = doc;
         }
     }
 
@@ -193,8 +209,9 @@ impl DocState {
 
     /// Remembers how far the session's id counter went ([`Link::floor`]).
     fn note_floor(&mut self) {
-        if self.link.client != 0 && self.doc.client_id() == self.link.client {
-            self.link.floor = self.link.floor.max(self.doc.next_id().0);
+        let doc = self.document_itself();
+        if self.link.client != 0 && doc.client_id() == self.link.client {
+            self.link.floor = self.link.floor.max(doc.next_id().0);
         }
     }
 
@@ -244,8 +261,10 @@ impl DocState {
         self.link.refused = None;
         self.mark();
         self.apply_client();
-        if let (Some(kdm), true) = (self.link.kdm.as_mut(), self.interaction.is_none()) {
-            kdm.adopt_equal(&self.doc);
+        let current = self.committed();
+        let edit_open = self.edit_open();
+        if let Some(kdm) = self.link.kdm.as_mut().filter(|_| !edit_open) {
+            kdm.adopt_equal(&current);
         }
         true
     }
@@ -394,26 +413,25 @@ impl DocState {
     }
 
     /// After an import: the document follows the KDM state (an interaction in progress goes on from
-    /// it), and the selection lets go of what is gone.
+    /// it), and the selection lets go of what is gone. A live text preview ends (it was of the
+    /// document before); a saved version shown stays, and the person comes back to the new document.
     pub(crate) fn follow_kdm(&mut self) {
         self.note_floor();
+        if let Some(base) = self.text_preview.take() {
+            self.doc = base;
+        }
         let Some(kdm) = self.link.kdm.as_ref() else { return };
-        let view = Self::view_of(kdm, &self.doc);
+        let view = Self::view_of(kdm, self.document_itself());
         self.link.synced = view.clone();
         if let Some(it) = &mut self.interaction {
             it.doc = view.clone();
         }
-        self.doc = view;
+        *self.document_itself_mut() = view;
         self.apply_client();
-        if let Some(it) = &mut self.interaction {
-            it.doc = self.doc.clone();
+        if self.preview.is_none() {
+            self.keep_page();
+            self.clean_selection();
         }
-        if !self.doc.pages.contains(&self.page)
-            && let Some(first) = self.doc.first_page()
-        {
-            self.page = first;
-        }
-        self.clean_selection();
         self.revision += 1;
     }
 
@@ -546,27 +564,43 @@ impl Session {
         Ok(self.active_kdm()?.asset_bytes(hash))
     }
 
-    /// The images the active design names whose bytes the session does not hold.
+    /// The images the active design names whose bytes the session does not hold, and those of a
+    /// saved version shown in its place.
     pub fn missing_assets(&mut self) -> Result<Vec<String>> {
-        Ok(self.active_kdm()?.missing_assets())
+        let mut missing = self.active_kdm()?.missing_assets();
+        let ds = self.ds()?;
+        if ds.preview.is_some() {
+            missing.extend(ds.doc.images.iter().filter(|(_, image)| image.bytes.is_empty()).map(|(hash, _)| hash.clone()));
+            missing.sort();
+            missing.dedup();
+        }
+        Ok(missing)
     }
 
     /// Adds image bytes by hash (the host's assets, as the editor reads them; not an edit).
-    /// Answers whether the design now shows them.
+    /// Answers whether what is shown changed: the design, or a saved version in its place.
     pub fn add_blobs(&mut self, blobs: &MemoryBlobs) -> Result<bool> {
-        if self.active_kdm()?.add_blobs(blobs).map_err(kdm_error)? {
-            let ds = self.ds_mut()?;
-            // Materializing missing bytes replaces the view, while the saved
-            // KDM state and its history do not change. Preserve a clean baseline
-            // only when the replaced view was itself the saved document.
-            let was_saved = Arc::ptr_eq(&ds.doc, &ds.saved_doc);
+        let filled = self.active_kdm()?.add_blobs(blobs).map_err(kdm_error)?;
+        let ds = self.ds_mut()?;
+        if filled {
+            // The bytes replace the view; the content does not change. The saved document stays
+            // saved, and an open edit goes on with what was done in it, the pictures filled in.
+            let was_saved = Arc::ptr_eq(&ds.committed(), &ds.saved_doc);
+            let edited = ds.edit_open().then(|| ds.document_itself().clone());
             ds.follow_kdm();
             if was_saved {
-                ds.saved_doc = ds.doc.clone();
+                ds.saved_doc = ds.committed();
             }
-            return Ok(true);
+            if let Some(mut edited) = edited {
+                fill_images(&mut edited, |hash| ds.doc.images.get(hash).map(|image| image.bytes.clone()));
+                ds.doc = edited;
+            }
         }
-        Ok(false)
+        let shown = ds.preview.is_some() && fill_images(&mut ds.doc, |hash| blobs.0.get(hash).map(|bytes| Arc::new(bytes.to_vec())));
+        if shown {
+            ds.revision += 1;
+        }
+        Ok(filled || shown)
     }
 
     /// Imports a collaborator's (or stored) changes into the active document's KDM state. Local
@@ -594,7 +628,7 @@ impl Session {
         use kition_design_kdm::kition_kit::kdm::live_port::LiveRequest;
         let start = matches!(request, LiveRequest::Start(_)) && !self.kdm().is_some_and(DesignSession::ordered);
         let ds = self.ds()?;
-        let old = ds.doc.clone();
+        let old = ds.document_itself().clone();
         let preview = if let Some(it) = &ds.interaction
             && !Arc::ptr_eq(&it.doc, &old)
             && matches!(request, LiveRequest::Receive(..))
@@ -727,7 +761,7 @@ impl Session {
         let was_saved = Arc::ptr_eq(&ds.doc, &ds.saved_doc);
         ds.follow_kdm();
         if was_saved {
-            ds.saved_doc = ds.doc.clone();
+            ds.saved_doc = ds.committed();
         }
         Ok(())
     }

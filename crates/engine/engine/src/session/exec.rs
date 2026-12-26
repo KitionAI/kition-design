@@ -155,7 +155,9 @@ impl Session {
             return;
         };
         let Some(ds) = self.docs.iter_mut().find(|d| d.uid == uid) else { return };
-        let changed = !Arc::ptr_eq(&ds.doc, &bdoc);
+        // Showing a saved version and going back change what is shown, never the design.
+        let shown = matches!(spec.id, "version.preview" | "version.exitPreview");
+        let changed = !shown && !Arc::ptr_eq(&ds.doc, &bdoc);
         // Saving may adopt the chosen filename as the document title. The encoded snapshot is
         // already final; normalising it again would detach it from the saved baseline.
         if changed && !matches!(spec.id, "file.save" | "file.saveAs") {

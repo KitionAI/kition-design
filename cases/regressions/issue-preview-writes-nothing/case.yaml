@@ -1,0 +1,22 @@
+format: 1
+id: regressions/issue-preview-writes-nothing
+feature: design.version.history
+intent: >-
+  A saved version or a text style shown for a look is not the design: it is not saved, not sent to
+  the others and not marked as a change, and what others change meanwhile stays.
+layer: gate
+dimension: collab
+source:
+  kind: issue
+  from: an edit by others while a saved version is shown (2026-12-25)
+  license: owned
+input: []
+steps:
+  - cargo-test: { package: kition-design-kit, test: save_during_edit, filter: a_saved_version_shown_is_neither_saved_nor_relayed }
+  - cargo-test: { package: kition-design-kit, test: save_during_edit, filter: a_peers_change_while_a_version_is_shown_stays }
+  - cargo-test: { package: kition-design-kit, test: save_during_edit, filter: a_page_deleted_while_a_version_is_shown_is_left }
+  - cargo-test: { package: kition-design-kit, test: save_during_edit, filter: a_version_shown_asks_for_its_own_pictures }
+  - cargo-test: { package: kition-design-kit, test: save_during_edit, filter: a_hovered_text_style_is_neither_saved_nor_relayed }
+expected:
+  - { actual: exit, compare: exit, value: 0 }
+since: "2026-12-25"

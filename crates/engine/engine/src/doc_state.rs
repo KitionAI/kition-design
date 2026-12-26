@@ -222,6 +222,38 @@ impl DocState {
         self.preview.as_ref().map(|p| &p.doc).or(self.text_preview.as_ref()).unwrap_or(&self.doc)
     }
 
+    /// [`Self::document_itself`], to change in place.
+    pub(crate) fn document_itself_mut(&mut self) -> &mut Arc<Document> {
+        if let Some(p) = &mut self.preview {
+            return &mut p.doc;
+        }
+        self.text_preview.as_mut().unwrap_or(&mut self.doc)
+    }
+
+    /// The document as committed: what the KDM state and the file hold. An open gesture or text
+    /// edit is not in it yet (its base is), nor is a version or text preview.
+    pub(crate) fn committed(&self) -> Arc<Document> {
+        self.interaction.as_ref().map_or_else(|| self.document_itself().clone(), |it| it.doc.clone())
+    }
+
+    /// The committed document is `written` now, the same one called `name`: an open edit goes on
+    /// over it, called the same.
+    pub(crate) fn committed_as(&mut self, written: Arc<Document>, name: String) {
+        if self.edit_open() {
+            Arc::make_mut(self.document_itself_mut()).name = name;
+        } else {
+            *self.document_itself_mut() = written.clone();
+        }
+        if let Some(it) = &mut self.interaction {
+            it.doc = written;
+        }
+    }
+
+    /// Whether a gesture or text edit is open that changed the document.
+    pub(crate) fn edit_open(&self) -> bool {
+        self.interaction.as_ref().is_some_and(|it| !Arc::ptr_eq(&it.doc, self.document_itself()))
+    }
+
     /// Takes the parts of the file that are not the KDM state's from `fresh`, the same file read
     /// again: the file stamp.
     pub(crate) fn take_file_parts(&mut self, fresh: &Self) {
@@ -279,6 +311,7 @@ impl DocState {
         self.interaction = None;
         self.clean_selection();
         self.revision += 1;
+        self.keep_page();
         true
     }
 
@@ -289,7 +322,17 @@ impl DocState {
     }
 
     pub fn mark_saved(&mut self) {
-        self.saved_doc = self.doc.clone();
+        self.saved_doc = self.committed();
+    /// The first page when the document lost the page shown (a collaborator deleted it).
+    pub(crate) fn keep_page(&mut self) {
+        if !self.doc.pages.contains(&self.page)
+            && let Some(first) = self.doc.first_page()
+        {
+            self.page = first;
+        }
+    }
+
+    /// The file holds the document as committed: an edit still open stays unsaved.
         self.saved_kdm_state();
     }
 

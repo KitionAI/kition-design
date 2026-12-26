@@ -224,7 +224,7 @@ features:
     status: has
     paths: [crates/kdm/kdm-model/src/file.rs, crates/formats/format/src/lib.rs, crates/formats/format/src/container.rs, crates/formats/format/src/container_tests.rs, crates/engine/engine/src/kdm.rs, crates/engine/engine/src/cmd/file/save.rs, bindings/wasm/src/lib.rs, bindings/wasm/src/collab.rs, bindings/wasm/tests/content_file.rs, bindings/wasm/tests/samples.rs, bindings/headless/tests/identity.rs]
     gap: "A host without view state (capability view-state) opens a design on its first page, fitted."
-    cases: [design.file.content-only/no-history, design.file.content-only/agent-saves-sealed, design.file.content-only/container, design.file.content-only/view-state, regressions/issue-kdesign-host-snapshot]
+    cases: [design.file.content-only/no-history, design.file.content-only/agent-saves-sealed, design.file.content-only/container, design.file.content-only/view-state, regressions/issue-kdesign-host-snapshot, regressions/issue-save-during-edit]
     since: "2026-11-22"
   - id: design.collab.live
     title: "Ordered editing of shared designs with personal undo and peer colours"
@@ -501,7 +501,7 @@ features:
     paths: [web/src/dev/VersionHistory.tsx, web/src/dev/checkpoints.ts, web/src/dev/DevHost.tsx, crates/engine/engine/src/cmd/file/version.rs, crates/engine/engine/src/cmd/file.rs, crates/kdm/kdm-model/src/session.rs, bindings/wasm/src/rests/resolve.rs, bindings/wasm/src/rests/edit.rs, web/tests/versions.mjs]
     target: "Figma"
     gap: "A host with the checkpoints capability keeps them (Kition, the development host); elsewhere the panel says it keeps none. The checkpoint's version is the KDM state's when the host asks after the file write, so an edit made during that wait is in the version saved (kition-sdk). Versions are not compared with each other."
-    cases: [design.version.history/checkpoints, design.version.history/restore-premises, regressions/issue-restore-one-behaviour]
+    cases: [design.version.history/checkpoints, design.version.history/restore-premises, regressions/issue-restore-one-behaviour, regressions/issue-preview-writes-nothing]
     since: "2026-11-17"
   - id: design.page.manage
     title: "Pages"

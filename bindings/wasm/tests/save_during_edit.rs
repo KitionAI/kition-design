@@ -1,0 +1,282 @@
+//! What a save writes and what counts as saved while the person is in the middle of something: a
+//! text being typed, a gesture held, a saved version or a hovered font shown in place of the
+//! design. The file, the KDM state and the changes a host relays hold the committed design, and an
+//! open edit stays unsaved until it is written (regressions/issue-save-during-edit,
+//! regressions/issue-preview-writes-nothing).
+
+#![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
+
+use base64::{Engine as _, engine::general_purpose::STANDARD};
+use kition_design_kit::DesignDocument;
+use kition_kit::KitDocument;
+use kition_kit::tools::KitTools;
+use serde_json::{Value, json};
+
+const NAME: &str = "Design.kdesign";
+
+/// A saved design with a text "one" in its frame, and the text's id.
+fn design() -> (DesignDocument, Value) {
+    let mut doc = DesignDocument::create(NAME, 400, 300).unwrap();
+    doc.execute("text.add", json!({ "text": "one", "x": 40, "y": 40, "props": { "fontSize": 16 } })).unwrap();
+    let id = doc.inspect().unwrap()["selection"][0].clone();
+    save(&mut doc);
+    (doc, id)
+}
+
+/// Saves as the editor does: the file's bytes, then the mark that they were written.
+fn save(doc: &mut DesignDocument) -> Vec<u8> {
+    let bytes = doc.save_file(None).unwrap();
+    doc.mark_saved();
+    bytes
+}
+
+fn characters(doc: &DesignDocument, id: &Value) -> String {
+    doc.query("node", &json!({ "id": id })).unwrap()["characters"].as_str().unwrap().to_owned()
+}
+
+fn size(doc: &DesignDocument, id: &Value) -> f64 {
+    let id = kition_design_doc::NodeId(id.as_u64().unwrap());
+    match &doc.session().ds().unwrap().doc.node(id).unwrap().kind {
+        kition_design_doc::NodeKind::Text(text) => text.style.font_size,
+        other => panic!("{other:?}"),
+    }
+}
+
+/// The text in `file`.
+fn text_in(file: &[u8], id: &Value) -> String {
+    characters(&DesignDocument::open(NAME, file).unwrap(), id)
+}
+
+fn layers(doc: &DesignDocument) -> u64 {
+    doc.inspect().unwrap()["layers"].as_u64().unwrap()
+}
+
+fn rect(doc: &mut DesignDocument, x: f64) -> Value {
+    doc.execute("shape.rectangle", json!({ "x": x, "y": 150, "width": 30, "height": 30 })).unwrap();
+    doc.inspect().unwrap()["selection"][0].clone()
+}
+
+fn x_of(doc: &DesignDocument, id: &Value) -> f64 {
+    let ds = doc.session().ds().unwrap();
+    ds.doc.world_bounds(kition_design_doc::NodeId(id.as_u64().unwrap())).unwrap().x0
+}
+
+fn peer(doc: &mut DesignDocument) -> DesignDocument {
+    DesignDocument::open_with_kdm_state(NAME, &[], &doc.snapshot().unwrap(), &[]).unwrap()
+}
+
+fn png(level: u8) -> Vec<u8> {
+    let mut out = Vec::new();
+    image::RgbaImage::from_pixel(4, 4, image::Rgba([level, 0, 0, 255]))
+        .write_to(&mut std::io::Cursor::new(&mut out), image::ImageFormat::Png)
+        .unwrap();
+    out
+}
+
+/// Autosave takes the file while the text is still being typed: the typing is not in that file, so
+/// the design stays unsaved until a save after the edit writes it.
+#[test]
+fn text_typed_before_a_save_is_in_the_next_one() {
+    let (mut doc, id) = design();
+    doc.execute("text.edit.begin", json!({ "id": id, "caret": 3 })).unwrap();
+    KitTools::text(&mut doc, " two", 1.0).unwrap();
+    assert!(doc.dirty());
+    let during = save(&mut doc);
+    assert_eq!(text_in(&during, &id), "one", "the file holds the design as committed");
+    assert!(doc.dirty(), "the typing is not in the file");
+    doc.execute("text.edit.end", json!({})).unwrap();
+    assert_eq!(characters(&doc, &id), "one two");
+    assert!(doc.dirty(), "ending the edit does not make it saved");
+    let after = save(&mut doc);
+    assert_eq!(text_in(&after, &id), "one two");
+    assert!(!doc.dirty());
+}
+
+/// The same with a gesture held still: released without another move, it is still unsaved; given
+/// up, the design is the one in the file.
+#[test]
+fn a_gesture_held_during_a_save_is_unsaved_until_it_is_written() {
+    for cancel in [false, true] {
+        let (mut doc, _) = design();
+        let shape = rect(&mut doc, 40.0);
+        save(&mut doc);
+        assert!(doc.begin_interaction("Scrub").unwrap());
+        doc.execute("node.set", json!({ "ids": [shape], "props": { "x": 90.0 } })).unwrap();
+        let during = save(&mut doc);
+        assert_eq!(x_of(&DesignDocument::open(NAME, &during).unwrap(), &shape), 40.0);
+        assert!(doc.dirty());
+        if cancel {
+            assert!(doc.cancel_interaction().unwrap());
+            assert!(!doc.dirty(), "the design is as the file holds it");
+            continue;
+        }
+        assert!(doc.commit_interaction().unwrap());
+        assert!(doc.dirty());
+        let after = save(&mut doc);
+        assert_eq!(x_of(&DesignDocument::open(NAME, &after).unwrap(), &shape), 90.0);
+        assert!(!doc.dirty());
+    }
+}
+
+/// An edit that is open but changed nothing leaves a saved design saved.
+#[test]
+fn an_edit_that_changed_nothing_is_saved() {
+    let (mut doc, id) = design();
+    doc.execute("text.edit.begin", json!({ "id": id })).unwrap();
+    save(&mut doc);
+    assert!(!doc.dirty());
+    doc.execute("text.edit.end", json!({})).unwrap();
+    assert!(!doc.dirty());
+}
+
+/// A picture's bytes that arrive from the host while a text is typed are no edit: the typing
+/// stays, and stays unsaved.
+#[test]
+fn a_picture_arriving_during_an_edit_keeps_the_typing() {
+    let (mut doc, id) = design();
+    let picture = png(200);
+    doc.execute("file.placeImage", json!({ "data": STANDARD.encode(&picture), "x": 10, "y": 10 })).unwrap();
+    let file = save(&mut doc);
+    let mut doc = DesignDocument::open(NAME, &file).unwrap();
+    let wanted = doc.wanted_assets();
+    assert_eq!(wanted.len(), 1);
+    doc.execute("text.edit.begin", json!({ "id": id, "caret": 3 })).unwrap();
+    KitTools::text(&mut doc, " two", 1.0).unwrap();
+    assert!(doc.add_asset(&wanted[0], &picture).unwrap());
+    assert!(doc.wanted_assets().is_empty());
+    assert_eq!(characters(&doc, &id), "one two");
+    KitTools::text(&mut doc, " three", 1.0).unwrap();
+    doc.execute("text.edit.end", json!({})).unwrap();
+    assert_eq!(characters(&doc, &id), "one two three");
+    assert!(doc.dirty());
+    assert_eq!(text_in(&save(&mut doc), &id), "one two three");
+    // Nothing typed yet: the design is as saved once the bytes are in.
+    let mut doc = DesignDocument::open(NAME, &file).unwrap();
+    doc.execute("text.edit.begin", json!({ "id": id, "caret": 3 })).unwrap();
+    assert!(doc.add_asset(&wanted[0], &picture).unwrap());
+    assert!(!doc.dirty());
+    doc.execute("text.edit.end", json!({})).unwrap();
+    assert!(!doc.dirty());
+}
+
+/// Looking at a saved version changes nothing: not the KDM state, not what a host relays, not the
+/// file a save writes, not the undo history.
+#[test]
+fn a_saved_version_shown_is_neither_saved_nor_relayed() {
+    let (mut doc, _) = design();
+    let old = STANDARD.encode(doc.snapshot().unwrap());
+    let one = layers(&doc);
+    rect(&mut doc, 200.0);
+    let file = save(&mut doc);
+    let (version, state) = (doc.version().unwrap(), doc.state_json().unwrap());
+    doc.execute("version.preview", json!({ "snapshot": old, "id": "checkpoint-1", "name": "One" })).unwrap();
+    assert_eq!(layers(&doc), one, "the canvas shows the version");
+    assert_eq!(doc.version().unwrap(), version, "looking writes nothing");
+    assert_eq!(doc.state_json().unwrap(), state);
+    assert!(!doc.dirty());
+    assert_eq!(doc.save_file(None).unwrap(), file, "a save writes the design itself");
+    doc.mark_saved();
+    assert!(!doc.dirty(), "and the design is what was saved, not the version shown");
+    doc.execute("version.exitPreview", json!({})).unwrap();
+    assert_eq!(layers(&doc), one + 1);
+    assert!(!doc.dirty());
+    assert_eq!(doc.version().unwrap(), version, "leaving writes nothing either");
+    assert!(doc.undo().unwrap().0);
+    assert_eq!(layers(&doc), one, "one undo takes back the rectangle alone");
+    assert!(doc.dirty());
+}
+
+/// Another person's change that arrives while a saved version is shown goes into the design
+/// itself, and is still there when the person goes back.
+#[test]
+fn a_peers_change_while_a_version_is_shown_stays() {
+    let (mut doc, _) = design();
+    let old = STANDARD.encode(doc.snapshot().unwrap());
+    let one = layers(&doc);
+    rect(&mut doc, 200.0);
+    let mut other = peer(&mut doc);
+    let since = doc.version().unwrap();
+    doc.execute("version.preview", json!({ "snapshot": old })).unwrap();
+    rect(&mut other, 300.0);
+    doc.import_changes(&other.export_changes(&since).unwrap()).unwrap();
+    assert_eq!(layers(&doc), one, "the canvas still shows the version");
+    doc.execute("version.exitPreview", json!({})).unwrap();
+    assert_eq!(layers(&doc), one + 2, "the design has both rectangles");
+    assert_eq!(doc.state_json().unwrap(), other.state_json().unwrap());
+}
+
+/// The page the person was on is deleted by someone else while a saved version is shown: they come
+/// back to the first page.
+#[test]
+fn a_page_deleted_while_a_version_is_shown_is_left() {
+    let (mut doc, _) = design();
+    let old = STANDARD.encode(doc.snapshot().unwrap());
+    let first = doc.session().ds().unwrap().page;
+    doc.execute("page.add", json!({ "name": "Second" })).unwrap();
+    let second = doc.session().ds().unwrap().page;
+    assert_ne!(second, first);
+    let mut other = peer(&mut doc);
+    let since = doc.version().unwrap();
+    doc.execute("version.preview", json!({ "snapshot": old })).unwrap();
+    other.execute("page.delete", json!({ "id": second.0 })).unwrap();
+    doc.import_changes(&other.export_changes(&since).unwrap()).unwrap();
+    doc.execute("version.exitPreview", json!({})).unwrap();
+    assert_eq!(doc.session().ds().unwrap().page, first);
+    assert_eq!(doc.session().ds().unwrap().doc.pages, [first]);
+}
+
+/// A saved version shows its pictures though the design no longer uses them: their bytes are asked
+/// for while it is shown, and stay out of the design.
+#[test]
+fn a_version_shown_asks_for_its_own_pictures() {
+    let (mut doc, _) = design();
+    let picture = png(90);
+    doc.execute("file.placeImage", json!({ "data": STANDARD.encode(&picture), "x": 10, "y": 10 })).unwrap();
+    let old = STANDARD.encode(doc.snapshot().unwrap());
+    doc.execute("edit.delete", json!({})).unwrap();
+    let file = save(&mut doc);
+    let snapshot = doc.snapshot().unwrap();
+    let mut doc = DesignDocument::open_with_kdm_state(NAME, &file, &snapshot, &[]).unwrap();
+    assert!(doc.wanted_assets().is_empty(), "the design itself uses no picture");
+    doc.execute("version.preview", json!({ "snapshot": old })).unwrap();
+    let wanted = doc.wanted_assets();
+    assert_eq!(wanted, [format!("kition-asset:{}", kition_design_format::image_hash(&picture))]);
+    let (w, h) = (doc.width(), doc.height());
+    let blank = doc.render(0.0, 0.0, 1.0, w, h).unwrap();
+    assert!(doc.add_asset(&wanted[0], &picture).unwrap(), "what is shown changes");
+    assert!(doc.wanted_assets().is_empty());
+    assert_ne!(doc.render(0.0, 0.0, 1.0, w, h).unwrap(), blank, "the version shows its picture");
+    doc.execute("version.exitPreview", json!({})).unwrap();
+    assert_eq!(doc.assets().unwrap(), json!([]));
+    assert!(!doc.dirty());
+}
+
+/// Hovering a font or a size in a picker is a look, not an edit.
+#[test]
+fn a_hovered_text_style_is_neither_saved_nor_relayed() {
+    let (mut doc, id) = design();
+    let file = save(&mut doc);
+    let version = doc.version().unwrap();
+    let hover = json!({ "command": "text.style", "params": { "ids": [id], "fontSize": 40 } });
+    doc.execute("text.preview", hover.clone()).unwrap();
+    assert_eq!(size(&doc, &id), 40.0, "the canvas shows it");
+    assert_eq!(doc.version().unwrap(), version);
+    assert_eq!(doc.save_file(None).unwrap(), file);
+    doc.mark_saved();
+    doc.execute("text.endPreview", json!({})).unwrap();
+    assert_eq!(size(&doc, &id), 16.0);
+    assert!(!doc.dirty());
+    assert_eq!(doc.version().unwrap(), version);
+    // While a text is edited, neither what is typed nor the hovered size is in the file yet.
+    doc.execute("text.edit.begin", json!({ "id": id, "caret": 3 })).unwrap();
+    KitTools::text(&mut doc, " two", 1.0).unwrap();
+    doc.execute("text.preview", hover).unwrap();
+    assert_eq!(doc.save_file(None).unwrap(), file);
+    doc.mark_saved();
+    doc.execute("text.endPreview", json!({})).unwrap();
+    doc.execute("text.edit.end", json!({})).unwrap();
+    assert!(doc.dirty());
+    let after = save(&mut doc);
+    let reopened = DesignDocument::open(NAME, &after).unwrap();
+    assert_eq!((characters(&reopened, &id), size(&reopened, &id)), ("one two".to_owned(), 16.0));
+}

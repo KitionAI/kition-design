@@ -38,3 +38,45 @@ fn a_file_encoded_elsewhere_is_saved_as_of_its_snapshot() {
     assert_eq!(t.ds().unwrap().doc.page_content_bounds(t.ds().unwrap().page).unwrap().x1, 110.0);
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// Saved while a gesture is open, with and without the KDM state: the file holds the design before
+/// the gesture, the gesture goes on, and what it changed is unsaved until the next save
+/// (regressions/issue-save-during-edit).
+#[test]
+fn a_save_during_a_gesture_keeps_the_gesture_unsaved() {
+    let dir = std::env::temp_dir().join(format!("kition-design-snapshot-gesture-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let right = |s: &Session| s.doc().unwrap().page_content_bounds(s.ds().unwrap().page).unwrap().x1;
+    let on_disk = |path: &str| {
+        let mut t = Session::empty();
+        t.execute("file.open", &json!({"path": path})).unwrap();
+        right(&t)
+    };
+    for bridged in [false, true] {
+        let path = |name: &str| dir.join(format!("{name}-{bridged}.kdesign")).to_string_lossy().to_string();
+        let (first, second) = (path("first"), path("second"));
+        let mut s = Session::new();
+        if bridged {
+            s.enable_kdm();
+        }
+        rect(&mut s, 0.0);
+        let id = s.selection()[0];
+        s.execute("file.save", &json!({"path": first})).unwrap();
+        s.begin_interaction("Move").unwrap();
+        s.execute("node.set", &json!({"ids": [id], "props": {"x": 30}})).unwrap();
+        // Under another name too, which the design takes, the gesture still open.
+        s.execute("file.saveAs", &json!({"path": second})).unwrap();
+        assert_eq!(on_disk(&second), 10.0);
+        assert_eq!(right(&s), 40.0, "the gesture goes on");
+        assert_eq!(s.doc().unwrap().name, format!("second-{bridged}"));
+        assert!(s.ds().unwrap().is_dirty(), "what it changed is not in the file");
+        s.commit_interaction().unwrap();
+        assert!(s.ds().unwrap().is_dirty());
+        s.execute("file.save", &json!({})).unwrap();
+        assert!(!s.ds().unwrap().is_dirty());
+        assert_eq!(on_disk(&second), 40.0);
+        assert!(s.undo().unwrap());
+        assert_eq!(right(&s), 10.0);
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+}
