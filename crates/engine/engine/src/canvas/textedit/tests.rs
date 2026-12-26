@@ -282,18 +282,18 @@ fn ime_composition_is_shown_but_not_in_the_document_until_committed() {
     assert!(preedit_state(&s).is_none());
     assert_eq!(data(&s, id).characters, "Hello日本 world");
     assert_eq!(sel(&s), (7, 7));
-    // Composing over a selection replaces it; moving the caret abandons the composition.
+    // Composing over a selection takes nothing away before it is committed; moving the caret abandons the composition.
     set_caret(&mut s, 7, false).unwrap();
     set_caret(&mut s, 13, true).unwrap();
     preedit(&mut s, "x", None).unwrap();
-    assert_eq!(data(&s, id).characters, "Hello日本");
+    assert_eq!(data(&s, id).characters, "Hello日本 world");
     set_caret(&mut s, 0, false).unwrap();
     assert!(preedit_state(&s).is_none());
-    assert_eq!(data(&s, id).characters, "Hello日本");
+    assert_eq!(data(&s, id).characters, "Hello日本 world");
     // Ending the edit drops an uncommitted composition; the session stays one undo step.
     preedit(&mut s, "zz", None).unwrap();
     end(&mut s).unwrap();
-    assert_eq!(data(&s, id).characters, "Hello日本");
+    assert_eq!(data(&s, id).characters, "Hello日本 world");
     assert_eq!(s.ds().unwrap().history.undo.len(), undo_before + 1);
     // Not editing: an error, not a crash.
     assert!(preedit(&mut s, "a", None).is_err());
