@@ -309,6 +309,8 @@ try {
   const weightDelta = Number(await weightField.locator('input').inputValue())
   await page.mouse.up()
   await page.waitForTimeout(400)
+  // The two weights are read one after the other: the drag's last updates and its commit land first.
+  await until(async () => (await designKit(() => window.designKit.query('toolbar'))).interaction === null && (await weights())[0] !== wa)
   const [va, vb] = await weights()
   step('a scrub moves each stroke weight of a mixed selection by the drag\'s delta', weightDelta > 0 && va - wa === weightDelta && vb - wb === weightDelta, `${wa},${wb} → ${va},${vb} (delta ${weightDelta})`)
   await undo()
