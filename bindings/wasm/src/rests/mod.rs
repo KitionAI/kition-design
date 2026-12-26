@@ -236,6 +236,11 @@ impl<'a> Rest<'a> {
         self.design.ds().ok().map(|ds| ds.page)
     }
 
+    /// The pages a find or replace searches: the current one, and those of the layers `ids` names.
+    pub(crate) fn searched_pages(&self) -> Vec<NodeId> {
+        searched_pages(self.doc, self.page(), self.params)
+    }
+
     fn finish(self) -> Under {
         let mut under = self.under;
         under.premises = self
@@ -250,6 +255,17 @@ impl<'a> Rest<'a> {
             .collect();
         under
     }
+}
+
+/// [`Rest::searched_pages`] of a call with `params` on page `current`.
+pub(crate) fn searched_pages(doc: &Document, current: Option<NodeId>, params: &Value) -> Vec<NodeId> {
+    let mut pages: Vec<NodeId> = current.into_iter().collect();
+    for page in node_list(params.get("ids")).into_iter().flatten().filter_map(|id| crate::context::page_of(doc, id)) {
+        if !pages.contains(&page) {
+            pages.push(page);
+        }
+    }
+    pages
 }
 
 pub(crate) fn node_id(value: &Value) -> Option<NodeId> {

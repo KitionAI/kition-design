@@ -421,28 +421,29 @@ fn unplace_descendants(rest: &mut Rest<'_>, root: NodeId) {
     }
 }
 
-/// Find and replace scan every layer of the current page (`cmd/edit/props.rs` hits): its kind (is
+/// Find and replace scan every layer of the pages they search (`cmd/edit/props.rs` hits): its kind (is
 /// it text) and characters, or its name; a changed text re-sizes and its parent re-flows.
 fn find_replace(rest: &mut Rest<'_>) {
-    let Some(page) = rest.page() else { return };
     let doc = rest.doc;
     let names = rest.params.get("layerNames").and_then(Value::as_bool) == Some(true);
     let find = rest.params.get("text").and_then(Value::as_str).unwrap_or_default().to_lowercase();
-    let layers = doc.subtree(page);
-    for layer in &layers {
-        rest.drop(layer.0);
-    }
-    rest.need(page.0, &["~hierarchy"], false);
-    for &layer in layers.iter().skip(1) {
-        let Some(n) = doc.node(layer) else { continue };
-        let text = n.kind.text();
-        if names {
-            rest.need(layer.0, &["name", "kind"], true);
-        } else if text.is_some() {
-            rest.need(layer.0, &["kind"], true);
+    for page in rest.searched_pages() {
+        let layers = doc.subtree(page);
+        for layer in &layers {
+            rest.drop(layer.0);
         }
-        if !find.is_empty() && text.is_some_and(|t| t.characters.to_lowercase().contains(&find)) {
-            flow(rest, layer);
+        rest.need(page.0, &["~hierarchy"], false);
+        for &layer in layers.iter().skip(1) {
+            let Some(n) = doc.node(layer) else { continue };
+            let text = n.kind.text();
+            if names {
+                rest.need(layer.0, &["name", "kind"], true);
+            } else if text.is_some() {
+                rest.need(layer.0, &["kind"], true);
+            }
+            if !find.is_empty() && text.is_some_and(|t| t.characters.to_lowercase().contains(&find)) {
+                flow(rest, layer);
+            }
         }
     }
 }

@@ -19,6 +19,7 @@ pub(super) fn batch_rename(s: &mut Session, p: &Value) -> Result<Value> {
 
 /// How `edit.find` and `edit.replace` match (KitCommon CM-S7): `text`, `matchCase`, `wholeWord`,
 /// and design's own `layerNames` (layer names too, besides the text of text layers).
+#[derive(Clone)]
 struct Search {
     needle: Vec<char>,
     match_case: bool,
@@ -169,28 +170,41 @@ fn replace_layer(doc: &mut Document, i: NodeId, search: &Search, with: &str) -> 
     Ok(done)
 }
 
-/// `edit.replace`: `replacement` for the search in the match shown (else the first), then the next
-/// match is shown; with `all`, in every match of the current page, or of the layers `ids` names, and
-/// `replaced` answers how many matches that were.
+/// The search `edit.find` shows a match of, when it is `search` whatever it says of layer names:
+/// find has them unless told otherwise, replace changes them only when told to.
+fn stepping(s: &Session, search: &Search) -> Option<Search> {
+    let (key, _) = s.found.as_ref()?;
+    [true, false].into_iter().map(|names| Search { names, ..search.clone() }).find(|search| search.key() == *key)
+}
+
+/// `edit.replace`: `replacement` for the search in the match shown, then the next match is shown. A
+/// match it does not replace (a layer's name, without `layerNames`) stays as it is, and with no
+/// match shown the first one is shown and nothing is replaced. With `all`, in every match of the
+/// current page, or of the layers `ids` names on any page, and `replaced` answers how many matches
+/// that were.
 pub(super) fn replace(s: &mut Session, p: &Value) -> Result<Value> {
     let search = Search::of("edit.replace", p, false)?;
     // Line breaks stored as the editor stores them (CRLF, CR, U+2028 and U+2029 become LF).
     let with = get(p, "replacement").map_or_else(|| Ok(String::new()), |_| req_string("edit.replace", p, "replacement"))?;
     let with = crate::cmd::props::normalize_line_endings(&with);
     let page = s.page()?;
-    let mut list = hits(s.doc()?, page, &search);
-    let all = bool_opt(p, "all")?.unwrap_or(false);
-    if let Some(within) = get(p, "ids").filter(|_| all) {
-        let within = within
-            .as_array()
-            .and_then(|ids| ids.iter().map(id_of).collect::<Option<Vec<NodeId>>>())
-            .ok_or_else(|| bad("edit.replace", "`ids` must be a list of layer ids"))?;
-        list.retain(|hit| within.contains(hit));
-    }
-    if list.is_empty() {
-        return show(s, &search, &list, None);
-    }
-    if all {
+    if bool_opt(p, "all")?.unwrap_or(false) {
+        let list = match get(p, "ids") {
+            None => hits(s.doc()?, page, &search),
+            Some(within) => {
+                let within = within
+                    .as_array()
+                    .and_then(|ids| ids.iter().map(id_of).collect::<Option<Vec<NodeId>>>())
+                    .ok_or_else(|| bad("edit.replace", "`ids` must be a list of layer ids"))?;
+                let doc = s.doc()?;
+                let mut list: Vec<NodeId> = doc.pages.iter().flat_map(|page| hits(doc, *page, &search)).collect();
+                list.retain(|hit| within.contains(hit));
+                list
+            }
+        };
+        if list.is_empty() {
+            return show(s, &search, &list, None);
+        }
         let doc = s.doc_mut()?;
         let (mut changed, mut replaced) = (Vec::new(), 0);
         for i in &list {
@@ -204,14 +218,22 @@ pub(super) fn replace(s: &mut Session, p: &Value) -> Result<Value> {
         let left = hits(s.doc()?, page, &search);
         return Ok(json!({"count": left.len(), "current": 0, "ids": changed, "replaced": replaced}));
     }
-    let at = shown(s, &search, &list).unwrap_or(0);
-    let Some(&node) = list.get(at) else { return show(s, &search, &list, None) };
-    replace_layer(s.doc_mut()?, node, &search, &with)?;
-    // The next match: the first one after the replaced layer, going round.
-    let left = hits(s.doc()?, page, &search);
+    let steps = stepping(s, &search).unwrap_or_else(|| search.clone());
+    let list = hits(s.doc()?, page, &steps);
+    let Some((at, &node)) = shown(s, &steps, &list).and_then(|at| Some((at, list.get(at)?))) else {
+        let mut r = show(s, &steps, &list, (!list.is_empty()).then_some(0))?;
+        r["ids"] = json!([]);
+        return Ok(r);
+    };
+    let replaces = hits(s.doc()?, page, &search).contains(&node);
+    if replaces {
+        replace_layer(s.doc_mut()?, node, &search, &with)?;
+    }
+    // The next match: the first one after this layer, going round.
+    let left = hits(s.doc()?, page, &steps);
     let next = left.iter().position(|h| list.iter().position(|o| o == h).is_some_and(|o| o > at)).or((!left.is_empty()).then_some(0));
-    let mut r = show(s, &search, &left, next)?;
-    r["ids"] = json!([node]);
+    let mut r = show(s, &steps, &left, next)?;
+    r["ids"] = if replaces { json!([node]) } else { json!([]) };
     Ok(r)
 }
 

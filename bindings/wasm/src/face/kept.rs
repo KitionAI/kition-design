@@ -740,8 +740,18 @@ fn set_one(doc: &mut DesignDocument, id: NodeId, look: &Map<String, Value>) -> R
         if flip_given && want_flip != flipped {
             engine(doc, "object.flipV", json!({ "ids": [id.0] }))?;
         }
-        let w = frame.width.unwrap_or(node.width);
-        let h = frame.height.unwrap_or(node.height);
+        // A size not given is not written: writing it would fix a text or a frame that sizes itself.
+        // The side left out may follow the one given, so the box is placed by the size it then has.
+        let mut size = Map::new();
+        size.extend(frame.width.map(|w| ("width".to_owned(), json!(w))));
+        size.extend(frame.height.map(|h| ("height".to_owned(), json!(h))));
+        let (mut w, mut h) = (frame.width.unwrap_or(node.width), frame.height.unwrap_or(node.height));
+        let one_side = size.len() == 1;
+        engine_props.extend(size);
+        if one_side {
+            engine(doc, "node.set", json!({ "id": id.0, "props": std::mem::take(&mut engine_props) }))?;
+            (w, h) = doc.ds()?.doc.node(id).map_or((w, h), |sized| (sized.width, sized.height));
+        }
         // A flipH is a flipV turned half a turn (the engine keeps mirrors as flipV).
         let extra = if flip_given && frame.flip_h == Some(true) && frame.flip_v != Some(true) { 180.0 } else { 0.0 };
         let rotation = frame.rotation.map(|r| r + extra).or(if extra != 0.0 { Some(now.rotation.unwrap_or(0.0) + extra) } else { None });
@@ -752,11 +762,6 @@ fn set_one(doc: &mut DesignDocument, id: NodeId, look: &Map<String, Value>) -> R
         let linear = Affine::rotate(rot.to_radians()) * if mirrored { Affine::FLIP_Y } else { Affine::IDENTITY };
         let centre = Point::new(x + w / 2.0, y + h / 2.0);
         let origin = centre - (linear * Point::new(w / 2.0, h / 2.0)).to_vec2();
-        // A size not given is not written: writing it would fix a text or a frame that sizes itself.
-        if frame.width.is_some() || frame.height.is_some() {
-            engine_props.insert("width".into(), json!(w));
-            engine_props.insert("height".into(), json!(h));
-        }
         if rotation.is_some() || flip_given {
             engine_props.insert("rotation".into(), json!(rot));
         }

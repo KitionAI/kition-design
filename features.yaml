@@ -27,7 +27,7 @@ features:
     priority: P0
     status: has
     requirements: [AX13]
-    cases: [design.agent.act/auto-layout, regressions/issue-deterministic-save, regressions/issue-agent-pictures, regressions/issue-replace-count, regressions/issue-headless-cjk-text, regressions/issue-host-steps-refused]
+    cases: [design.agent.act/auto-layout, regressions/issue-deterministic-save, regressions/issue-agent-pictures, regressions/issue-replace-count, regressions/issue-headless-cjk-text, regressions/issue-host-steps-refused, regressions/issue-replace-across-pages]
     since: "2026-11-17"
   - id: design.agent.recover
     title: An agent fixes what the check reports
@@ -63,7 +63,7 @@ features:
     commands: [node.add, node.set, text.style, node.transform, node.reparent]
     paths: [bindings/wasm/src/face/mod.rs, bindings/wasm/src/face/ids.rs, bindings/wasm/src/face/kept.rs, bindings/wasm/src/face/props.rs, agent/guide.md, kit.json]
     requirements: [AX13]
-    cases: [design.agent.oneway/allow-list, design.agent.oneway/closed-commands, design.agent.oneway/guide-example, design.agent.oneway/layout-reflow-premises, design.agent.oneway/persons-commands-keep-their-effect, design.agent.oneway/persons-cut-and-paste, design.agent.oneway/typed-id-premises, regressions/issue-refusal-texts, regressions/issue-required-described-optional]
+    cases: [design.agent.oneway/allow-list, design.agent.oneway/closed-commands, design.agent.oneway/guide-example, design.agent.oneway/layout-reflow-premises, design.agent.oneway/persons-commands-keep-their-effect, design.agent.oneway/persons-cut-and-paste, design.agent.oneway/typed-id-premises, regressions/issue-refusal-texts, regressions/issue-required-described-optional, regressions/issue-width-alone]
     since: "2026-12-11"
   - id: design.agent.preview
     title: The agent's preview is a pure function of the design and an explicit view
@@ -271,6 +271,7 @@ features:
     paths: [crates/engine/engine/src/cmd/edit.rs, crates/engine/engine/src/cmd/edit/clipboard.rs, bindings/wasm/src/lists/menu.rs, bindings/wasm/src/commands.rs]
     target: "Figma"
     gap: "The engine has these commands; no case yet shows the area working end to end in the editor and surviving save and reopen."
+    cases: [regressions/issue-replace-shown-match]
     since: "2026-11-17"
   - id: design.select.layers
     title: "Select all, none, inverse and matching layers"

@@ -590,7 +590,7 @@ fn traversed_inputs(
     let ds = design.ds()?;
     let doc = &ds.doc;
     if command == "edit.find" || command == "edit.replace" {
-        for node in doc.subtree(ds.page) {
+        for node in super::searched_pages(doc, Some(ds.page), params).into_iter().flat_map(|page| doc.subtree(page)) {
             holds.fields(node, &["~hierarchy"], true);
             if doc.node(node).is_some_and(|n| n.kind.text().is_some()) {
                 holds.fields(node, &["kind", "frame", "bindings", "instance"], false);

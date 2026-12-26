@@ -200,7 +200,7 @@ fn on_item(doc: &Document, item: &Value) -> Result<NodeId, String> {
 }
 
 /// The page layer `id` is on, if it is on one (library copies are on none).
-fn page_of(doc: &Document, id: NodeId) -> Option<NodeId> {
+pub(crate) fn page_of(doc: &Document, id: NodeId) -> Option<NodeId> {
     doc.page_of(id).filter(|page| doc.pages.contains(page))
 }
 
