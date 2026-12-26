@@ -8,9 +8,9 @@
 
 use base64::{Engine as _, engine::general_purpose::STANDARD};
 use kition_design_kit::DesignDocument;
-use kition_kit::KitDocument;
 use kition_kit::kdm::Origin;
 use kition_kit::tools::{KitTools, PointerAction, PointerButton, ToolMods, ToolPointer};
+use kition_kit::{CallContext, KitDocument};
 use serde_json::{Value, json};
 
 const NAME: &str = "Design.kdesign";
@@ -115,6 +115,41 @@ fn send(from: &mut DesignDocument, to: &mut DesignDocument) {
 /// How many steps `scope` has to undo.
 fn steps(doc: &DesignDocument, scope: &str) -> usize {
     doc.query("history", &json!({ "scope": scope })).unwrap()["undo"].as_array().unwrap().len()
+}
+
+/// An agent whose commands run as the editor runs them: in the editor state its last one left, with the
+/// person's put back after each.
+struct Agent {
+    origin: Origin,
+    state: Option<Value>,
+}
+
+impl Agent {
+    fn new() -> Self {
+        Self { origin: Origin::agent("agent:test"), state: None }
+    }
+
+    fn run_on(&mut self, doc: &mut DesignDocument, page: Option<u64>, command: &str, params: Value) -> Result<Value, String> {
+        let person = doc.editor_state();
+        if let Some(state) = &self.state {
+            doc.restore_editor_state(state).unwrap();
+        }
+        let part = page.map(|page| json!({ "id": format!("page:{page}") }));
+        doc.set_context(&CallContext { on: Vec::new(), part, time: None }).unwrap();
+        let answer = doc.execute_as(command, params, &self.origin);
+        self.state = Some(doc.editor_state());
+        doc.restore_editor_state(&person).unwrap();
+        answer
+    }
+
+    fn run(&mut self, doc: &mut DesignDocument, command: &str, params: Value) -> Result<Value, String> {
+        self.run_on(doc, None, command, params)
+    }
+
+    /// Moves layer `id` 50 px to the right.
+    fn moves(&mut self, doc: &mut DesignDocument, id: &Value) -> Result<Value, String> {
+        self.run(doc, "node.transform", json!({ "ids": [format!("shape:{id}")], "dx": 50 }))
+    }
 }
 
 /// Autosave takes the file while the text is still being typed: the typing is not in that file, so
@@ -677,6 +712,208 @@ fn the_look_of_each_letter_is_kept_and_each_of_the_two_undoes_their_own() {
     assert_eq!((characters(&doc, &id), sizes(&doc, &id)), ("one two".to_owned(), look(&[(7, 16.0)])), "the typing alone");
     send(&mut doc, &mut other);
     assert_eq!(doc.state_json().unwrap(), other.state_json().unwrap());
+}
+
+/// An agent's change while the person types is a step of its own: what was typed before it is one of the
+/// person's, both go to the others at once, the typing goes on at its letter, and each undoes their own
+/// (regressions/issue-agent-while-typing).
+#[test]
+fn an_agents_change_while_a_text_is_typed_is_its_own_step() {
+    let (mut doc, id) = design();
+    let shape = rect(&mut doc, 40.0);
+    let mut other = peer(&mut doc);
+    let mut agent = Agent::new();
+    let before = steps(&doc, "person");
+    doc.execute("text.edit.begin", json!({ "id": id, "caret": 3 })).unwrap();
+    KitTools::text(&mut doc, " two", 1.0).unwrap();
+    // The second one runs in the editor state the agent's first one left.
+    for x in [90.0, 140.0] {
+        agent.moves(&mut doc, &shape).unwrap();
+        assert_eq!((x_of(&doc, &shape), characters(&doc, &id)), (x, "one two".to_owned()));
+        let shown = doc.inspect().unwrap();
+        assert_eq!((&shown["textEdit"]["id"], selected(&doc)), (&id, (7, 7)), "the typing goes on");
+        assert_eq!(shown["selection"], json!([id]));
+    }
+    assert_eq!((steps(&doc, "agent"), steps(&doc, "person")), (2, before + 1));
+    send(&mut doc, &mut other);
+    assert_eq!((x_of(&other, &shape), characters(&other, &id)), (140.0, "one two".to_owned()), "the others have both");
+    let during = DesignDocument::open(NAME, &save(&mut doc)).unwrap();
+    assert_eq!((x_of(&during, &shape), characters(&during, &id)), (140.0, "one two".to_owned()), "and so has the file");
+
+    KitTools::text(&mut doc, " three", 1.0).unwrap();
+    doc.execute("text.edit.end", json!({})).unwrap();
+    assert_eq!((characters(&doc, &id), steps(&doc, "person")), ("one two three".to_owned(), before + 2));
+    for left in ["one two", "one"] {
+        assert!(doc.undo().unwrap().0);
+        assert_eq!((characters(&doc, &id), x_of(&doc, &shape)), (left.to_owned(), 140.0), "the agent's moves stay");
+    }
+    for back in ["one two", "one two three"] {
+        assert!(doc.redo().unwrap().0);
+        assert_eq!(characters(&doc, &id), back);
+    }
+    assert_eq!(agent.run(&mut doc, "edit.undo", json!({})).unwrap()["done"], true);
+    assert_eq!((x_of(&doc, &shape), characters(&doc, &id)), (90.0, "one two three".to_owned()), "the agent takes back its own");
+}
+
+/// An agent's undo while the person types takes back the agent's step, or nothing when it has none, and
+/// the typing goes on (regressions/issue-agent-while-typing).
+#[test]
+fn an_agents_undo_while_a_text_is_typed_keeps_the_typing() {
+    let (mut doc, id) = design();
+    let shape = rect(&mut doc, 40.0);
+    let mut agent = Agent::new();
+    agent.moves(&mut doc, &shape).unwrap();
+    doc.execute("text.edit.begin", json!({ "id": id, "caret": 3 })).unwrap();
+    KitTools::text(&mut doc, " two", 1.0).unwrap();
+    for (done, x) in [(true, 40.0), (false, 40.0)] {
+        assert_eq!(agent.run(&mut doc, "edit.undo", json!({})).unwrap()["done"], done);
+        assert_eq!((x_of(&doc, &shape), characters(&doc, &id), selected(&doc)), (x, "one two".to_owned(), (7, 7)));
+    }
+    KitTools::text(&mut doc, " three", 1.0).unwrap();
+    doc.execute("text.edit.end", json!({})).unwrap();
+    assert_eq!(characters(&doc, &id), "one two three");
+}
+
+/// An agent that changes the very text the person types in: both are there, and the typing goes on at
+/// its letter.
+#[test]
+fn an_agents_change_of_the_text_being_typed_keeps_both() {
+    let (mut doc, id) = design();
+    let mut agent = Agent::new();
+    doc.execute("text.edit.begin", json!({ "id": id, "caret": 3 })).unwrap();
+    KitTools::text(&mut doc, " two", 1.0).unwrap();
+    let params = json!({ "ids": [format!("shape:{id}")], "props": { "text": "Big one two" } });
+    agent.run(&mut doc, "node.set", params).unwrap();
+    assert_eq!((characters(&doc, &id), selected(&doc)), ("Big one two".to_owned(), (11, 11)));
+    KitTools::text(&mut doc, "!", 1.0).unwrap();
+    doc.execute("text.edit.end", json!({})).unwrap();
+    assert_eq!(characters(&doc, &id), "Big one two!");
+    // One that takes the text away ends the edit; what was typed is there when the agent takes that back.
+    doc.execute("text.edit.begin", json!({ "id": id, "caret": 3 })).unwrap();
+    KitTools::text(&mut doc, "ger", 1.0).unwrap();
+    agent.run(&mut doc, "edit.delete", json!({ "ids": [format!("shape:{id}")] })).unwrap();
+    assert_eq!(doc.inspect().unwrap()["editing"], "none");
+    assert!(doc.session().ds().unwrap().interaction.is_none());
+    assert_eq!(agent.run(&mut doc, "edit.undo", json!({})).unwrap()["done"], true);
+    assert_eq!(characters(&doc, &id), "Bigger one two!");
+}
+
+/// An agent at work on another page leaves the person on theirs, typing.
+#[test]
+fn an_agent_on_another_page_leaves_the_typing_where_it_is() {
+    let (mut doc, id) = design();
+    let first = doc.inspect().unwrap()["page"].as_u64().unwrap();
+    doc.execute("page.add", json!({ "name": "Second" })).unwrap();
+    let second = doc.inspect().unwrap()["page"].as_u64().unwrap();
+    doc.execute("page.select", json!({ "id": first })).unwrap();
+    doc.execute("text.edit.begin", json!({ "id": id, "caret": 3 })).unwrap();
+    KitTools::text(&mut doc, " two", 1.0).unwrap();
+    let mut agent = Agent::new();
+    for name in ["A", "B"] {
+        let frame = json!({ "x": 0, "y": 0, "width": 10, "height": 10 });
+        let params = json!({ "kind": "rectangle", "parent": format!("page:{second}"), "frame": frame, "props": { "name": name } });
+        agent.run_on(&mut doc, Some(second), "node.add", params).unwrap();
+        assert_eq!(agent.state.as_ref().unwrap()["page"], second, "the agent stays on its page");
+        let shown = doc.inspect().unwrap();
+        assert_eq!((&shown["page"], &shown["textEdit"]["id"], selected(&doc)), (&json!(first), &id, (7, 7)));
+    }
+    KitTools::text(&mut doc, "!", 1.0).unwrap();
+    doc.execute("text.edit.end", json!({})).unwrap();
+    assert_eq!((characters(&doc, &id), steps(&doc, "agent")), ("one two!".to_owned(), 2));
+    assert!(doc.undo().unwrap().0 && doc.undo().unwrap().0);
+    assert_eq!((characters(&doc, &id), doc.inspect().unwrap()["page"].as_u64()), ("one".to_owned(), Some(first)));
+}
+
+/// A text box just made, with nothing typed in it yet, is no step of the person's when an agent
+/// changes something: it stays the box being typed in, and is gone when nothing is.
+#[test]
+fn an_agents_change_beside_a_new_empty_text_leaves_it_to_be_typed_in() {
+    for typed in ["New", ""] {
+        let (mut doc, _) = design();
+        let (before, person) = (layers(&doc), steps(&doc, "person"));
+        let page = format!("page:{}", doc.inspect().unwrap()["page"]);
+        doc.select_tool("text", 1.0).unwrap();
+        for action in [PointerAction::Down, PointerAction::Up] {
+            let mods = ToolMods::default();
+            let at = ToolPointer { action, x: 1200.0, y: 1200.0, mods, pressure: 1.0, zoom: 1.0, button: PointerButton::default(), clicks: 1 };
+            doc.pointer(&at).unwrap();
+        }
+        let id = doc.inspect().unwrap()["textEdit"]["id"].clone();
+        let frame = json!({ "x": 500, "y": 0, "width": 10, "height": 10 });
+        let made = Agent::new().run(&mut doc, "node.add", json!({ "kind": "rectangle", "parent": page, "frame": frame })).unwrap();
+        assert_ne!(made["id"], json!(format!("shape:{id}")), "an id of its own");
+        assert_eq!(doc.inspect().unwrap()["textEdit"]["id"], id, "the box is still typed in");
+        assert_eq!((steps(&doc, "person"), steps(&doc, "agent")), (person, 1));
+        if !typed.is_empty() {
+            KitTools::text(&mut doc, typed, 1.0).unwrap();
+        }
+        doc.execute("text.edit.end", json!({})).unwrap();
+        if typed.is_empty() {
+            assert_eq!((layers(&doc), steps(&doc, "person")), (before + 1, person), "nothing of it is left");
+            continue;
+        }
+        assert_eq!((characters(&doc, &id), layers(&doc), steps(&doc, "person")), (typed.to_owned(), before + 2, person + 1));
+        assert!(doc.undo().unwrap().0);
+        assert_eq!((layers(&doc), steps(&doc, "agent")), (before + 1, 1), "one step, and the agent's rectangle stays");
+    }
+}
+
+/// While an input method composes, or a layer is dragged on the canvas, an agent's edit is refused as
+/// `busy` and changes nothing; it runs once that is done. What the agent reads, it reads
+/// (regressions/issue-agent-while-typing).
+#[test]
+fn an_agents_edit_waits_for_a_composition_and_a_drag() {
+    let (mut doc, id) = design();
+    let shape = rect(&mut doc, 40.0);
+    let mut agent = Agent::new();
+    doc.execute("text.edit.begin", json!({ "id": id, "caret": 3 })).unwrap();
+    doc.execute("text.edit.preedit", json!({ "text": "wen" })).unwrap();
+    for refused in [agent.moves(&mut doc, &shape), agent.run(&mut doc, "edit.undo", json!({}))] {
+        let why = refused.unwrap_err();
+        assert!(why.starts_with("busy: "), "{why}");
+    }
+    agent.run(&mut doc, "file.inspect", json!({})).unwrap();
+    assert_eq!(doc.query("textSelection", &json!({})).unwrap()["preedit"]["text"], "wen", "the composition goes on");
+    assert_eq!((x_of(&doc, &shape), steps(&doc, "agent")), (40.0, 0));
+    KitTools::text(&mut doc, "\u{6587}", 1.0).unwrap();
+    agent.moves(&mut doc, &shape).unwrap();
+    assert_eq!((x_of(&doc, &shape), characters(&doc, &id)), (90.0, "one\u{6587}".to_owned()));
+    doc.execute("text.edit.end", json!({})).unwrap();
+
+    doc.execute("select.set", json!({ "ids": [shape] })).unwrap();
+    let (x, y) = doc.area().to_doc(kition_design_geom::Point::new(105.0, 165.0));
+    for (action, dx) in [(PointerAction::Down, 0.0), (PointerAction::Drag, 20.0), (PointerAction::Drag, 60.0)] {
+        let mods = ToolMods::default();
+        let at = ToolPointer { action, x: x + dx, y, mods, pressure: 1.0, zoom: 1.0, button: PointerButton::default(), clicks: 1 };
+        doc.pointer(&at).unwrap();
+    }
+    let dragged = x_of(&doc, &shape);
+    assert!(dragged > 100.0, "the drag moves it: {dragged}");
+    assert!(agent.moves(&mut doc, &shape).unwrap_err().starts_with("busy: "));
+    assert_eq!(x_of(&doc, &shape), dragged, "the drag goes on");
+    let mods = ToolMods::default();
+    let up = ToolPointer { action: PointerAction::Up, x: x + 60.0, y, mods, pressure: 1.0, zoom: 1.0, button: PointerButton::default(), clicks: 1 };
+    doc.pointer(&up).unwrap();
+    agent.moves(&mut doc, &shape).unwrap();
+    assert_eq!((x_of(&doc, &shape), steps(&doc, "agent")), (dragged + 50.0, 2));
+}
+
+/// A version the person goes back to while a text is typed is a step of its own, over what was typed.
+#[test]
+fn a_version_put_back_while_a_text_is_typed_is_its_own_step() {
+    let (mut doc, id) = design();
+    let saved = doc.snapshot().unwrap();
+    let one = layers(&doc);
+    rect(&mut doc, 40.0);
+    doc.execute("text.edit.begin", json!({ "id": id, "caret": 3 })).unwrap();
+    KitTools::text(&mut doc, " two", 1.0).unwrap();
+    doc.restore_state(&saved, &kition_design_engine::kdm::local_person()).unwrap();
+    assert_eq!((characters(&doc, &id), layers(&doc)), ("one".to_owned(), one));
+    doc.execute("text.edit.end", json!({})).unwrap();
+    assert!(doc.undo().unwrap().0);
+    assert_eq!((characters(&doc, &id), layers(&doc)), ("one two".to_owned(), one + 1), "the restore alone");
+    assert!(doc.undo().unwrap().0);
+    assert_eq!((characters(&doc, &id), layers(&doc)), ("one".to_owned(), one + 1), "then the typing");
 }
 
 /// What undo and redo bring back is saved when it is what the file holds, and unsaved when it is

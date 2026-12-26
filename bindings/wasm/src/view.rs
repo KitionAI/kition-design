@@ -48,6 +48,9 @@ pub const VIEW_TARGETS: &[&str] = &[
     "view.nextFrame",
 ];
 
+/// A page and the layers selected on it.
+type Place = (NodeId, Vec<NodeId>);
+
 fn finite(v: f64) -> Option<f64> {
     v.is_finite().then_some(v)
 }
@@ -95,27 +98,51 @@ impl DesignDocument {
         Ok(true)
     }
 
+    /// The current page and the selection, what a call acts on.
+    fn place(&self) -> Result<Place, String> {
+        let ds = self.ds()?;
+        Ok((ds.page, ds.selection.clone()))
+    }
+
+    fn go_to(&mut self, (page, selection): Place) {
+        let Ok(ds) = self.session.ds_mut() else { return };
+        if ds.doc.pages.contains(&page) {
+            ds.page = page;
+        }
+        ds.selection = selection;
+        ds.clean_selection();
+    }
+
+    /// Runs `f` where the call is: at `called`, though what the person has open was just set aside.
+    /// Answers where that left the editor when it is not where the person is: on another page, or
+    /// with another selection than before.
+    fn at_place<R>(&mut self, called: Place, person: NodeId, f: impl FnOnce(&mut Self) -> Result<R, String>) -> (Result<R, String>, Option<Place>) {
+        self.go_to(called);
+        let started = self.place().ok();
+        let result = f(self);
+        let left = self.place().ok().filter(|left| left.0 != person || Some(left) != started.as_ref());
+        (result, left)
+    }
+
     /// Runs `f` (someone else's change: an agent's command, a collaborator's import) beside the
     /// interaction the editor holds open, as a change of its own: the interaction is set aside (the
     /// document back at its start), `f` runs on that, and the interaction begins again from the
     /// result with the person's commands since it began run again, so it stays one undo step of
     /// the person's alone, its cancel keeps `f`'s change, and the screen keeps the person's edit.
-    /// Without an open interaction of the editor's, `f` just runs.
+    /// Without an open interaction of the editor's, `f` just runs. The editor may be somewhere else
+    /// for the call ([`kition_kit::KitDocument::set_context`]): the interaction goes on where it is.
     pub(crate) fn aside<R>(&mut self, f: impl FnOnce(&mut Self) -> Result<R, String>) -> Result<R, String> {
         let open = self
             .interaction
-            .then(|| self.ds().ok().and_then(|ds| ds.interaction.as_ref().map(|it| (it.label.clone(), it.selection.clone()))))
+            .then(|| self.ds().ok().and_then(|ds| ds.interaction.as_ref().map(|it| (it.label.clone(), (it.page, it.selection.clone())))))
             .flatten();
-        let Some((label, selection)) = open else { return f(self) };
+        let Some((label, begun)) = open else { return f(self) };
+        let called = self.place()?;
         let replay = std::mem::take(&mut self.replay);
         self.interaction = false;
         self.session.cancel_interaction().map_err(engine_error)?;
-        let result = f(self);
-        let alive: Vec<NodeId> = match self.ds() {
-            Ok(ds) => selection.into_iter().filter(|id| ds.doc.contains(*id)).collect(),
-            Err(_) => return result,
-        };
-        self.session.set_selection(alive);
+        let (result, left) = self.at_place(called, begun.0, f);
+        self.go_to(begun);
         if self.begin_interaction(&label).is_ok() {
             let origin = self.session.set_origin(None);
             for (command, params) in &replay {
@@ -124,6 +151,30 @@ impl DesignDocument {
             }
             self.session.set_origin(origin);
             self.replay = replay;
+        }
+        if let Some(left) = left {
+            self.go_to(left);
+        }
+        result
+    }
+
+    /// Runs `f`, someone else's edit (an agent's command, a version the host puts back), as an undo step
+    /// of its own beside whatever the person has open, which goes on over it: an interaction of the
+    /// editor's ([`DesignDocument::aside`]), or a text being typed in, whose typing so far becomes a step
+    /// of the person's first. While an input method composes, or a gesture runs on the canvas, the
+    /// answer is `busy: …` and nothing runs.
+    pub(crate) fn apart<R>(&mut self, f: impl FnOnce(&mut Self) -> Result<R, String>) -> Result<R, String> {
+        let ds = self.ds()?;
+        let Some(it) = ds.interaction.as_ref().filter(|_| !self.interaction) else { return self.aside(f) };
+        if ds.text_edit.as_ref().is_none_or(|typing| typing.preedit.is_some()) {
+            return Err(format!("busy: the person is in the middle of an edit ({}); try again when it is done", it.label));
+        }
+        let (called, person) = (self.place()?, it.page);
+        let Some(paused) = self.session.pause_typing().map_err(engine_error)? else { return f(self) };
+        let (result, left) = self.at_place(called, person, f);
+        self.session.resume_typing(paused);
+        if let Some(left) = left {
+            self.go_to(left);
         }
         result
     }

@@ -56,7 +56,7 @@ impl Session {
             return Err(EngineError::Disabled(label.to_string(), PREVIEW_READ_ONLY.into()));
         }
         if ds.interaction.is_none() {
-            ds.interaction = Some(Interaction { label: label.to_string(), doc: ds.doc.clone(), selection: ds.selection.clone() });
+            ds.interaction = Some(Interaction { label: label.to_string(), doc: ds.doc.clone(), selection: ds.selection.clone(), page: ds.page });
         }
         Ok(())
     }
@@ -91,10 +91,10 @@ impl Session {
         textpreview::end(self);
         let ds = self.ds_mut()?;
         let Some(it) = ds.interaction.take() else { return Ok(()) };
-        let (uid, page) = (ds.uid, ds.page);
+        let uid = ds.uid;
         ds.revision += 1;
         if !Arc::ptr_eq(&it.doc, &ds.doc) && *it.doc != *ds.doc {
-            self.record(uid, Some(&it.label), it.doc, it.selection, page);
+            self.record(uid, Some(&it.label), it.doc, it.selection, it.page);
         } else {
             ds.doc = it.doc;
         }

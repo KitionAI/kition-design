@@ -97,6 +97,23 @@ fn fill_images(doc: &mut Arc<Document>, found: impl Fn(&str) -> Option<Arc<Vec<u
     true
 }
 
+/// A text edit set aside while someone else's change is made ([`Session::pause_typing`]).
+#[derive(Debug)]
+pub struct PausedTyping {
+    uid: u64,
+    label: String,
+    page: NodeId,
+    /// The selection its undo gives back.
+    selection: Vec<NodeId>,
+    typing: TextEdit,
+    /// What was typed and is no step yet, the document it was typed into and the one it made.
+    edit: Vec<Change>,
+    base: Arc<Document>,
+    before: Arc<Document>,
+    /// The KDM state's version when it was set aside.
+    since: Option<Version>,
+}
+
 /// One document's bridge state.
 #[derive(Debug)]
 pub struct Link {
@@ -787,6 +804,70 @@ impl Session {
         let r = self.execute(id, params);
         self.set_origin(previous);
         r
+    }
+
+    /// Sets the text being typed in aside, so that someone else's change made now is a step of its own:
+    /// what was typed so far becomes a step of the person's. A text box with nothing in it yet and a
+    /// widget's field make no step, and are done again over the change. `None` when no text is being
+    /// edited; [`Session::resume_typing`] goes on with it.
+    pub fn pause_typing(&mut self) -> Result<Option<PausedTyping>> {
+        textpreview::end(self);
+        let ds = self.ds()?;
+        let (Some(it), Some(typing)) = (&ds.interaction, &ds.text_edit) else { return Ok(None) };
+        let text = ds.doc.node(typing.id).and_then(|n| n.kind.text());
+        let unfinished = (typing.created && text.is_none_or(|t| t.characters.trim().is_empty())) || widgets::field_of(&ds.doc, typing.id).is_some();
+        let mut paused = PausedTyping {
+            uid: ds.uid,
+            label: it.label.clone(),
+            page: it.page,
+            selection: if unfinished { it.selection.clone() } else { vec![typing.id] },
+            typing: typing.clone(),
+            edit: if unfinished { ds.open_edit()? } else { Vec::new() },
+            base: ds.committed(),
+            before: ds.document_itself().clone(),
+            since: None,
+        };
+        if unfinished {
+            // A text box put aside keeps its id: nothing made meanwhile gets it.
+            self.ds_mut()?.note_floor();
+            self.cancel_interaction()?;
+            self.sync_all_kdm();
+        } else {
+            paused.typing.created = false;
+            paused.typing.splices = Splices::new(text.map_or(0, kition_design_doc::TextData::char_count));
+            self.commit_interaction()?;
+        }
+        let ds = self.ds_mut()?;
+        ds.text_edit = None;
+        ds.apply_client();
+        if !unfinished {
+            paused.base = ds.committed();
+            paused.before = paused.base.clone();
+        }
+        paused.since = ds.kdm().map(DesignSession::version);
+        Ok(Some(paused))
+    }
+
+    /// Goes on with the text edit `paused` over what was changed meanwhile, on the page it is on: its
+    /// text cursor and selection stay at their letters, and an input method's context goes on. The
+    /// edit has ended when its layer is gone, or the design can't be edited now.
+    pub fn resume_typing(&mut self, paused: PausedTyping) {
+        let PausedTyping { uid, label, page, selection, typing, edit, base, before, since } = paused;
+        let Some(ds) = self.ds_mut().ok().filter(|ds| ds.uid == uid) else { return };
+        if ds.doc.pages.contains(&page) {
+            ds.page = page;
+        }
+        ds.selection = selection;
+        ds.clean_selection();
+        if self.begin_interaction(&label).is_err() {
+            return;
+        }
+        let Ok(ds) = self.ds_mut() else { return };
+        ds.selection = vec![typing.id];
+        ds.text_edit = Some(typing);
+        ds.resume_edit(&base, &before, &edit, since.as_ref());
+        ds.clean_selection();
+        ds.revision += 1;
     }
 
     /// Writes every document's changes to its KDM state (what a top-level call does at its end);

@@ -119,7 +119,9 @@ impl Session {
 
     /// Puts `state` back. What the document no longer has is dropped: a deleted page makes the
     /// first page current, deleted layers leave the selection, an edit mode on a deleted layer
-    /// ends. No edit: the revision, the dirty state and the undo history stay as they are.
+    /// ends. No edit: the revision, the dirty state and the undo history stay as they are. A gesture
+    /// or a text edit under way is the document's: it went on with every change made since `state`
+    /// was taken, or it ended, and an older one is not put in its place.
     pub fn restore_editor_state(&mut self, state: &EditorState) -> Result<()> {
         let ds = self.ds_mut()?;
         let doc = ds.doc.clone();
@@ -128,14 +130,13 @@ impl Session {
         ds.page = page;
         ds.selection = state.selection.iter().copied().filter(|id| alive(id) && doc.page_of(*id) == Some(page) && *id != page).collect();
         ds.view = state.view.clone();
-        ds.text_edit = state.text_edit.clone().filter(|edit| alive(&edit.id));
+        ds.text_edit = ds.text_edit.take().filter(|edit| alive(&edit.id));
         ds.vector_edit = state.vector_edit.clone().filter(|edit| alive(&edit.id) && doc.page_of(edit.id) == Some(page));
         ds.hover = state.hover.filter(alive);
         ds.focus = state.focus.filter(alive);
         ds.guide = state.guide.filter(|(holder, _)| alive(holder));
         ds.rotation_origin = state.rotation_origin.clone();
         ds.last_duplicate = state.last_duplicate.clone();
-        ds.interaction = state.interaction.clone();
         ds.view_from_prefs = state.view_from_prefs;
         self.tool = state.tool.clone();
         self.clipboard = state.clipboard.clone();
@@ -147,8 +148,9 @@ impl Session {
     }
 
     /// Makes `page` current for one call, and `selection` (layers on it) the selection; `None`
-    /// leaves each as it is. The caller checks the ids first. A page change ends the edit modes
-    /// and the hover of the page left, as going to a page does. No edit.
+    /// leaves each as it is. The caller checks the ids first. A page change ends the vector edit mode
+    /// and the hover of the page left, as going to a page does; a text being typed in stays open,
+    /// with what was typed. No edit.
     pub fn set_call_context(&mut self, page: Option<NodeId>, selection: Option<Vec<NodeId>>) -> Result<()> {
         let ds = self.ds_mut()?;
         if let Some(page) = page
@@ -159,7 +161,6 @@ impl Session {
             }
             ds.page = page;
             ds.selection.clear();
-            ds.text_edit = None;
             ds.vector_edit = None;
             ds.hover = None;
             ds.focus = None;

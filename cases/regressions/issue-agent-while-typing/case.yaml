@@ -1,0 +1,22 @@
+format: 1
+id: regressions/issue-agent-while-typing
+feature: design.collab.live
+intent: >-
+  An agent changes or undoes something, or the host puts a version back, while the person types in a
+  text: that is a step of its own, what was typed so far is one of the person's, the others and the
+  file have both, and the typing goes on at its letter, on its page. While an input method composes
+  or a drag runs the agent is told `busy` and nothing changes. The agent's change went into the
+  person's step, or the typing was given up.
+layer: gate
+dimension: data-safety
+source:
+  kind: issue
+  from: the second review of the fixes before the launch (2026-12-26)
+  license: owned
+input: []
+steps:
+  - cargo-test: { package: kition-design-kit, test: save_during_edit, filter: an_agent }
+  - cargo-test: { package: kition-design-kit, test: save_during_edit, filter: a_version_put_back_while_a_text_is_typed_is_its_own_step }
+expected:
+  - { actual: exit, compare: exit, value: 0 }
+since: "2026-12-26"

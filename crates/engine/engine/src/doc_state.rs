@@ -43,6 +43,7 @@ pub struct Interaction {
     pub label: String,
     pub doc: Arc<Document>,
     pub selection: Vec<NodeId>,
+    pub page: NodeId,
 }
 
 /// The text being edited on the canvas.

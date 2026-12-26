@@ -218,8 +218,9 @@ impl DesignDocument {
     /// 1's [`KitDocument::execute`] is this with the local person.
     ///
     /// Someone else's command (any origin but the local person) while the editor holds an
-    /// interaction open runs beside it as its own step ([`DesignDocument::aside`]): it never ends the
-    /// person's interaction nor joins it.
+    /// interaction open, or the person types in a text, runs beside it as its own step
+    /// ([`DesignDocument::aside`], [`DesignDocument::apart`]): it never ends what the person does nor
+    /// joins it.
     pub fn execute_as(&mut self, command: &str, params: Value, origin: &Origin) -> Result<Value, String> {
         let run = |doc: &mut Self| {
             let previous = doc.session.set_origin(Some(origin.clone()));
@@ -227,7 +228,25 @@ impl DesignDocument {
             doc.session.set_origin(previous);
             result
         };
-        if *origin == kition_design_engine::kdm::local_person() { run(self) } else { self.aside(run) }
+        if *origin == kition_design_engine::kdm::local_person() {
+            run(self)
+        } else if self.writes(command) {
+            self.apart(run)
+        } else {
+            self.aside(run)
+        }
+    }
+
+    /// Whether running `command` changes the design. What only moves the editor does not, nor do the
+    /// commands of the text and vector edit modes, which are part of the edit that is open.
+    fn writes(&self, command: &str) -> bool {
+        if crate::context::moves_the_editor(command) || crate::agent::owns(command) {
+            return false;
+        }
+        crate::face::kept::kept(command).map_or_else(
+            || kition_design_engine::find_command(command).is_some_and(|spec| crate::commands::mutates(&self.session, spec)),
+            |kept| kept.mutates,
+        )
     }
 
     /// Restores a saved version (`snapshot`: a KDM snapshot or this document's content, as a
@@ -239,15 +258,15 @@ impl DesignDocument {
     /// blobs first. Another document's snapshot is refused.
     pub fn restore_state(&mut self, snapshot: &[u8], origin: &Origin) -> Result<Damage, String> {
         let params = json!({ "snapshot": base64::Engine::encode(&base64::engine::general_purpose::STANDARD, snapshot) });
-        let before = self.session.version().map_err(engine_error)?;
-        self.aside(|doc| {
+        let changed = self.apart(|doc| {
+            let before = doc.session.version().map_err(engine_error)?;
             let previous = doc.session.set_origin(Some(origin.clone()));
             let result = doc.run("version.restore", &params);
             doc.session.set_origin(previous);
-            result
+            result?;
+            Ok(doc.session.version().map_err(engine_error)? != before)
         })?;
-        let after = self.session.version().map_err(engine_error)?;
-        Ok(if after == before { Damage::None } else { Damage::Full })
+        Ok(if changed { Damage::Full } else { Damage::None })
     }
 
     /// Takes a draft's changes (from a KDM state forked from this one) in as one undo step of the
