@@ -159,8 +159,9 @@ impl Session {
         let shown = matches!(spec.id, "version.preview" | "version.exitPreview");
         let changed = !shown && !Arc::ptr_eq(&ds.doc, &bdoc);
         // Saving may adopt the chosen filename as the document title. The encoded snapshot is
-        // already final; normalising it again would detach it from the saved baseline.
-        if changed && !matches!(spec.id, "file.save" | "file.saveAs") {
+        // already final; normalising it again would detach it from the saved baseline. So is the
+        // design a file holds when an undo or a redo brings it back: it is saved again.
+        if changed && !matches!(spec.id, "file.save" | "file.saveAs") && !ds.is_in_file(&ds.doc) {
             normalize(ds.doc_mut(), &bdoc);
         }
         let edit = changed && ds.interaction.is_none();

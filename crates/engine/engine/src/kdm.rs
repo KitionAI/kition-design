@@ -594,7 +594,7 @@ impl DocState {
     }
 
     /// Whether `doc` is what a file holds: the saved document, or the one last encoded.
-    fn is_in_file(&self, doc: &Arc<Document>) -> bool {
+    pub(crate) fn is_in_file(&self, doc: &Arc<Document>) -> bool {
         Arc::ptr_eq(&self.saved_doc, doc)
             || self.link.encoded.lock().is_ok_and(|last| last.as_ref().is_some_and(|encoded| Arc::ptr_eq(&encoded.doc, doc)))
     }

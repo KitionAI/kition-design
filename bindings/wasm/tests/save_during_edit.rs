@@ -503,3 +503,35 @@ fn a_name_given_to_the_text_being_typed_stays() {
     doc.execute("text.edit.end", json!({})).unwrap();
     assert_eq!((characters(&doc, &id), name_of(&doc, &id)), ("one two three".to_owned(), "Headline".to_owned()));
 }
+
+/// What undo and redo bring back is saved when it is what the file holds, and unsaved when it is
+/// not (regressions/issue-undo-to-saved).
+#[test]
+fn going_back_to_what_the_file_holds_is_saved() {
+    // A layer moved, a layer added, a text typed.
+    for edit in 0..3 {
+        let (mut doc, id) = design();
+        let shape = rect(&mut doc, 40.0);
+        save(&mut doc);
+        match edit {
+            0 => drop(doc.execute("node.set", json!({ "ids": [shape], "props": { "x": 90.0 } })).unwrap()),
+            1 => drop(rect(&mut doc, 90.0)),
+            _ => {
+                doc.execute("text.edit.begin", json!({ "id": id, "caret": 3 })).unwrap();
+                KitTools::text(&mut doc, " two", 1.0).unwrap();
+                doc.execute("text.edit.end", json!({})).unwrap();
+            }
+        }
+        assert!(doc.dirty(), "edit {edit}");
+        assert!(doc.undo().unwrap().0);
+        assert!(!doc.dirty(), "edit {edit}: the design is as the file holds it");
+        assert!(doc.redo().unwrap().0);
+        assert!(doc.dirty(), "edit {edit}: the edit is not in the file");
+        // Saved with it, the design without it is the one that is not in the file.
+        save(&mut doc);
+        assert!(doc.undo().unwrap().0);
+        assert!(doc.dirty(), "edit {edit}: the file holds the edit");
+        assert!(doc.redo().unwrap().0);
+        assert!(!doc.dirty(), "edit {edit}: the design is as the file holds it again");
+    }
+}

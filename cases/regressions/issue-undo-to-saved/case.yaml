@@ -1,0 +1,18 @@
+format: 1
+id: regressions/issue-undo-to-saved
+feature: design.file.content-only
+intent: >-
+  Undo back to the design the file holds, and Redo to it, leave the design saved; a step to any
+  other design leaves it unsaved. The editor kept saying the design had unsaved changes, and the
+  next save wrote the same file again.
+layer: gate
+source:
+  kind: issue
+  from: the review before the launch (2026-12-26)
+  license: owned
+input: []
+steps:
+  - cargo-test: { package: kition-design-kit, test: save_during_edit, filter: going_back_to_what_the_file_holds_is_saved }
+expected:
+  - { actual: exit, compare: exit, value: 0 }
+since: "2026-12-26"
