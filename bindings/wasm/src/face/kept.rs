@@ -503,14 +503,18 @@ pub(crate) fn run(doc: &mut DesignDocument, command: &str, params: &Value) -> Re
                 params["name"] = name.clone();
             }
             let before_page = given.get("before").filter(|v| !v.is_null()).map(|v| ids::engine_id(d, v, "before", Names::Page)).transpose()?;
-            let answer = engine(doc, "page.add", params)?;
-            let made = new_id(doc, d, &answer)?;
-            if let Some(before_page) = before_page {
+            let add = |doc: &mut DesignDocument| {
+                let answer = engine(doc, "page.add", params)?;
+                new_id(doc, d, &answer)
+            };
+            let Some(before_page) = before_page else { return add(doc) };
+            as_one_step(doc, command, |doc| {
+                let made = add(doc)?;
                 let page = ids::engine_id(&doc.ds()?.doc, &made["id"], "id", Names::Page)?;
                 let index = doc.ds()?.doc.pages.iter().filter(|p| **p != page).position(|p| *p == before_page).unwrap_or(0);
                 engine(doc, "page.move", json!({ "id": page.0, "index": index }))?;
-            }
-            Ok(made)
+                Ok(made)
+            })
         }
         "page.rename" | "page.delete" | "page.duplicate" => {
             let page = ids::engine_id(d, &given["id"], "id", Names::Page)?;
@@ -724,8 +728,9 @@ fn node_set(doc: &mut DesignDocument, d: &Document, given: &Map<String, Value>) 
 
 /// Runs the engine commands of `run` as one undo step called as `command` is: whole, or none of them
 /// when one is refused.
-fn as_one_step(doc: &mut DesignDocument, command: &str, run: impl FnOnce(&mut DesignDocument) -> Result<(), String>) -> Result<(), String> {
-    let label = kition_design_engine::find_command(command).map_or(command, |spec| spec.label);
+fn as_one_step<T>(doc: &mut DesignDocument, command: &str, run: impl FnOnce(&mut DesignDocument) -> Result<T, String>) -> Result<T, String> {
+    let label =
+        kition_design_engine::find_command(command).map(|spec| spec.label).or_else(|| kept(command).map(|kept| kept.title)).unwrap_or(command);
     // The engine groups its own session; the commands run on the document that holds it.
     let mut session = std::mem::replace(&mut doc.session, Session::empty());
     let result = session.grouped(label, |session| {
@@ -902,26 +907,31 @@ fn transform(doc: &mut DesignDocument, d: &Document, given: &Map<String, Value>)
         return Err("invalid-params: node.transform needs dx, dy, rotate, scale or flip: {ids, dx?, dy?, rotate?, scale?, flip?}".to_owned());
     }
     let numbers = numbers(&list);
-    if dx.is_some() || dy.is_some() {
-        engine(doc, "transform.move", json!({ "ids": numbers, "dx": dx.unwrap_or(0.0), "dy": dy.unwrap_or(0.0) }))?;
-    }
     let centre = |doc: &DesignDocument| -> Result<Point, String> {
         let d = &doc.ds()?.doc;
         let bounds = d.bounds_of(&list).ok_or_else(|| "invalid-params: node.transform: the layers have no box".to_owned())?;
         Ok(bounds.center())
     };
-    if let Some(degrees) = rotate {
-        let c = centre(doc)?;
-        engine(doc, "transform.rotate", json!({ "ids": numbers, "degrees": degrees, "cx": c.x, "cy": c.y }))?;
-    }
-    if let Some(factor) = scale {
-        let c = centre(doc)?;
-        engine(doc, "transform.scale", json!({ "ids": numbers, "factor": factor, "cx": c.x, "cy": c.y }))?;
-    }
-    if let Some(axis) = flip {
-        engine(doc, if axis == "horizontal" { "object.flipH" } else { "object.flipV" }, json!({ "ids": numbers }))?;
-    }
-    Ok(json!({}))
+    let apply = |doc: &mut DesignDocument| -> Result<Value, String> {
+        if dx.is_some() || dy.is_some() {
+            engine(doc, "transform.move", json!({ "ids": numbers, "dx": dx.unwrap_or(0.0), "dy": dy.unwrap_or(0.0) }))?;
+        }
+        if let Some(degrees) = rotate {
+            let c = centre(doc)?;
+            engine(doc, "transform.rotate", json!({ "ids": numbers, "degrees": degrees, "cx": c.x, "cy": c.y }))?;
+        }
+        if let Some(factor) = scale {
+            let c = centre(doc)?;
+            engine(doc, "transform.scale", json!({ "ids": numbers, "factor": factor, "cx": c.x, "cy": c.y }))?;
+        }
+        if let Some(axis) = &flip {
+            engine(doc, if *axis == "horizontal" { "object.flipH" } else { "object.flipV" }, json!({ "ids": numbers }))?;
+        }
+        Ok(json!({}))
+    };
+    let changes = [dx.is_some() || dy.is_some(), rotate.is_some(), scale.is_some(), flip.is_some()];
+    // One of them is a step of its own, called as the engine calls it.
+    if changes.into_iter().filter(|asked| *asked).count() == 1 { apply(doc) } else { as_one_step(doc, "node.transform", apply) }
 }
 
 /// `image.place`: a workspace picture as a new rectangle.

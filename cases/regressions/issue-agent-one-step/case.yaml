@@ -1,0 +1,19 @@
+format: 1
+id: regressions/issue-agent-one-step
+feature: design.collab.live
+intent: >-
+  One command of an agent's is one step to undo: page.add with `before`, and node.transform with
+  several changes. Undo left the added page at the end of the list, or the layers turned but not
+  scaled, and a second one was needed.
+layer: gate
+dimension: collab
+source:
+  kind: issue
+  from: the review before the launch (2026-12-26)
+  license: owned
+input: []
+steps:
+  - cargo-test: { package: kition-design-kit, test: collab, filter: a_command_of_an_agents_is_one_undo_step }
+expected:
+  - { actual: exit, compare: exit, value: 0 }
+since: "2026-12-26"

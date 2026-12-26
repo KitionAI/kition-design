@@ -208,6 +208,43 @@ fn rejected_node_properties_leave_no_layer_or_undo_step() {
     assert_eq!(doc.query("history", &json!({ "scope": "agent" })).unwrap()["undo"], json!([]));
 }
 
+/// One command of an agent's is one step to undo, whatever the engine does for it: a page added
+/// before another, and layers moved, turned, scaled and mirrored at once
+/// (regressions/issue-agent-one-step).
+#[test]
+fn a_command_of_an_agents_is_one_undo_step() {
+    let mut doc = DesignDocument::open("Design.kdesign", &fixture()).unwrap();
+    let agent = Origin::agent("agent:test");
+    let pages = |doc: &DesignDocument| -> Vec<Value> {
+        doc.inspect().unwrap()["pages"].as_array().unwrap().iter().map(|page| page["name"].clone()).collect()
+    };
+    let steps = |doc: &DesignDocument| doc.query("history", &json!({ "scope": "agent" })).unwrap()["undo"].as_array().unwrap().len();
+    let undo = |doc: &mut DesignDocument, command: &str| doc.execute_as(command, json!({ "scope": "agent" }), &agent).unwrap();
+
+    let old = pages(&doc);
+    let first = format!("page:{}", doc.inspect().unwrap()["pages"][0]["id"]);
+    doc.execute_as("page.add", json!({ "name": "Cover", "before": first }), &agent).unwrap();
+    let new = [&[json!("Cover")][..], &old].concat();
+    assert_eq!((pages(&doc), steps(&doc)), (new.clone(), 1));
+    undo(&mut doc, "edit.undo");
+    assert_eq!((pages(&doc), steps(&doc)), (old, 0));
+    undo(&mut doc, "edit.redo");
+    assert_eq!((pages(&doc), steps(&doc)), (new, 1));
+
+    let layer = doc.session().doc().unwrap().nodes().find(|n| matches!(n.kind, kition_design_doc::NodeKind::Rectangle)).unwrap().id;
+    let placed = |doc: &DesignDocument| doc.session().doc().unwrap().world_transform(layer).as_coeffs();
+    let before = placed(&doc);
+    let params = json!({ "ids": [format!("shape:{}", layer.0)], "dx": 30, "rotate": 30, "scale": 2, "flip": "vertical" });
+    doc.execute_as("node.transform", params, &agent).unwrap();
+    let after = placed(&doc);
+    assert_ne!(after, before);
+    assert_eq!(steps(&doc), 2);
+    undo(&mut doc, "edit.undo");
+    assert_eq!((placed(&doc), steps(&doc)), (before, 1));
+    undo(&mut doc, "edit.redo");
+    assert_eq!((placed(&doc), steps(&doc)), (after, 2));
+}
+
 /// Changes carry no blobs: the bundles are empty, and a bundle with bytes is refused.
 #[test]
 fn the_blob_bundles_are_empty_and_bytes_are_refused() {
