@@ -9,7 +9,8 @@
 use base64::{Engine as _, engine::general_purpose::STANDARD};
 use kition_design_kit::DesignDocument;
 use kition_kit::KitDocument;
-use kition_kit::tools::KitTools;
+use kition_kit::kdm::Origin;
+use kition_kit::tools::{KitTools, PointerAction, PointerButton, ToolMods, ToolPointer};
 use serde_json::{Value, json};
 
 const NAME: &str = "Design.kdesign";
@@ -118,6 +119,34 @@ fn a_gesture_held_during_a_save_is_unsaved_until_it_is_written() {
     }
 }
 
+/// What a host marks as written is the file it was given: an edit finished while the file was being
+/// written is not in it, and stays unsaved until the next save.
+#[test]
+fn what_is_done_while_the_host_writes_the_file_is_unsaved() {
+    let (mut doc, id) = design();
+    doc.execute("text.edit.begin", json!({ "id": id, "caret": 3 })).unwrap();
+    KitTools::text(&mut doc, " two", 1.0).unwrap();
+    let given = doc.save_file(None).unwrap();
+    doc.execute("text.edit.end", json!({})).unwrap();
+    doc.mark_saved();
+    assert_eq!(text_in(&given, &id), "one");
+    assert!(doc.dirty(), "the typing is not in the file the host wrote");
+    let after = save(&mut doc);
+    assert_eq!(text_in(&after, &id), "one two");
+    assert!(!doc.dirty());
+    // A whole edit made meanwhile, and the same file reported twice.
+    let shape = rect(&mut doc, 40.0);
+    let given = doc.save_file(None).unwrap();
+    doc.execute("node.set", json!({ "ids": [shape], "props": { "x": 90.0 } })).unwrap();
+    doc.mark_saved();
+    assert!(doc.dirty());
+    doc.mark_saved();
+    assert!(doc.dirty(), "the same file again holds no more than it did");
+    assert_eq!(x_of(&DesignDocument::open(NAME, &given).unwrap(), &shape), 40.0);
+    assert!(doc.undo().unwrap().0);
+    assert!(!doc.dirty(), "back to what the file holds");
+}
+
 /// An edit that is open but changed nothing leaves a saved design saved.
 #[test]
 fn an_edit_that_changed_nothing_is_saved() {
@@ -157,6 +186,123 @@ fn a_picture_arriving_during_an_edit_keeps_the_typing() {
     assert!(!doc.dirty());
     doc.execute("text.edit.end", json!({})).unwrap();
     assert!(!doc.dirty());
+}
+
+/// The same while a new text is typed, made by the Text tool in this very edit: the text stays
+/// selected and the typing goes on.
+#[test]
+fn a_picture_arriving_while_a_new_text_is_typed_keeps_the_text() {
+    let (mut doc, _) = design();
+    let picture = png(120);
+    doc.execute("file.placeImage", json!({ "data": STANDARD.encode(&picture), "x": 10, "y": 10 })).unwrap();
+    let file = save(&mut doc);
+    let mut doc = DesignDocument::open(NAME, &file).unwrap();
+    let wanted = doc.wanted_assets();
+    let before = layers(&doc);
+    doc.select_tool("text", 1.0).unwrap();
+    for action in [PointerAction::Down, PointerAction::Up] {
+        let mods = ToolMods::default();
+        let at = ToolPointer { action, x: 1200.0, y: 1200.0, mods, pressure: 1.0, zoom: 1.0, button: PointerButton::default(), clicks: 1 };
+        doc.pointer(&at).unwrap();
+    }
+    KitTools::text(&mut doc, "New", 1.0).unwrap();
+    let id = doc.inspect().unwrap()["selection"][0].clone();
+    assert_eq!(characters(&doc, &id), "New");
+    assert!(doc.add_asset(&wanted[0], &picture).unwrap());
+    assert_eq!(doc.inspect().unwrap()["selection"], json!([id]));
+    KitTools::text(&mut doc, " text", 1.0).unwrap();
+    assert_eq!(characters(&doc, &id), "New text");
+    doc.execute("text.edit.end", json!({})).unwrap();
+    assert!(doc.wanted_assets().is_empty());
+    let reopened = DesignDocument::open(NAME, &save(&mut doc)).unwrap();
+    assert_eq!((characters(&reopened, &id), layers(&reopened)), ("New text".to_owned(), before + 1));
+    assert!(doc.undo().unwrap().0);
+    assert_eq!(layers(&doc), before, "one step of the person's");
+}
+
+/// The bytes of a picture that arrive between a save and its mark are no edit either.
+#[test]
+fn a_picture_arriving_while_the_file_is_written_leaves_it_saved() {
+    let (mut doc, _) = design();
+    let picture = png(60);
+    doc.execute("file.placeImage", json!({ "data": STANDARD.encode(&picture), "x": 10, "y": 10 })).unwrap();
+    let mut doc = DesignDocument::open(NAME, &save(&mut doc)).unwrap();
+    let wanted = doc.wanted_assets();
+    rect(&mut doc, 40.0);
+    doc.save_file(None).unwrap();
+    assert!(doc.add_asset(&wanted[0], &picture).unwrap());
+    assert!(doc.dirty());
+    doc.mark_saved();
+    assert!(!doc.dirty());
+}
+
+/// Someone else's change that comes while a text is typed goes in beside the typing, with a font
+/// size hovered or not, taken from a peer or from a draft: both are there after the edit, and in
+/// the file.
+#[test]
+fn a_change_of_someone_else_during_an_edit_keeps_both() {
+    for (hover, draft) in [(false, false), (true, false), (false, true), (true, true)] {
+        let (mut doc, id) = design();
+        let mut other = peer(&mut doc);
+        let since = doc.version().unwrap();
+        let before = layers(&doc);
+        doc.execute("text.edit.begin", json!({ "id": id, "caret": 3 })).unwrap();
+        KitTools::text(&mut doc, " two", 1.0).unwrap();
+        if hover {
+            doc.execute("text.preview", json!({ "command": "text.style", "params": { "ids": [id], "fontSize": 40 } })).unwrap();
+        }
+        let theirs = rect(&mut other, 200.0);
+        let changes = other.export_changes(&since).unwrap();
+        if draft {
+            doc.merge_changes(&changes, &Origin::agent("agent:drafter")).unwrap();
+        } else {
+            doc.import_changes(&changes).unwrap();
+        }
+        assert_eq!(characters(&doc, &id), "one two");
+        assert_eq!(x_of(&doc, &theirs), 200.0);
+        doc.execute("text.endPreview", json!({})).unwrap();
+        KitTools::text(&mut doc, " three", 1.0).unwrap();
+        doc.execute("text.edit.end", json!({})).unwrap();
+        assert_eq!((characters(&doc, &id), size(&doc, &id), layers(&doc)), ("one two three".to_owned(), 16.0, before + 1));
+        assert!(doc.dirty());
+        let reopened = DesignDocument::open(NAME, &save(&mut doc)).unwrap();
+        assert_eq!((characters(&reopened, &id), x_of(&reopened, &theirs)), ("one two three".to_owned(), 200.0));
+        assert!(doc.undo().unwrap().0);
+        assert_eq!((characters(&doc, &id), layers(&doc)), ("one".to_owned(), before + 1), "the typing alone is one step");
+    }
+}
+
+/// The text being typed is deleted by someone else: the edit ends, and the design is theirs.
+#[test]
+fn a_text_deleted_while_it_is_typed_ends_the_edit() {
+    let (mut doc, id) = design();
+    let mut other = peer(&mut doc);
+    let since = doc.version().unwrap();
+    doc.execute("text.edit.begin", json!({ "id": id, "caret": 3 })).unwrap();
+    KitTools::text(&mut doc, " two", 1.0).unwrap();
+    other.execute("edit.delete", json!({ "ids": [id] })).unwrap();
+    doc.import_changes(&other.export_changes(&since).unwrap()).unwrap();
+    assert!(doc.session().ds().unwrap().text_edit.is_none());
+    doc.execute("text.edit.end", json!({})).unwrap();
+    assert_eq!(layers(&doc), layers(&other));
+    assert_eq!(doc.state_json().unwrap(), other.state_json().unwrap());
+}
+
+/// Changes the design had already (a host sends some twice) are no change: a saved design stays
+/// saved, and a text being typed is left alone.
+#[test]
+fn an_import_of_nothing_new_leaves_everything() {
+    let (mut doc, id) = design();
+    let changes = doc.export_changes(&[]).unwrap();
+    doc.import_changes(&changes).unwrap();
+    assert!(!doc.dirty());
+    doc.execute("text.edit.begin", json!({ "id": id, "caret": 3 })).unwrap();
+    KitTools::text(&mut doc, " two", 1.0).unwrap();
+    let revision = doc.revision();
+    doc.import_changes(&changes).unwrap();
+    assert_eq!((doc.revision(), characters(&doc, &id)), (revision, "one two".to_owned()));
+    doc.execute("text.edit.end", json!({})).unwrap();
+    assert_eq!(text_in(&save(&mut doc), &id), "one two");
 }
 
 /// Looking at a saved version changes nothing: not the KDM state, not what a host relays, not the
@@ -279,4 +425,17 @@ fn a_hovered_text_style_is_neither_saved_nor_relayed() {
     let after = save(&mut doc);
     let reopened = DesignDocument::open(NAME, &after).unwrap();
     assert_eq!((characters(&reopened, &id), size(&reopened, &id)), ("one two".to_owned(), 16.0));
+}
+
+/// What is typed while a font or a size is hovered is typed into the text, not into the look.
+#[test]
+fn typing_while_a_text_style_is_hovered_is_kept() {
+    let (mut doc, id) = design();
+    doc.execute("text.edit.begin", json!({ "id": id, "caret": 3 })).unwrap();
+    doc.execute("text.preview", json!({ "command": "text.style", "params": { "ids": [id], "fontSize": 40 } })).unwrap();
+    KitTools::text(&mut doc, " two", 1.0).unwrap();
+    doc.execute("text.endPreview", json!({})).unwrap();
+    assert_eq!((characters(&doc, &id), size(&doc, &id)), ("one two".to_owned(), 16.0));
+    doc.execute("text.edit.end", json!({})).unwrap();
+    assert_eq!(text_in(&save(&mut doc), &id), "one two");
 }

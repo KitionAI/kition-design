@@ -193,6 +193,8 @@ fn edit(s: &mut Session, f: impl FnOnce(&mut TextData, &mut TextEdit)) -> Result
 /// document untouched, so an IME deletion that finds nothing to delete does not cancel an
 /// in-progress composition.
 fn edit_if(s: &mut Session, f: impl FnOnce(&mut TextData, &mut TextEdit) -> bool) -> Result<bool> {
+    // Typing goes into the document, not into a font or a size the pointer still rests on.
+    crate::textpreview::end(s);
     let ds = s.ds_mut()?;
     let Some(mut te) = ds.text_edit.clone() else { return Err(EngineError::Other("not editing text".into())) };
     let before = ds.doc.clone();

@@ -3,8 +3,8 @@ id: regressions/issue-save-during-edit
 feature: design.file.content-only
 intent: >-
   A save while a text is typed or a gesture is held writes the design as last committed, so what
-  is typed or dragged stays unsaved until it is written: the design was marked saved as it showed,
-  and closing it lost the typing.
+  is typed or dragged stays unsaved until it is written, also when it is finished while the host
+  still writes the file: the design was marked saved as it showed, and closing it lost the typing.
 layer: gate
 dimension: data-safety
 source:
@@ -15,9 +15,13 @@ input: []
 steps:
   - cargo-test: { package: kition-design-kit, test: save_during_edit, filter: text_typed_before_a_save_is_in_the_next_one }
   - cargo-test: { package: kition-design-kit, test: save_during_edit, filter: a_gesture_held_during_a_save_is_unsaved_until_it_is_written }
+  - cargo-test: { package: kition-design-kit, test: save_during_edit, filter: what_is_done_while_the_host_writes_the_file_is_unsaved }
   - cargo-test: { package: kition-design-kit, test: save_during_edit, filter: an_edit_that_changed_nothing_is_saved }
   - cargo-test: { package: kition-design-kit, test: save_during_edit, filter: a_picture_arriving_during_an_edit_keeps_the_typing }
+  - cargo-test: { package: kition-design-kit, test: save_during_edit, filter: a_picture_arriving_while_a_new_text_is_typed_keeps_the_text }
+  - cargo-test: { package: kition-design-kit, test: save_during_edit, filter: a_picture_arriving_while_the_file_is_written_leaves_it_saved }
   - cargo-test: { package: kition-design-engine, filter: a_save_during_a_gesture_keeps_the_gesture_unsaved }
+  - cargo-test: { package: kition-design-engine, filter: a_gesture_released_before_the_file_is_marked_saved_is_unsaved }
 expected:
   - { actual: exit, compare: exit, value: 0 }
 since: "2026-12-25"

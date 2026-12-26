@@ -229,7 +229,7 @@ impl DesignDocument {
             let mut taken: std::collections::HashSet<_> = ds.doc.ids().map(|n| n.0).collect();
             if ds.doc.comments.iter().any(|c| !taken.insert(c.id)) {
                 kition_design_kdm::repair_comment_ids(Arc::make_mut(&mut ds.doc));
-                ds.mark_saved();
+                ds.saved_as_committed();
             }
         }
         session.enable_kdm();
@@ -416,7 +416,7 @@ pub(crate) fn open_session(name: &str, bytes: &[u8]) -> Result<Session, String> 
     }
     // An import is a new document from the file; the native file is as it was read.
     if let Ok(ds) = session.ds_mut() {
-        ds.mark_saved();
+        ds.saved_as_committed();
     }
     Ok(session)
 }
@@ -441,7 +441,7 @@ impl KitDocument for DesignDocument {
         if let Ok(ds) = session.ds_mut() {
             ds.history.undo.clear();
             ds.history.redo.clear();
-            ds.mark_saved();
+            ds.saved_as_committed();
         }
         session.journal.clear();
         session.last_command = None;

@@ -1,0 +1,22 @@
+format: 1
+id: regressions/issue-peer-change-during-edit
+feature: design.collab.live
+intent: >-
+  Someone else's change that comes while a person types goes in beside the typing, with a font
+  hovered or not, and one the design had already changes nothing: the typing was lost, or the
+  other person's change was taken back when the hover ended.
+layer: gate
+dimension: data-safety
+source:
+  kind: issue
+  from: a peer's change in the middle of typing (2026-12-26)
+  license: owned
+input: []
+steps:
+  - cargo-test: { package: kition-design-kit, test: save_during_edit, filter: a_change_of_someone_else_during_an_edit_keeps_both }
+  - cargo-test: { package: kition-design-kit, test: save_during_edit, filter: a_text_deleted_while_it_is_typed_ends_the_edit }
+  - cargo-test: { package: kition-design-kit, test: save_during_edit, filter: an_import_of_nothing_new_leaves_everything }
+  - cargo-test: { package: kition-design-kit, test: save_during_edit, filter: typing_while_a_text_style_is_hovered_is_kept }
+expected:
+  - { actual: exit, compare: exit, value: 0 }
+since: "2026-12-26"

@@ -80,3 +80,39 @@ fn a_save_during_a_gesture_keeps_the_gesture_unsaved() {
     }
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// The browser's download (`file.saveAs` with `data`): what is marked saved is the design the bytes
+/// hold, with and without the KDM state. A gesture released before the mark is not in them and
+/// stays unsaved; one given up leaves the design as it is in them
+/// (regressions/issue-save-during-edit).
+#[test]
+fn a_gesture_released_before_the_file_is_marked_saved_is_unsaved() {
+    let right = |s: &Session| s.doc().unwrap().page_content_bounds(s.ds().unwrap().page).unwrap().x1;
+    let download = |s: &mut Session| {
+        let file = s.execute("file.saveAs", &json!({"data": true})).unwrap();
+        let mut t = Session::empty();
+        t.execute("file.open", &json!({"data": file["data"], "name": file["name"]})).unwrap();
+        right(&t)
+    };
+    for (bridged, released) in [(false, true), (true, true), (false, false), (true, false)] {
+        let mut s = Session::new();
+        if bridged {
+            s.enable_kdm();
+        }
+        rect(&mut s, 0.0);
+        let id = s.selection()[0];
+        s.begin_interaction("Move").unwrap();
+        s.execute("node.set", &json!({"ids": [id], "props": {"x": 30}})).unwrap();
+        assert_eq!(download(&mut s), 10.0);
+        if released {
+            s.commit_interaction().unwrap();
+        } else {
+            s.cancel_interaction().unwrap();
+        }
+        s.execute("file.markSaved", &json!({})).unwrap();
+        assert_eq!(s.ds().unwrap().is_dirty(), released, "bridged: {bridged}");
+        assert_eq!(download(&mut s), if released { 40.0 } else { 10.0 });
+        s.execute("file.markSaved", &json!({})).unwrap();
+        assert!(!s.ds().unwrap().is_dirty());
+    }
+}

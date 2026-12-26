@@ -31,7 +31,8 @@ pub fn file_bytes(ds: &DocState) -> Result<Vec<u8>> {
 pub struct FileSnapshot {
     uid: u64,
     path: Option<String>,
-    doc: Arc<Document>,
+    /// The document the file holds, and what it holds of the KDM state.
+    encoded: crate::kdm::Encoded,
     /// The document as last saved when the snapshot was taken: another save since makes it stale.
     saved: Arc<Document>,
     /// The document's KDM state entries (`meta.json`, `content.json`), when it has a KDM state.
@@ -45,12 +46,13 @@ pub struct FileSnapshot {
 impl FileSnapshot {
     /// The file of `ds` now: the document as committed, which its KDM state holds.
     pub fn of(ds: &DocState) -> Result<Self> {
+        let (kdm_state, encoded) = ds.encode_kdm_state()?;
         Ok(Self {
             uid: ds.uid,
             path: ds.path.clone(),
-            doc: ds.committed(),
+            encoded,
             saved: ds.saved_doc.clone(),
-            kdm_state: ds.kdm_state_entries()?,
+            kdm_state,
             kept: ds.kept_entries.clone(),
             package: ds.package,
         })
@@ -58,7 +60,7 @@ impl FileSnapshot {
 
     /// The file's bytes.
     pub fn encode(&self) -> Result<Vec<u8>> {
-        kition_design_format::save_as(&self.doc, &self.kdm_state, &self.kept, self.package).map_err(|e| EngineError::Other(e.to_string()))
+        kition_design_format::save_as(&self.encoded.doc, &self.kdm_state, &self.kept, self.package).map_err(|e| EngineError::Other(e.to_string()))
     }
 
     /// Write `bytes` (this snapshot's [`encode`](Self::encode)) to the document's file: it is saved
@@ -72,8 +74,7 @@ impl FileSnapshot {
         refuse_overwriting_changes(ds, path)?;
         write(path, bytes)?;
         ds.note_on_disk();
-        ds.saved_doc = self.doc;
-        ds.saved_kdm_state();
+        ds.saved_as(self.encoded);
         ds.revision += 1;
         Ok(true)
     }
@@ -132,7 +133,7 @@ fn save_to(s: &mut Session, path: Option<String>) -> Result<Value> {
     let follows_path = ds.path.as_deref().map_or(ds.doc.name == "Untitled", |old| ds.doc.name == file_stem(old));
     let renamed = path.as_deref().filter(|path| follows_path && ds.path.as_deref() != Some(*path)).map(file_stem);
     if let Some(name) = &renamed {
-        Arc::make_mut(&mut snapshot.doc).name.clone_from(name);
+        Arc::make_mut(&mut snapshot.encoded.doc).name.clone_from(name);
     }
     let bytes = snapshot.encode()?;
     let Some(path) = path else {
@@ -142,16 +143,17 @@ fn save_to(s: &mut Session, path: Option<String>) -> Result<Value> {
     };
     write(&path, &bytes)?;
     if let Some(name) = renamed {
-        ds.committed_as(snapshot.doc, name);
+        ds.committed_as(snapshot.encoded.doc.clone(), name);
     }
     ds.path = Some(path.clone());
     ds.note_on_disk();
-    mark_saved(s, &json!({}))?;
+    ds.saved_as(snapshot.encoded);
+    ds.revision += 1;
     remember(s, &path);
     Ok(json!({"path": path, "bytes": bytes.len()}))
 }
 
-/// The file of the active tab now matches what was written or delivered.
+/// The file of the active tab last encoded was written or delivered.
 pub(super) fn mark_saved(s: &mut Session, _: &Value) -> Result<Value> {
     let ds = s.ds_mut()?;
     ds.mark_saved();

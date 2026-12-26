@@ -88,6 +88,7 @@ impl Session {
 
     /// Finish a gesture as one undo step (no step if nothing changed).
     pub fn commit_interaction(&mut self) -> Result<()> {
+        textpreview::end(self);
         let ds = self.ds_mut()?;
         let Some(it) = ds.interaction.take() else { return Ok(()) };
         let (uid, page) = (ds.uid, ds.page);
@@ -103,6 +104,7 @@ impl Session {
 
     /// Abandon a gesture, restoring the document.
     pub fn cancel_interaction(&mut self) -> Result<()> {
+        textpreview::end(self);
         let ds = self.ds_mut()?;
         if let Some(it) = ds.interaction.take() {
             ds.doc = it.doc;
@@ -297,6 +299,8 @@ impl Session {
     /// own, and when it fails the documents stay at their group-start state.
     pub fn grouped<T>(&mut self, label: &str, f: impl FnOnce(&mut Self) -> Result<T>) -> Result<T> {
         self.ds()?;
+        // What a preview shows is no part of the documents a failed group puts back.
+        textpreview::end(self);
         let before: Vec<_> =
             self.docs.iter().map(|ds| (ds.uid, ds.doc.clone(), ds.selection.clone(), ds.page, ds.history.undo.len(), ds.history.limit)).collect();
         // An edit inside clears the redo steps; a failed group has to bring them back.

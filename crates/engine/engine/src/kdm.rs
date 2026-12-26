@@ -29,6 +29,7 @@
 use std::collections::HashSet;
 use std::sync::{Arc, Mutex};
 
+use kition_design_collab::{Change, KdmState, Mode, diff};
 use kition_design_kdm::DesignSession;
 use kition_design_kdm::file::{self, Entries, FileBase};
 use kition_design_kdm::kition_kit::kdm::{ActorId, Origin, OriginKind, UndoScope, Version};
@@ -36,8 +37,13 @@ use kition_design_kdm::kition_kit::session::MemoryBlobs;
 
 use super::*;
 
-/// What a save produced, until it is marked written: what the file then holds.
-pub(crate) type Pending = FileBase;
+/// The design as last encoded for a file: what is saved once the host wrote that file.
+#[derive(Clone, Debug)]
+pub(crate) struct Encoded {
+    pub(crate) doc: Arc<Document>,
+    /// What the file then holds of the KDM state (`None` without one).
+    pub(crate) base: Option<FileBase>,
+}
 
 /// The origin of the local person's commands (when nothing else was set with
 /// [`Session::execute_as`]).
@@ -109,8 +115,8 @@ pub struct Link {
     pub(crate) file: Option<Entries>,
     /// What the file holds of the KDM state (the last open or completed save).
     pub(crate) base: Option<FileBase>,
-    /// What the last [`DocState::kdm_state_entries`] produced, until the save is marked written.
-    pub(crate) pending: Arc<Mutex<Option<Pending>>>,
+    /// What the last [`DocState::encode_kdm_state`] produced: what [`DocState::mark_saved`] marks saved.
+    pub(crate) encoded: Arc<Mutex<Option<Encoded>>>,
     /// The document the KDM state last refused to hold: no retry until it changes.
     pub(crate) refused: Option<Arc<Document>>,
     /// The session's id high-water mark: no id below it in its space is handed out again, though
@@ -130,7 +136,7 @@ impl Link {
             client: 0,
             file: None,
             base: None,
-            pending: Arc::default(),
+            encoded: Arc::default(),
             refused: None,
             floor: 0,
         }
@@ -180,15 +186,16 @@ impl DocState {
         if client == 0 || (doc.client_id() == client && doc.next_id().0 >= floor) {
             return;
         }
-        let (saved, edited) = (Arc::ptr_eq(doc, &self.saved_doc), self.edit_open());
+        // What a file holds is shared already; any other document is changed in place.
+        let (was, edited) = (self.is_in_file(doc).then(|| doc.clone()), self.edit_open());
         let doc = Arc::make_mut(self.document_itself_mut());
         doc.set_client_id(client);
         if let Some(below) = floor.checked_sub(1) {
             doc.reserve_ids(NodeId(below));
         }
         let doc = self.document_itself().clone();
-        if saved {
-            self.saved_doc = doc.clone();
+        if let Some(was) = was {
+            self.file_follows(&was, &doc);
         }
         if !edited {
             if let Some(it) = &mut self.interaction {
@@ -412,16 +419,29 @@ impl DocState {
         self.mark();
     }
 
-    /// After an import: the document follows the KDM state (an interaction in progress goes on from
-    /// it), and the selection lets go of what is gone. A live text preview ends (it was of the
-    /// document before); a saved version shown stays, and the person comes back to the new document.
-    pub(crate) fn follow_kdm(&mut self) {
+    /// What an open gesture or text edit changed of the committed document so far.
+    pub(crate) fn open_edit(&self) -> Result<Vec<Change>> {
+        match &self.interaction {
+            Some(it) if self.edit_open() => {
+                let edit = diff(&KdmState::new((*it.doc).clone()), self.document_itself());
+                Ok(edit.map_err(|e| EngineError::Other(e.to_string()))?.changes)
+            }
+            _ => Ok(Vec::new()),
+        }
+    }
+
+    /// After an import: the document follows the KDM state. An open edit ([`Self::open_edit`],
+    /// taken before the import) goes on over it, and the selection lets go of what is gone. A live
+    /// text preview ends (it was of the document before); a saved version shown stays, and the
+    /// person comes back to the new document.
+    pub(crate) fn follow_kdm(&mut self, edit: &[Change]) {
         self.note_floor();
         if let Some(base) = self.text_preview.take() {
             self.doc = base;
         }
         let Some(kdm) = self.link.kdm.as_ref() else { return };
-        let view = Self::view_of(kdm, self.document_itself());
+        let before = self.document_itself().clone();
+        let view = Self::view_of(kdm, &before);
         self.link.synced = view.clone();
         if let Some(it) = &mut self.interaction {
             it.doc = view.clone();
@@ -429,27 +449,110 @@ impl DocState {
         *self.document_itself_mut() = view;
         self.apply_client();
         if self.preview.is_none() {
+            self.resume_edit(&before, edit);
             self.keep_page();
             self.clean_selection();
         }
         self.revision += 1;
     }
 
-    /// The KDM state entries a save writes into the file: the KDM state's content (none without a
-    /// KDM state), remembered until [`DocState::mark_saved`].
-    pub fn kdm_state_entries(&self) -> Result<Entries> {
-        let Some(kdm) = self.link.kdm.as_ref() else { return Ok(Vec::new()) };
-        let saved = file::save(kdm).map_err(kdm_error)?;
-        if let Ok(mut pending) = self.link.pending.lock() {
-            *pending = Some(saved.base);
+    /// The open edit goes on over the document that came: `edit` is done again (what is no longer
+    /// possible is left out), and the text cursor stays at its letter. `before` is the document as
+    /// edited until now. Editing a text that is gone ends, with nothing of it left behind.
+    fn resume_edit(&mut self, before: &Document, edit: &[Change]) {
+        let mut shown = self.doc.clone();
+        if !edit.is_empty() {
+            let mut scene = KdmState::new((*shown).clone());
+            if let Err(error) = scene.apply(edit, Mode::Lenient) {
+                log::warn!("an open edit was not done again whole: {error}");
+            }
+            let mut doc = scene.document().clone();
+            // The scene holds what is synced; the published library is the file's.
+            doc.published.clone_from(&shown.published);
+            shown = Arc::new(doc);
         }
-        Ok(saved.entries)
+        if let Some(typing) = self.text_edit.as_mut() {
+            if !shown.contains(typing.id) {
+                self.interaction = None;
+                return;
+            }
+            let text = |d: &Document| d.node(typing.id).and_then(|n| n.kind.text()).map(|t| t.characters.clone()).unwrap_or_default();
+            for splice in kition_design_kdm::kition_kit::session::diff_text(&text(before), &text(&shown)).iter().rev() {
+                let shift = |pos: usize| {
+                    if pos < splice.index { pos } else { pos.saturating_sub(splice.delete).max(splice.index) + splice.insert.chars().count() }
+                };
+                typing.anchor = shift(typing.anchor);
+                typing.caret = shift(typing.caret);
+            }
+        }
+        self.doc = shown;
     }
 
-    /// The last save's KDM state entries are now what the file holds.
-    pub(crate) fn saved_kdm_state(&mut self) {
-        if let Some(base) = self.link.pending.lock().ok().and_then(|mut p| p.take()) {
-            self.link.base = Some(base);
+    /// The KDM state holds the bytes of images the document only names: the documents of this tab
+    /// that name them get them, the committed one and the one edited apart, so an open edit goes
+    /// on as it was. No content changes: a saved document stays saved.
+    fn take_image_bytes(&mut self) {
+        let Some(held) = self.link.kdm.as_ref().map(|kdm| kdm.document().clone()) else { return };
+        let found = |hash: &str| held.images.get(hash).map(|image| image.bytes.clone());
+        let (was, edited) = (self.committed(), self.edit_open());
+        let mut filled = was.clone();
+        if fill_images(&mut filled, found) {
+            self.file_follows(&was, &filled);
+            self.link.synced = filled.clone();
+            if !edited {
+                *self.document_itself_mut() = filled.clone();
+            }
+            if let Some(it) = &mut self.interaction {
+                it.doc = filled;
+            }
+        }
+        if edited {
+            fill_images(self.document_itself_mut(), found);
+        }
+        if self.text_preview.is_some() {
+            fill_images(&mut self.doc, found);
+        }
+        self.revision += 1;
+    }
+
+    /// The KDM state entries a save writes into the file, the KDM state's content (none without a
+    /// KDM state), and what is saved once that file is written ([`DocState::mark_saved`]).
+    pub(crate) fn encode_kdm_state(&self) -> Result<(Entries, Encoded)> {
+        let (entries, base) = match self.link.kdm.as_ref() {
+            Some(kdm) => {
+                let saved = file::save(kdm).map_err(kdm_error)?;
+                (saved.entries, Some(saved.base))
+            }
+            None => (Vec::new(), None),
+        };
+        let encoded = Encoded { doc: self.committed(), base };
+        self.note_encoded(Some(encoded.clone()));
+        Ok((entries, encoded))
+    }
+
+    /// Remembers what the last file encoded holds.
+    pub(crate) fn note_encoded(&self, encoded: Option<Encoded>) {
+        if let Ok(mut last) = self.link.encoded.lock() {
+            *last = encoded;
+        }
+    }
+
+    /// Whether `doc` is what a file holds: the saved document, or the one last encoded.
+    fn is_in_file(&self, doc: &Arc<Document>) -> bool {
+        Arc::ptr_eq(&self.saved_doc, doc)
+            || self.link.encoded.lock().is_ok_and(|last| last.as_ref().is_some_and(|encoded| Arc::ptr_eq(&encoded.doc, doc)))
+    }
+
+    /// `now` has the content `was` had: where `was` is what a file holds, `now` is.
+    pub(crate) fn file_follows(&mut self, was: &Arc<Document>, now: &Arc<Document>) {
+        if Arc::ptr_eq(&self.saved_doc, was) {
+            self.saved_doc = now.clone();
+        }
+        if let Ok(mut last) = self.link.encoded.lock()
+            && let Some(encoded) = last.as_mut()
+            && Arc::ptr_eq(&encoded.doc, was)
+        {
+            encoded.doc = now.clone();
         }
     }
 }
@@ -583,18 +686,7 @@ impl Session {
         let filled = self.active_kdm()?.add_blobs(blobs).map_err(kdm_error)?;
         let ds = self.ds_mut()?;
         if filled {
-            // The bytes replace the view; the content does not change. The saved document stays
-            // saved, and an open edit goes on with what was done in it, the pictures filled in.
-            let was_saved = Arc::ptr_eq(&ds.committed(), &ds.saved_doc);
-            let edited = ds.edit_open().then(|| ds.document_itself().clone());
-            ds.follow_kdm();
-            if was_saved {
-                ds.saved_doc = ds.committed();
-            }
-            if let Some(mut edited) = edited {
-                fill_images(&mut edited, |hash| ds.doc.images.get(hash).map(|image| image.bytes.clone()));
-                ds.doc = edited;
-            }
+            ds.take_image_bytes();
         }
         let shown = ds.preview.is_some() && fill_images(&mut ds.doc, |hash| blobs.0.get(hash).map(|bytes| Arc::new(bytes.to_vec())));
         if shown {
@@ -605,39 +697,30 @@ impl Session {
 
     /// Imports a collaborator's (or stored) changes into the active document's KDM state. Local
     /// edits not written yet are written first; the document and its selection follow the
-    /// KDM state; one whose view could not be loaded leaves it (a reset).
+    /// KDM state, an open edit over it; one whose view could not be loaded leaves it (a reset).
+    /// Changes the KDM state had already leave everything as it is.
     pub fn import_changes(&mut self, bytes: &[u8]) -> Result<()> {
+        let edit = self.ds()?.open_edit()?;
         let kdm = self.active_kdm()?;
         let before = kdm.version();
         let result = kdm.import_changes(bytes);
         let changed = kdm.version() != before;
-        let follow = result.is_ok() || (changed && kdm.view_loaded());
+        let follow = changed && (result.is_ok() || kdm.view_loaded());
         let ds = self.ds_mut()?;
         if follow {
-            ds.follow_kdm();
+            ds.follow_kdm(&edit);
         } else if changed {
             ds.detach_kdm();
         }
         result.map_err(kdm_error)
     }
 
-    /// An ordered acknowledgement changes the history cursor only. On receive, reapply the
-    /// transient pointer preview on the new committed scene before presenting it to the canvas.
+    /// An ordered acknowledgement changes the history cursor only. On receive the open edit goes on
+    /// over the new committed scene before the canvas shows it.
     pub fn import_live(&mut self, request: kition_design_kdm::kition_kit::kdm::live_port::LiveRequest) -> Result<bool> {
-        use kition_design_collab::{KdmState, Mode, diff};
         use kition_design_kdm::kition_kit::kdm::live_port::LiveRequest;
         let start = matches!(request, LiveRequest::Start(_)) && !self.kdm().is_some_and(DesignSession::ordered);
-        let ds = self.ds()?;
-        let old = ds.document_itself().clone();
-        let preview = if let Some(it) = &ds.interaction
-            && !Arc::ptr_eq(&it.doc, &old)
-            && matches!(request, LiveRequest::Receive(..))
-        {
-            Some(diff(&KdmState::new((*it.doc).clone()), &old).map_err(|e| EngineError::Other(e.to_string()))?.changes)
-        } else {
-            None
-        };
-        let editing = ds.text_edit.as_ref().map(|e| e.id);
+        let edit = if matches!(request, LiveRequest::Receive(..)) { self.ds()?.open_edit()? } else { Vec::new() };
         let changed = self.active_kdm()?.import_live(request).map_err(kdm_error)?;
         let ds = self.ds_mut()?;
         if start {
@@ -645,32 +728,10 @@ impl Session {
             ds.history.redo.clear();
             ds.mark();
         }
-        if !changed {
-            return Ok(false);
+        if changed {
+            ds.follow_kdm(&edit);
         }
-        ds.follow_kdm();
-        if let Some(changes) = preview
-            && !changes.is_empty()
-        {
-            let mut scene = KdmState::new((*ds.doc).clone());
-            scene.apply(&changes, Mode::Lenient).map_err(|e| EngineError::Other(e.to_string()))?;
-            let mut shown = scene.document().clone();
-            shown.published = ds.doc.published.clone();
-            ds.doc = Arc::new(shown);
-        }
-        if let Some(edit) = ds.text_edit.as_mut() {
-            let text = |d: &Document| d.node(edit.id).and_then(|n| n.kind.text()).map(|t| t.characters.clone()).unwrap_or_default();
-            for splice in kition_design_kdm::kition_kit::session::diff_text(&text(&old), &text(&ds.doc)).iter().rev() {
-                let shift = |pos: usize| {
-                    if pos < splice.index { pos } else { pos.saturating_sub(splice.delete).max(splice.index) + splice.insert.chars().count() }
-                };
-                edit.anchor = shift(edit.anchor);
-                edit.caret = shift(edit.caret);
-            }
-        } else if editing.is_some() {
-            ds.interaction = None;
-        }
-        Ok(true)
+        Ok(changed)
     }
 
     /// Takes a draft's changes into the active document's KDM state (`mergeChanges`,
@@ -694,6 +755,7 @@ impl Session {
             return Err(EngineError::Disabled(LABEL.into(), PREVIEW_READ_ONLY.into()));
         }
         ds.sync_kdm(&own);
+        let edit = ds.open_edit()?;
         let (doc, selection, page) = (ds.committed(), ds.selection.clone(), ds.page);
         let kdm = ds.link.kdm.as_mut().ok_or_else(no_kdm_state)?;
         let before = kdm.version();
@@ -710,7 +772,7 @@ impl Session {
             ds.detach_kdm();
             return result.map_err(kdm_error).map(|()| (true, before, scope));
         }
-        ds.follow_kdm();
+        ds.follow_kdm(&edit);
         // The KDM state records a merge in the person's scope (M12a), whoever made the draft: the
         // engine's history takes the step where the KDM state put it.
         if let Some(scope) = scope {
@@ -758,11 +820,10 @@ impl Session {
             }
         }
         kdm.record(&Origin::system("comments"), &Arc::new(after)).map_err(kdm_error)?;
-        let was_saved = Arc::ptr_eq(&ds.doc, &ds.saved_doc);
-        ds.follow_kdm();
-        if was_saved {
-            ds.saved_doc = ds.committed();
-        }
+        let was = ds.doc.clone();
+        ds.follow_kdm(&[]);
+        let now = ds.committed();
+        ds.file_follows(&was, &now);
         Ok(())
     }
 
@@ -793,9 +854,9 @@ impl Session {
         if !same {
             Arc::make_mut(&mut ds.doc).published.clone_from(&fresh.doc.published);
         }
-        ds.follow_kdm();
+        ds.follow_kdm(&[]);
         ds.take_file_parts(fresh);
-        ds.mark_saved();
+        ds.saved_as_committed();
         Ok(())
     }
 
@@ -809,7 +870,7 @@ impl Session {
         ds.link.kdm = Some(kdm);
         ds.apply_client();
         ds.link.synced = ds.doc.clone();
-        ds.mark_saved();
+        ds.saved_as_committed();
         self.docs.push(ds);
         self.active = self.docs.len() - 1;
         Ok(self.active)
@@ -851,9 +912,9 @@ impl Session {
         ds.link.kdm = Some(kdm);
         ds.link.file = None;
         ds.link.base = None;
-        ds.follow_kdm();
+        ds.follow_kdm(&[]);
         ds.mark();
-        ds.mark_saved();
+        ds.saved_as_committed();
         Ok(())
     }
 }

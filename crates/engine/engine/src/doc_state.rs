@@ -332,10 +332,31 @@ impl DocState {
         }
     }
 
-    /// The file holds the document as committed: an edit still open stays unsaved.
+    /// The host wrote the file last encoded ([`cmd::file::FileSnapshot::of`]): the document that
+    /// file holds is saved, and what was edited since it was encoded is not. A document never
+    /// encoded is saved as committed.
     pub fn mark_saved(&mut self) {
+        let encoded = self.link.encoded.lock().ok().and_then(|last| last.clone());
+        match encoded {
+            Some(encoded) => self.saved_as(encoded),
+            None => self.saved_doc = self.committed(),
+        }
+    }
+
+    /// The document's file holds `encoded`.
+    pub(crate) fn saved_as(&mut self, encoded: crate::kdm::Encoded) {
+        self.saved_doc = encoded.doc.clone();
+        if encoded.base.is_some() {
+            self.link.base.clone_from(&encoded.base);
+        }
+        self.note_encoded(Some(encoded));
+    }
+
+    /// The document as committed is what it was read from, or is new: no file encoded before
+    /// counts for it any more, and an open edit stays unsaved.
+    pub fn saved_as_committed(&mut self) {
+        self.note_encoded(None);
         self.saved_doc = self.committed();
-        self.saved_kdm_state();
     }
 
     pub fn doc_mut(&mut self) -> &mut Document {
