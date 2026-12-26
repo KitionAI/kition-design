@@ -738,25 +738,14 @@ pub fn ime_surrounding(s: &Session) -> std::result::Result<ImeSurrounding, ImeSu
 }
 
 /// Show an IME composition inline at the caret (`cursor` = the IME's cursor inside it, in chars;
-/// default its end). The document doesn't change until the composition is committed with
-/// [`insert`]; an empty `text` cancels it. Starting to compose over a selection deletes it, as
-/// typing would.
+/// default its end), in place of the selection ([`preedit_doc`]). The document doesn't change until
+/// the composition is committed with [`insert`], which writes over the selection as typing does; an
+/// empty `text` cancels it, and the selected text is there and selected as before.
 pub fn preedit(s: &mut Session, text: &str, cursor: Option<usize>) -> Result<()> {
     let Some(te) = s.ds()?.text_edit.clone() else { return Err(EngineError::Other("not editing text".into())) };
     let text: String = text.chars().filter(|c| !c.is_control()).take(MAX_PREEDIT).collect();
     if text.is_empty() && te.preedit.is_none() {
         return Ok(()); // IMEs send empty compositions when idle
-    }
-    // In live mode the selected characters remain shared until the composition commits.
-    // Replace the range only in the display copy while the IME can still cancel it.
-    let live = s.ds()?.kdm().is_some_and(kition_design_kdm::DesignSession::ordered);
-    if !live && !text.is_empty() && te.preedit.is_none() && te.caret != te.anchor {
-        edit(s, |t, te| {
-            let (a, b) = range(te);
-            t.replace_range(a, b, "");
-            te.caret = a;
-            te.anchor = a;
-        })?;
     }
     let n = text.chars().count();
     let ds = s.ds_mut()?;
@@ -770,7 +759,7 @@ pub fn preedit(s: &mut Session, text: &str, cursor: Option<usize>) -> Result<()>
 /// Longest composition shown (IMEs compose a phrase at a time).
 const MAX_PREEDIT: usize = 1000;
 
-/// The document as it looks while composing: the composition inserted at the caret, with text
+/// The document as it looks while composing: the composition in place of the selection, with text
 /// auto-size and layout applied. Also returns the composition's char range and the IME cursor's
 /// index in that document. `None` when nothing is being composed.
 pub fn preedit_doc(s: &Session) -> Option<(Document, (usize, usize), usize)> {

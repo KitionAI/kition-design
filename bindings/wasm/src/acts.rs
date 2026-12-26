@@ -361,7 +361,6 @@ fn base_reads(id: &str) -> &'static [EditorState] {
         | "text.edit.begin"
         | "text.edit.insert"
         | "text.edit.key"
-        | "text.edit.preedit"
         | "format.italic"
         | "text.lineHeightDown"
         | "text.lineHeightUp"
@@ -402,6 +401,7 @@ fn base_reads(id: &str) -> &'static [EditorState] {
         | "widget.setText" => ALL,
         "text.edit.caret"
         | "text.edit.end"
+        | "text.edit.preedit"
         | "text.edit.selectLine"
         | "text.edit.selectWord"
         | "text.edit.selection"

@@ -7,6 +7,7 @@
 - When someone else changes the text you are typing in, or resizing, both stay: their words and yours, their look and yours. Your next letter put your text over theirs.
 - What two people write at one place of a text comes out in the same order for both, and a letter someone deletes stays deleted when you paste or type elsewhere in the text. After a long paste it came back.
 - Letters you selected in a text stay selected, and only those, when someone else writes beside them. Your next letter deleted theirs too.
+- Giving up a composition over selected text (Chinese, Japanese or Korean input) leaves the text as it was. It was deleted when the composition began.
 - Undoing back to the design as it was saved shows it as saved. It still said there were unsaved changes.
 - A page an agent adds before another page is one step to undo, and so is a `node.transform` that moves, turns, scales or mirrors at once. Each took one step per change.
 - After an undo and a new edit, each Undo takes back one edit. One of them could take an older edit with it.

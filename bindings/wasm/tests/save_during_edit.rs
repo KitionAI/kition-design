@@ -112,6 +112,11 @@ fn send(from: &mut DesignDocument, to: &mut DesignDocument) {
     to.import_changes(&from.export_changes(&since).unwrap()).unwrap();
 }
 
+/// How many steps `scope` has to undo.
+fn steps(doc: &DesignDocument, scope: &str) -> usize {
+    doc.query("history", &json!({ "scope": scope })).unwrap()["undo"].as_array().unwrap().len()
+}
+
 /// Autosave takes the file while the text is still being typed: the typing is not in that file, so
 /// the design stays unsaved until a save after the edit writes it.
 #[test]
@@ -607,6 +612,40 @@ fn a_letter_typed_over_a_selection_takes_nothing_of_someone_elses() {
         KitTools::text(&mut doc, "Z", 1.0).unwrap();
         doc.execute("text.edit.end", json!({})).unwrap();
         assert_eq!(characters(&doc, &id), "aXZ!");
+    }
+}
+
+/// What an input method composes over selected text is no edit until it is accepted. Given up, the text
+/// is there and selected as before, with what someone else wrote meanwhile, and there is nothing to
+/// save or to undo (regressions/issue-composition-cancel).
+#[test]
+fn a_composition_given_up_leaves_the_selected_text() {
+    for theirs in [false, true] {
+        let (mut doc, id) = holding("one two");
+        let mut other = peer(&mut doc);
+        let before = steps(&doc, "person");
+        doc.execute("text.edit.begin", json!({ "id": id })).unwrap();
+        for composed in ["w", "wen"] {
+            doc.execute("text.edit.preedit", json!({ "text": composed })).unwrap();
+            assert_eq!(characters(&doc, &id), "one two");
+        }
+        assert!(!doc.dirty());
+        if theirs {
+            other.execute("node.set", json!({ "ids": [id], "props": { "characters": "one two!" } })).unwrap();
+            send(&mut other, &mut doc);
+            assert_eq!(doc.query("textSelection", &json!({})).unwrap()["preedit"]["text"], "wen", "the composition goes on");
+        }
+        doc.execute("text.edit.preedit", json!({ "text": "" })).unwrap();
+        assert_eq!(selected(&doc), (0, 7), "what was selected is, and nothing of theirs");
+        doc.execute("text.edit.end", json!({})).unwrap();
+        assert_eq!(characters(&doc, &id), if theirs { "one two!" } else { "one two" });
+        assert_eq!((steps(&doc, "person"), doc.state_json().unwrap()), (before, other.state_json().unwrap()));
+        assert_eq!(doc.dirty(), theirs);
+        // Accepted, it is written over the selection, as typing is.
+        doc.execute("text.edit.begin", json!({ "id": id })).unwrap();
+        doc.execute("text.edit.preedit", json!({ "text": "wen" })).unwrap();
+        KitTools::text(&mut doc, "\u{6587}", 1.0).unwrap();
+        assert_eq!(characters(&doc, &id), "\u{6587}");
     }
 }
 
