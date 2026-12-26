@@ -18,6 +18,8 @@ const enUS: Record<string, string> = {
   'drop.document': 'Open {name} from Kition: a document dropped here is not opened in this one',
   'drop.unsupported': '{name} is not an image or SVG this editor can import',
   'asset.unavailable': 'Images can’t be added here: this app keeps no attachments for the design',
+  'asset.notKept': 'The design was not saved: it has images, and this app keeps no attachments',
+  'asset.missing': 'The design was not saved: one of its images has not loaded. Try again once it shows',
   'file.saveAsDesign': 'Save as Kition design',
   'file.savedAsDesign': 'Saved as {name}',
 }
@@ -36,6 +38,8 @@ const zhCN: Record<string, string> = {
   'drop.document': '请从 Kition 打开 {name}：拖到这里的文档不会在当前文档中打开',
   'drop.unsupported': '{name} 不是此编辑器能导入的图片或 SVG',
   'asset.unavailable': '无法在这里添加图片：此应用不为设计保存附件',
+  'asset.notKept': '设计未保存：其中有图片，而此应用不保存附件',
+  'asset.missing': '设计未保存：有一张图片尚未加载，请等它显示后再试',
   'file.saveAsDesign': '另存为 Kition 设计',
   'file.savedAsDesign': '已另存为 {name}',
 }

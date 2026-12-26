@@ -27,7 +27,7 @@ import {
 import manifest from '../../kit.json'
 import { useCommentOptions, type ListedThread } from './comments/options'
 import { DesignAssets } from './kit/assets'
-import { hostAssetStore } from './kit/hostAssets'
+import { designAssetEngine, hostAssetStore } from './kit/hostAssets'
 import { useDesignViewState } from './kit/viewState'
 import { agentLeaseScope, useDesignLeases } from './kit/leases'
 import { engineManifest } from './engine'
@@ -78,12 +78,7 @@ export function App({ host, strings }: { host: HostConnection; strings: DesignSt
   const designAssets = useMemo(() => {
     const doc = session.doc
     return doc
-      ? new DesignAssets(hostAssetStore(host), {
-          assets: async () => JSON.parse(await doc.invoke<string>('assets')) as Array<{ asset: string; mime: string }>,
-          bytes: (ref) => doc.invoke<Uint8Array>('assetBytes', ref),
-          wanted: async () => JSON.parse(await doc.invoke<string>('wantedAssets')) as string[],
-          give: (ref, bytes) => doc.invoke<boolean>('addAsset', ref, bytes),
-        })
+      ? new DesignAssets(hostAssetStore(host), designAssetEngine((method, ...args) => doc.invoke(method, ...args)))
       : null
   }, [host, session.doc])
   const settleTool = session.tool
@@ -153,15 +148,15 @@ export function App({ host, strings }: { host: HostConnection; strings: DesignSt
     initial: 'move',
     hostTools: HOST_TOOLS,
     onDialog: (name, params) => dispatchUiRequests([{ kind: name, data: params }]),
-  // What the engine has to say (a part of the file it could not read, a click that failed).
-  useEffect(() => {
-    if (engineTools.status) toast.info(engineTools.status)
-  }, [engineTools.status])
     // The engine's overlays in the upstream editor's style (canvas/engineOverlays.ts).
     overlayStyle: DESIGN_OVERLAY_STYLE,
     drawOverlay: drawDesignOverlay,
     keepsDragSamples,
   })
+  // What the engine has to say (a part of the file it could not read, a click that failed).
+  useEffect(() => {
+    if (engineTools.status) toast.info(engineTools.status)
+  }, [engineTools.status])
   // The shared read-only canvas runs the hand. Select-to-inspect uses only a hit test and
   // selection commands. Neither viewer tool selects an engine editing tool.
   const [viewerTool, setViewerTool] = useState('move')

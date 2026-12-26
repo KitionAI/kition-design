@@ -15,7 +15,7 @@ import { openVersionHistory } from '../dev/store'
 import { TOGGLES, VIEWER_COMMANDS, kitId } from './catalog'
 import { openContextMenu } from './contextMenuStore'
 import { own } from './strings'
-import { keepPlacedImage } from '../kit/hostAssets'
+import { keepDesignImages, keepPlacedImage } from '../kit/hostAssets'
 import { SAVE_AS_DESIGN, saveAsDesign } from './saveAsDesign'
 
 let current: DesignKit | null = null
@@ -131,6 +131,7 @@ async function saveImportedAsDesign(designKit: DesignKit) {
     const written = await saveAsDesign(
       {
         path: host.init.document.path,
+        keepImages: () => keepDesignImages(designKit),
         write: (path, bytes) => host.exportFile(path, bytes),
         open: (path) => host.peer.request('host/open', { link: { path }, placement: 'tab' }),
       },

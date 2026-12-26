@@ -28,6 +28,8 @@ export function designPath(path: string) {
 /** The host side of saving: write the file, then open it in this tab. */
 export type SaveAsHost = {
   path: string
+  /** Keeps every image the design names in the host's store; fails, with the reason, when it cannot keep one. */
+  keepImages: () => Promise<void>
   /** Writes `bytes` at `path` (or a free name beside it); answers the path written. */
   write: (path: string, bytes: Uint8Array) => Promise<string>
   /** Asks the host to open `path` (workspace path, leading `/`) in this tab. */
@@ -36,9 +38,11 @@ export type SaveAsHost = {
 
 /**
  * Writes the native file the engine gives (`bytes`) beside the imported one and opens it in this
- * tab. Answers the path written.
+ * tab. The file names its images and holds none, so it is written once the host keeps them all.
+ * Answers the path written.
  */
 export async function saveAsDesign(host: SaveAsHost, bytes: Uint8Array): Promise<string> {
+  await host.keepImages()
   const written = await host.write(designPath(host.path), bytes)
   await host.open(`/${written.replace(/^\/+/, '')}`).catch(() => undefined)
   return written

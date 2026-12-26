@@ -241,7 +241,7 @@ features:
     status: has
     paths: [crates/kdm/kdm-model/src/asset.rs, crates/kdm/kdm-model/src/write.rs, crates/kdm/kdm-model/src/read.rs, crates/kdm/kdm-model/src/session.rs, crates/formats/format/src/lib.rs, crates/formats/format/src/library.rs, crates/formats/format/src/asset_tests.rs, bindings/wasm/src/collab.rs, bindings/wasm/tests/collab.rs, web/src/kit/assets.ts, web/src/kit/hostAssets.ts, web/src/kit/assets.test.mjs]
     gap: "The headless executable reads no host asset store yet: a design it opens draws its images as empty until an editor hands their bytes over."
-    cases: [design.file.assets/no-image-bytes, design.file.assets/references-travel, design.file.assets/host-store]
+    cases: [design.file.assets/no-image-bytes, design.file.assets/references-travel, design.file.assets/host-store, regressions/issue-save-as-design-pictures]
     since: "2026-12-03"
   - id: design.collab.containers
     title: "A design's containers (schema 1: Node.text with marks, Paint and Effect objects with their bindings, one ballot key per voter); who has read a thread is not replicated"

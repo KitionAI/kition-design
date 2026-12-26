@@ -1,7 +1,7 @@
 // The design's images in the host's asset store (G3, the kit asset standard K1, K2, K4).
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { DesignAssets, ImagesUnavailable, keepImage } from './assets.ts'
+import { DesignAssets, ImagesUnavailable, keepImage, keepImages } from './assets.ts'
 
 const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 1, 2, 3])
 const ref = (n) => `kition-asset:${String(n).repeat(64).slice(0, 64)}`
@@ -53,4 +53,26 @@ test('the design keeps its images in the host store and the engine is handed the
   assert(stored.has(ref(3)), 'the image only the engine held is kept in the host store')
   assert.deepEqual(given, [ref(7)], 'the image the engine lacked was handed over')
   assert.equal(await assets.sync(), false, 'nothing more to do')
+})
+
+// For a file that is opened from the host's store (regressions/issue-save-as-design-pictures).
+test('every image the design names is kept, or the reason one is not comes back', async () => {
+  const notices = { unavailable: 'no attachments here', missing: 'an image has not loaded' }
+  const engine = (...held) => ({
+    assets: async () => [3, 7].map((n) => ({ asset: ref(n), mime: 'image/png' })),
+    bytes: async (r) => new Uint8Array(held.find((n) => ref(n) === r) ?? 0),
+  })
+  const all = host()
+  await keepImages(all.store, engine(3, 7), notices)
+  assert.deepEqual([...all.stored.keys()], [ref(3), ref(7)])
+  // One the engine lacks is the host's already, or the design would lose it.
+  const some = host()
+  await assert.rejects(keepImages(some.store, engine(3), notices), /an image has not loaded/)
+  some.stored.set(ref(7), { bytes: new ArrayBuffer(7), mime: 'image/png' })
+  await keepImages(some.store, engine(3), notices)
+  // The host's own reason, and a host that keeps none.
+  const full = { ...host().store, put: async () => { throw new Error('the folder is full') } }
+  await assert.rejects(keepImages(full, engine(3, 7), notices), /the folder is full/)
+  await assert.rejects(keepImages(host(false).store, engine(3, 7), notices), (error) => error instanceof ImagesUnavailable && error.message === 'no attachments here')
+  await keepImages(host(false).store, { assets: async () => [], bytes: async () => new Uint8Array() }, notices)
 })

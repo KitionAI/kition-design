@@ -9,6 +9,8 @@
  *   ([`ImagesUnavailable`]): the bytes never go into the file instead (K1, K4).
  * - Every image the design names is kept in the host's store once ([`DesignAssets.sync`]), so one
  *   an import brought (a `.fig` with its images) reaches other people and later sessions too.
+ * - A file written for another tab (Save as Kition design) waits for all of them, and is not
+ *   written without one ([`keepImages`]).
  * - The engine draws images itself, so it is handed the bytes of those it names and lacks (a
  *   collaborator's image, a design opened from its file), read from the host (`wantedAssets`, then
  *   `addAsset`; not an edit) (K2).
@@ -65,6 +67,20 @@ export async function keepImage(store: AssetStore, bytes: Uint8Array, unavailabl
   const ref = await store.put(bytes, imageMime(bytes), name)
   if (!ref) throw new ImagesUnavailable(unavailable)
   return ref
+}
+
+/**
+ * Keeps every image the design names in the host's store, for a file of it that is opened from
+ * there. Fails with the host's reason when it refuses one, with `unavailable` where it keeps no
+ * assets, and with `missing` when neither the engine nor the host has the bytes of one.
+ */
+export async function keepImages(store: AssetStore, engine: Pick<AssetEngine, 'assets' | 'bytes'>, notices: { unavailable: string; missing: string }): Promise<void> {
+  for (const { asset: ref, mime } of await engine.assets()) {
+    if (!store.keeps()) throw new ImagesUnavailable(notices.unavailable)
+    const bytes = await engine.bytes(ref)
+    const kept = bytes.byteLength ? (await store.put(bytes, mime)) === ref : (await store.get(ref)) !== null
+    if (!kept) throw new Error(notices.missing)
+  }
 }
 
 /**
