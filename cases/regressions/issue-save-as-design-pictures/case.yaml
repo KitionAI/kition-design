@@ -4,7 +4,8 @@ feature: design.file.assets
 intent: >-
   Save as Kition design writes the file once the host keeps every image it names, and fails with
   the reason when one is not kept: the file holds no image bytes, and one written before them
-  opened without its images.
+  opened without its images. The images are those of the file written, also when the design changes
+  meanwhile, and one the host has is not sent again.
 layer: gate
 dimension: data-safety
 source:

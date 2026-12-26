@@ -9,8 +9,9 @@
  *   ([`ImagesUnavailable`]): the bytes never go into the file instead (K1, K4).
  * - Every image the design names is kept in the host's store once ([`DesignAssets.sync`]), so one
  *   an import brought (a `.fig` with its images) reaches other people and later sessions too.
- * - A file written for another tab (Save as Kition design) waits for all of them, and is not
- *   written without one ([`keepImages`]).
+ * - A file written for another tab (Save as Kition design) waits for all it names, and is not
+ *   written without one ([`DesignAssets.keepAll`]); what was sent, or is on its way, is not sent
+ *   again for it.
  * - The engine draws images itself, so it is handed the bytes of those it names and lacks (a
  *   collaborator's image, a design opened from its file), read from the host (`wantedAssets`, then
  *   `addAsset`; not an edit) (K2).
@@ -25,10 +26,13 @@ export type AssetStore = {
   get(ref: string): Promise<{ bytes: ArrayBuffer; mime: string } | null>
 }
 
+/** An image as the engine lists it: its reference and its type. */
+export type DesignImage = { asset: string; mime: string }
+
 /** The engine's asset members. */
 export type AssetEngine = {
-  /** `[{asset, mime}]`: every image the design names (`asset` its reference). */
-  assets(): Promise<Array<{ asset: string; mime: string }>>
+  /** Every image the design names. */
+  assets(): Promise<DesignImage[]>
   /** The bytes of one, when the engine holds them (else empty). */
   bytes(ref: string): Promise<Uint8Array>
   /** The references of the images it names and lacks. */
@@ -70,25 +74,13 @@ export async function keepImage(store: AssetStore, bytes: Uint8Array, unavailabl
 }
 
 /**
- * Keeps every image the design names in the host's store, for a file of it that is opened from
- * there. Fails with the host's reason when it refuses one, with `unavailable` where it keeps no
- * assets, and with `missing` when neither the engine nor the host has the bytes of one.
- */
-export async function keepImages(store: AssetStore, engine: Pick<AssetEngine, 'assets' | 'bytes'>, notices: { unavailable: string; missing: string }): Promise<void> {
-  for (const { asset: ref, mime } of await engine.assets()) {
-    if (!store.keeps()) throw new ImagesUnavailable(notices.unavailable)
-    const bytes = await engine.bytes(ref)
-    const kept = bytes.byteLength ? (await store.put(bytes, mime)) === ref : (await store.get(ref)) !== null
-    if (!kept) throw new Error(notices.missing)
-  }
-}
-
-/**
  * Keeps the design's images in the host's store and hands the engine the ones it lacks. One `sync`
  * runs at a time; a call made meanwhile runs once more after it.
  */
 export class DesignAssets {
   private readonly kept = new Set<string>()
+  /** The images on their way to the host's store. */
+  private readonly sending = new Map<string, Promise<boolean>>()
   private running: Promise<boolean> | null = null
   private again = false
   private readonly store: AssetStore
@@ -124,13 +116,56 @@ export class DesignAssets {
     this.kept.add(ref)
   }
 
+  /**
+   * Keeps `images` in the host's store, for a file that names them and is opened from there. Fails
+   * when the host does not have one: with its reason when it refused it, with `unavailable` where
+   * it keeps no assets, and with `missing` when the engine lacks the bytes too.
+   */
+  async keepAll(images: DesignImage[], notices: { unavailable: string; missing: string }): Promise<void> {
+    for (const { asset: ref, mime } of images) {
+      if (this.kept.has(ref)) continue
+      const keeps = this.store.keeps()
+      if (keeps && (await this.send(ref, mime))) continue
+      if (await this.holds(ref)) continue
+      throw keeps ? new Error(notices.missing) : new ImagesUnavailable(notices.unavailable)
+    }
+  }
+
+  /** Sends an image to the host's store, once for all who ask meanwhile: whether the host has it. */
+  private send(ref: string, mime: string): Promise<boolean> {
+    let sending = this.sending.get(ref)
+    if (!sending) {
+      sending = this.upload(ref, mime).finally(() => this.sending.delete(ref))
+      this.sending.set(ref, sending)
+    }
+    return sending
+  }
+
+  private async upload(ref: string, mime: string): Promise<boolean> {
+    const bytes = await this.engine.bytes(ref)
+    if (!bytes.byteLength) return false
+    try {
+      if ((await this.store.put(bytes, mime)) !== ref) return false
+    } catch (refusal) {
+      // A host that takes no more may have this one.
+      if (!(await this.holds(ref))) throw refusal
+    }
+    this.kept.add(ref)
+    return true
+  }
+
+  /** Whether the host's store has the image. */
+  private async holds(ref: string): Promise<boolean> {
+    if ((await this.store.get(ref).catch(() => null)) === null) return false
+    this.kept.add(ref)
+    return true
+  }
+
   private async once(): Promise<boolean> {
     if (!this.store.keeps()) return false
     for (const { asset: ref, mime } of await this.engine.assets().catch(() => [])) {
       if (this.kept.has(ref)) continue
-      const bytes = await this.engine.bytes(ref).catch(() => new Uint8Array())
-      if (!bytes.byteLength) continue
-      if ((await this.store.put(bytes, mime).catch(() => null)) === ref) this.kept.add(ref)
+      await this.send(ref, mime).catch(() => false)
     }
     let took = false
     for (const ref of await this.engine.wanted().catch(() => [] as string[])) {

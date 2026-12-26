@@ -963,6 +963,12 @@ impl DesignDocument {
         self.save(name)
     }
 
+    /// The design as a `.kdesign` for another place: the document and its saved state stay as they
+    /// are.
+    pub fn copy_file(&self) -> Result<Vec<u8>, String> {
+        kition_design_engine::cmd::file::copy_bytes(self.ds()?).map_err(engine_error)
+    }
+
     /// `query(name, params)`: the editor's panels' answers ([`query`]).
     pub fn query(&self, name: &str, params: &Value) -> Result<Value, String> {
         query::query(self, name, params)
@@ -1094,7 +1100,7 @@ pub mod web {
         /// The design as a `.kdesign` file, for Save as Kition design of an imported file (`.fig`,
         /// `.sketch`): the native bytes; the document and its saved state stay as they are.
         pub fn native_file(&mut self) -> Result<Vec<u8>, JsError> {
-            self.0.save_file(None).map_err(error)
+            self.0.copy_file().map_err(error)
         }
 
         #[wasm_bindgen(js_name = lendLibrary)]

@@ -530,6 +530,11 @@ impl DocState {
         Ok((entries, encoded))
     }
 
+    /// What the last file encoded holds.
+    pub(crate) fn last_encoded(&self) -> Option<Encoded> {
+        self.link.encoded.lock().ok().and_then(|last| last.clone())
+    }
+
     /// Remembers what the last file encoded holds.
     pub(crate) fn note_encoded(&self, encoded: Option<Encoded>) {
         if let Ok(mut last) = self.link.encoded.lock() {

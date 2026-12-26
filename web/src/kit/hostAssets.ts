@@ -2,10 +2,9 @@
  * The host's asset store for the design's images (`kit/assets.ts`): the SDK's `putAsset` and
  * `getAsset` over the editor's host connection.
  */
-import { getAsset, hostKeepsAssets, putAsset, type HostConnection } from '@kition/sdk/editor'
+import { getAsset, hostKeepsAssets, putAsset, type HostConnection, type KitEngine } from '@kition/sdk/editor'
 import { toast } from '@kition/tessera/ui'
-import { keepImage, keepImages, type AssetEngine, type AssetStore } from './assets'
-import type { DesignKit } from './context'
+import { DesignAssets, keepImage, type AssetStore, type DesignImage } from './assets'
 import { own } from '../menus/strings'
 
 /** The host's asset services as an `AssetStore`. */
@@ -13,20 +12,24 @@ export function hostAssetStore(host: HostConnection): AssetStore {
   return { keeps: () => hostKeepsAssets(host), put: (bytes, mime, name) => putAsset(host, bytes, mime, name), get: (ref) => getAsset(host, ref) }
 }
 
-/** The engine's asset members, through the open document's `invoke`. */
-export function designAssetEngine(invoke: <R>(method: string, ...args: unknown[]) => Promise<R>): AssetEngine {
-  return {
-    assets: async () => JSON.parse(await invoke<string>('assets')) as Array<{ asset: string; mime: string }>,
-    bytes: (ref) => invoke<Uint8Array>('assetBytes', ref),
-    wanted: async () => JSON.parse(await invoke<string>('wantedAssets')) as string[],
-    give: (ref, bytes) => invoke<boolean>('addAsset', ref, bytes),
-  }
-}
+const documents = new WeakMap<object, DesignAssets>()
 
-/** Keeps every image the design names in the host's store, for the file written of it (`keepImages`). */
-export function keepDesignImages(designKit: Pick<DesignKit, 'editor' | 'invoke' | 'strings'>): Promise<void> {
-  const notices = { unavailable: own(designKit, 'asset.notKept'), missing: own(designKit, 'asset.missing') }
-  return keepImages(hostAssetStore(designKit.editor.host), designAssetEngine(designKit.invoke), notices)
+/**
+ * The images of the engine's document `doc` in the host's store. One for all who ask, so what the
+ * background kept, or is sending, a save does not send again.
+ */
+export function documentAssets(host: HostConnection, doc: Pick<KitEngine, 'invoke'>): DesignAssets {
+  let assets = documents.get(doc)
+  if (!assets) {
+    assets = new DesignAssets(hostAssetStore(host), {
+      assets: async () => JSON.parse(await doc.invoke<string>('assets')) as DesignImage[],
+      bytes: (ref) => doc.invoke<Uint8Array>('assetBytes', ref),
+      wanted: async () => JSON.parse(await doc.invoke<string>('wantedAssets')) as string[],
+      give: (ref, bytes) => doc.invoke<boolean>('addAsset', ref, bytes),
+    })
+    documents.set(doc, assets)
+  }
+  return assets
 }
 
 /**

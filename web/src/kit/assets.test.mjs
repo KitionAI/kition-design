@@ -1,7 +1,7 @@
 // The design's images in the host's asset store (G3, the kit asset standard K1, K2, K4).
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { DesignAssets, ImagesUnavailable, keepImage, keepImages } from './assets.ts'
+import { DesignAssets, ImagesUnavailable, keepImage } from './assets.ts'
 
 const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 1, 2, 3])
 const ref = (n) => `kition-asset:${String(n).repeat(64).slice(0, 64)}`
@@ -56,23 +56,55 @@ test('the design keeps its images in the host store and the engine is handed the
 })
 
 // For a file that is opened from the host's store (regressions/issue-save-as-design-pictures).
-test('every image the design names is kept, or the reason one is not comes back', async () => {
-  const notices = { unavailable: 'no attachments here', missing: 'an image has not loaded' }
-  const engine = (...held) => ({
-    assets: async () => [3, 7].map((n) => ({ asset: ref(n), mime: 'image/png' })),
-    bytes: async (r) => new Uint8Array(held.find((n) => ref(n) === r) ?? 0),
-  })
+const notices = { unavailable: 'no attachments here', missing: 'an image has not loaded' }
+const named = (...sizes) => sizes.map((n) => ({ asset: ref(n), mime: 'image/png' }))
+const holding = (...sizes) => ({
+  assets: async () => named(3, 7),
+  bytes: async (r) => new Uint8Array(sizes.find((n) => ref(n) === r) ?? 0),
+  wanted: async () => [],
+  give: async () => false,
+})
+
+test('every image a file names is kept, or the reason one is not comes back', async () => {
   const all = host()
-  await keepImages(all.store, engine(3, 7), notices)
+  await new DesignAssets(all.store, holding(3, 7)).keepAll(named(3, 7), notices)
   assert.deepEqual([...all.stored.keys()], [ref(3), ref(7)])
-  // One the engine lacks is the host's already, or the design would lose it.
+  // One the engine lacks is the host's already, or the file would open without it.
   const some = host()
-  await assert.rejects(keepImages(some.store, engine(3), notices), /an image has not loaded/)
+  await assert.rejects(new DesignAssets(some.store, holding(3)).keepAll(named(3, 7), notices), /an image has not loaded/)
   some.stored.set(ref(7), { bytes: new ArrayBuffer(7), mime: 'image/png' })
-  await keepImages(some.store, engine(3), notices)
+  await new DesignAssets(some.store, holding(3)).keepAll(named(3, 7), notices)
   // The host's own reason, and a host that keeps none.
   const full = { ...host().store, put: async () => { throw new Error('the folder is full') } }
-  await assert.rejects(keepImages(full, engine(3, 7), notices), /the folder is full/)
-  await assert.rejects(keepImages(host(false).store, engine(3, 7), notices), (error) => error instanceof ImagesUnavailable && error.message === 'no attachments here')
-  await keepImages(host(false).store, { assets: async () => [], bytes: async () => new Uint8Array() }, notices)
+  await assert.rejects(new DesignAssets(full, holding(3, 7)).keepAll(named(3, 7), notices), /the folder is full/)
+  await assert.rejects(new DesignAssets(host(false).store, holding(3, 7)).keepAll(named(3, 7), notices), (error) => error instanceof ImagesUnavailable && error.message === 'no attachments here')
+  await new DesignAssets(host(false).store, holding()).keepAll([], notices)
+})
+
+test('an image the host has is not sent again, and one on its way is waited for', async () => {
+  const { store, puts } = host()
+  let arrive
+  const slow = { ...store, put: async (bytes, mime) => { await new Promise((resolve) => { arrive = resolve }); return store.put(bytes, mime) } }
+  const assets = new DesignAssets(slow, holding(3))
+  const background = assets.sync()
+  await new Promise((resolve) => setTimeout(resolve, 0))
+  let kept = false
+  const keeping = assets.keepAll(named(3), notices).then(() => { kept = true })
+  await new Promise((resolve) => setTimeout(resolve, 0))
+  assert.equal(kept, false, 'not before the upload under way is done')
+  arrive()
+  await Promise.all([background, keeping])
+  await assets.keepAll(named(3), notices)
+  assert.deepEqual(puts, ['image/png'], 'sent once')
+})
+
+test('a refused upload is no reason to stop when the host has the image', async () => {
+  const { store, stored } = host()
+  let sent = 0
+  const full = { ...store, put: async () => { sent += 1; throw new Error('the folder is full') } }
+  stored.set(ref(3), { bytes: new ArrayBuffer(3), mime: 'image/png' })
+  const assets = new DesignAssets(full, holding(3))
+  await assets.keepAll(named(3), notices)
+  await assets.keepAll(named(3), notices)
+  assert.equal(sent, 1, 'and it is known to be there from then on')
 })

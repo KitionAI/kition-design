@@ -26,8 +26,7 @@ import {
 } from '@kition/sdk/editor'
 import manifest from '../../kit.json'
 import { useCommentOptions, type ListedThread } from './comments/options'
-import { DesignAssets } from './kit/assets'
-import { designAssetEngine, hostAssetStore } from './kit/hostAssets'
+import { documentAssets } from './kit/hostAssets'
 import { useDesignViewState } from './kit/viewState'
 import { agentLeaseScope, useDesignLeases } from './kit/leases'
 import { engineManifest } from './engine'
@@ -75,12 +74,7 @@ export function App({ host, strings }: { host: HostConnection; strings: DesignSt
   const base = useKitEditorState(session, host, strings.t, 'design', strings.phrase, undefined, { report })
   // The design's images in the host's asset store (kit/assets.ts): kept there once, and the engine
   // handed the bytes of those it names and lacks, at open and after every change.
-  const designAssets = useMemo(() => {
-    const doc = session.doc
-    return doc
-      ? new DesignAssets(hostAssetStore(host), designAssetEngine((method, ...args) => doc.invoke(method, ...args)))
-      : null
-  }, [host, session.doc])
+  const designAssets = useMemo(() => (session.doc ? documentAssets(host, session.doc) : null), [host, session.doc])
   const settleTool = session.tool
   useEffect(() => {
     if (!designAssets) return

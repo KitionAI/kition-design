@@ -336,8 +336,7 @@ impl DocState {
     /// file holds is saved, and what was edited since it was encoded is not. A document never
     /// encoded is saved as committed.
     pub fn mark_saved(&mut self) {
-        let encoded = self.link.encoded.lock().ok().and_then(|last| last.clone());
-        match encoded {
+        match self.last_encoded() {
             Some(encoded) => self.saved_as(encoded),
             None => self.saved_doc = self.committed(),
         }

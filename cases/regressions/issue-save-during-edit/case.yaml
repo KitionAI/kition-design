@@ -16,6 +16,7 @@ steps:
   - cargo-test: { package: kition-design-kit, test: save_during_edit, filter: text_typed_before_a_save_is_in_the_next_one }
   - cargo-test: { package: kition-design-kit, test: save_during_edit, filter: a_gesture_held_during_a_save_is_unsaved_until_it_is_written }
   - cargo-test: { package: kition-design-kit, test: save_during_edit, filter: what_is_done_while_the_host_writes_the_file_is_unsaved }
+  - cargo-test: { package: kition-design-kit, test: save_during_edit, filter: a_copy_made_while_the_host_writes_the_file_counts_for_nothing }
   - cargo-test: { package: kition-design-kit, test: save_during_edit, filter: an_edit_that_changed_nothing_is_saved }
   - cargo-test: { package: kition-design-kit, test: save_during_edit, filter: a_picture_arriving_during_an_edit_keeps_the_typing }
   - cargo-test: { package: kition-design-kit, test: save_during_edit, filter: a_picture_arriving_while_a_new_text_is_typed_keeps_the_text }

@@ -34,7 +34,7 @@ pub use open::MAX_RECENT;
 use open::append_pages;
 use open::{import, open, open_recent};
 pub(crate) use save::save_ends_preview;
-pub use save::{FileSnapshot, file_bytes, thumbnail};
+pub use save::{FileSnapshot, copy_bytes, file_bytes, thumbnail};
 use save::{color_profile, mark_saved, save, save_as};
 #[cfg(test)]
 pub(crate) use version::saved_version;

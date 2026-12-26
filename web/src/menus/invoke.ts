@@ -15,8 +15,8 @@ import { openVersionHistory } from '../dev/store'
 import { TOGGLES, VIEWER_COMMANDS, kitId } from './catalog'
 import { openContextMenu } from './contextMenuStore'
 import { own } from './strings'
-import { keepDesignImages, keepPlacedImage } from '../kit/hostAssets'
-import { SAVE_AS_DESIGN, saveAsDesign } from './saveAsDesign'
+import { documentAssets, keepPlacedImage } from '../kit/hostAssets'
+import { SAVE_AS_DESIGN, saveImported } from './saveAsDesign'
 
 let current: DesignKit | null = null
 
@@ -125,18 +125,19 @@ const ask = (kind: string, data: Record<string, unknown> = {}) => dispatchUiRequ
  */
 async function saveImportedAsDesign(designKit: DesignKit) {
   const { host } = designKit.editor
+  const notices = { unavailable: own(designKit, 'asset.notKept'), missing: own(designKit, 'asset.missing') }
   try {
-    const bytes = await designKit.invoke<Uint8Array>('nativeFile')
-    if (!bytes?.byteLength) throw new Error('the design was not written')
-    const written = await saveAsDesign(
-      {
-        path: host.init.document.path,
-        keepImages: () => keepDesignImages(designKit),
-        write: (path, bytes) => host.exportFile(path, bytes),
-        open: (path) => host.peer.request('host/open', { link: { path }, placement: 'tab' }),
+    const written = await saveImported({
+      // The editor's newest state: another document may be open since the row was chosen.
+      design: () => {
+        const { doc } = current ?? designKit
+        return doc && { doc, path: host.init.document.path }
       },
-      bytes,
-    )
+      changed: own(designKit, 'file.changedMeanwhile'),
+      keepImages: (doc, images) => documentAssets(host, doc).keepAll(images, notices),
+      write: (path, bytes) => host.exportFile(path, bytes),
+      open: (path) => host.peer.request('host/open', { link: { path }, placement: 'tab' }),
+    })
     toast.success(own(designKit, 'file.savedAsDesign', { name: written.slice(written.lastIndexOf('/') + 1) }))
   } catch (error) {
     toast.error(error instanceof Error ? error.message : String(error))

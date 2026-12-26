@@ -147,6 +147,19 @@ fn what_is_done_while_the_host_writes_the_file_is_unsaved() {
     assert!(!doc.dirty(), "back to what the file holds");
 }
 
+/// A copy made for another place (Save as Kition design) is no save of the document.
+#[test]
+fn a_copy_made_while_the_host_writes_the_file_counts_for_nothing() {
+    let (mut doc, _) = design();
+    let shape = rect(&mut doc, 40.0);
+    doc.save_file(None).unwrap();
+    doc.execute("node.set", json!({ "ids": [shape], "props": { "x": 90.0 } })).unwrap();
+    let copy = doc.copy_file().unwrap();
+    assert_eq!(x_of(&DesignDocument::open(NAME, &copy).unwrap(), &shape), 90.0);
+    doc.mark_saved();
+    assert!(doc.dirty(), "the file the host wrote was made before the change");
+}
+
 /// An edit that is open but changed nothing leaves a saved design saved.
 #[test]
 fn an_edit_that_changed_nothing_is_saved() {

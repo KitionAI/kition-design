@@ -25,6 +25,15 @@ pub fn file_bytes(ds: &DocState) -> Result<Vec<u8>> {
     FileSnapshot::of(ds)?.encode()
 }
 
+/// [`file_bytes`] for a copy elsewhere: what the document's own file holds, once a save under way is
+/// written, stays what that save encoded ([`DocState::mark_saved`]).
+pub fn copy_bytes(ds: &DocState) -> Result<Vec<u8>> {
+    let own = ds.last_encoded();
+    let bytes = file_bytes(ds);
+    ds.note_encoded(own);
+    bytes
+}
+
 /// A document's file as it is at one moment, so the slow part of saving it (the encoding) can run
 /// on another thread while editing goes on: [`encode`](Self::encode) there, then
 /// [`save`](Self::save) the bytes back on the session's thread.

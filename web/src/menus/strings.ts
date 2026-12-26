@@ -20,6 +20,7 @@ const enUS: Record<string, string> = {
   'asset.unavailable': 'Images can’t be added here: this app keeps no attachments for the design',
   'asset.notKept': 'The design was not saved: it has images, and this app keeps no attachments',
   'asset.missing': 'The design was not saved: one of its images has not loaded. Try again once it shows',
+  'file.changedMeanwhile': 'The design was not saved: it was changed at the same time. Try again',
   'file.saveAsDesign': 'Save as Kition design',
   'file.savedAsDesign': 'Saved as {name}',
 }
@@ -40,6 +41,7 @@ const zhCN: Record<string, string> = {
   'asset.unavailable': '无法在这里添加图片：此应用不为设计保存附件',
   'asset.notKept': '设计未保存：其中有图片，而此应用不保存附件',
   'asset.missing': '设计未保存：有一张图片尚未加载，请等它显示后再试',
+  'file.changedMeanwhile': '设计未保存：保存的同时它又有了改动，请重试',
   'file.saveAsDesign': '另存为 Kition 设计',
   'file.savedAsDesign': '已另存为 {name}',
 }
