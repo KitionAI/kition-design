@@ -255,8 +255,10 @@ impl DocState {
     }
 
     /// Takes the parts of the file that are not the KDM state's from `fresh`, the same file read
-    /// again: the file stamp.
+    /// again: the entries kept from it, whether it is a package, and the file stamp.
     pub(crate) fn take_file_parts(&mut self, fresh: &Self) {
+        self.kept_entries.clone_from(&fresh.kept_entries);
+        self.package = fresh.package;
         self.on_disk.clone_from(&fresh.on_disk);
     }
 
@@ -309,9 +311,9 @@ impl DocState {
         self.text_edit = None;
         self.vector_edit = None;
         self.interaction = None;
+        self.keep_page();
         self.clean_selection();
         self.revision += 1;
-        self.keep_page();
         true
     }
 
@@ -321,8 +323,6 @@ impl DocState {
         self
     }
 
-    pub fn mark_saved(&mut self) {
-        self.saved_doc = self.committed();
     /// The first page when the document lost the page shown (a collaborator deleted it).
     pub(crate) fn keep_page(&mut self) {
         if !self.doc.pages.contains(&self.page)
@@ -333,6 +333,8 @@ impl DocState {
     }
 
     /// The file holds the document as committed: an edit still open stays unsaved.
+    pub fn mark_saved(&mut self) {
+        self.saved_doc = self.committed();
         self.saved_kdm_state();
     }
 

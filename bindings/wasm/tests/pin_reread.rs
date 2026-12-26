@@ -94,3 +94,40 @@ fn a_planning_copy_restores_the_editor_state_it_was_made_with() {
     copy.execute("edit.delete", json!({"ids":[a]})).unwrap();
     assert_eq!(x_of(&live, &a), 20.0, "the copy is isolated");
 }
+
+/// `file` with its entries outside the design changed by `change`, as another program writes them.
+fn with_entries(file: &[u8], change: impl FnOnce(&mut Vec<(String, Vec<u8>)>)) -> Vec<u8> {
+    let mut parts = kition_design_format::container::read(file).unwrap();
+    change(&mut parts.extra);
+    kition_design_format::container::write(&parts).unwrap()
+}
+
+/// What another program's save of the file holds beside the design (entries this build does not
+/// know, a package's pictures) is in the file this design saves next
+/// (regressions/issue-reread-file-parts).
+#[test]
+fn the_file_read_again_brings_its_other_entries_and_its_packaging() {
+    let mut png = Vec::new();
+    image::RgbaImage::from_pixel(2, 2, image::Rgba([10, 20, 30, 255]))
+        .write_to(&mut std::io::Cursor::new(&mut png), image::ImageFormat::Png)
+        .unwrap();
+    let packed = format!("assets/{}", kition_design_format::image_hash(&png));
+    let mut made = DesignDocument::create(FILE, 800, 600).unwrap();
+    let data = base64::Engine::encode(&base64::engine::general_purpose::STANDARD, &png);
+    made.execute("image.place", json!({ "name": "p.png", "data": data })).unwrap();
+    let file = with_entries(&made.save_file(None).unwrap(), |extra| extra.push(("notes/old.txt".into(), b"old".to_vec())));
+    let mut live = DesignDocument::open(FILE, &file).unwrap();
+    // The other program drops one entry, adds another and carries the picture's bytes.
+    let elsewhere = with_entries(&file, |extra| {
+        extra.retain(|(name, _)| name != "notes/old.txt");
+        extra.push(("notes/new.txt".into(), b"new".to_vec()));
+        extra.push((packed.clone(), png.clone()));
+    });
+    assert!(live.reconcile_reread(&DesignDocument::open(FILE, &elsewhere).unwrap()).unwrap());
+    live.execute("shape.rectangle", json!({ "x": 20, "y": 20, "width": 40, "height": 40 })).unwrap();
+    let saved = kition_design_format::container::read(&live.save_file(None).unwrap()).unwrap().extra;
+    let entry = |name: &str| saved.iter().find(|(n, _)| n == name).map(|(_, bytes)| bytes.as_slice());
+    assert_eq!(entry("notes/new.txt"), Some(&b"new"[..]), "the entry it added stays");
+    assert_eq!(entry("notes/old.txt"), None, "the entry it dropped stays dropped");
+    assert_eq!(entry(&packed), Some(png.as_slice()), "a package stays one");
+}

@@ -1,0 +1,18 @@
+format: 1
+id: regressions/issue-reread-file-parts
+feature: design.file.content-only
+intent: >-
+  A design read again after another program saved its file takes that file's other entries and its
+  packaging too: the next save wrote the old ones back.
+layer: gate
+dimension: data-safety
+source:
+  kind: issue
+  from: a design another program saved while it was open (2026-12-25)
+  license: owned
+input: []
+steps:
+  - cargo-test: { package: kition-design-kit, test: pin_reread, filter: the_file_read_again_brings_its_other_entries_and_its_packaging }
+expected:
+  - { actual: "out:cargo-test", compare: exit, value: 0 }
+since: "2026-12-25"
