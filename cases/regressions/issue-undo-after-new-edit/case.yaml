@@ -1,0 +1,18 @@
+format: 1
+id: regressions/issue-undo-after-new-edit
+feature: design.editor.vector-editing
+intent: >-
+  After an undo and a new edit, each Undo takes back one edit and each Redo gives one again. The
+  step the new edit had cleared was counted to the edit before it, so taking that one back took an
+  older edit with it.
+layer: gate
+source:
+  kind: issue
+  from: "found while closing regressions/issue-undo-depth (2026-12-26)"
+  license: owned
+input: []
+steps:
+  - cargo-test: { package: kition-design-kit, test: collab, filter: undo_after_a_new_edit_takes_back_one_edit_at_a_time }
+expected:
+  - { actual: exit, compare: exit, value: 0 }
+since: "2026-12-26"

@@ -208,6 +208,30 @@ fn rejected_node_properties_leave_no_layer_or_undo_step() {
     assert_eq!(doc.query("history", &json!({ "scope": "agent" })).unwrap()["undo"], json!([]));
 }
 
+/// After an undo and a new edit, each Undo takes back one edit and each Redo gives one again: the
+/// step the new edit cleared is no part of an older one (regressions/issue-undo-after-new-edit).
+#[test]
+fn undo_after_a_new_edit_takes_back_one_edit_at_a_time() {
+    let mut doc = DesignDocument::open("Design.kdesign", &fixture()).unwrap();
+    let rect = the_rect(&doc);
+    let start = x_of(&doc, &rect);
+    for moved in [1.0, 2.0, 3.0] {
+        set_x(&mut doc, &rect, start + moved);
+    }
+    assert!(doc.undo().unwrap().0);
+    set_x(&mut doc, &rect, start + 9.0);
+    for moved in [2.0, 1.0, 0.0] {
+        assert!(doc.undo().unwrap().0);
+        assert_eq!(x_of(&doc, &rect), start + moved);
+    }
+    assert!(!doc.can_undo());
+    for moved in [1.0, 2.0, 9.0] {
+        assert!(doc.redo().unwrap().0);
+        assert_eq!(x_of(&doc, &rect), start + moved);
+    }
+    assert!(!doc.can_redo());
+}
+
 /// One command of an agent's is one step to undo, whatever the engine does for it: a page added
 /// before another, and layers moved, turned, scaled and mirrored at once
 /// (regressions/issue-agent-one-step).

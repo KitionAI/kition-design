@@ -107,8 +107,9 @@ pub struct Link {
     pub(crate) resets: u64,
     /// [`History::pushed`] when the bridge last looked.
     pub(crate) mark: u64,
-    /// Every history step (serial and KDM state steps) as the bridge last left them, to find the
-    /// steps a command dropped from the history.
+    /// Every step to undo (serial and KDM state steps) as the bridge last left them, to find the
+    /// steps a command dropped from the history. Not those to redo: a new edit clears them, and the
+    /// KDM state its own with them.
     pub(crate) last: Vec<(u64, u32)>,
     /// This session's id space ([`Document::set_client_id`]); 0 before the KDM state is made.
     pub(crate) client: u32,
@@ -334,7 +335,7 @@ impl DocState {
     /// Remembers the history as the bridge leaves it.
     fn mark(&mut self) {
         self.link.mark = self.history.pushed;
-        self.link.last = self.history.undo.iter().chain(&self.history.redo).map(|e| (e.serial, e.steps)).collect();
+        self.link.last = self.history.undo.iter().map(|e| (e.serial, e.steps)).collect();
     }
 
     /// Writes what the document committed since the KDM state last saw it: one transaction per

@@ -7,6 +7,7 @@
 - When someone else changes the text you are typing in, or resizing, both stay: their words and yours, their look and yours. Your next letter put your text over theirs.
 - Undoing back to the design as it was saved shows it as saved. It still said there were unsaved changes.
 - A page an agent adds before another page is one step to undo, and so is a `node.transform` that moves, turns, scales or mirrors at once. Each took one step per change.
+- After an undo and a new edit, each Undo takes back one edit. One of them could take an older edit with it.
 - Looking at an older version, or resting the pointer on a text style, no longer writes what is shown into the design, for you or for the others in it. What you type while a style is tried on stays.
 - A design file that a newer Kition Design saved is refused with that reason. An older stored state opened in its place, and the next save wrote it over the file. A published library that this version cannot read stays in the file as it is, and the editor says so.
 - When another program saves the file of an open design, the design takes all of it, the comments and pictures too. The next save wrote the old ones back.
