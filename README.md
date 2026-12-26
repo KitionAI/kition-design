@@ -75,7 +75,7 @@ Every sample is built with Design's own commands. [See all of them](https://gith
 
 | Opens | Creates | Exports |
 | --- | --- | --- |
-| `.kdesign`; `.fig`, `.sketch` (read-only) | `.kdesign` | `.png`, `.jpg`, `.svg`, `.pdf` |
+| `.kdesign`; `.fig`, `.sketch` (read-only) | `.kdesign` | `.png`, `.jpg`, `.webp`, `.svg`, `.pdf`, `.xml`, `.fig` (experimental), `.mp4` |
 
 Design edits and saves `.kdesign` files. A `.fig` or `.sketch` file opens read-only, as a
 best-effort import: Design reads its pages, layers, auto layout, components, styles and
