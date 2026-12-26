@@ -81,13 +81,13 @@ impl DesignDocument {
         }
         let mut session = match crate::open_session(name, bytes) {
             Ok(session) => session,
-            Err(error) if file_unchanged == Some(false) || kition_design_format::saved_by_newer(bytes) => return Err(error),
+            Err(error) if file_unchanged == Some(false) || error.newer => return Err(error.why),
             // The damaged file gives way to the KDM state stored of it.
             Err(error) => {
                 let mut session = Session::empty();
                 return match blobs.and_then(|blobs| session.open_snapshot(snapshot, blobs).map_err(engine_error)) {
                     Ok(_) => Self::from_session(session),
-                    Err(_) => Err(error),
+                    Err(_) => Err(error.why),
                 };
             }
         };

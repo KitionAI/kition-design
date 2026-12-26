@@ -2,7 +2,7 @@ use super::*;
 
 /// The recovery copy at `path` as a document with unsaved changes and no path.
 pub(crate) fn recovered(path: &str) -> Result<DocState> {
-    let loaded = read(path).and_then(|b| kition_design_format::load_with_kdm_state(&b).map_err(|e| EngineError::Other(e.to_string())))?;
+    let loaded = kition_design_format::load_with_kdm_state(&read(path)?)?;
     Ok(DocState::new(loaded.doc, None).unsaved())
 }
 
@@ -104,7 +104,7 @@ pub(super) fn load_with(
                 doc.link_layer_text_styles();
                 return Ok((kition_design_format::Loaded { issues: warnings, ..doc.into() }, true));
             }
-            let mut loaded = kition_design_format::load_with_kdm_state(bytes).map_err(|e| EngineError::Other(e.to_string()))?;
+            let mut loaded = kition_design_format::load_with_kdm_state(bytes)?;
             // Older files saved an untouched default title even after the user chose a filename.
             if loaded.doc.name.is_empty() || loaded.doc.name == "Untitled" {
                 loaded.doc.name = file_stem(name_hint);

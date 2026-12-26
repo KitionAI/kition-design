@@ -14,6 +14,9 @@ pub enum EngineError {
     NoNode(NodeId),
     #[error("{0}")]
     Other(String),
+    /// The file is of a newer version than this build reads.
+    #[error("{0}")]
+    NewerFile(String),
     /// A command run in the background sent a request to a server and runs again with the answer
     /// ([`background`]); never returned to other callers.
     #[error("waiting for the server")]
@@ -27,6 +30,16 @@ impl From<kition_design_doc::DocError> for EngineError {
     fn from(e: kition_design_doc::DocError) -> Self {
         match e {
             kition_design_doc::DocError::NoNode(id) => EngineError::NoNode(id),
+            other => EngineError::Other(other.to_string()),
+        }
+    }
+}
+
+impl From<kition_design_format::FormatError> for EngineError {
+    fn from(e: kition_design_format::FormatError) -> Self {
+        use kition_design_format::FormatError::{Newer, NewerContent};
+        match e {
+            Newer(_) | NewerContent(_) => EngineError::NewerFile(e.to_string()),
             other => EngineError::Other(other.to_string()),
         }
     }

@@ -33,7 +33,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 use kition_design_doc::{Document, ImageData};
 use kition_design_kdm::kition_kit::session::MemoryBlobs;
-use serde::de::{Deserializer, IgnoredAny, MapAccess, Visitor};
+use serde::de::{DeserializeSeed, Deserializer, IgnoredAny, MapAccess, SeqAccess, Visitor};
 use serde::{Deserialize, Serialize, Serializer};
 use serde_json::Value;
 use sha2::Digest;
@@ -529,22 +529,75 @@ fn packed_hash(name: &str) -> Option<&str> {
 
 /// The hashes of the assets a file names: in its content and in its published library's.
 fn named_assets(content: &[u8], extra: &[(String, Vec<u8>)]) -> BTreeSet<String> {
-    fn collect(v: &Value, out: &mut BTreeSet<String>) {
-        match v {
-            Value::String(s) => out.extend(kition_design_kdm::asset::asset_hash_of(s).map(str::to_owned)),
-            Value::Array(items) => items.iter().for_each(|item| collect(item, out)),
-            Value::Object(members) => members.values().for_each(|item| collect(item, out)),
-            _ => {}
-        }
-    }
     let library = extra.iter().filter(|(name, _)| library::is_library_entry(name)).map(|(_, bytes)| bytes.as_slice());
     let mut out = BTreeSet::new();
     for json in std::iter::once(content).chain(library) {
-        if let Ok(v) = serde_json::from_slice(json) {
-            collect(&v, &mut out);
-        }
+        add_named(json, &mut out);
     }
     out
+}
+
+/// Adds the hashes of the assets `json` names to `out`; whether it read to its end.
+fn add_named(json: &[u8], out: &mut BTreeSet<String>) -> bool {
+    let mut reader = serde_json::Deserializer::from_slice(json);
+    AssetNames(out).deserialize(&mut reader).is_ok() && reader.end().is_ok()
+}
+
+/// Takes the asset hashes among a JSON value's strings as it reads them, and keeps nothing else of
+/// it: a value of any size costs no memory.
+struct AssetNames<'a>(&'a mut BTreeSet<String>);
+
+impl<'de> DeserializeSeed<'de> for AssetNames<'_> {
+    type Value = ();
+
+    fn deserialize<D: Deserializer<'de>>(self, reader: D) -> Result<(), D::Error> {
+        reader.deserialize_any(self)
+    }
+}
+
+impl<'de> Visitor<'de> for AssetNames<'_> {
+    type Value = ();
+
+    fn expecting(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+        f.write_str("a JSON value")
+    }
+
+    fn visit_unit<E: serde::de::Error>(self) -> Result<(), E> {
+        Ok(())
+    }
+
+    fn visit_bool<E: serde::de::Error>(self, _: bool) -> Result<(), E> {
+        Ok(())
+    }
+
+    fn visit_i64<E: serde::de::Error>(self, _: i64) -> Result<(), E> {
+        Ok(())
+    }
+
+    fn visit_u64<E: serde::de::Error>(self, _: u64) -> Result<(), E> {
+        Ok(())
+    }
+
+    fn visit_f64<E: serde::de::Error>(self, _: f64) -> Result<(), E> {
+        Ok(())
+    }
+
+    fn visit_str<E: serde::de::Error>(self, text: &str) -> Result<(), E> {
+        self.0.extend(kition_design_kdm::asset::asset_hash_of(text).map(str::to_owned));
+        Ok(())
+    }
+
+    fn visit_seq<A: SeqAccess<'de>>(self, mut items: A) -> Result<(), A::Error> {
+        while items.next_element_seed(AssetNames(self.0))?.is_some() {}
+        Ok(())
+    }
+
+    fn visit_map<A: MapAccess<'de>>(self, mut members: A) -> Result<(), A::Error> {
+        while members.next_key::<IgnoredAny>()?.is_some() {
+            members.next_value_seed(AssetNames(self.0))?;
+        }
+        Ok(())
+    }
 }
 
 /// A package's entries of the images `named` whose bytes `doc` or the library it published holds.
@@ -624,20 +677,26 @@ pub fn load_with_kdm_state(bytes: &[u8]) -> Result<Loaded, FormatError> {
     // New ids continue after the highest one the document holds.
     doc.set_client_id(0);
     // A library that does not read is left out of the design and stays in the file, with the
-    // pictures that may be its own: those it names, and those the design does not.
-    let mut library_kept = None;
+    // pictures that may be its own: all but those the design alone names, and all of them when it
+    // cannot be told what the library names.
+    let mut library_kept = false;
+    let mut of_design_alone = BTreeSet::new();
     match library::read(&parts.extra, u64::MAX) {
         Ok(lib) => doc.published = lib.map(Arc::new),
         Err(e) => {
             issues.push(format!("the published library cannot be read, and stays in the file as it is until you publish again: {e}"));
-            let of_design = kdm_state.last().map(|(_, content)| named_assets(content, &[])).unwrap_or_default();
-            library_kept = Some((named_assets(&[], &parts.extra), of_design));
+            library_kept = true;
+            if package && let Some(of_library) = library::named(&parts.extra) {
+                for (_, json) in &kdm_state {
+                    add_named(json, &mut of_design_alone);
+                }
+                of_design_alone.retain(|hash| !of_library.contains(hash));
+            }
         }
     }
-    let stays = |name: &str| match (packed_hash(name), &library_kept) {
-        (Some(hash), Some((of_library, of_design))) => of_library.contains(hash) || !of_design.contains(hash),
-        (None, None) => !library::is_library_entry(name),
-        (packed, _) => packed.is_none(),
+    let stays = |name: &str| match packed_hash(name) {
+        Some(hash) => library_kept && !of_design_alone.contains(hash),
+        None => library_kept || !library::is_library_entry(name),
     };
     let extra = parts.extra.into_iter().filter(|(name, _)| stays(name)).collect();
     Ok(Loaded { doc, issues, kdm_state, extra, package })
@@ -647,11 +706,6 @@ pub fn load_with_kdm_state(bytes: &[u8]) -> Result<Loaded, FormatError> {
 fn content_error(e: &impl std::fmt::Display) -> FormatError {
     let m = e.to_string();
     if m.starts_with("newer-version") || m.contains("newer Kition Design") { FormatError::NewerContent(m) } else { FormatError::Corrupt(m) }
-}
-
-/// Whether `bytes` are a `.kdesign` file a newer Kition Design wrote, which this build does not read.
-pub fn saved_by_newer(bytes: &[u8]) -> bool {
-    matches!(load_with_kdm_state(bytes), Err(FormatError::Newer(_) | FormatError::NewerContent(_)))
 }
 
 /// The KDM state entries (`meta.json`, `content.json`) of a `.kdesign` file, read without the

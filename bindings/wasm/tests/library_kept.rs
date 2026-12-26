@@ -15,13 +15,19 @@ const CONTENT: &str = "library/content.json";
 
 type Entries = Vec<(String, Vec<u8>)>;
 
-/// A published package: its component has a picture the design itself no longer uses.
-fn published() -> (Vec<u8>, String) {
+/// A picture, and the name of its entry in a package.
+fn picture(red: u8) -> (Vec<u8>, String) {
     let mut png = Vec::new();
-    image::RgbaImage::from_pixel(3, 3, image::Rgba([200, 20, 30, 255]))
+    image::RgbaImage::from_pixel(3, 3, image::Rgba([red, 20, 30, 255]))
         .write_to(&mut std::io::Cursor::new(&mut png), image::ImageFormat::Png)
         .unwrap();
     let packed = format!("assets/{}", kition_design_format::image_hash(&png));
+    (png, packed)
+}
+
+/// A published package: its component has a picture the design itself no longer uses.
+fn published() -> (Vec<u8>, String) {
+    let (png, packed) = picture(200);
     let mut doc = kition_design_doc::Document::new("Kit");
     let page = doc.first_page().unwrap();
     let kind = kition_design_doc::NodeKind::Component { description: String::new(), props: Default::default() };
@@ -75,6 +81,35 @@ fn a_library_that_does_not_read_is_written_back() {
         let saved = doc.save_file(None).unwrap();
         assert_eq!(library_and_pictures(&saved), before, "what the file held stays");
         assert!(DesignDocument::open(FILE, &saved).unwrap().inspect().is_ok());
+    }
+}
+
+/// The pictures kept with it are the library's: one the design alone used goes with its layer. When
+/// it cannot be told what the library names, every picture stays; a library larger than its reader
+/// takes is not searched to find out.
+#[test]
+fn a_picture_the_design_alone_used_goes_with_its_layer() {
+    let (file, of_library) = published();
+    let (png, of_design) = picture(90);
+    let mut loaded = kition_design_format::load_with_kdm_state(&file).unwrap();
+    let page = loaded.doc.first_page().unwrap();
+    let photo = loaded.doc.create(page, kition_design_doc::NodeKind::Rectangle, "Photo", 40.0, 0.0, 10.0, 10.0).unwrap();
+    let (hash, _, _) = kition_design_format::add_image(&mut loaded.doc, png).unwrap();
+    loaded.doc.get_mut(photo).unwrap().fills = vec![kition_design_doc::color::Paint::image(hash, kition_design_doc::color::ImageScaleMode::Fill)];
+    let file = kition_design_format::save_edited(&loaded).unwrap();
+    let too_large = format!("[0{}]", ",0".repeat(8 * 1024 * 1024));
+    let (wrong_id, cut_off): (&[u8], &[u8]) = (br#"{"id": "../../evil", "version": 1}"#, br#"{"nodes": "#);
+    for (name, bytes, all_stay) in [(MANIFEST, wrong_id, false), (MANIFEST, too_large.as_bytes(), true), (CONTENT, cut_off, true)] {
+        let damaged = with(&file, name, Some(bytes));
+        let pictures =
+            |file: &[u8]| -> Vec<String> { entries(file).into_iter().map(|(name, _)| name).filter(|name| name.starts_with("assets/")).collect() };
+        assert_eq!(pictures(&damaged).len(), 2);
+        let mut doc = DesignDocument::open(FILE, &damaged).unwrap();
+        let photo = doc.session().doc().unwrap().nodes().find(|node| node.name == "Photo").unwrap().id;
+        doc.execute("edit.delete", json!({ "ids": [photo.0] })).unwrap();
+        let kept = pictures(&doc.save_file(None).unwrap());
+        assert!(kept.contains(&of_library), "{kept:?}");
+        assert_eq!(kept.contains(&of_design), all_stay, "{name}, {} bytes: {kept:?}", bytes.len());
     }
 }
 

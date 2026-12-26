@@ -10,6 +10,7 @@
 //! Files using a library read only these entries ([`read_library`]), with size limits on each,
 //! so a missing, damaged or oversized library file is an error, never a crash.
 
+use std::collections::BTreeSet;
 use std::io::{Read, Seek};
 use std::sync::Arc;
 
@@ -94,6 +95,21 @@ pub(crate) fn read(entries: &[(String, Vec<u8>)], budget: u64) -> Result<Option<
     let lib = PublishedLibrary::new(manifest, Arc::new(doc));
     *lib.content.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = Some((lib.doc.clone(), Arc::new(content.to_vec())));
     Ok(Some(lib))
+}
+
+/// The assets the library among `entries` names, for one that [`read`] does not take; `None` when
+/// that cannot be told: no snapshot, or an entry that is larger than [`read`] takes or is no JSON.
+pub(crate) fn named(entries: &[(String, Vec<u8>)]) -> Option<BTreeSet<String>> {
+    let mut out = BTreeSet::new();
+    let mut snapshot = false;
+    for (name, bytes) in entries.iter().filter(|(name, _)| is_library_entry(name)) {
+        let limit = if name == MANIFEST { MAX_MANIFEST } else { MAX_MEMBER };
+        if bytes.len() as u64 > limit || !crate::add_named(bytes, &mut out) {
+            return None;
+        }
+        snapshot |= name == SNAPSHOT;
+    }
+    snapshot.then_some(out)
 }
 
 /// A file's entries as the container reads them; an error when they are not a `.kdesign`.

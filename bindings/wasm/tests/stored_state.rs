@@ -52,6 +52,10 @@ fn a_file_a_newer_design_wrote_is_refused_as_that() {
             assert!(text.contains(member), "{entry}: {}", &text[..200.min(text.len())]);
             text.replacen(member, &member.replace('1', "99"), 1).into_bytes()
         });
+        // The first reading says so, and the file is not read again to find out.
+        let data = base64::Engine::encode(&base64::engine::general_purpose::STANDARD, &newer);
+        let read = kition_design_engine::Session::empty().execute("file.open", &json!({ "name": FILE, "data": data }));
+        assert!(matches!(read, Err(kition_design_engine::EngineError::NewerFile(_))), "{entry}: {read:?}");
         for unchanged in [false, true] {
             let error = refusal(DesignDocument::open_with_kdm_state_keeping(FILE, &newer, &snapshot, &blobs, unchanged));
             assert!(error.contains("newer Kition Design"), "{entry}, unchanged {unchanged}: {error}");

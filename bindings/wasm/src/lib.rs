@@ -394,25 +394,45 @@ impl DesignDocument {
     }
 }
 
+/// Why a file does not open.
+pub(crate) struct NotOpened {
+    pub(crate) why: String,
+    /// It is a newer Kition Design's.
+    pub(crate) newer: bool,
+}
+
+impl From<String> for NotOpened {
+    fn from(why: String) -> Self {
+        Self { why, newer: false }
+    }
+}
+
+impl From<NotOpened> for String {
+    fn from(error: NotOpened) -> Self {
+        error.why
+    }
+}
+
 /// Opens `name` (`bytes`) in a new session as [`KitDocument::open`] does, the bridge still off and
 /// the document clean.
-pub(crate) fn open_session(name: &str, bytes: &[u8]) -> Result<Session, String> {
+pub(crate) fn open_session(name: &str, bytes: &[u8]) -> Result<Session, NotOpened> {
     let ext = extension(name);
     if !OPENS.contains(&ext.as_str()) {
-        return Err(format!("Design opens {} files, not {name:?}", OPENS.iter().map(|e| format!(".{e}")).collect::<Vec<_>>().join(", ")));
+        return Err(format!("Design opens {} files, not {name:?}", OPENS.iter().map(|e| format!(".{e}")).collect::<Vec<_>>().join(", ")).into());
     }
     if bytes.is_empty() {
-        return Err(format!("{name} is empty"));
+        return Err(format!("{name} is empty").into());
     }
     if bytes.len() > MAX_FILE {
-        return Err(format!("{name} is larger than {} MiB", MAX_FILE >> 20));
+        return Err(format!("{name} is larger than {} MiB", MAX_FILE >> 20).into());
     }
     let mut session = Session::empty();
     let data = base64::Engine::encode(&base64::engine::general_purpose::STANDARD, bytes);
-    no_files(|| session.execute("file.open", &json!({ "name": name, "data": data }))).map_err(engine_error)?;
+    no_files(|| session.execute("file.open", &json!({ "name": name, "data": data })))
+        .map_err(|error| NotOpened { newer: matches!(error, kition_design_engine::EngineError::NewerFile(_)), why: error.to_string() })?;
     session.ui_requests.clear();
     if session.ds().is_err() {
-        return Err(format!("{name} opened no document"));
+        return Err(format!("{name} opened no document").into());
     }
     // An import is a new document from the file; the native file is as it was read.
     if let Ok(ds) = session.ds_mut() {
