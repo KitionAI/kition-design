@@ -255,10 +255,12 @@ fn undo_is_offered_as_long_as_it_changes_something() {
         assert!(doc.undo().unwrap().0);
         assert_eq!(x(&doc), end - f64::from(undone), "undo {undone} takes a move back");
     }
-    assert!(undone > 50, "undone {undone}");
+    assert_eq!((undone, x(&doc)), (100, start + 30.0), "the newest hundred moves, and the rest stay");
     assert!(!doc.undo().unwrap().0, "nothing is left");
-    for _ in 0..undone {
+    assert_eq!(x(&doc), start + 30.0);
+    for back in 1..=undone {
         assert!(doc.redo().unwrap().0);
+        assert_eq!(x(&doc), start + 30.0 + f64::from(back), "redo {back} gives a move again");
     }
     assert_eq!(x(&doc), end);
     assert!(!doc.can_redo());
@@ -302,6 +304,120 @@ fn a_command_of_an_agents_is_one_undo_step() {
     assert_eq!((placed(&doc), steps(&doc)), (before, 1));
     undo(&mut doc, "edit.redo");
     assert_eq!((placed(&doc), steps(&doc)), (after, 2));
+}
+
+/// The same design as someone else has it open.
+fn peer(doc: &mut DesignDocument) -> DesignDocument {
+    DesignDocument::open_with_kdm_state("Design.kdesign", &[], &doc.snapshot().unwrap(), &doc.blobs().unwrap()).unwrap()
+}
+
+/// `to` takes in what `from` did since.
+fn send(from: &mut DesignDocument, to: &mut DesignDocument) {
+    let since = to.version().unwrap();
+    to.import_changes(&from.export_changes(&since).unwrap()).unwrap();
+}
+
+/// The person's steps to undo and to redo.
+fn history(doc: &DesignDocument) -> (usize, usize) {
+    let history = doc.query("history", &json!({})).unwrap();
+    (history["undo"].as_array().unwrap().len(), history["redo"].as_array().unwrap().len())
+}
+
+/// A saved design with rectangles at 10, 60 and 110, and someone else with it open.
+fn three_rects() -> (DesignDocument, DesignDocument, [Value; 3]) {
+    let mut doc = DesignDocument::open("Design.kdesign", &fixture()).unwrap();
+    let ids = [10.0, 60.0, 110.0].map(|x| new_id(&doc.execute("shape.rectangle", json!({ "x": x, "y": 150, "width": 30, "height": 30 })).unwrap()));
+    let mut doc = DesignDocument::open("Design.kdesign", &doc.save_file(None).unwrap()).unwrap();
+    let other = peer(&mut doc);
+    (doc, other, ids)
+}
+
+/// A step whose layer someone else deleted has nothing left to take back: one Undo passes over it and
+/// takes back the one under it, and the history holds what the KDM state holds from then on, so
+/// that every further Undo and Redo is one step (regressions/issue-undo-of-a-gone-step).
+#[test]
+fn undo_passes_over_a_step_whose_layer_is_gone() {
+    let (mut doc, mut other, [a, b, c]) = three_rects();
+    for (id, x) in [(&a, 15.0), (&b, 65.0), (&c, 115.0)] {
+        set_x(&mut doc, id, x);
+    }
+    assert_eq!(history(&doc), (3, 0));
+    send(&mut doc, &mut other);
+    other.execute("edit.delete", json!({ "ids": [c] })).unwrap();
+    send(&mut other, &mut doc);
+    assert!(!view(&doc).contains(node_id(&c)));
+
+    let at = |doc: &DesignDocument| (x_of(doc, &a), x_of(doc, &b));
+    assert_eq!((history(&doc), at(&doc)), ((3, 0), (15.0, 65.0)));
+    for (step, held, places) in
+        [("undo", (1, 1), (15.0, 60.0)), ("undo", (0, 2), (10.0, 60.0)), ("redo", (1, 1), (15.0, 60.0)), ("redo", (2, 0), (15.0, 65.0))]
+    {
+        let done = if step == "undo" { doc.undo() } else { doc.redo() };
+        assert!(done.unwrap().0);
+        assert_eq!((history(&doc), at(&doc)), (held, places), "{step}");
+        assert_eq!((doc.can_undo(), doc.can_redo()), (held.0 > 0, held.1 > 0), "{step}");
+    }
+    assert!(!view(&doc).contains(node_id(&c)), "the deleted layer stays deleted");
+    send(&mut doc, &mut other);
+    assert_eq!(doc.state_json().unwrap(), other.state_json().unwrap());
+}
+
+/// Of a step that moved two layers one is deleted by someone else: Undo takes the other one's move back
+/// and stops there (regressions/issue-undo-of-a-gone-step).
+#[test]
+fn undo_of_a_step_partly_gone_leaves_the_one_under_it() {
+    let (mut doc, mut other, [a, b, c]) = three_rects();
+    set_x(&mut doc, &a, 15.0);
+    doc.execute("transform.move", json!({ "ids": [b, c], "dx": 5, "dy": 0 })).unwrap();
+    assert_eq!(history(&doc), (2, 0));
+    send(&mut doc, &mut other);
+    other.execute("edit.delete", json!({ "ids": [c] })).unwrap();
+    send(&mut other, &mut doc);
+    assert!(doc.undo().unwrap().0);
+    assert_eq!((x_of(&doc, &a), x_of(&doc, &b), history(&doc)), (15.0, 60.0, (1, 1)));
+    assert!(doc.redo().unwrap().0);
+    assert_eq!((x_of(&doc, &a), x_of(&doc, &b), history(&doc)), (15.0, 65.0, (2, 0)));
+    send(&mut doc, &mut other);
+    assert_eq!(doc.state_json().unwrap(), other.state_json().unwrap());
+}
+
+/// When nothing is left of any step, Undo says so, changes nothing and offers no Redo
+/// (regressions/issue-undo-of-a-gone-step).
+#[test]
+fn undo_with_nothing_left_to_change_undoes_nothing() {
+    let (mut doc, mut other, [a, ..]) = three_rects();
+    set_x(&mut doc, &a, 15.0);
+    send(&mut doc, &mut other);
+    other.execute("edit.delete", json!({ "ids": [a] })).unwrap();
+    send(&mut other, &mut doc);
+    assert!(doc.can_undo());
+    let (state, version) = (doc.state_json().unwrap(), doc.version().unwrap());
+    assert!(!doc.undo().unwrap().0, "nothing was undone");
+    assert_eq!((doc.state_json().unwrap(), doc.version().unwrap()), (state, version));
+    assert_eq!((history(&doc), doc.can_undo(), doc.can_redo()), ((0, 0), false, false));
+}
+
+/// A whole newer state taken in ends the KDM state's histories: neither Undo nor Redo is offered for
+/// steps nothing holds any more, and both begin again (regressions/issue-undo-of-a-gone-step).
+#[test]
+fn a_snapshot_taken_in_leaves_no_step_to_undo_or_redo() {
+    let (mut doc, mut other, [a, b, _]) = three_rects();
+    set_x(&mut doc, &a, 15.0);
+    set_x(&mut doc, &a, 20.0);
+    assert!(doc.undo().unwrap().0);
+    assert_eq!((history(&doc), doc.can_undo(), doc.can_redo()), ((1, 1), true, true));
+    send(&mut doc, &mut other);
+    set_x(&mut other, &b, 90.0);
+    doc.import_changes(&other.snapshot().unwrap()).unwrap();
+    assert_eq!((x_of(&doc, &a), x_of(&doc, &b)), (15.0, 90.0));
+    assert_eq!((history(&doc), doc.can_undo(), doc.can_redo()), ((0, 0), false, false));
+    assert!(!doc.undo().unwrap().0 && !doc.redo().unwrap().0);
+
+    set_x(&mut doc, &a, 30.0);
+    assert!(doc.undo().unwrap().0);
+    assert_eq!((x_of(&doc, &a), history(&doc)), (15.0, (0, 1)));
+    assert!(doc.redo().unwrap().0);
+    assert_eq!((x_of(&doc, &a), history(&doc)), (30.0, (1, 0)));
 }
 
 /// Changes carry no blobs: the bundles are empty, and a bundle with bytes is refused.

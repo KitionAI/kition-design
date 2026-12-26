@@ -202,6 +202,41 @@ fn rejoin_texts(
     out
 }
 
+fn count(n: usize) -> u32 {
+    u32::try_from(n).unwrap_or(u32::MAX)
+}
+
+/// Keeps the newest steps of `scope` in `stack` that take no more than `depth` KDM state steps.
+fn keep_steps(stack: &mut Vec<HistoryEntry>, scope: UndoScope, depth: usize) {
+    let mut left = Some(depth);
+    let mut gone: HashSet<u64> = HashSet::new();
+    for step in stack.iter().rev().filter(|e| e.scope == scope) {
+        left = left.and_then(|left| left.checked_sub(step.steps as usize));
+        if left.is_none() {
+            gone.insert(step.serial);
+        }
+    }
+    if !gone.is_empty() {
+        stack.retain(|e| !gone.contains(&e.serial));
+    }
+}
+
+/// Takes `steps` KDM state steps of `scope` that are gone off the top of `stack`, and the history
+/// steps that held them with them.
+fn let_go(stack: &mut Vec<HistoryEntry>, scope: UndoScope, mut steps: u32) {
+    while steps > 0
+        && let Some(at) = stack.iter().rposition(|e| e.scope == scope && e.steps > 0)
+        && let Some(entry) = stack.get_mut(at)
+    {
+        let gone = steps.min(entry.steps);
+        steps -= gone;
+        entry.steps -= gone;
+        if entry.steps == 0 {
+            stack.remove(at);
+        }
+    }
+}
+
 impl DocState {
     /// The document's KDM state, if it has one.
     pub fn kdm(&self) -> Option<&DesignSession> {
@@ -341,22 +376,15 @@ impl DocState {
             .fold(0, u32::saturating_add)
     }
 
-    /// Lets go of the steps the KDM state can't take back: it keeps the newest steps of each scope
-    /// only, fewer than the history's own limit, and undoing an older one would change nothing.
+    /// Lets go of the steps the KDM state can't take back or give again: it keeps the newest steps of
+    /// each scope only, fewer than the history's own limit, and none after an import that ends its
+    /// histories. Undoing or redoing one of the others would change nothing.
     fn drop_unreachable(&mut self) {
         let Some(kdm) = self.link.kdm.as_ref() else { return };
-        let mut gone: HashSet<u64> = HashSet::new();
         for scope in [UndoScope::Person, UndoScope::Agent] {
-            let mut left = Some(kdm.kdm_state().undo_depth(scope));
-            for step in self.history.undo.iter().rev().filter(|e| e.scope == scope) {
-                left = left.and_then(|left| left.checked_sub(step.steps as usize));
-                if left.is_none() {
-                    gone.insert(step.serial);
-                }
-            }
-        }
-        if !gone.is_empty() {
-            self.history.undo.retain(|e| !gone.contains(&e.serial));
+            let (undo, redo) = (kdm.kdm_state().undo_depth(scope), kdm.kdm_state().redo_depth(scope));
+            keep_steps(&mut self.history.undo, scope, undo);
+            keep_steps(&mut self.history.redo, scope, redo);
         }
     }
 
@@ -462,33 +490,110 @@ impl DocState {
         self.mark();
     }
 
-    /// After undo (`undo`) or redo of a step of `scope` that took `steps` KDM state steps: steps the
-    /// KDM state too and takes its result as the document, or the step's own snapshot `reference`
-    /// when the step was the newest of all (`top`) and the KDM state holds just that.
-    pub(crate) fn step_kdm(&mut self, steps: u32, undo: bool, scope: UndoScope, reference: &Arc<Document>, top: bool) {
-        if let Some(kdm) = self.link.kdm.as_mut() {
-            // The KDM state may have fewer steps of the scope left than the history counts (its
-            // undo drops a step a merge emptied): it steps as far as it can, and its result is the
-            // document either way.
-            // A call may also pass over steps with nothing left to change (UndoOutcome): they
-            // count towards this step's.
-            let mut left = steps as usize;
-            while left > 0 {
-                match kdm.step_in(scope, undo) {
-                    Ok(outcome) if outcome.is_done() => left = left.saturating_sub(outcome.steps()),
-                    Ok(_) => break,
-                    Err(error) => {
-                        log::warn!("the document KDM state refused an undo or redo: {error}");
-                        self.detach_kdm();
-                        return;
-                    }
-                }
-            }
-            self.doc = if top && kdm.adopt_equal(reference) { reference.clone() } else { Self::view_of(kdm, &self.doc) };
+    /// Undoes (`undo`) or redoes the newest step of `scope`, wherever it is in the history (without a
+    /// KDM state only when it is the newest of all): the KDM state steps too and its result is the
+    /// document, or the step's own snapshot when the step was the newest of all and the KDM state
+    /// holds just that.
+    ///
+    /// The history lets go of the steps the KDM state took off its stack, no others, and the step now
+    /// on the other side holds those it took back. The KDM state passes over a step with nothing left
+    /// to change (what it changed was deleted since) and may go on to the one under it: that is then
+    /// the step undone, unless a part of this one was already. Answers whether there was anything to
+    /// change; when not, the document is as it was.
+    pub(crate) fn step_history(&mut self, undo: bool, scope: UndoScope) -> bool {
+        let history = &mut self.history;
+        let (from, to) = if undo { (&mut history.undo, &mut history.redo) } else { (&mut history.redo, &mut history.undo) };
+        let Some(at) = from.iter().rposition(|e| e.scope == scope) else { return false };
+        let mut top = at + 1 == from.len();
+        if !top && self.link.kdm.is_none() {
+            return false;
         }
-        self.apply_client();
-        self.link.synced = self.doc.clone();
-        self.mark();
+        let mut entry = from.remove(at);
+        let (mut taken, mut refused) = (0u32, false);
+        if let Some(kdm) = self.link.kdm.as_mut() {
+            let mut left = entry.steps;
+            while left > 0 {
+                let Ok(step) = kdm.step_in(scope, undo) else {
+                    refused = true;
+                    break;
+                };
+                let (passed, took) = (count(step.passed.len()), step.taken.is_some());
+                if passed == 0 && !took {
+                    break;
+                }
+                let own = passed.min(left);
+                left -= own;
+                let_go(from, scope, passed - own);
+                if !took {
+                    continue;
+                }
+                if left > 0 {
+                    left -= 1;
+                    taken += 1;
+                    continue;
+                }
+                let under = from.iter().rposition(|e| e.scope == scope && e.steps > 0).filter(|_| taken == 0);
+                if let Some(at) = under {
+                    entry = from.remove(at);
+                    top = at == from.len();
+                    let mut i = 0usize;
+                    from.retain(|e| {
+                        i += 1;
+                        i <= at || e.scope != scope
+                    });
+                    left = entry.steps.saturating_sub(1);
+                    taken = 1;
+                    continue;
+                }
+                // The step under is not this one's: back where it was.
+                let Ok(back) = kdm.step_in(scope, !undo) else {
+                    refused = true;
+                    break;
+                };
+                let passed = count(back.passed.len());
+                if passed > 0 {
+                    // It had nothing to put back, so it is gone, and with it any this call passed
+                    // over next. The one it took instead stays taken.
+                    let_go(from, scope, 1);
+                    let mine = (passed - 1).min(taken);
+                    taken -= mine;
+                    let_go(to, scope, passed - 1 - mine);
+                    refused = back.taken.is_some() && kdm.step_in(scope, undo).is_err();
+                }
+                break;
+            }
+            if entry.steps > 0 && taken == 0 && !refused {
+                self.mark();
+                return false;
+            }
+        }
+        to.push(HistoryEntry {
+            label: entry.label,
+            doc: self.doc.clone(),
+            selection: std::mem::replace(&mut self.selection, entry.selection),
+            page: self.page,
+            scope,
+            steps: taken,
+            serial: entry.serial,
+        });
+        if top {
+            self.doc = entry.doc.clone();
+        }
+        if refused {
+            log::warn!("the document KDM state refused an undo or redo");
+            self.detach_kdm();
+        } else {
+            if let Some(kdm) = self.link.kdm.as_mut() {
+                self.doc = if top && kdm.adopt_equal(&entry.doc) { entry.doc } else { Self::view_of(kdm, &self.doc) };
+            }
+            self.apply_client();
+            self.link.synced = self.doc.clone();
+            self.mark();
+        }
+        if self.doc.pages.contains(&entry.page) {
+            self.page = entry.page;
+        }
+        true
     }
 
     /// What an open gesture or text edit changed of the committed document so far.
@@ -527,6 +632,7 @@ impl DocState {
             self.keep_page();
             self.clean_selection();
         }
+        self.mark();
         self.revision += 1;
     }
 
@@ -817,8 +923,8 @@ impl Session {
         if start {
             ds.history.undo.clear();
             ds.history.redo.clear();
-            ds.mark();
         }
+        ds.mark();
         if changed {
             ds.follow_kdm(&edit, Some(&before));
         }

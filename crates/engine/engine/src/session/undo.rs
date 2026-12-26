@@ -140,6 +140,7 @@ impl Session {
             // comes back, so nothing of it hides in the step undone or in another one.
             ds.doc = it.doc;
             ds.selection = it.selection;
+            ds.revision += 1;
         }
         ds.text_edit = None;
         if live {
@@ -148,34 +149,11 @@ impl Session {
         if kdm {
             ds.sync_kdm(&origin);
         }
-        let Some(at) = ds.history.undo.iter().rposition(|e| e.scope == scope) else { return Ok(false) };
-        let top = at + 1 == ds.history.undo.len();
-        if !top && ds.kdm().is_none() {
+        let was = ds.doc.clone();
+        if !ds.step_history(true, scope) {
             return Ok(false);
         }
-        let e = ds.history.undo.remove(at);
-        let redo = HistoryEntry {
-            label: e.label.clone(),
-            doc: ds.doc.clone(),
-            selection: ds.selection.clone(),
-            page: ds.page,
-            scope: e.scope,
-            steps: e.steps,
-            serial: e.serial,
-        };
-        let reference = e.doc.clone();
-        if top {
-            ds.doc = e.doc;
-        }
-        if kdm {
-            ds.step_kdm(e.steps, true, scope, &reference, top);
-        }
-        cmd::facilitate::keep(&redo.doc, &mut ds.doc);
-        ds.history.redo.push(redo);
-        ds.selection = e.selection;
-        if ds.doc.pages.contains(&e.page) {
-            ds.page = e.page;
-        }
+        cmd::facilitate::keep(&was, &mut ds.doc);
         ds.clean_selection();
         ds.revision += 1;
         let (uid, doc) = (ds.uid, ds.doc.clone());
@@ -211,6 +189,7 @@ impl Session {
         if let Some(it) = ds.interaction.take() {
             ds.doc = it.doc;
             ds.selection = it.selection;
+            ds.revision += 1;
         }
         ds.text_edit = None;
         if live {
@@ -219,34 +198,11 @@ impl Session {
         if kdm {
             ds.sync_kdm(&origin);
         }
-        let Some(at) = ds.history.redo.iter().rposition(|e| e.scope == scope) else { return Ok(false) };
-        let top = at + 1 == ds.history.redo.len();
-        if !top && ds.kdm().is_none() {
+        let was = ds.doc.clone();
+        if !ds.step_history(false, scope) {
             return Ok(false);
         }
-        let e = ds.history.redo.remove(at);
-        let undo = HistoryEntry {
-            label: e.label.clone(),
-            doc: ds.doc.clone(),
-            selection: ds.selection.clone(),
-            page: ds.page,
-            scope: e.scope,
-            steps: e.steps,
-            serial: e.serial,
-        };
-        let reference = e.doc.clone();
-        if top {
-            ds.doc = e.doc;
-        }
-        if kdm {
-            ds.step_kdm(e.steps, false, scope, &reference, top);
-        }
-        cmd::facilitate::keep(&undo.doc, &mut ds.doc);
-        ds.history.undo.push(undo);
-        ds.selection = e.selection;
-        if ds.doc.pages.contains(&e.page) {
-            ds.page = e.page;
-        }
+        cmd::facilitate::keep(&was, &mut ds.doc);
         ds.clean_selection();
         ds.revision += 1;
         Ok(true)

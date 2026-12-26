@@ -551,6 +551,9 @@ layer made before the merge (a blend mode) still takes it back.
   the KDM state's result, which keeps every later change of the other scope and of other KDM states
   (M12). When the step was the newest of all and the KDM state holds exactly its snapshot, the
   snapshot is the document (the engine's own undo, ids, caches and saved state unchanged).
+  The history holds the steps the KDM state holds: one with nothing left to take back (someone else
+  deleted what it changed) is passed over for the one under it, and an import that ends the KDM state's
+  histories ends these.
 - `undo()`, `redo()`, `canUndo()`, `canRedo()` and `inspect()`'s `canUndo`/`canRedo` are the
   person's. A new step clears only its own scope's redo steps.
 - Undo groups (`grouped`, interactions) stay one step of the scope that made them.

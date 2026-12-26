@@ -186,7 +186,7 @@ impl DesignDocument {
     }
 
     /// Undoes the person's last step. `done` is `false`, not an error, when there is nothing to
-    /// undo.
+    /// undo, or nothing left of what it would take back (someone else deleted it since).
     pub fn undo(&mut self) -> Result<(bool, Damage), String> {
         self.step(true)
     }
@@ -196,11 +196,11 @@ impl DesignDocument {
     }
 
     fn step(&mut self, undo: bool) -> Result<(bool, Damage), String> {
-        let done = if undo { self.can_undo() } else { self.can_redo() };
-        if done {
-            self.execute(if undo { "edit.undo" } else { "edit.redo" }, json!({ "scope": "person" }))?;
+        if !(if undo { self.can_undo() } else { self.can_redo() }) {
+            return Ok((false, Damage::None));
         }
-        Ok((done, if done { Damage::Full } else { Damage::None }))
+        let answer = self.execute(if undo { "edit.undo" } else { "edit.redo" }, json!({ "scope": "person" }))?;
+        Ok((answer["done"] == true, Damage::Full))
     }
 
     /// Whether the person has a step to undo (the agent's steps are not theirs to undo here), or an

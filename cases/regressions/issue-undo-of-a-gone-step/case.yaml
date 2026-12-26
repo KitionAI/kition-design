@@ -1,0 +1,24 @@
+format: 1
+id: regressions/issue-undo-of-a-gone-step
+feature: design.collab.live
+intent: >-
+  Someone else deletes the layer the person's last step changed: one Undo takes back the step under
+  it, and every further Undo and Redo is one step again; when nothing is left to take back, Undo
+  says so and nothing changes. After a whole newer state is taken in, neither Undo nor Redo is
+  offered. The steps the shared state had let go of stayed in the history, and Undo or Redo did
+  nothing or went a step too far.
+layer: gate
+dimension: collab
+source:
+  kind: issue
+  from: the second review of the fixes before the launch (2026-12-26)
+  license: owned
+input: []
+steps:
+  - cargo-test: { package: kition-design-kit, test: collab, filter: undo_passes_over_a_step_whose_layer_is_gone }
+  - cargo-test: { package: kition-design-kit, test: collab, filter: undo_of_a_step_partly_gone_leaves_the_one_under_it }
+  - cargo-test: { package: kition-design-kit, test: collab, filter: undo_with_nothing_left_to_change_undoes_nothing }
+  - cargo-test: { package: kition-design-kit, test: collab, filter: a_snapshot_taken_in_leaves_no_step_to_undo_or_redo }
+expected:
+  - { actual: exit, compare: exit, value: 0 }
+since: "2026-12-26"
