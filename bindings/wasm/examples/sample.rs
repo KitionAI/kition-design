@@ -110,7 +110,7 @@ fn main() {
     }
     if std::env::args().any(|argument| argument == "picture") {
         let bytes = std::fs::read(root.join("conformance/basic.kvisual")).unwrap();
-        let png = VisualDocument::open("basic.kvisual", &bytes).unwrap().export("png", &json!({ "scale": 0.5 })).unwrap();
+        let png = VisualDocument::open("basic.kvisual", &bytes).unwrap().export("png", &json!({ "scale": 1 })).unwrap();
         std::fs::write(root.join("conformance/expected/basic.png"), png).unwrap();
         return;
     }
