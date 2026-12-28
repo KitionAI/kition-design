@@ -47,6 +47,9 @@ fn known(name: &str) -> Option<(String, Option<u16>)> {
     Some((family, WEIGHTS.iter().find(|(word, _)| style.contains(word)).map(|(_, weight)| *weight)))
 }
 
+/// What programs call the font of whichever system they run on: no font of that name is anywhere.
+const OF_THE_SYSTEM: [&str; 5] = ["-apple-system", "BlinkMacSystemFont", "system-ui", "ui-sans-serif", "ui-rounded"];
+
 /// The family and the weight words of `font` are set in: the first it names that is here. When none is, the first
 /// name stays, for somebody who has that font.
 fn set_in(font: &Font) -> (String, u16) {
@@ -59,7 +62,7 @@ fn set_in(font: &Font) -> (String, u16) {
         Some(FontFamily::Monospace) => "JetBrains Mono",
         _ => DEFAULT_FAMILY,
     };
-    (named().find(|name| !name.is_empty()).unwrap_or(instead).chars().take(200).collect(), font.weight())
+    (named().find(|name| !name.is_empty() && !OF_THE_SYSTEM.contains(name)).unwrap_or(instead).chars().take(200).collect(), font.weight())
 }
 
 /// Gives the reader of an SVG the kit's fonts and those the host lends.

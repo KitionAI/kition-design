@@ -173,7 +173,7 @@ pub fn import(edit: &mut Edit<'_, '_>, given: Params<'_>, brought: Brought) -> R
             if scale < 1.0 {
                 page.layers.iter_mut().for_each(|layer| layer.scaled(scale));
             }
-            let side = |side: f64| (side * scale).clamp(MIN_SIDE, MAX_SIDE);
+            let side = |side: f64| ((side * scale * 1e3).round() / 1e3).clamp(MIN_SIDE, MAX_SIDE);
             let mut fields = page_fields(&title(&page.name), side(page.size.width), side(page.size.height));
             if let Some(fill) = page.fill {
                 fields.insert("fill".into(), fill);

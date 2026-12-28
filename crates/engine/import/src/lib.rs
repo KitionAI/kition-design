@@ -7,6 +7,8 @@
 //!
 //! A file never names another file that is then read: what it does not hold itself is counted as missing.
 
+use std::borrow::Cow;
+
 use kition_visual_kdm::{Kind, Point, Size};
 use kition_visual_model::brought::{Brought, NewLayer, NewPage};
 use kition_visual_scene::Picture;
@@ -14,6 +16,7 @@ use kition_visual_scene::Picture;
 pub mod pdf;
 pub mod svg;
 
+mod css;
 mod outline;
 mod paint;
 mod words;
@@ -71,7 +74,7 @@ pub fn read(name: &str, bytes: &[u8], pages: &dyn Fn(usize) -> Result<Vec<usize>
     match of(bytes)? {
         Of::Svg => {
             pages(1)?;
-            svg::read(name, svg_text(bytes)?)
+            svg::read(name, &svg_text(bytes)?)
         }
         Of::Pdf => pdf::read(name, bytes, pages),
         Of::Picture => {
@@ -84,19 +87,19 @@ pub fn read(name: &str, bytes: &[u8], pages: &dyn Fn(usize) -> Result<Vec<usize>
     }
 }
 
-fn svg_text(bytes: &[u8]) -> Result<&str, String> {
+fn svg_text(bytes: &[u8]) -> Result<Cow<'_, str>, String> {
     if bytes.len() > MOST_SVG {
         return Err(format!("invalid-params: the SVG has {} MB, and {} MB is the most", bytes.len() >> 20, MOST_SVG >> 20));
     }
     let text = std::str::from_utf8(bytes).map_err(|_| "unsupported-format: the SVG is not UTF-8: save it again")?;
-    Ok(text.trim_start_matches('\u{FEFF}'))
+    Ok(css::plain(text.trim_start_matches('\u{FEFF}')))
 }
 
 /// Has the kit's fonts read that the words of a file need, before it is imported: which of them stay words, and
 /// how wide they are, depends on it. Answers the families the file names.
 pub fn want_fonts(bytes: &[u8]) -> Vec<String> {
     match (of(bytes), svg_text(bytes)) {
-        (Ok(Of::Svg), Ok(text)) => words::want(text),
+        (Ok(Of::Svg), Ok(text)) => words::want(&text),
         _ => Vec::new(),
     }
 }

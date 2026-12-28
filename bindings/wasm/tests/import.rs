@@ -60,7 +60,7 @@ fn shapes_of_an_svg_are_shapes() {
         <rect id="Card" x="20" y="30" width="200" height="100" rx="12" fill="#1F5C45" stroke="#E8742A" stroke-width="4"/>
         <ellipse cx="300" cy="80" rx="60" ry="40" fill="#E8742A" fill-opacity="0.5"/>
         <rect x="40" y="180" width="100" height="40" transform="rotate(30 90 200)" fill="#111111"/>
-        <path d="M200 200L300 200L250 280Z" fill="#005BBB"/>"##,
+        <path d="M200 200L300 200L250 280Z" style="fill: light-dark(#005BBB, var(--dark, #FFFFFF))"/>"##,
     );
     assert_eq!((page["size"]["width"].as_f64(), page["size"]["height"].as_f64()), (Some(400.0), Some(300.0)));
     assert_eq!(page["fill"]["color"]["rgb"], "#F6EFE2", "a box behind everything is what fills the page");
@@ -75,6 +75,7 @@ fn shapes_of_an_svg_are_shapes() {
     close(at(turned), [40.0, 180.0, 100.0, 40.0], 0.05);
     assert_eq!((turned["rotation"].as_f64(), turned.get("geometry")), (Some(30.0), None));
     close(at(triangle), [200.0, 200.0, 100.0, 80.0], 0.01);
+    assert_eq!(triangle["fill"]["color"]["rgb"], "#005BBB", "a design has the light look");
 }
 
 #[test]
