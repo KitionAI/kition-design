@@ -55,7 +55,7 @@ export async function withEditor(test, { locale = 'en-US', design } = {}) {
     await page.locator('#kit').screenshot({ path: join(process.env.VISUAL_SHOTS, `visual-${name}-${which}.png`) })
   }
   try {
-    page = await (await browser.newContext({ viewport: { width: 1360, height: 860 } })).newPage()
+    page = await (await browser.newContext({ viewport: { width: 1360, height: 860 }, deviceScaleFactor: process.env.VISUAL_SHOTS ? 2 : 1 })).newPage()
     page.setDefaultTimeout(10000)
     page.on('pageerror', (error) => errors.push(error.message))
     if (design) await page.route('**/sample/Sample.kvisual', (route) => route.fulfill({ body: Buffer.from(design), contentType: 'application/octet-stream' }))
