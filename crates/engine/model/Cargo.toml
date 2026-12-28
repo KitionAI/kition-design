@@ -1,0 +1,19 @@
+[package]
+name = "kition-visual-model"
+description = "The Visual kit's commands: each a transaction on a design, its parameters and what it answers."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+kition-kit = { workspace = true }
+kition-office-core = { workspace = true }
+kition-visual-kdm = { workspace = true }
+kition-visual-scene = { workspace = true }
+kition-visual-text = { workspace = true }
+serde_json = { workspace = true }

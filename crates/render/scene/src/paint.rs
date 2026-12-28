@@ -95,8 +95,7 @@ fn gradient(out: &mut String, name: &str, of: &Gradient, size: Size) {
     let _ = write!(out, "</{kind}>");
 }
 
-/// How wide a line that says nothing of it is.
-pub const LINE_WIDTH: f64 = 1.0;
+pub use kition_visual_kdm::validate::LINE_WIDTH;
 
 /// The attributes of an outline drawn `times` as wide as it is; none when nothing is drawn.
 pub fn stroke(out: &mut String, names: &mut Names, line: &Line, size: Size, times: f64) -> Option<String> {

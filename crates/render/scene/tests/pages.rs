@@ -4,7 +4,7 @@
 use kition_kit::kdm::{ActorId, KdmState, ObjectId, Origin};
 use kition_kit::session::MemoryBlobs;
 use kition_visual_kdm::{DesignModel, create_kdm_state, fields, types};
-use kition_visual_scene::{Drawing, Options, Pictures, page_svg, sheet};
+use kition_visual_scene::{Behind, Drawing, Options, Pictures, page_svg, sheet};
 use serde_json::{Value, json};
 
 fn id(text: &str) -> ObjectId {
@@ -50,7 +50,7 @@ fn frames(state: &KdmState) -> Vec<(String, [f64; 4])> {
 fn pixel(state: &KdmState, x: f64, y: f64) -> [u8; 4] {
     let model = DesignModel::read(state);
     let blobs = MemoryBlobs::default();
-    let drawing = Drawing::of(&sheet(&model.pages[0]), &blobs, true).unwrap();
+    let drawing = Drawing::of(&sheet(&model.pages[0]), &blobs, Behind::Page).unwrap();
     drawing.rgba(x, y, 1.0, 1, 1).unwrap().try_into().unwrap()
 }
 
@@ -124,7 +124,7 @@ fn a_shadow_falls_and_a_code_can_be_read() {
     let shadow = json!({ "fill": { "color": { "rgb": "#FF0000" } }, "effects": { "shadow": { "color": { "rgb": "#000000" }, "blur": 0, "distance": 10, "angle": 90 } } });
     let state = page(&[
         ("page", "a", boxed("shape", [10.0, 10.0, 20.0, 20.0], shadow)),
-        ("page", "code", boxed("code", [50.0, 50.0, 50.0, 50.0], json!({ "content": "https://kition.ai" }))),
+        ("page", "code", boxed("code", [50.0, 50.0, 50.0, 50.0], json!({ "text": "https://kition.ai" }))),
     ]);
     assert_eq!((pixel(&state, 15.0, 15.0), pixel(&state, 15.0, 35.0)), ([255, 0, 0, 255], [0, 0, 0, 255]));
     // The squares in three corners, after four of white.
@@ -141,7 +141,7 @@ fn a_picture_covers_its_box_about_its_focus() {
         let image = json!({ "asset": { "asset": format!("kition-asset:{hash}"), "mime": "image/png" }, "focus": { "x": focus, "y": 0.5 } });
         let state = page(&[("page", "a", boxed("image", [0.0, 0.0, 100.0, 100.0], image))]);
         let model = DesignModel::read(&state);
-        let drawing = Drawing::of(&sheet(&model.pages[0]), &blobs, true).unwrap();
+        let drawing = Drawing::of(&sheet(&model.pages[0]), &blobs, Behind::Page).unwrap();
         let rgba = drawing.rgba(2.0, 50.0, 1.0, 1, 1).unwrap();
         (rgba[0], rgba[2])
     };
@@ -161,7 +161,7 @@ fn the_editor_finds_its_layers_and_an_exported_page_names_none() {
     let state = page(&[("page", "a", boxed("shape", [0.0, 0.0, 10.0, 10.0], red()))]);
     let model = DesignModel::read(&state);
     let blobs = MemoryBlobs::default();
-    let svg = |marks| page_svg(&sheet(&model.pages[0]), &Options { pictures: Pictures::Inline, blobs: &blobs, marks, background: false });
+    let svg = |marks| page_svg(&sheet(&model.pages[0]), &Options { pictures: Pictures::Inline, blobs: &blobs, marks, behind: Behind::Nothing });
     assert!(svg(true).contains(r#"data-layer="a""#) && !svg(false).contains("data-layer"));
     assert!(!svg(false).contains("<rect"), "no background");
 }

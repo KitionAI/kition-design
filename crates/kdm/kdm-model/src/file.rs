@@ -22,7 +22,7 @@ use crate::{KIT, root_id, schema};
 /// The folder of the pictures a design carries itself, each named by its SHA-256.
 pub const ASSETS: &str = "assets/";
 
-/// The most bytes an picture has that is added to a design. An entry of a file holds at most
+/// The most bytes a picture has that is added to a design. An entry of a file holds at most
 /// [`MAX_ENTRY_BYTES`](kition_visual_kvisual::MAX_ENTRY_BYTES), packed as well as unpacked, and what cannot be
 /// packed gets a little larger: a tenth more still fits, which is far more than it is.
 pub const MAX_FILE: u64 = 100 << 20;
@@ -30,7 +30,7 @@ pub const MAX_FILE: u64 = 100 << 20;
 /// the design its room in [`MAX_TOTAL_BYTES`](kition_visual_kvisual::MAX_TOTAL_BYTES).
 pub const MAX_FILES: u64 = 400 << 20;
 
-/// Audio files by the SHA-256 of their bytes.
+/// Pictures by the SHA-256 of their bytes.
 pub type Assets = BTreeMap<String, Arc<Vec<u8>>>;
 
 /// What a document's file holds besides its content.
@@ -195,10 +195,10 @@ pub fn save_package(kdm_state: &KdmState, base: Option<&FileBase>, assets: &Asse
         extra: carried.chain(extra.iter().cloned()).collect(),
     };
     let bytes = kvisual::write(&parts).map_err(|error| KitError::new(error.to_string()))?;
-    // An picture the design came with may be nearly as large as an entry can be, and one that cannot be
+    // A picture the design came with may be nearly as large as an entry can be, and one that cannot be
     // packed gets a little larger: rather no save than a file that does not open again.
     if bytes.len() as u64 > MAX_ENTRY_BYTES && parts.extra.iter().any(|(_, bytes)| bytes.len() as u64 > MAX_FILE) {
-        kvisual::read(&bytes).map_err(|error| KitError::new(format!("the saved song would not open again: {error}")))?;
+        kvisual::read(&bytes).map_err(|error| KitError::new(format!("the saved design would not open again: {error}")))?;
     }
     Ok(SavedFile { bytes, base: FileBase { version: kdm_state.version(), doc_id, extra } })
 }

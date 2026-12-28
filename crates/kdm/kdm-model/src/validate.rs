@@ -25,10 +25,11 @@ use kition_kit::kdm::{ObjectId, Tx};
 use kition_kit::session::Result;
 use serde_json::{Value, json};
 
+use crate::view::DEFAULT_SIZE;
 use crate::{MAX_DEPTH, MAX_DISTANCE, MAX_SIDE, MIN_SIDE, first_page_id, page_fields, root_id, types};
 
 /// What a layer takes from the one it came from when it leaves it out. Its name and its kind are always its own.
-pub const FOLLOWED: [&str; 31] = [
+pub const FOLLOWED: [&str; 30] = [
     "position",
     "size",
     "rotation",
@@ -56,7 +57,6 @@ pub const FOLLOWED: [&str; 31] = [
     "asset",
     "crop",
     "focus",
-    "content",
     "layout",
     "sizing",
     "clip",
@@ -85,7 +85,7 @@ pub fn stand_alone(tx: &mut Tx<'_>, layer: &ObjectId) -> Result<()> {
     let source = tx.get(layer, "source")?.as_str().map(ObjectId::from_string);
     if let Some(source) = source.filter(|id| tx.exists(id)) {
         let own = |tx: &Tx<'_>, field: &str| tx.get(layer, field).ok().filter(|value| !value.is_null());
-        let scale = own(tx, "textScale").and_then(|scale| scale.as_f64()).unwrap_or(1.0);
+        let scale = own(tx, "sourceScale").and_then(|scale| scale.as_f64()).unwrap_or(1.0);
         let paired = |tx: &Tx<'_>, field: &str| match field {
             "fill" | "fillSwatch" => own(tx, "fill").or_else(|| own(tx, "fillSwatch")).is_some(),
             "color" | "colorSwatch" => own(tx, "color").or_else(|| own(tx, "colorSwatch")).is_some(),
@@ -97,15 +97,17 @@ pub fn stand_alone(tx: &mut Tx<'_>, layer: &ObjectId) -> Result<()> {
             .filter_map(|field| Some((field, tx.get(&source, field).ok().filter(|value| !value.is_null())?)))
             .collect();
         for (field, value) in taken {
-            let value = match field {
-                "fontSize" => value.as_f64().map_or(value, |size| json!(size * scale)),
-                "ranges" => scaled(value, scale),
-                _ => value,
-            };
-            tx.set(layer, field, value)?;
+            tx.set(layer, field, larger(field, value, scale))?;
+        }
+        // A size that comes from a text style, or from nowhere, is one of its own now.
+        let is_text = own(tx, "kind").is_some_and(|kind| kind == json!("text"));
+        if is_text && scale != 1.0 && own(tx, "fontSize").is_none() {
+            let style = own(tx, "textStyle").and_then(|style| style.as_str().map(ObjectId::from_string));
+            let size = style.and_then(|style| tx.get(&style, "fontSize").ok()?.as_f64()).unwrap_or(DEFAULT_SIZE);
+            tx.set(layer, "fontSize", json!(size * scale))?;
         }
     }
-    for field in ["source", "textScale"] {
+    for field in ["source", "sourceScale"] {
         if !tx.get(layer, field)?.is_null() {
             tx.set(layer, field, Value::Null)?;
         }
@@ -113,14 +115,44 @@ pub fn stand_alone(tx: &mut Tx<'_>, layer: &ObjectId) -> Result<()> {
     Ok(())
 }
 
-/// The parts of a text with their font sizes `scale` times as large.
-fn scaled(mut ranges: Value, scale: f64) -> Value {
-    for range in ranges.as_array_mut().into_iter().flatten().filter_map(Value::as_object_mut) {
-        if let Some(size) = range.get("fontSize").and_then(Value::as_f64) {
-            range.insert("fontSize".into(), json!(size * scale));
-        }
+/// How wide a line that says nothing of it is.
+pub const LINE_WIDTH: f64 = 1.0;
+
+/// The value of a layer's field with all lengths in it but its place and its size `scale` times as long.
+pub fn larger(field: &str, mut value: Value, scale: f64) -> Value {
+    if scale == 1.0 {
+        return value;
     }
-    ranges
+    let by = |value: &mut Value| {
+        if let Some(length) = value.as_f64() {
+            *value = json!(length * scale);
+        }
+    };
+    match field {
+        "fontSize" => by(&mut value),
+        "ranges" => value.as_array_mut().into_iter().flatten().filter_map(|range| range.get_mut("fontSize")).for_each(by),
+        "corners" => value.as_object_mut().into_iter().flatten().for_each(|(_, radius)| by(radius)),
+        "stroke" => {
+            let width = value.get("width").and_then(Value::as_f64).unwrap_or(LINE_WIDTH);
+            if let Some(stroke) = value.as_object_mut() {
+                stroke.insert("width".into(), json!(width * scale));
+            }
+        }
+        "effects" => {
+            for effect in ["shadow", "innerShadow", "glow"] {
+                for length in ["blur", "distance", "size"] {
+                    value.get_mut(effect).and_then(|effect| effect.get_mut(length)).into_iter().for_each(by);
+                }
+            }
+            value.get_mut("softEdge").into_iter().for_each(by);
+        }
+        "layout" => {
+            value.get_mut("gap").into_iter().for_each(by);
+            value.get_mut("padding").and_then(Value::as_object_mut).into_iter().flatten().for_each(|(_, side)| by(side));
+        }
+        _ => {}
+    }
+    value
 }
 
 /// The layers of `holder` and all in them, each after the one that holds it.

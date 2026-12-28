@@ -4,12 +4,12 @@
 use std::fmt::Write as _;
 
 use base64::Engine as _;
+use kition_kit::kdm::ObjectId;
 use kition_kit::kdm::asset::AssetRef;
 use kition_kit::session::BlobSource;
-use kition_office_core::display::custom_geometry;
-use kition_office_core::kurbo::BezPath;
+use kition_office_core::kurbo::{Affine, BezPath};
 use kition_office_core::preset::{self, FillMode, SubPath};
-use kition_office_core::stored::{Effects, Fill, Geom, Line, PenAlign, Shadow};
+use kition_office_core::stored::{CustomPath, Effects, Fill, Geom, Line, PenAlign, Shadow};
 use kition_visual_kdm::{Kind, Layer, Size};
 use serde_json::{Value, json};
 
@@ -26,13 +26,22 @@ pub enum Pictures {
     Named,
 }
 
+/// What is drawn behind the layers of a page.
+#[derive(Clone, Copy, Debug)]
+pub enum Behind<'a> {
+    /// What the page is filled with.
+    Page,
+    Nothing,
+    /// This color, a `kdm.Color`.
+    Color(&'a Value),
+}
+
 pub struct Options<'a> {
     pub pictures: Pictures,
     pub blobs: &'a dyn BlobSource,
     /// Every layer's `<g>` has its id in `data-layer`.
     pub marks: bool,
-    /// What is behind the layers of a page is drawn.
-    pub background: bool,
+    pub behind: Behind<'a>,
 }
 
 /// Text in an attribute.
@@ -52,9 +61,7 @@ fn open(out: &mut String, x: f64, y: f64, size: Size) {
 pub fn page_svg(sheet: &Sheet<'_>, options: &Options<'_>) -> String {
     let mut out = String::new();
     open(&mut out, 0.0, 0.0, sheet.page.size);
-    if options.background {
-        background(&mut out, sheet);
-    }
+    background(&mut out, sheet, options.behind);
     for layer in &sheet.layers {
         draw(&mut out, layer, options);
     }
@@ -63,8 +70,13 @@ pub fn page_svg(sheet: &Sheet<'_>, options: &Options<'_>) -> String {
 }
 
 /// What is behind the layers of a page.
-fn background(out: &mut String, sheet: &Sheet<'_>) {
-    let Some(fill) = sheet.page.fill.as_ref().and_then(stored_fill) else { return };
+fn background(out: &mut String, sheet: &Sheet<'_>, behind: Behind<'_>) {
+    let fill = match behind {
+        Behind::Page => sheet.page.fill.as_ref().and_then(stored_fill),
+        Behind::Nothing => None,
+        Behind::Color(color) => stored_color(color).map(Fill::Solid),
+    };
+    let Some(fill) = fill else { return };
     let mut names = Names::new(sheet.page.id.as_str());
     let paint = paint(out, &mut names, "fill", &fill, sheet.page.size);
     let _ = write!(out, r#"<rect width="{}" height="{}"{paint}/>"#, num(sheet.page.size.width), num(sheet.page.size.height));
@@ -73,7 +85,7 @@ fn background(out: &mut String, sheet: &Sheet<'_>) {
 /// The background and each layer of a page on its own, as the editor shows them.
 pub fn page_parts(sheet: &Sheet<'_>, options: &Options<'_>) -> (String, Vec<(String, String)>) {
     let mut behind = String::new();
-    background(&mut behind, sheet);
+    background(&mut behind, sheet, options.behind);
     let part = |layer: &Placed<'_>| {
         let mut out = String::new();
         draw(&mut out, layer, options);
@@ -91,16 +103,73 @@ pub fn layer_svg(placed: &Placed<'_>, options: &Options<'_>) -> String {
     out
 }
 
+/// Those layers of `ids` that are not in another of them, where they lie on the page, from back to front.
+fn chosen<'a, 'b>(layers: &'b [Placed<'a>], around: Spot, ids: &[ObjectId], found: &mut Vec<(&'b Placed<'a>, Spot)>) {
+    for placed in layers {
+        let spot = around.of(placed);
+        if ids.contains(&placed.layer.id) {
+            found.push((placed, spot));
+        } else {
+            chosen(&placed.layers, spot, ids, found);
+        }
+    }
+}
+
+/// Layers of a page as they lie on it, with nothing else, in an SVG document as large as the box around
+/// them and their shadows; none when none of `ids` is on the page.
+pub fn layers_svg(sheet: &Sheet<'_>, ids: &[ObjectId], options: &Options<'_>) -> Option<(String, Size)> {
+    let mut found = Vec::new();
+    chosen(&sheet.layers, Spot::default(), ids, &mut found);
+    let around = found.iter().map(|(placed, spot)| {
+        let more = spill(placed.layer);
+        let [left, top, right, bottom] = spot.bounds(placed.size);
+        [left - more, top - more, right + more, bottom + more]
+    });
+    let [left, top, right, bottom] =
+        around.reduce(|one, other| [one[0].min(other[0]), one[1].min(other[1]), one[2].max(other[2]), one[3].max(other[3])])?;
+    let size = Size { width: (right - left).max(1.0), height: (bottom - top).max(1.0) };
+    let mut out = String::new();
+    open(&mut out, left, top, size);
+    if let Behind::Color(color) = options.behind {
+        let (ink, opacity) = stored_color(color).map_or_else(|| ("#FFFFFF".to_owned(), 1.0), |of| self::color(&of));
+        let _ = write!(
+            out,
+            r#"<rect x="{}" y="{}" width="{}" height="{}" fill="{ink}" fill-opacity="{}"/>"#,
+            num(left),
+            num(top),
+            num(size.width),
+            num(size.height),
+            num(opacity)
+        );
+    }
+    for (placed, spot) in found {
+        let turn = [spot.cos, spot.sin, -spot.sin, spot.cos].map(|value| (value * 1e6).round() / 1e6);
+        let [a, b, c, d] = turn;
+        drawn(&mut out, placed, &format!("matrix({a} {b} {c} {d} {} {})", num(spot.x), num(spot.y)), options);
+    }
+    out.push_str("</svg>");
+    Some((out, size))
+}
+
 fn draw(out: &mut String, placed: &Placed<'_>, options: &Options<'_>) {
     let layer = placed.layer;
-    if layer.hidden || layer.opacity <= 0.0 {
+    if layer.hidden {
         return;
     }
-    let _ = write!(out, r#"<g transform="translate({} {})"#, num(placed.position.x), num(placed.position.y));
+    let mut place = format!("translate({} {})", num(placed.position.x), num(placed.position.y));
     if layer.rotation != 0.0 {
-        let _ = write!(out, " rotate({} {} {})", num(layer.rotation), num(placed.size.width / 2.0), num(placed.size.height / 2.0));
+        let _ = write!(place, " rotate({} {} {})", num(layer.rotation), num(placed.size.width / 2.0), num(placed.size.height / 2.0));
     }
-    out.push('"');
+    drawn(out, placed, &place, options);
+}
+
+/// A layer at the place that the transform `place` says.
+fn drawn(out: &mut String, placed: &Placed<'_>, place: &str, options: &Options<'_>) {
+    let layer = placed.layer;
+    if layer.opacity <= 0.0 {
+        return;
+    }
+    let _ = write!(out, r#"<g transform="{place}""#);
     if layer.opacity < 1.0 {
         let _ = write!(out, r#" opacity="{}""#, num(layer.opacity));
     }
@@ -226,12 +295,25 @@ pub fn shape(layer: &Layer, size: Size) -> Vec<SubPath> {
     let stored: Option<Geom> = layer.geometry.as_ref().and_then(|geometry| serde_json::from_value(geometry.clone()).ok());
     let built = match &stored {
         Some(Geom::Preset { preset, .. }) if preset == "rect" => None,
-        Some(geometry @ Geom::Preset { preset, .. }) => preset::build(preset, size.width, size.height, &geometry.adjust_values()),
-        Some(Geom::Custom { paths, .. }) => custom_geometry(paths, size.width, size.height),
+        Some(geometry @ Geom::Preset { preset, .. }) => {
+            preset::build(preset, size.width, size.height, &geometry.adjust_values()).map(|built| built.paths)
+        }
+        Some(Geom::Custom { paths, .. }) => custom(paths, size),
         None => None,
     };
     let plain = || vec![SubPath { path: rounded(size, layer.corners), fill: FillMode::Norm, stroke: true, even_odd: false }];
-    built.map_or_else(plain, |geometry| geometry.paths)
+    built.unwrap_or_else(plain)
+}
+
+/// Outlines of their own stretched over `size`; none when one of them cannot be read.
+pub fn custom(paths: &[CustomPath], size: Size) -> Option<Vec<SubPath>> {
+    let stretched = |part: &CustomPath| {
+        let path = BezPath::from_svg(&part.d).ok()?;
+        let by = |room: f64, own: f64| if own > 1e-9 { room / own } else { 1.0 };
+        let turn = Affine::scale_non_uniform(by(size.width, part.width), by(size.height, part.height));
+        Some(SubPath { path: turn * path, fill: part.fill_mode(), stroke: part.stroked, even_odd: false })
+    };
+    paths.iter().map(stretched).collect::<Option<Vec<_>>>().filter(|paths| !paths.is_empty())
 }
 
 fn path(path: &BezPath) -> String {
@@ -390,14 +472,16 @@ pub fn fits_code(content: &str) -> bool {
     qrcodegen::QrCode::encode_text(content, qrcodegen::QrCodeEcc::Medium).is_ok()
 }
 
+/// How far a layer is drawn over the edge of its box: its line, its shadow and its glow.
+pub fn spill(layer: &Layer) -> f64 {
+    let effects: Effects = layer.effects.as_ref().and_then(|effects| serde_json::from_value(effects.clone()).ok()).unwrap_or_default();
+    let line = layer.stroke.as_ref().and_then(stored_line).filter(|line| line.pen_align != Some(PenAlign::Inside)).and_then(|line| line.width);
+    let shadow = effects.shadow.as_ref().map_or(0.0, |shadow| shadow.blur.max(0.0) * 1.5 + shadow.distance.abs());
+    shadow.max(effects.glow.as_ref().map_or(0.0, |glow| glow.size.max(0.0) * 2.0)).max(line.unwrap_or(0.0) / 2.0)
+}
+
 /// Writes the filter of a layer's effects; none when there is nothing to draw.
 fn filter(out: &mut String, names: &mut Names, effects: &Effects, placed: &Placed<'_>) -> Option<String> {
-    let reach = |shadow: &Shadow| shadow.blur.max(0.0) * 1.5 + shadow.distance.abs();
-    let margin = [
-        effects.shadow.as_ref().map_or(0.0, reach),
-        effects.glow.as_ref().map_or(0.0, |glow| glow.size.max(0.0) * 2.0),
-        placed.layer.stroke.as_ref().and_then(stored_line).and_then(|line| line.width).unwrap_or(0.0),
-    ];
     let mut around = [0.0, 0.0, placed.size.width, placed.size.height];
     for layer in &placed.layers {
         layer.each(Spot::default(), &mut |held, spot| {
@@ -405,7 +489,7 @@ fn filter(out: &mut String, names: &mut Names, effects: &Effects, placed: &Place
             around = [around[0].min(left), around[1].min(top), around[2].max(right), around[3].max(bottom)];
         });
     }
-    let margin = margin.into_iter().fold(0.0, f64::max) + 2.0 + placed.layer.words.as_ref().map_or(0.0, |words| words.look.size);
+    let margin = spill(placed.layer) + 2.0 + placed.layer.words.as_ref().map_or(0.0, |words| words.look.size);
     let shadow = |of: &Shadow| {
         let (sin, cos) = of.angle.to_radians().sin_cos();
         let (rgb, opacity) = color(&of.color);

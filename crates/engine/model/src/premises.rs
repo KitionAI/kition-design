@@ -1,0 +1,98 @@
+//! What a write is based on. An agent's write names the version of the design it was decided on, and is
+//! refused when another changed since what is said here (`kition_kit::KitDocument::under`).
+
+use std::collections::BTreeSet;
+
+use kition_kit::kdm::{KdmState, ObjectId, UndoScope};
+use kition_kit::{Premise, Under};
+use kition_visual_kdm::validate::FOLLOWED;
+use kition_visual_kdm::{DesignModel, Layer, root_id, types};
+use serde_json::Value;
+
+use crate::pages::first_of;
+use crate::params::{bare, named, typed};
+
+/// Parameters that point at something the command does not change: it has to be there, no more.
+const POINTS_AT: [&str; 5] = ["parent", "fillSwatch", "strokeSwatch", "colorSwatch", "textStyle"];
+
+fn on(ty: &str, id: &ObjectId, fields: &[&str]) -> Premise {
+    Premise::on(typed(ty, id)).fields(fields.iter().copied()).positions([""; 0])
+}
+
+/// A layer and all in it, as whole as they are.
+fn all_of(layer: &Layer, held: &mut Vec<Premise>) {
+    layer.each(&mut |layer| held.push(Premise::on(typed(types::LAYER, &layer.id)).positions([""; 0])));
+}
+
+/// What `command` reads of the design beside the objects it names in `id` and `ids`, which are held whole.
+pub fn under(model: &DesignModel, command: &str, params: &Value) -> Under {
+    let given = |name: &str| params.get(name).filter(|value| !value.is_null());
+    let ids = ["id", "ids"].into_iter().filter_map(given).flat_map(|ids| ids.as_array().map_or(std::slice::from_ref(ids), Vec::as_slice));
+    let ids: BTreeSet<ObjectId> = ids.filter_map(Value::as_str).map(bare).collect();
+    let mut premises = Vec::new();
+    match command {
+        "file.properties" if given("set").is_some() => premises.push(on(types::VISUAL, &root_id(), &["name"])),
+        // Everything on the page decides where everything goes.
+        "page.adapt" => {
+            let page = ids.iter().next().and_then(|id| model.page(id)).and_then(|page| model.page(first_of(page)));
+            if let Some(page) = page {
+                premises.push(on(types::PAGE, &page.id, &["size", "layers"]));
+                page.layers.iter().for_each(|layer| all_of(layer, &mut premises));
+            }
+        }
+        // What is in them goes, comes along or gets larger with them.
+        "edit.delete" | "edit.duplicate" | "layer.resize" | "arrange.ungroup" => {
+            for id in &ids {
+                if let Some(page) = model.page(id) {
+                    page.layers.iter().for_each(|layer| all_of(layer, &mut premises));
+                } else if let Some((_, layer)) = model.layer(id) {
+                    layer.layers.iter().for_each(|layer| all_of(layer, &mut premises));
+                }
+            }
+        }
+        _ => {}
+    }
+    // Where a layer lies on the page follows from what it lies in, and what it leaves out from its source.
+    if command.starts_with("arrange.") || matches!(command, "layer.move" | "layer.resize") {
+        let mut around: BTreeSet<ObjectId> = BTreeSet::new();
+        for id in &ids {
+            let mut at = id;
+            while let Some(holder) = model.holder_of(at).filter(|holder| around.insert((*holder).clone())) {
+                at = holder;
+            }
+        }
+        for id in around.iter().filter(|id| !ids.contains(id)) {
+            premises.push(if model.page(id).is_some() {
+                on(types::PAGE, id, &["size", "layers"])
+            } else {
+                on(types::LAYER, id, &["position", "size", "rotation", "layout", "layers"])
+            });
+        }
+    }
+    for source in ids.iter().filter_map(|id| model.layer(id)).filter_map(|(_, layer)| layer.source.as_ref()) {
+        if command != "edit.delete" && !ids.contains(source) {
+            premises.push(on(types::LAYER, source, &FOLLOWED));
+        }
+    }
+    for id in POINTS_AT.iter().filter_map(|name| given(name)).filter(|id| id.is_string()) {
+        premises.push(Premise::on(id.clone()).fields([""; 0]).positions([""; 0]));
+    }
+    Under { premises, ..Under::default() }
+}
+
+/// What the next step to take back, or to make again, wrote.
+pub fn under_history(state: &KdmState, scope: UndoScope, undo: bool) -> Under {
+    let touched = if undo { state.undo_touches_in(scope) } else { state.redo_touches_in(scope) };
+    let premises = touched
+        .into_iter()
+        .map(|touch| {
+            let id = ObjectId::from_string(&touch.id);
+            Premise {
+                id: Value::String(state.object_type(&id).map_or(touch.id, |ty| named(&ty, &id))),
+                fields: touch.fields.map(|fields| fields.into_iter().collect()),
+                ..Premise::default()
+            }
+        })
+        .collect();
+    Under { premises, ..Under::default() }
+}

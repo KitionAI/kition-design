@@ -8,6 +8,7 @@ use kition_kit::kdm::asset::AssetRef;
 use kition_kit::kdm::{KdmState, ObjectId};
 use serde_json::{Map, Value, json};
 
+use crate::validate::larger;
 use crate::{MAX_DEPTH, root_id};
 
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -116,6 +117,7 @@ pub struct Layer {
     pub asset: Option<AssetRef>,
     pub crop: Option<Value>,
     pub focus: Point,
+    /// What a code says; empty for any other layer.
     pub content: String,
     pub layout: Option<Layout>,
     /// What its width and its height follow.
@@ -211,7 +213,7 @@ pub const DEFAULT_SIZE: f64 = 32.0;
 pub const DEFAULT_LINE_SPACING: f64 = 1.3;
 
 /// Every field of a layer that may be left out, or is its place.
-const LAYER_FIELDS: [&str; 38] = [
+pub const LAYER_FIELDS: [&str; 37] = [
     "name",
     "position",
     "size",
@@ -239,11 +241,10 @@ const LAYER_FIELDS: [&str; 38] = [
     "lineSpacing",
     "letterSpacing",
     "ranges",
-    "textScale",
+    "sourceScale",
     "asset",
     "crop",
     "focus",
-    "content",
     "layout",
     "sizing",
     "clip",
@@ -256,7 +257,7 @@ const LAYER_FIELDS: [&str; 38] = [
 const PAIRS: [(&str, &str); 2] = [("fill", "fillSwatch"), ("color", "colorSwatch")];
 
 /// What a layer never takes from the one it came from: each size has its own.
-const NEVER_FOLLOWED: [&str; 5] = ["hidden", "locked", "textScale", "source", "ignoredChecks"];
+const NEVER_FOLLOWED: [&str; 5] = ["hidden", "locked", "sourceScale", "source", "ignoredChecks"];
 
 fn number(value: Option<&Value>) -> Option<f64> {
     value?.as_f64().filter(|number| number.is_finite())
@@ -297,11 +298,10 @@ impl Reader<'_> {
         self.swatch(fields.get("fillSwatch")).map(|color| json!({ "color": color })).or_else(|| fields.get("fill").cloned())
     }
 
-    /// `own` with what it leaves out from the layer it came from, and by how much its fonts are larger.
-    fn followed(&mut self, own: &Map<String, Value>) -> (Map<String, Value>, f64) {
-        let scale = number(own.get("textScale")).unwrap_or(1.0);
+    /// `own` with what it leaves out from the layer it came from, as much larger as it says.
+    fn followed(&mut self, own: &Map<String, Value>) -> Map<String, Value> {
         let Some(source) = own.get("source").and_then(Value::as_str).map(ObjectId::from_string).filter(|id| self.state.exists(id)) else {
-            return (own.clone(), scale);
+            return own.clone();
         };
         let mut all = self.fields(&source);
         all.retain(|name, _| !NEVER_FOLLOWED.contains(&name.as_str()));
@@ -311,24 +311,32 @@ impl Reader<'_> {
                 all.remove(other);
             }
         }
-        // A size it has of its own is the size it is; the scale is for the ones it takes.
-        let scale = if own.contains_key("fontSize") { 1.0 } else { scale };
+        // The size of a text that has none of its own is that of its style, or the default.
+        let style = all.get("textStyle").and_then(Value::as_str).and_then(|id| self.styles.get(id));
+        let size = || style.and_then(|style| style.get("fontSize")).cloned().unwrap_or(json!(DEFAULT_SIZE));
+        let is_text = all.get("kind").and_then(Value::as_str) == Some("text");
+        if is_text && !all.contains_key("fontSize") && !own.contains_key("textStyle") {
+            let size = size();
+            all.insert("fontSize".into(), size);
+        }
+        let scale = number(own.get("sourceScale")).unwrap_or(1.0);
+        let mut all: Map<String, Value> = all.into_iter().map(|(name, value)| (name.clone(), larger(&name, value, scale))).collect();
         all.extend(own.clone());
-        (all, scale)
+        all
     }
 
-    fn look(&self, fields: &Map<String, Value>, scale: f64, base: Option<&Look>) -> Look {
+    fn look(&self, fields: &Map<String, Value>, base: Option<&Look>) -> Look {
         let color = self.swatch(fields.get("colorSwatch")).or_else(|| fields.get("color").cloned());
         Look {
             family: word(fields.get("fontFamily")).or_else(|| base.map(|base| base.family.clone())).unwrap_or_else(|| DEFAULT_FAMILY.to_owned()),
             weight: number(fields.get("fontWeight")).map(|weight| weight as u16).or(base.map(|base| base.weight)).unwrap_or(400),
-            size: number(fields.get("fontSize")).map(|size| size * scale).or(base.map(|base| base.size)).unwrap_or(DEFAULT_SIZE * scale),
+            size: number(fields.get("fontSize")).or(base.map(|base| base.size)).unwrap_or(DEFAULT_SIZE),
             color: color.or_else(|| base.map(|base| base.color.clone())).unwrap_or_else(|| json!({ "rgb": "#000000" })),
             letter_spacing: number(fields.get("letterSpacing")).or(base.map(|base| base.letter_spacing)).unwrap_or(0.0),
         }
     }
 
-    fn words(&self, fields: &Map<String, Value>, scale: f64) -> Words {
+    fn words(&self, fields: &Map<String, Value>) -> Words {
         let style = fields.get("textStyle").and_then(Value::as_str).and_then(|id| self.styles.get(id));
         let mut all = style.cloned().unwrap_or_default();
         if fields.contains_key("color") || fields.contains_key("colorSwatch") {
@@ -336,14 +344,14 @@ impl Reader<'_> {
             all.remove("colorSwatch");
         }
         all.extend(fields.clone());
-        let look = self.look(&all, scale, None);
+        let look = self.look(&all, None);
         let text = word(all.get("text")).unwrap_or_default();
         let count = text.chars().count();
         let ranges = all.get("ranges").and_then(Value::as_array).map(Vec::as_slice).unwrap_or_default();
         let range = |range: &Value| {
             let at = |name: &str| range.get(name).and_then(Value::as_u64).map(|at| (at as usize).min(count));
             let (start, end) = (at("start")?, at("end")?);
-            (start < end).then(|| Range { start, end, look: self.look(range.as_object().unwrap_or(&Map::new()), scale, Some(&look)) })
+            (start < end).then(|| Range { start, end, look: self.look(range.as_object().unwrap_or(&Map::new()), Some(&look)) })
         };
         Words {
             ranges: ranges.iter().filter_map(range).collect(),
@@ -366,7 +374,7 @@ impl Reader<'_> {
     fn layer(&mut self, id: ObjectId, depth: usize) -> Option<Layer> {
         let own = self.fields(&id);
         let kind = Kind::parse(own.get("kind")?.as_str()?)?;
-        let (all, scale) = self.followed(&own);
+        let all = self.followed(&own);
         let layers = if kind.holds_layers() { self.layers(&id, depth + 1) } else { Vec::new() };
         let mut stroke = all.get("stroke").cloned();
         if let (Some(Value::Object(stroke)), Some(color)) = (&mut stroke, self.swatch(all.get("strokeSwatch"))) {
@@ -391,11 +399,11 @@ impl Reader<'_> {
             effects: all.get("effects").cloned(),
             corners: ["topLeft", "topRight", "bottomRight", "bottomLeft"].map(|corner| member(corners, corner).max(0.0)),
             geometry: all.get("geometry").cloned(),
-            words: (kind == Kind::Text).then(|| self.words(&all, scale)),
+            words: (kind == Kind::Text).then(|| self.words(&all)),
             asset: all.get("asset").and_then(|asset| serde_json::from_value(asset.clone()).ok()),
             crop: all.get("crop").cloned(),
             focus: all.get("focus").map_or(Point { x: 0.5, y: 0.5 }, |focus| Point { x: member(Some(focus), "x"), y: member(Some(focus), "y") }),
-            content: word(all.get("content")).unwrap_or_default(),
+            content: word(all.get("text").filter(|_| kind == Kind::Code)).unwrap_or_default(),
             layout: all.get("layout").map(layout),
             sizing: ["width", "height"].map(|side| sizing(all.get("sizing").and_then(|sizing| sizing.get(side)))),
             clip: flag("clip"),
@@ -515,5 +523,23 @@ impl Layer {
         for layer in &self.layers {
             layer.each(see);
         }
+    }
+}
+
+impl Design {
+    /// The page, the frame or the group a layer lies in.
+    pub fn holder_of(&self, id: &ObjectId) -> Option<&ObjectId> {
+        fn within<'a>(holder: &'a ObjectId, layers: &'a [Layer], id: &ObjectId) -> Option<&'a ObjectId> {
+            if layers.iter().any(|layer| layer.id == *id) {
+                return Some(holder);
+            }
+            layers.iter().find_map(|layer| within(&layer.id, &layer.layers, id))
+        }
+        self.pages.iter().find_map(|page| within(&page.id, &page.layers, id))
+    }
+
+    /// The page `id` is, or lies on.
+    pub fn page_of(&self, id: &ObjectId) -> Option<&Page> {
+        self.page(id).or_else(|| self.layer(id).map(|(page, _)| page))
     }
 }
