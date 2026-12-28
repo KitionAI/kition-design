@@ -56,9 +56,10 @@ gets the `visual_*` tools on a folder of designs; its guide, with examples to ru
 
 ## Maturity
 
-Version 0.1.0 · KHP 202612, conformance level `agent-ready`. Not published yet.
+Version 0.1.0 · KHP 202612, aimed at conformance level `agent-ready`. Under construction: it is
+written and not yet tested as a whole, and nothing is published.
 
-| Works today | Partly there | Not yet |
+| Written | Partly there | Not yet |
 | --- | --- | --- |
 | Texts, shapes, pictures, QR codes, frames and groups, by commands and by hand<br />Layouts in rows and columns<br />Brand colors and text styles<br />Checks of a design<br />PNG, JPEG, SVG and PDF | Other sizes: a very different shape needs a look<br />Fonts: no Chinese serif | Opening other design files<br />Comments and live co-editing<br />Print marks and CMYK<br />Animation |
 
