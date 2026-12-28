@@ -502,7 +502,7 @@ impl<'a> Writer<'a> {
         let (old, new) = (&was.page.fill, &is.page.fill);
         let mut run = Vec::new();
         let mut last = None;
-        let mut fills_anew = |new: &Option<Value>, run: &mut Vec<Piece>| {
+        let fills_anew = |new: &Option<Value>, run: &mut Vec<Piece>| {
             if new.as_ref().and_then(stored_fill).is_some_and(|fill| !fill.is_none()) {
                 run.push(Piece::Text(self.behind(is)));
             }

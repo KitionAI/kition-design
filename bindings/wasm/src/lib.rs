@@ -212,15 +212,7 @@ impl DesignDocument {
         origin: &Origin,
         work: impl FnOnce(&DesignModel, &mut kition_kit::kdm::Tx<'_>) -> kition_kit::session::Result<T>,
     ) -> Result<(T, Damage), String> {
-        let is_svg = self.is_svg();
-        let checked = |model: &DesignModel, tx: &mut kition_kit::kdm::Tx<'_>| {
-            let done = work(model, tx)?;
-            if is_svg {
-                one_page(tx)?;
-            }
-            Ok(done)
-        };
-        Ok(self.session.execute(origin, checked)?)
+        Ok(self.session.execute(origin, in_pages(self.is_svg(), work))?)
     }
 
     /// Runs a command that changes the design, as one step of `origin`. One that adds or changes a layer
@@ -231,6 +223,7 @@ impl DesignDocument {
             return Err(invalid("give the picture as one of `path`, `data` and `asset`"));
         }
         let replaces = if command == "edit.replace" { Some(Query::of(&Params::new(params)?)?) } else { None };
+        let is_svg = self.is_svg();
         let from = self.searched.as_ref().filter(|last| replaces.as_ref() == Some(&last.query)).map(|last| (&last.id, last.start));
         let run = |model: &DesignModel, tx: &mut kition_kit::kdm::Tx<'_>| {
             if replaces.is_some() {
@@ -244,14 +237,14 @@ impl DesignDocument {
                 layers::set(edit, given, Some(kition_design_kdm::Kind::Image), Some(&picture.asset))
             }
         };
-        let done = self.session_edit(origin, run);
+        let done = self.session.execute(origin, in_pages(is_svg, run));
         let (mut answer, damage) = match done {
             Ok(done) => done,
             Err(error) => {
                 if let Some(picture) = picture.filter(|picture| picture.is_new) {
                     self.shelf.forget(&picture.asset);
                 }
-                return Err(error);
+                return Err(error.into());
             }
         };
         self.changed(&damage);
@@ -422,6 +415,20 @@ impl DesignDocument {
         let drawn = Arc::new(Shown { revision: self.revision, fonts, rgba: drawing.rgba(0.0, 0.0, 1.0, width, height)?, width, height });
         *shown = Some(drawn.clone());
         Ok(drawn)
+    }
+}
+
+/// `work`, refused when it gives an SVG a second page.
+fn in_pages<T>(
+    is_svg: bool,
+    work: impl FnOnce(&DesignModel, &mut kition_kit::kdm::Tx<'_>) -> kition_kit::session::Result<T>,
+) -> impl FnOnce(&DesignModel, &mut kition_kit::kdm::Tx<'_>) -> kition_kit::session::Result<T> {
+    move |model, tx| {
+        let done = work(model, tx)?;
+        if is_svg {
+            one_page(tx)?;
+        }
+        Ok(done)
     }
 }
 
