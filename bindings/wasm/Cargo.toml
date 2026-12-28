@@ -1,0 +1,31 @@
+[package]
+name = "kition-visual-kit"
+description = "The Visual engine for Kition's in-page editor: open, edit and save Kition designs (.kvisual) from JavaScript (WebAssembly), on the Kition SDK."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[lints]
+workspace = true
+
+[dependencies]
+kition-kit = { workspace = true }
+kition-fontbook = { workspace = true }
+kition-visual-check = { workspace = true }
+kition-visual-kdm = { workspace = true }
+kition-visual-model = { workspace = true }
+kition-visual-scene = { workspace = true }
+kition-visual-text = { workspace = true }
+serde_json = { workspace = true }
+base64 = { workspace = true }
+
+[dev-dependencies]
+# Counted ids for the tests and the sample builder, with `KITION_REPRODUCIBLE_IDS`; never in the
+# shipped engine.
+kition-kit = { workspace = true, features = ["reproducible-ids"] }
+kition-resources = { workspace = true }

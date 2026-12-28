@@ -8,8 +8,8 @@ use crate::Edit;
 use crate::params::{Params, Result, invalid, missing, typed};
 use crate::values::{fill, reference};
 
-impl Edit<'_, '_> {
-    pub(crate) fn page(&self, id: &ObjectId) -> Result<&Page> {
+impl<'a> Edit<'a, '_> {
+    pub(crate) fn page(&self, id: &ObjectId) -> Result<&'a Page> {
         self.model.page(id).ok_or_else(|| missing(types::PAGE, id))
     }
 

@@ -7,10 +7,10 @@ use base64::Engine as _;
 use kition_kit::kdm::ObjectId;
 use kition_kit::kdm::asset::AssetRef;
 use kition_kit::session::BlobSource;
-use kition_office_core::kurbo::{Affine, BezPath};
+use kition_office_core::kurbo::{Affine, BezPath, Shape as _};
 use kition_office_core::preset::{self, FillMode, SubPath};
 use kition_office_core::stored::{CustomPath, Effects, Fill, Geom, Line, PenAlign, Shadow};
-use kition_visual_kdm::{Kind, Layer, Size};
+use kition_visual_kdm::{Kind, Layer, Point, Size};
 use serde_json::{Value, json};
 
 use crate::paint::{Names, color, num, paint, stored_color, stored_fill, stored_line, stroke};
@@ -42,6 +42,8 @@ pub struct Options<'a> {
     /// Every layer's `<g>` has its id in `data-layer`.
     pub marks: bool,
     pub behind: Behind<'a>,
+    /// The words of texts are drawn; without them it is what they are read against.
+    pub words: bool,
 }
 
 /// Text in an attribute.
@@ -207,7 +209,7 @@ fn inside(out: &mut String, placed: &Placed<'_>, options: &Options<'_>) {
     }
     let line = layer.stroke.as_ref().and_then(stored_line);
     let fill = layer.fill.as_ref().and_then(stored_fill);
-    let box_of = || vec![SubPath { path: rounded(placed.size, layer.corners), fill: FillMode::Norm, stroke: true, even_odd: false }];
+    let box_of = || box_of(layer, placed.size);
     match layer.kind {
         Kind::Group => held(out, placed, options),
         Kind::Shape => outlines(out, &mut names, &shape(layer, placed.size), fill.as_ref(), line.as_ref(), placed.size),
@@ -226,7 +228,9 @@ fn inside(out: &mut String, placed: &Placed<'_>, options: &Options<'_>) {
         }
         Kind::Text => {
             outlines(out, &mut names, &box_of(), fill.as_ref(), line.as_ref(), placed.size);
-            words(out, placed);
+            if options.words {
+                words(out, placed);
+            }
         }
         Kind::Image => {
             // The outline of a shape, if it has one: a picture in a circle.
@@ -465,6 +469,37 @@ fn code(content: &str, size: Size) -> Option<String> {
         }
     }
     Some(out)
+}
+
+/// How many points a square of the QR code is wide; none for more than a code holds.
+pub fn module_side(content: &str, size: Size) -> Option<f64> {
+    let code = qrcodegen::QrCode::encode_text(content, qrcodegen::QrCodeEcc::Medium).ok()?;
+    Some(size.width.min(size.height) / f64::from(code.size() + 8))
+}
+
+/// Whether a layer hides what is behind it at `at`, a point of its own box: what is in it, and what is
+/// see-through, does not count.
+pub fn hides(layer: &Layer, size: Size, at: Point) -> bool {
+    let solid = |color: &kition_kit::kdm::color::Color| self::color(color).1 >= 0.9;
+    let filled = || match layer.fill.as_ref().and_then(stored_fill) {
+        Some(Fill::Solid(color)) => solid(&color),
+        Some(Fill::Gradient(gradient)) => gradient.stops.iter().all(|stop| solid(&stop.color)),
+        _ => false,
+    };
+    let opaque = match layer.kind {
+        Kind::Group => false,
+        Kind::Image | Kind::Code => true,
+        Kind::Frame | Kind::Shape | Kind::Text => filled(),
+    };
+    let inside = || (0.0..=size.width).contains(&at.x) && (0.0..=size.height).contains(&at.y);
+    let paths = || if matches!(layer.kind, Kind::Shape | Kind::Image) && layer.geometry.is_some() { shape(layer, size) } else { box_of(layer, size) };
+    let within = |part: &SubPath| part.fill != FillMode::None && part.path.contains((at.x, at.y).into());
+    layer.opacity >= 0.9 && layer.blend == "normal" && opaque && inside() && paths().iter().any(within)
+}
+
+/// The outline of a layer's box.
+fn box_of(layer: &Layer, size: Size) -> Vec<SubPath> {
+    vec![SubPath { path: rounded(size, layer.corners), fill: FillMode::Norm, stroke: true, even_odd: false }]
 }
 
 /// Whether a QR code can hold `content`.

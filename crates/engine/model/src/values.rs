@@ -178,7 +178,7 @@ fn numbers<const N: usize>(given: &Params<'_>, key: &'static str, names: [&'stat
 pub fn sizing(given: &Params<'_>) -> Result<Option<Value>> {
     let Some(sizing) = given.object("sizing")? else { return Ok(None) };
     sizing.only(&["width", "height"])?;
-    let side = |side: &str| Ok(sizing.word(side, &SIZINGS)?.unwrap_or("fixed"));
+    let side = |side: &str| -> Result<&str> { Ok(sizing.word(side, &SIZINGS)?.unwrap_or("fixed")) };
     Ok(Some(json!({ "width": side("width")?, "height": side("height")? })))
 }
 
@@ -208,7 +208,7 @@ fn ranges(given: &Params<'_>, count: usize) -> Result<Option<Value>> {
     for item in list {
         let range = Params::new(item).map_err(|_| given.wrong("ranges", "must be a list of objects"))?;
         range.only(&["start", "end", "fontFamily", "fontWeight", "fontSize", "color", "colorSwatch", "letterSpacing"])?;
-        let at = |key: &str| Ok(range.require(key, range.whole(key, 0, count as i64)?)? as usize);
+        let at = |key: &str| -> Result<usize> { Ok(range.require(key, range.whole(key, 0, count as i64)?)? as usize) };
         let (start, end) = (at("start")?, at("end")?);
         if start >= end || start < from {
             return Err(given.wrong(

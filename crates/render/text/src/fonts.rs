@@ -49,6 +49,14 @@ pub fn families() -> Vec<&'static str> {
     all
 }
 
+/// Has the files of the package read that `text` needs in `family`, which [`book`] then wants.
+pub fn want(text: &str, family: &str, weight: u16) {
+    let letters: std::collections::BTreeSet<char> = text.chars().collect();
+    for letter in letters {
+        face_for(letter, family, weight);
+    }
+}
+
 /// The face `c` is drawn with in text of `family`, and whether it is one of that family.
 pub(crate) fn face_for(c: char, family: &str, weight: u16) -> Option<(Found, bool)> {
     let own = book().find(family, weight, false);

@@ -229,7 +229,7 @@ fn letters() -> Value {
 }
 
 fn line_spacing() -> Value {
-    or_null(number(0.5, 5.0, "From line to line, in parts of the font size (1.2)"))
+    or_null(number(0.5, 5.0, "From line to line, in parts of the font size (1.3)"))
 }
 
 /// What only one kind of layer has.
@@ -527,11 +527,15 @@ fn files() -> Vec<KitCommand> {
             "Answers pages, or chosen layers, as files: PNG or JPEG pictures, SVG with words as outlines, or one PDF with a page for each. Refused while a picture of theirs is missing.",
             json!({
                 "format": need(choice(&["png", "jpg", "svg", "pdf"], "The kind of file")),
-                "pages": text("Which pages, counted from 1: `1-3,5` (all of them)"),
-                "ids": ids("Pages or layers to export instead of whole pages, each a file of its own"),
+                "pages": text("Which pages, counted from 1: `1-3,5`. Without it a PDF has all of them, and another format is of the first"),
+                "ids": ids("Pages or layers to export, instead of `pages`; layers of one page come as one picture, as they lie together"),
+                "perObject": flag("One file for each of `ids`"),
                 "scale": with(number(0.1, 8.0, "Pixels for each point: 2 is twice as fine (1). Formats: png, jpg."), &[("default", json!(1))]),
                 "quality": with(whole(1, 100, "How little is lost: 100 is best and largest (90). Formats: jpg."), &[("default", json!(90))]),
-                "background": with(flag("Whether what fills the page is drawn; without it the picture is see-through where no layer is (true). Formats: png, svg."), &[("default", json!(true))]),
+                "background": json!({
+                    "description": "What is behind the layers instead of what fills the page: a color, or `transparent` for nothing. Formats: png, jpg, svg.",
+                    "oneOf": [color("A color, `{rgb: \"#RRGGBB\"}`"), choice(&["transparent"], "Nothing (not in a JPEG)")],
+                }),
             }),
             json!({
                 "format": need(text("The kind of file")),
@@ -825,6 +829,7 @@ fn reads() -> Vec<KitCommand> {
                 "pages": many("Each with `id`, `name`, `size`, what is behind its `layers`, and `source`, the page it is another size of"),
                 "swatches": many("The brand's colors: `id`, `name`, `color`"),
                 "textStyles": many("The brand's text styles: `id`, `name` and what each sets"),
+                "missingImages": ids("Layers whose picture file is not there (`layer:…`)"),
             }),
         ),
         on(

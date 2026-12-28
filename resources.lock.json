@@ -1,0 +1,258 @@
+{
+  "format": 1,
+  "files": [
+    {
+      "path": "fonts/inter/Inter-Variable.ttf",
+      "sha256": "29160a80ff49ddcab2c97711247e08b1fab27a484a329ce8b813d820dc559031",
+      "size": 876576,
+      "install": "kit",
+      "from": "@kition/resource-fonts-inter@1.0.0",
+      "license": {
+        "id": "OFL-1.1",
+        "text": "fonts/inter/OFL.txt"
+      }
+    },
+    {
+      "path": "fonts/inter/OFL.txt",
+      "sha256": "5b9321a4298cfeb6b34354164a1c3afc3db114569984c502b9b35d988fd58c57",
+      "size": 4377,
+      "install": "kit",
+      "from": "@kition/resource-fonts-inter@1.0.0"
+    },
+    {
+      "path": "fonts/noto-sans-sc/NotoSansSC-Regular.otf",
+      "sha256": "faa6c9df652116dde789d351359f3d7e5d2285a2b2a1f04a2d7244df706d5ea9",
+      "size": 8331336,
+      "install": "kit",
+      "from": "@kition/resource-fonts-noto-sans-sc@1.0.0",
+      "license": {
+        "id": "OFL-1.1",
+        "text": "fonts/noto-sans-sc/OFL.txt"
+      }
+    },
+    {
+      "path": "fonts/noto-sans-sc/OFL.txt",
+      "sha256": "6a73f9541c2de74158c0e7cf6b0a58ef774f5a780bf191f2d7ec9cc53efe2bf2",
+      "size": 4301,
+      "install": "kit",
+      "from": "@kition/resource-fonts-noto-sans-sc@1.0.0"
+    },
+    {
+      "path": "fonts/nanum-gothic/NanumGothic-Regular.ttf",
+      "sha256": "76f45ef4a6bcff344c837c95a7dcc26e017e38b5846d5ae0cdcb5b86be2e2d31",
+      "size": 2054744,
+      "install": "use",
+      "from": "@kition/resource-fonts-nanum-gothic@1.0.0",
+      "license": {
+        "id": "OFL-1.1",
+        "text": "fonts/nanum-gothic/OFL.txt"
+      }
+    },
+    {
+      "path": "fonts/nanum-gothic/OFL.txt",
+      "sha256": "eeacf16032901d0ed0456876ec77b8f0fda6b3fecec7d972f8543eb602e6c30f",
+      "size": 4534,
+      "install": "use",
+      "from": "@kition/resource-fonts-nanum-gothic@1.0.0"
+    },
+    {
+      "path": "fonts/shippori-mincho/ShipporiMincho-Regular.ttf",
+      "sha256": "769b5269f0f9bc6534b352c0e6bd856a566e03ff788f107191c2d835863570b2",
+      "size": 8677284,
+      "install": "use",
+      "from": "@kition/resource-fonts-shippori-mincho@1.0.0",
+      "license": {
+        "id": "OFL-1.1",
+        "text": "fonts/shippori-mincho/OFL.txt"
+      }
+    },
+    {
+      "path": "fonts/shippori-mincho/OFL.txt",
+      "sha256": "41fba056279be5f45ff9a99e44b7b53897b42732f5806d8e666e0ab49ac6bd38",
+      "size": 4399,
+      "install": "use",
+      "from": "@kition/resource-fonts-shippori-mincho@1.0.0"
+    },
+    {
+      "path": "fonts/screen-sans-sc/ScreenSansSC-Bold.otf",
+      "sha256": "4969bf2df1b88ee7681f0c5aa9ad7c6ffc1cf8593952ed0c8f9833fb787aecb5",
+      "size": 2297980,
+      "install": "use",
+      "from": "@kition/resource-fonts-screen-sans-sc@1.0.0",
+      "license": {
+        "id": "OFL-1.1",
+        "text": "fonts/screen-sans-sc/OFL.txt"
+      }
+    },
+    {
+      "path": "fonts/screen-sans-sc/ScreenSansSC-Regular.otf",
+      "sha256": "93963fc3b92698bd099cbe01545f50044be734997c1d9456b9dc135f2a2152be",
+      "size": 2337704,
+      "install": "use",
+      "from": "@kition/resource-fonts-screen-sans-sc@1.0.0",
+      "license": {
+        "id": "OFL-1.1",
+        "text": "fonts/screen-sans-sc/OFL.txt"
+      }
+    },
+    {
+      "path": "fonts/screen-sans-sc/OFL.txt",
+      "sha256": "d741e57d5f865e294df801f96b7b5161a88b211df65887e4358d271c9fc5fb4f",
+      "size": 4362,
+      "install": "use",
+      "from": "@kition/resource-fonts-screen-sans-sc@1.0.0"
+    },
+    {
+      "path": "fonts/smiley-sans/SmileySans-Oblique.otf",
+      "sha256": "139b5dcbe70d6d52de85a62d148784c6af4bd161e38fdb62ba0c1e7e5065fca6",
+      "size": 2003884,
+      "install": "use",
+      "from": "@kition/resource-fonts-smiley-sans@1.0.0",
+      "license": {
+        "id": "OFL-1.1",
+        "text": "fonts/smiley-sans/OFL.txt"
+      }
+    },
+    {
+      "path": "fonts/smiley-sans/OFL.txt",
+      "sha256": "810d3a1b1bf4eae5cb9e5750dc7fb65791b97ca0b0803d0cbf972e54353e2d15",
+      "size": 4421,
+      "install": "use",
+      "from": "@kition/resource-fonts-smiley-sans@1.0.0"
+    },
+    {
+      "path": "fonts/ma-shan-zheng/MaShanZheng-Regular.ttf",
+      "sha256": "6d2546bb189c732a8ca29af9e22457b152387d158aa459e4ac2ce1e51788b7fb",
+      "size": 5857936,
+      "install": "use",
+      "from": "@kition/resource-fonts-ma-shan-zheng@1.0.0",
+      "license": {
+        "id": "OFL-1.1",
+        "text": "fonts/ma-shan-zheng/OFL.txt"
+      }
+    },
+    {
+      "path": "fonts/ma-shan-zheng/OFL.txt",
+      "sha256": "d7bdb1cee215b689e23c2f95672a6084c790542170648267a55114103d756a08",
+      "size": 4397,
+      "install": "use",
+      "from": "@kition/resource-fonts-ma-shan-zheng@1.0.0"
+    },
+    {
+      "path": "fonts/lora/Lora-Variable.ttf",
+      "sha256": "822a6621ccbe8d97d20ac88c1c41f5615c9c2c202eaa75f272cd452aac6475a7",
+      "size": 212196,
+      "install": "use",
+      "from": "@kition/resource-fonts-lora@1.0.0",
+      "license": {
+        "id": "OFL-1.1",
+        "text": "fonts/lora/OFL.txt"
+      }
+    },
+    {
+      "path": "fonts/lora/OFL.txt",
+      "sha256": "1d9a970809ac804b582a6ce7f0ebc4e7fefcbfd7ff6299cad35ee656a21be716",
+      "size": 4423,
+      "install": "use",
+      "from": "@kition/resource-fonts-lora@1.0.0"
+    },
+    {
+      "path": "fonts/source-serif-4/SourceSerif4-Bold.ttf",
+      "sha256": "7cf4f4e1ad74f45058d5bc61716b82560442fbdcd9d3654d2dea96bf6c683d86",
+      "size": 271568,
+      "install": "use",
+      "from": "@kition/resource-fonts-source-serif-4@1.0.0",
+      "license": {
+        "id": "OFL-1.1",
+        "text": "fonts/source-serif-4/OFL.txt"
+      }
+    },
+    {
+      "path": "fonts/source-serif-4/SourceSerif4-BoldIt.ttf",
+      "sha256": "7b215b37f8873f5579f3f8d2ded3ca7c588e2f435cd996605ebfc5befe2cd5eb",
+      "size": 191832,
+      "install": "use",
+      "from": "@kition/resource-fonts-source-serif-4@1.0.0",
+      "license": {
+        "id": "OFL-1.1",
+        "text": "fonts/source-serif-4/OFL.txt"
+      }
+    },
+    {
+      "path": "fonts/source-serif-4/SourceSerif4-It.ttf",
+      "sha256": "9d2950a8f1da66e21502c35d646a1d2148e79f9ea43fd2158cf02f5232e7f430",
+      "size": 187808,
+      "install": "use",
+      "from": "@kition/resource-fonts-source-serif-4@1.0.0",
+      "license": {
+        "id": "OFL-1.1",
+        "text": "fonts/source-serif-4/OFL.txt"
+      }
+    },
+    {
+      "path": "fonts/source-serif-4/SourceSerif4-Regular.ttf",
+      "sha256": "e5a4ee6a3d87bb9024796be390c6771e2a0eb1883dae25effaf57ca01668e24b",
+      "size": 261868,
+      "install": "use",
+      "from": "@kition/resource-fonts-source-serif-4@1.0.0",
+      "license": {
+        "id": "OFL-1.1",
+        "text": "fonts/source-serif-4/OFL.txt"
+      }
+    },
+    {
+      "path": "fonts/source-serif-4/SourceSerif4-Semibold.ttf",
+      "sha256": "36db62940cb5728b12b1802476dc7fcf4c6c519a7bdd476ba23a4e555fc4655f",
+      "size": 272088,
+      "install": "use",
+      "from": "@kition/resource-fonts-source-serif-4@1.0.0",
+      "license": {
+        "id": "OFL-1.1",
+        "text": "fonts/source-serif-4/OFL.txt"
+      }
+    },
+    {
+      "path": "fonts/source-serif-4/OFL.txt",
+      "sha256": "c21d7293d87b6d7ab1d0229a2f55b77f33a7613a6a4e66f6693d68d7d8d09464",
+      "size": 4491,
+      "install": "use",
+      "from": "@kition/resource-fonts-source-serif-4@1.0.0"
+    },
+    {
+      "path": "fonts/bricolage-grotesque/BricolageGrotesque-Variable.ttf",
+      "sha256": "413e7357809ddd12fd80a96a8a396de0e401638d4acd3cb3e37532f0472ac682",
+      "size": 408496,
+      "install": "use",
+      "from": "@kition/resource-fonts-bricolage-grotesque@1.0.0",
+      "license": {
+        "id": "OFL-1.1",
+        "text": "fonts/bricolage-grotesque/OFL.txt"
+      }
+    },
+    {
+      "path": "fonts/bricolage-grotesque/OFL.txt",
+      "sha256": "4b5a7d8f37f5602621c8a8d7358a6a2e71317e6c231c661e15aef0275d3e07ba",
+      "size": 4403,
+      "install": "use",
+      "from": "@kition/resource-fonts-bricolage-grotesque@1.0.0"
+    },
+    {
+      "path": "fonts/jetbrains-mono/JetBrainsMono-Variable.ttf",
+      "sha256": "48715a42ec242c21e9f02692891e147d022299a52e48d5e413e1a942193ffeda",
+      "size": 187208,
+      "install": "use",
+      "from": "@kition/resource-fonts-jetbrains-mono@1.0.0",
+      "license": {
+        "id": "OFL-1.1",
+        "text": "fonts/jetbrains-mono/OFL.txt"
+      }
+    },
+    {
+      "path": "fonts/jetbrains-mono/OFL.txt",
+      "sha256": "b2fe5e8987594e9ffd1d2ca52a2f5d73eb8335243893c5d6254b5ad69269591d",
+      "size": 4399,
+      "install": "use",
+      "from": "@kition/resource-fonts-jetbrains-mono@1.0.0"
+    }
+  ]
+}

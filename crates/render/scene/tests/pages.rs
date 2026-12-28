@@ -161,7 +161,9 @@ fn the_editor_finds_its_layers_and_an_exported_page_names_none() {
     let state = page(&[("page", "a", boxed("shape", [0.0, 0.0, 10.0, 10.0], red()))]);
     let model = DesignModel::read(&state);
     let blobs = MemoryBlobs::default();
-    let svg = |marks| page_svg(&sheet(&model.pages[0]), &Options { pictures: Pictures::Inline, blobs: &blobs, marks, behind: Behind::Nothing });
+    let svg = |marks| {
+        page_svg(&sheet(&model.pages[0]), &Options { pictures: Pictures::Inline, blobs: &blobs, marks, behind: Behind::Nothing, words: true })
+    };
     assert!(svg(true).contains(r#"data-layer="a""#) && !svg(false).contains("data-layer"));
     assert!(!svg(false).contains("<rect"), "no background");
 }

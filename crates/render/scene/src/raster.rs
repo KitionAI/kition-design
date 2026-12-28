@@ -19,14 +19,40 @@ pub struct Drawing {
 
 impl Drawing {
     pub fn of(sheet: &Sheet<'_>, blobs: &dyn BlobSource, behind: Behind<'_>) -> Result<Self, String> {
-        let svg = page_svg(sheet, &Options { pictures: Pictures::Inline, blobs, marks: false, behind });
+        let svg = page_svg(sheet, &Options { pictures: Pictures::Inline, blobs, marks: false, behind, words: true });
         Self::read(&svg, sheet.page.size)
+    }
+
+    /// The page without the words of its texts: what they are read against.
+    pub fn without_words(sheet: &Sheet<'_>, blobs: &dyn BlobSource) -> Result<Self, String> {
+        let options = Options { pictures: Pictures::Inline, blobs, marks: false, behind: Behind::Page, words: false };
+        Self::read(&page_svg(sheet, &options), sheet.page.size)
     }
 
     /// An SVG document of this kit, `size` points large.
     pub fn read(svg: &str, size: Size) -> Result<Self, String> {
         let tree = usvg::Tree::from_str(svg, &usvg::Options::default()).map_err(|error| format!("the page was not drawn: {error}"))?;
         Ok(Self { tree, size })
+    }
+
+    /// Whether a picture file can be drawn: one that cannot is left out of a page without a word.
+    pub fn draws(bytes: &[u8], mime: &str) -> bool {
+        use base64::Engine as _;
+        let data = base64::engine::general_purpose::STANDARD.encode(bytes);
+        let svg = format!(
+            r#"<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="4" height="4"><image width="4" height="4" preserveAspectRatio="none" xlink:href="data:{mime};base64,{data}"/></svg>"#
+        );
+        // A picture that is clear all over cannot be told from none, so its data is looked at instead.
+        let Ok(drawing) = Self::read(&svg, Size { width: 4.0, height: 4.0 }) else { return false };
+        fn has_image(group: &usvg::Group) -> bool {
+            group.children().iter().any(|node| match node {
+                usvg::Node::Image(_) => true,
+                usvg::Node::Group(group) => has_image(group),
+                _ => false,
+            })
+        }
+        has_image(drawing.tree.root())
+            && (mime != "image/jpeg" || drawing.rgba(0.0, 0.0, 1.0, 4, 4).is_ok_and(|pixels| pixels.iter().any(|part| *part != 0)))
     }
 
     pub(crate) fn pixels(&self, x: f64, y: f64, scale: f64, width: u32, height: u32) -> Result<tiny_skia::Pixmap, String> {

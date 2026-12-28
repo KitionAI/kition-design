@@ -52,7 +52,7 @@ pub struct Words<'a> {
 #[derive(Clone, Debug, PartialEq)]
 pub struct Run {
     pub span: usize,
-    /// SVG path data, .
+    /// SVG path data: across from `left`, down from the top of the words.
     pub outline: String,
     /// The face has no letters as bold as were asked for: the outline is drawn this much wider.
     pub embolden: f64,

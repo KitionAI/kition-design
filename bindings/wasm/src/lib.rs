@@ -1,0 +1,576 @@
+//! `kition-visual-kit`: the Visual kit's engine (`kit.visual`) on the Kition SDK, engine contract 2.
+//!
+//! A design is a KDM state (`kition-visual-kdm`), its `.kvisual` file the content of that state. A
+//! command is one transaction of it (`kition-visual-model`). The same document runs in the page as
+//! WebAssembly under the kit's editor (`web/`) and headless as `kition-visual`.
+
+use std::sync::{Arc, Mutex, PoisonError};
+
+use kition_kit::kdm::{ActorId, KdmState, Origin, UndoScope, Version};
+use kition_kit::outputs::Outputs;
+use kition_kit::session::{Damage, KitSession, KitSessionDocument, MemoryBlobs, history_scope};
+use kition_kit::{KitCommand, KitDocument};
+use kition_visual_kdm::DesignModel;
+use kition_visual_kdm::file::{self, Assets, FileBase};
+use kition_visual_model::params::{Params, bare};
+use kition_visual_model::{Edit, catalogue, layers, premises, read};
+use kition_visual_scene::{Behind, Drawing, sheet};
+use serde_json::{Value, json};
+
+mod editor;
+mod files;
+mod fonts;
+mod pictures;
+mod state;
+
+pub use files::{EXPORTS, SANDBOXED};
+pub use fonts::fonts_from_package;
+
+/// The file extension a design opens and saves.
+pub const EXTENSION: &str = "kvisual";
+
+/// What `inspect` says of the editor rather than of the design: nothing. What the editor shows and
+/// has selected is the editor's own.
+pub const EDITOR_STATE: &[&str] = &[];
+
+/// The first page as pixels, one for a point.
+struct Shown {
+    revision: u64,
+    fonts: usize,
+    rgba: Vec<u8>,
+    width: u32,
+    height: u32,
+}
+
+/// One open design.
+pub struct VisualDocument {
+    session: KitSession<DesignModel>,
+    /// The files of its pictures, as far as they are here.
+    shelf: pictures::Shelf,
+    /// What the file holds: a save of its version writes the same bytes.
+    base: Option<FileBase>,
+    /// What the last `save` wrote, taken as the base by `mark_saved` once the host has stored it.
+    saving: Mutex<Option<FileBase>>,
+    revision: u64,
+    saved: u64,
+    shown: Mutex<Option<Arc<Shown>>>,
+    /// The files an export made, until they are taken.
+    outputs: Outputs,
+}
+
+/// Bytes are opened as a design only under a `.kvisual` name.
+fn check_name(name: &str) -> Result<(), String> {
+    let extension = std::path::Path::new(name).extension().map(|extension| extension.to_string_lossy().to_ascii_lowercase());
+    if extension.as_deref() == Some(EXTENSION) { Ok(()) } else { Err(format!("a design is a .kvisual file, not {name:?}")) }
+}
+
+/// A new design's name: the file's, without its folder and extension.
+fn name_of(file: &str) -> String {
+    let stem = std::path::Path::new(file).file_stem().map(|stem| stem.to_string_lossy().chars().take(200).collect::<String>()).unwrap_or_default();
+    if stem.trim().is_empty() { "Design".to_owned() } else { stem }
+}
+
+pub(crate) fn invalid(message: impl std::fmt::Display) -> String {
+    format!("invalid-params: {message}")
+}
+
+impl VisualDocument {
+    fn attach(kdm_state: KdmState, base: Option<FileBase>, assets: Assets) -> Result<Self, String> {
+        let session = KitSession::from_kdm_state(kdm_state, Box::new(MemoryBlobs::default()))?;
+        Ok(Self {
+            session,
+            shelf: pictures::Shelf::of(assets),
+            base,
+            saving: Mutex::new(None),
+            revision: 0,
+            saved: 0,
+            shown: Mutex::new(None),
+            outputs: Outputs::default(),
+        })
+    }
+
+    pub fn model(&self) -> &DesignModel {
+        self.session.model()
+    }
+
+    pub fn version(&self) -> Version {
+        self.session.version()
+    }
+
+    /// An edit was made, by anybody but a save of the file from elsewhere.
+    fn changed(&mut self, damage: &Damage) {
+        if *damage != Damage::None {
+            self.revision += 1;
+        }
+    }
+
+    /// Whether anybody, the person or an agent, has a step to take back (`undo`) or to make again: the
+    /// commands are enabled then.
+    fn can_step(&self, undo: bool) -> bool {
+        let state = self.session.kdm_state();
+        [UndoScope::Person, UndoScope::Agent].into_iter().any(|scope| if undo { state.can_undo_in(scope) } else { state.can_redo_in(scope) })
+    }
+
+    /// Each command's parameters and whether it changes the design; read once, they do not change with it.
+    fn known(command: &str) -> Option<&'static (Value, bool)> {
+        static KNOWN: std::sync::OnceLock<std::collections::HashMap<String, (Value, bool)>> = std::sync::OnceLock::new();
+        let read = || {
+            catalogue::commands(true, true).into_iter().map(|command| (command.id, (command.schema.unwrap_or_default(), command.mutates))).collect()
+        };
+        KNOWN.get_or_init(read).get(command)
+    }
+
+    /// Runs `work` on the design, as one step of `origin`.
+    fn session_edit<T>(
+        &mut self,
+        origin: &Origin,
+        work: impl FnOnce(&DesignModel, &mut kition_kit::kdm::Tx<'_>) -> kition_kit::session::Result<T>,
+    ) -> Result<(T, Damage), String> {
+        Ok(self.session.execute(origin, work)?)
+    }
+
+    /// Runs a command that changes the design, as one step of `origin`. One that adds or changes a layer
+    /// says where it came to lie.
+    fn edit(&mut self, command: &str, params: &Value, origin: &Origin) -> Result<Value, String> {
+        let picture = if matches!(command, "image.add" | "image.set") { self.take_picture(params)? } else { None };
+        if command == "image.add" && picture.is_none() {
+            return Err(invalid("give the picture as one of `path`, `data` and `asset`"));
+        }
+        let run = |model: &DesignModel, tx: &mut kition_kit::kdm::Tx<'_>| {
+            let Some(picture) = &picture else { return kition_visual_model::run(model, tx, command, params) };
+            let (edit, given) = (&mut Edit { model, tx }, Params::new(params)?);
+            if command == "image.add" {
+                layers::add_image(edit, given, &picture.asset, picture.size)
+            } else {
+                layers::set(edit, given, Some(kition_visual_kdm::Kind::Image), Some(&picture.asset))
+            }
+        };
+        let done = self.session.execute(origin, run);
+        let (mut answer, damage) = match done {
+            Ok(done) => done,
+            Err(error) => {
+                if let Some(picture) = picture.filter(|picture| picture.is_new) {
+                    self.shelf.forget(&picture.asset);
+                }
+                return Err(error.into());
+            }
+        };
+        self.changed(&damage);
+        if damage == Damage::None && picture.is_some_and(|picture| picture.is_new) {
+            // The design named the picture and lacked its file: there is something to save.
+            self.revision += 1;
+        }
+        let one = matches!(command, "frame.add" | "shape.add" | "text.add" | "image.add" | "code.add");
+        let set = matches!(command, "frame.set" | "shape.set" | "text.set" | "image.set" | "code.set" | "layer.resize");
+        let id = if one { answer.get("id").cloned() } else { params.get("id").filter(|_| set).cloned() };
+        if let Some(id) = id.as_ref().and_then(Value::as_str)
+            && let (Some(frame), Some(answer)) = (read::frame_of(self.model(), &bare(id)), answer.as_object_mut())
+        {
+            answer.insert("frame".into(), frame);
+        }
+        Ok(answer)
+    }
+
+    /// Runs a command, one of several or by itself.
+    fn run(&mut self, command: &str, params: Value, origin: &Origin) -> Result<Value, String> {
+        let Some((schema, mutates)) = Self::known(command) else { return Err(format!("unknown command {command}")) };
+        let params = if params.is_null() { json!({}) } else { params };
+        if !params.is_object() {
+            return Err(invalid("params must be an object"));
+        }
+        // A key the command does not take is refused, not ignored (platform rule E7a).
+        kition_kit::schema::refuse_unknown(command, schema, &params).map_err(invalid)?;
+        match command {
+            "edit.undo" | "edit.redo" => {
+                let scope = history_scope(&params, origin).map_err(|error| error.to_string())?;
+                let (done, damage) = if command == "edit.undo" { self.undo_in(scope)? } else { self.redo_in(scope)? };
+                Ok(json!({ "done": done, "damage": damage }))
+            }
+            "edit.steps" => self.steps(&params, origin),
+            "file.properties" => self.properties(&params, origin),
+            "file.render" => self.render_view(&params),
+            "file.export" => self.export_files(&params),
+            "file.inspect" => self.structure(),
+            _ if *mutates => self.edit(command, &params, origin),
+            _ => Ok(kition_visual_model::read(self.model(), command, &params)?),
+        }
+    }
+
+    /// `file.inspect`: the design's structure, and which of its pictures are not there.
+    fn structure(&self) -> Result<Value, String> {
+        let mut design = kition_visual_model::read(self.model(), "file.inspect", &json!({}))?;
+        let missing = self.missing_assets();
+        if let Some(design) = design.as_object_mut().filter(|_| missing != json!([])) {
+            design.insert("missingImages".into(), self.layers_without_picture().into());
+        }
+        Ok(design)
+    }
+
+    /// `edit.steps {steps}`: several commands as one step to undo, all or none.
+    fn steps(&mut self, params: &Value, origin: &Origin) -> Result<Value, String> {
+        let steps = params.get("steps").and_then(Value::as_array).filter(|steps| !steps.is_empty());
+        let steps = steps.ok_or_else(|| invalid("`steps` names no command"))?;
+        let (count, most) = (steps.len(), catalogue::MAX_STEPS);
+        if count > most {
+            return Err(invalid(format!(
+                "`steps` has {count} commands, and {most} is the most: split them between two calls, each of them one step to undo"
+            )));
+        }
+        let commands: Vec<&str> = steps.iter().map(|step| step.get("command").and_then(Value::as_str).unwrap_or_default()).collect();
+        let is_step = |command: &str| {
+            let own = command == "image.add" || !catalogue::OF_THE_DOCUMENT.contains(&command);
+            own && Self::known(command).is_some_and(|(_, mutates)| *mutates)
+        };
+        if let Some((at, command)) = commands.iter().enumerate().find(|(_, command)| !is_step(command)) {
+            return Err(invalid(format!("`steps[{at}].command` is {command:?}, which is no step")));
+        }
+        let scope = history_scope(&Value::Null, origin)?;
+        let before = Before { revision: self.revision, depth: self.session.undo_depth(scope), shelf: self.shelf.clone() };
+        self.session.begin_undo_group()?;
+        let mut results: Vec<Value> = Vec::new();
+        let done = commands.iter().zip(steps).enumerate().try_for_each(|(at, (command, step))| {
+            let params = filled(step.get("params").unwrap_or(&Value::Null), &results);
+            results.push(self.run(command, params, origin).map_err(|error| at_step(at, command, &error))?);
+            Ok(())
+        });
+        if let Err(refused) = done {
+            self.take_back(before, scope).map_err(|error| format!("{refused}; {error}"))?;
+            return Err(refused);
+        }
+        self.session.end_undo_group();
+        Ok(json!({ "results": results }))
+    }
+
+    /// Ends the open group of steps and leaves nothing of it in the design.
+    fn take_back(&mut self, before: Before, scope: UndoScope) -> Result<(), String> {
+        match self.session.cancel_undo_group() {
+            Ok(damage) => {
+                self.changed(&damage);
+                self.shelf = before.shelf;
+                // The design is what it was, and its file with it.
+                self.revision = before.revision;
+                return Ok(());
+            }
+            // It is taken back, and the design could not be read again: there is nothing to undo.
+            Err(error) if !self.session.in_undo_group() => return Err(error.into()),
+            Err(_) => {}
+        }
+        // Others have a part of the steps by now. So the steps are undone, for them too: all of them, also where
+        // they went out in several parts, which are a step to undo each. A redo may bring back what they name,
+        // so its files stay.
+        self.session.end_undo_group();
+        let mut more = self.revision != before.revision;
+        while more {
+            let (done, _) = self.undo_in(scope)?;
+            more = done && self.session.undo_depth(scope) > before.depth;
+        }
+        Ok(())
+    }
+
+    /// The first page as pixels, drawn once for each revision and each font that comes.
+    fn shown(&self) -> Result<Arc<Shown>, String> {
+        let fonts = kition_visual_text::fonts::book().faces().len();
+        let mut shown = self.shown.lock().unwrap_or_else(PoisonError::into_inner);
+        if let Some(shown) = shown.as_ref().filter(|shown| shown.revision == self.revision && shown.fonts == fonts) {
+            return Ok(shown.clone());
+        }
+        let page = self.model().pages.first().ok_or("the design has no page")?;
+        let drawing = Drawing::of(&sheet(page), &self.shelf, Behind::Page)?;
+        let (width, height) = drawing.pixel_size(1.0);
+        let drawn = Arc::new(Shown { revision: self.revision, fonts, rgba: drawing.rgba(0.0, 0.0, 1.0, width, height)?, width, height });
+        *shown = Some(drawn.clone());
+        Ok(drawn)
+    }
+}
+
+/// What a gesture started from.
+struct Before {
+    revision: u64,
+    /// How many steps there were to undo.
+    depth: usize,
+    shelf: pictures::Shelf,
+}
+
+/// Says which of several steps was refused, after the word that says why.
+fn at_step(at: usize, command: &str, error: &str) -> String {
+    match error.split_once(": ") {
+        Some((code, message)) if !code.contains(' ') => format!("{code}: `steps[{at}]` ({command}): {message}"),
+        _ => format!("`steps[{at}]` ({command}): {error}"),
+    }
+}
+
+/// `value` with the id the step number `n` answered in place of every `$n`.
+fn filled(value: &Value, results: &[Value]) -> Value {
+    match value {
+        Value::String(text) => {
+            let answered = text.strip_prefix('$').and_then(|at| at.parse().ok()).and_then(|at: usize| results.get(at)?.get("id"));
+            answered.unwrap_or(value).clone()
+        }
+        Value::Array(items) => items.iter().map(|item| filled(item, results)).collect(),
+        Value::Object(members) => members.iter().map(|(name, value)| (name.clone(), filled(value, results))).collect(),
+        _ => value.clone(),
+    }
+}
+
+impl KitDocument for VisualDocument {
+    /// An object-model batch leaves a design whose rules hold, as every command does: the repair is
+    /// part of the batch's own step.
+    fn batch_settler(&self) -> Option<kition_kit::BatchSettler> {
+        Some(Box::new(|tx| {
+            kition_visual_kdm::validate::repair(tx)?;
+            Ok(())
+        }))
+    }
+
+    fn batch_applied(&mut self) {
+        self.changed(&Damage::Full);
+    }
+
+    /// Opens a `.kvisual` file. Refuses other names, and files that are not designs (`not-visual: …`),
+    /// damaged (`damaged: …`) or newer (`newer-version: …`).
+    fn open(name: &str, bytes: &[u8]) -> Result<Self, String> {
+        check_name(name)?;
+        let opened = file::open_file(bytes, ActorId::random())?;
+        Self::attach(opened.kdm_state, Some(opened.base), opened.assets)
+    }
+
+    /// A new design named after its file, with one white page of this size.
+    fn create(name: &str, width: u32, height: u32) -> Result<Self, String> {
+        let origin = Origin::system("create");
+        let state = kition_visual_kdm::create_kdm_state(&name_of(name), f64::from(width), f64::from(height), ActorId::random(), &origin)?;
+        Self::attach(state, None, Assets::new())
+    }
+
+    fn fork_file(bytes: &[u8], _format: &str) -> Result<Vec<u8>, String> {
+        kition_kit::session::fork_embedded(bytes, kition_visual_kdm::schema(), file::embedded_kdm_state, file::replace_kdm_state)
+    }
+
+    fn instantiate_format(
+        bytes: &[u8],
+        format: &str,
+        params: &kition_kit::template::InstantiateFormatParams,
+    ) -> Result<kition_kit::template::InstantiatedFormat, kition_kit::template::TemplateError> {
+        kition_kit::session::instantiate_embedded(
+            bytes,
+            format,
+            params,
+            kition_visual_kdm::schema(),
+            file::embedded_kdm_state,
+            file::replace_kdm_state,
+        )
+    }
+
+    fn width(&self) -> u32 {
+        self.model().pages.first().map_or(1, |page| page.size.width.round().max(1.0) as u32)
+    }
+
+    fn height(&self) -> u32 {
+        self.model().pages.first().map_or(1, |page| page.size.height.round().max(1.0) as u32)
+    }
+
+    fn summary(&self) -> String {
+        let pages = self.model().pages.len();
+        let more = if pages > 1 { format!(", {pages} pages") } else { String::new() };
+        format!("{} × {}{more}", self.width(), self.height())
+    }
+
+    fn revision(&self) -> u64 {
+        self.revision
+    }
+
+    fn dirty(&self) -> bool {
+        self.revision != self.saved
+    }
+
+    fn render(&self, x: f64, y: f64, scale: f64, width: u32, height: u32) -> Result<Vec<u8>, String> {
+        Ok(kition_kit::raster::render(self.shown()?.frame(), x, y, scale, width, height))
+    }
+
+    fn render_area(&self, x0: i32, y0: i32, x1: i32, y1: i32, width: u32, height: u32) -> Result<Vec<u8>, String> {
+        Ok(kition_kit::raster::render_area(self.shown()?.frame(), x0, y0, x1, y1, width, height))
+    }
+
+    fn execute(&mut self, command: &str, params: Value) -> Result<Value, String> {
+        self.execute_as(command, params, &Origin::person("person:local"))
+    }
+
+    /// The design's structure (`file.inspect`), and whether the person has a step of their own to undo and to redo.
+    fn inspect(&self) -> Result<Value, String> {
+        let mut design = self.structure()?;
+        if let Some(design) = design.as_object_mut() {
+            design.insert("canUndo".into(), json!(self.session.can_undo()));
+            design.insert("canRedo".into(), json!(self.session.can_redo()));
+        }
+        Ok(design)
+    }
+
+    fn commands(&self) -> Vec<KitCommand> {
+        let mut commands = catalogue::commands(self.can_step(true), self.can_step(false));
+        kition_kit::files::declare(&mut commands, files::FILES);
+        commands
+    }
+
+    /// Asked after every change, so answered without building the command table.
+    fn disabled_commands(&self) -> Vec<String> {
+        [("edit.undo", true), ("edit.redo", false)].into_iter().filter(|(_, undo)| !self.can_step(*undo)).map(|(id, _)| id.to_owned()).collect()
+    }
+
+    /// The design as a `.kvisual` file: its content, no history, with the pictures no host keeps for it.
+    /// The same design gives the same bytes.
+    fn save(&self, name: Option<&str>) -> Result<Vec<u8>, String> {
+        name.map_or(Ok(()), check_name)?;
+        let saved = file::save_package(self.session.kdm_state(), self.base.as_ref(), &self.shelf.carried())?;
+        *self.saving.lock().unwrap_or_else(PoisonError::into_inner) = Some(saved.base);
+        Ok(saved.bytes)
+    }
+
+    fn mark_saved(&mut self) {
+        if let Some(base) = self.saving.get_mut().unwrap_or_else(PoisonError::into_inner).take() {
+            self.base = Some(base);
+        }
+        self.saved = self.revision;
+    }
+
+    /// `visual_check`: what cannot be read, is missing or probably not meant, errors first.
+    fn check(&self) -> Vec<kition_kit::diagnostics::Diagnostic> {
+        kition_visual_check::check(self.model(), &self.shelf)
+    }
+
+    fn export(&self, format: &str, options: &Value) -> Result<Vec<u8>, String> {
+        self.export_one(format, options)
+    }
+
+    fn take_output(&mut self, id: &str, max: Option<usize>) -> Result<Vec<u8>, String> {
+        self.outputs.take(id, max)
+    }
+
+    fn exports() -> Vec<&'static str> {
+        EXPORTS.to_vec()
+    }
+
+    fn font_families(&self) -> Vec<kition_kit::fonts::FontUse> {
+        fonts::font_families(self.model())
+    }
+
+    fn command_fonts(&self, _command: &str, params: &Value) -> Vec<kition_kit::fonts::FontUse> {
+        fonts::command_fonts(self.model(), params)
+    }
+
+    fn add_fonts(files: Vec<kition_kit::fonts::FontFile>) -> usize {
+        fonts::add_fonts(files)
+    }
+
+    fn set_font_families(families: &[kition_kit::fonts::FontFamilyEntry]) {
+        fonts::set_font_families(families);
+    }
+
+    fn package_resources(&self) -> Vec<String> {
+        kition_kit::resources::paths(kition_kit::resources::FONTS, fonts::package_fonts(self.model()))
+    }
+
+    fn add_package_resource(path: &str, bytes: Vec<u8>) -> bool {
+        kition_kit::resources::file_of(kition_kit::resources::FONTS, path).is_some_and(|file| fonts::add_package_font(file, bytes) > 0)
+    }
+
+    /// Takes a save of the file from elsewhere into the open design, as one `system` step that is in
+    /// nobody's undo. A file of another design is not taken (`false`).
+    fn reconcile_reread(&mut self, fresh: &Self) -> Result<bool, String> {
+        if fresh.session.kdm_state().doc_id() != self.session.kdm_state().doc_id() {
+            return Ok(false);
+        }
+        let before = kition_kit::session::state(self.session.kdm_state())?;
+        let after = kition_kit::session::state(fresh.session.kdm_state())?;
+        if before != after {
+            let schema = kition_visual_kdm::schema();
+            let ((), damage) =
+                self.session.execute(&Origin::system("import"), |_, tx| kition_kit::session::write_state(tx, &schema, &before, &after))?;
+            self.revision += u64::from(damage != Damage::None);
+        }
+        self.shelf.read_again(&fresh.shelf);
+        self.base.clone_from(&fresh.base);
+        *self.saving.get_mut().unwrap_or_else(PoisonError::into_inner) = None;
+        Ok(true)
+    }
+
+    /// What an agent's write is refused for when another changed it since the agent read the design.
+    fn under(&self, command: &str, params: &Value) -> Result<Option<kition_kit::Under>, String> {
+        Ok(Some(match command {
+            "edit.undo" | "edit.redo" => {
+                let scope = history_scope(params, &Origin::agent("agent")).map_err(|error| error.to_string())?;
+                premises::under_history(self.session.kdm_state(), scope, command == "edit.undo")
+            }
+            _ => premises::under(self.model(), command, params),
+        }))
+    }
+
+    /// Every command names what it acts on in its own parameters.
+    fn set_context(&mut self, context: &kition_kit::CallContext) -> Result<(), String> {
+        if context.is_empty() {
+            return Ok(());
+        }
+        Err("a design's commands name what they act on in their own parameters (`id`, `ids`, `parent`): leave out `target`, `on` and `at`".into())
+    }
+}
+
+impl Shown {
+    fn frame(&self) -> kition_kit::raster::Frame<'_> {
+        kition_kit::raster::Frame { rgba: &self.rgba, width: self.width, height: self.height }
+    }
+}
+
+impl KitSessionDocument for VisualDocument {
+    type Model = DesignModel;
+
+    fn session(&self) -> &KitSession<DesignModel> {
+        &self.session
+    }
+
+    fn session_mut(&mut self) -> &mut KitSession<DesignModel> {
+        &mut self.session
+    }
+
+    fn execute_as(&mut self, command: &str, params: Value, origin: &Origin) -> Result<Value, String> {
+        self.run(command, params, origin)
+    }
+
+    fn import_changes(&mut self, bytes: &[u8]) -> Result<Damage, String> {
+        let damage = self.session.import_changes(bytes)?;
+        self.changed(&damage);
+        Ok(damage)
+    }
+
+    fn merge_changes(&mut self, bytes: &[u8], origin: &Origin) -> Result<(Option<UndoScope>, Damage), String> {
+        let (scope, damage) = self.session.merge_changes(bytes, origin)?;
+        self.changed(&damage);
+        Ok((scope, damage))
+    }
+
+    fn restore_state(&mut self, snapshot: &[u8], origin: &Origin) -> Result<Damage, String> {
+        let damage = self.session.restore_state(snapshot, origin)?;
+        self.changed(&damage);
+        Ok(damage)
+    }
+
+    fn undo(&mut self) -> Result<(bool, Damage), String> {
+        self.undo_in(UndoScope::Person)
+    }
+
+    fn redo(&mut self) -> Result<(bool, Damage), String> {
+        self.redo_in(UndoScope::Person)
+    }
+
+    fn undo_in(&mut self, scope: UndoScope) -> Result<(bool, Damage), String> {
+        let (done, damage) = self.session.undo_in(scope)?;
+        self.changed(&damage);
+        Ok((done, damage))
+    }
+
+    fn redo_in(&mut self, scope: UndoScope) -> Result<(bool, Damage), String> {
+        let (done, damage) = self.session.redo_in(scope)?;
+        self.changed(&damage);
+        Ok((done, damage))
+    }
+}
+
+kition_kit::export_kit_document!(VisualDocument as "VisualDocument");
+kition_kit::export_kit_session!(VisualDocument as "VisualDocument");

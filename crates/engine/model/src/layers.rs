@@ -26,7 +26,7 @@ fn depth_of(layers: &[Layer], id: &ObjectId) -> Option<usize> {
     layers.iter().find_map(|layer| if layer.id == *id { Some(1) } else { depth_of(&layer.layers, id).map(|depth| depth + 1) })
 }
 
-impl Edit<'_, '_> {
+impl<'a> Edit<'a, '_> {
     pub(crate) fn holder(&self, id: &ObjectId) -> Result<Holder> {
         if let Some(page) = self.model.page(id) {
             return Ok(Holder { id: id.clone(), lays_out: false, size: page.size, depth: 1 });
@@ -44,7 +44,7 @@ impl Edit<'_, '_> {
         Ok(Holder { id: id.clone(), lays_out: layer.layout.is_some(), size, depth })
     }
 
-    pub(crate) fn layer(&self, id: &ObjectId) -> Result<(&Page, &Layer)> {
+    pub(crate) fn layer(&self, id: &ObjectId) -> Result<(&'a Page, &'a Layer)> {
         self.model.layer(id).ok_or_else(|| missing(types::LAYER, id))
     }
 

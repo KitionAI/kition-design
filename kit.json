@@ -1,0 +1,114 @@
+{
+  "$schema": "https://github.com/KitionAI/kition-sdk/schemas/kit.schema.json",
+  "khp": "202612",
+  "level": "agent-ready",
+  "id": "kit.visual",
+  "name": "Visual",
+  "version": "0.1.0",
+  "license": "Apache-2.0",
+  "distribution": "plugin",
+  "engine": {
+    "runtime": "rust-wasm",
+    "module": "kition_visual_kit",
+    "class": "VisualDocument",
+    "contract": 2,
+    "crate": "kition-visual-kit",
+    "editorState": []
+  },
+  "resources": {
+    "kit": ["fonts/inter", "fonts/noto-sans-sc"],
+    "use": [
+      "fonts/nanum-gothic",
+      "fonts/shippori-mincho",
+      "fonts/screen-sans-sc",
+      "fonts/smiley-sans",
+      "fonts/ma-shan-zheng",
+      "fonts/lora",
+      "fonts/source-serif-4",
+      "fonts/bricolage-grotesque",
+      "fonts/jetbrains-mono"
+    ]
+  },
+  "formats": [
+    {
+      "id": "kvisual",
+      "extensions": ["kvisual"],
+      "mime": "application/vnd.kition.visual+zip",
+      "role": "edit"
+    }
+  ],
+  "creates": [{ "id": "visual", "extension": "kvisual", "baseName": "Untitled design", "size": { "width": 1080, "height": 1440 } }],
+  "exports": [
+    { "extension": "png", "mime": "image/png", "command": "file.export" },
+    { "extension": "jpg", "mime": "image/jpeg", "command": "file.export" },
+    { "extension": "svg", "mime": "image/svg+xml", "command": "file.export" },
+    { "extension": "pdf", "mime": "application/pdf", "command": "file.export" }
+  ],
+  "capabilities": ["kdm"],
+  "extras": {
+    "pageView": { "params": ["page: string", "known: string"], "returns": "string", "description": "A page for the editor to show, as JSON: {size, background, order, layers, frames}. layers has the SVG of each layer whose print is not the one in known ({id: print} as JSON), frames where every layer lies: a matrix, a width and a height." },
+    "textLines": { "params": ["id: string"], "returns": "string", "description": "Where the letters of a text lie in its box, for a caret: {top, lines: [{start, end, left, top, width, height, stops}]} as JSON." },
+    "heldAssets": { "params": [], "returns": "string", "description": "The files of the design's pictures that the engine holds, for the host to keep: [{ref, mime, name?}] as JSON." },
+    "assetBytes": { "params": ["ref: string"], "returns": "Uint8Array", "description": "The bytes of a picture's file; empty when the engine does not hold it." },
+    "missingAssets": { "params": [], "returns": "string", "description": "The files the design's pictures name and the engine does not hold: their references as JSON." },
+    "giveAsset": { "params": ["ref: string", "bytes: Uint8Array"], "returns": "void", "description": "Hands the engine a picture's file the host keeps, which is no edit. Fails when the bytes are not those of the reference or are no picture." }
+  },
+  "ui": {
+    "mode": "embedded",
+    "entry": "ui/index.html",
+    "menus": ["File", "Edit", "Insert", "Page", "Arrange", "View"],
+    "layout": "canvas",
+    "brand": { "light": "#be185d", "dark": "#f9a8d4" },
+    "display": "menus"
+  },
+  "agent": {
+    "prefix": "visual",
+    "tools": "document",
+    "drafts": true,
+    "objectModel": true,
+    "on": "none",
+    "layout": false,
+    "render": "file.render",
+    "export": { "command": "file.export", "data": "base64" },
+    "values": { "kdm.Color": ["rgb"] },
+    "editorOnly": {
+      "edit.steps": "visual_run with several steps; when one is refused, the others are taken back",
+      "arrange.bringToFront": "layer.move without `index`",
+      "arrange.bringForward": "layer.move with `index`",
+      "arrange.sendBackward": "layer.move with `index`",
+      "arrange.sendToBack": "layer.move with `index` 0"
+    },
+    "describe": {
+      "noun": "design",
+      "fileTypes": ".kvisual",
+      "reports": "its pages with their layers from back to front, each with its kind, name, box and words, and the brand's colors and text styles",
+      "covers": "posters, covers, social posts, banners and cards: pages of any size, texts, shapes, pictures, QR codes, frames that lay out their layers, brand colors and text styles; `page.adapt` makes the same design in another size, which follows the first",
+      "queries": "`text`, `image`, `page`, `layout`, or `brand`",
+      "example": "text.add",
+      "use": "a poster, a cover, a social post, a banner or a card"
+    }
+  },
+  "headless": {
+    "executable": "kition-visual",
+    "protocol": "kition-kit/1",
+    "features": [
+      "view.describe",
+      "file.check",
+      "file.identity",
+      "file.takeOutput",
+      "template.instantiate",
+      "model.open",
+      "model.import",
+      "model.export",
+      "model.save",
+      "model.describe",
+      "model.batch"
+    ]
+  },
+  "model": {
+    "schema": "crates/kdm/kdm-model/model/schema.json",
+    "schemaVersion": 1
+  },
+  "collaboration": { "leases": ["object"], "serverValidation": false },
+  "objectModel": { "namespace": "Visual" }
+}
