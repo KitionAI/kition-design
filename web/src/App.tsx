@@ -1,0 +1,198 @@
+import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
+import { EditorFrame, KitEditorProvider, ToolRail, catalogTabs, createKitStrings, fileTab, pasteFromMenu, useKitEditorState, useKitSession, type HostConnection, type KitCanvasHandle, type KitCommand, type Phrases } from '@kition/sdk/editor'
+import { Bindings } from './Bindings'
+import { Stage, areaOfChosen } from './canvas/Stage'
+import { PageViews } from './design/pages'
+import { describe, engineManifest } from './engine'
+import { exportOptions } from './exports'
+import { canvasKey } from './keys'
+import { LOOKING, SHORTCUTS, isForPanels, menuRows, type OwnCommand } from './menus'
+import { LayerMenu } from './panels/LayerMenu'
+import { Layers } from './panels/Layers'
+import { Pages } from './panels/Pages'
+import { Properties } from './panels/Properties'
+import { SizesDialog } from './panels/SizesDialog'
+import { Start } from './panels/Start'
+import { useAssets } from './pictures/assets'
+import { Pictures } from './pictures/pictures'
+import { CATALOGS } from './strings'
+import { railTools } from './tools'
+import { alignChosen, copyChosen, distributeChosen, pasteText, selectAll, type Alignment } from './view/actions'
+import { startLive, type Answer } from './view/live'
+import { createStore, useStore } from './view/store'
+import { FIRST_VIEW, follow, type Tool, type View } from './view/view'
+import { VisualProvider, together, type Visual } from './visual'
+
+/** A value once it has stayed the same for a while: what a drag gives in between is left out. */
+function useSettled<T>(value: T, wait: number): T {
+  const [settled, setSettled] = useState(value)
+  useEffect(() => {
+    const timer = window.setTimeout(() => setSettled(value), wait)
+    return () => window.clearTimeout(timer)
+  }, [value, wait])
+  return settled
+}
+
+/** A design: its pages on the canvas between its layers and how they look, with the frame every kit has. */
+export function App({ host, phrase }: { host: HostConnection; phrase: Phrases }) {
+  const t = useMemo(() => createKitStrings(CATALOGS, host.init.locale), [host])
+  const engine = useMemo(engineManifest, [])
+  const session = useKitSession(host, engine, describe)
+  const editor = useKitEditorState(session, host, t, 'visual', phrase)
+  const canvas = useRef<KitCanvasHandle>(null)
+  const [zoom, setZoom] = useState(1)
+  const [started, setStarted] = useState(false)
+  const view = useMemo(() => createStore<View>(FIRST_VIEW), [])
+  const { byId } = editor
+  const { doc, state: design } = session
+  const change = session.change.revision
+  const readOnly = host.readOnly === true
+
+  const views = useMemo(() => (doc ? new PageViews(doc) : null), [doc])
+  const pictures = useMemo(() => (doc ? new Pictures(doc) : null), [doc])
+  useEffect(() => () => pictures?.dispose(), [pictures])
+  const assets = useAssets(host, doc, String(useSettled(change, 400)), () => {
+    pictures?.again()
+    views?.again()
+  })
+
+  const page = useStore(view, (now) => now.page)
+  const tool = useStore(view, (now) => now.tool)
+  const showsLayers = useStore(view, (now) => now.layers)
+  const count = useStore(view, (now) => now.selected.length)
+  useEffect(() => {
+    if (design) follow(view, design)
+  }, [design, view])
+  useEffect(() => {
+    if (!views || !design) return
+    // The page that is worked on first, then the others.
+    const ids = design.pages.map(({ id }) => id)
+    views.want(page && ids.includes(page) ? [page, ...ids.filter((id) => id !== page)] : ids, change)
+  }, [change, design, page, views])
+
+  const latestEditor = useRef(editor)
+  latestEditor.current = editor
+  const calls = useMemo(() => {
+    const parsed = (answer: string | null): Answer | null => (answer === null ? null : (JSON.parse(answer) as Answer))
+    const run: Visual['run'] = async (command, params) => parsed(await latestEditor.current.run(command, params))
+    return {
+      run,
+      steps: async (steps) => {
+        const [only] = steps
+        if (!only) return []
+        const { command, params } = together(steps)
+        const answer = await run(command, params)
+        return answer && (steps.length === 1 ? [answer] : (answer.results as Answer[]))
+      },
+      query: (command, params) => latestEditor.current.query(command, params),
+      live: () =>
+        startLive(
+          async (command, params, step) => parsed(await latestEditor.current.run(command, params, { replaces: step })),
+          (step) => latestEditor.current.session.takeBack(step),
+        ),
+    } satisfies Partial<Visual>
+  }, [])
+
+  const visual = useMemo<Visual | null>(() => (design && doc && views && pictures ? { design, doc, change, views, pictures, view, ...calls, readOnly, t, phrase } : null), [calls, change, design, doc, phrase, pictures, readOnly, t, view, views])
+  const latest = useRef(visual)
+  latest.current = visual
+
+  const showChosen = useCallback(() => {
+    const area = latest.current && areaOfChosen(latest.current)
+    if (area) canvas.current?.show(area)
+  }, [])
+  const paste = useCallback(() => {
+    void pasteFromMenu(host).then((taken) => {
+      // The system's clipboard is closed to the page: what was copied here is still known.
+      if (!taken && latest.current) void pasteText(latest.current, null)
+    })
+  }, [host])
+
+  const own = useCallback(
+    (command: OwnCommand) => {
+      const now = latest.current
+      if (!now) return
+      if (command === 'edit.copy') {
+        const text = copyChosen(now)
+        if (text) void navigator.clipboard?.writeText(text).catch(() => undefined)
+      } else if (command === 'edit.paste') paste()
+      else if (command === 'edit.selectAll') selectAll(now)
+      else if (command === 'view.layers') view.set({ layers: !view.get().layers })
+      else if (command === 'view.zoomToSelection') showChosen()
+      else if (command === 'arrange.distributeAcross') void distributeChosen(now, 'horizontal')
+      else if (command === 'arrange.distributeDown') void distributeChosen(now, 'vertical')
+      else if (command.startsWith('tool.')) view.set({ tool: command.slice('tool.'.length) as Tool, editing: null })
+      else if (command.startsWith('arrange.')) void alignChosen(now, command.slice('arrange.'.length) as Alignment)
+      else void latestEditor.current.run(command)
+    },
+    [paste, showChosen, view],
+  )
+
+  const tabs = useMemo(
+    () => [
+      fileTab({ byId: byId as Map<string, KitCommand>, host, t: editor.t }),
+      ...catalogTabs(menuRows(t), {
+        phrase,
+        view: ['Edit', 'View'],
+        ...(readOnly ? { hidden: (row) => row.path[0] === 'Edit' && !LOOKING.has(row.command) } : {}),
+        checked: (command) => (command === 'kit:view.layers' ? showsLayers : undefined),
+        onKitCommand: (command) => own(command.slice('kit:'.length) as OwnCommand),
+      }),
+    ],
+    [byId, editor.t, host, own, phrase, readOnly, showsLayers, t],
+  )
+
+  const rail = useMemo(
+    () => (readOnly ? null : <ToolRail tools={railTools(t)} active={tool} onSelect={(id) => (id === 'image' ? void latestEditor.current.run('image.add') : view.set({ tool: id as Tool, editing: null }))} />),
+    [readOnly, t, tool, view],
+  )
+  const exporting = useMemo(() => exportOptions(t, view, () => latest.current?.design ?? null, count > 0), [count, t, view])
+  const shortcuts = useMemo(() => SHORTCUTS.map(({ group, label, keys }) => ({ group: t(group), label: t(label), keys })), [t])
+  const menu = useCallback(() => <LayerMenu onPaste={paste} />, [paste])
+
+  const empty = design !== null && design.layers.size === 0 && design.pages.length < 2
+  const starting = empty && !started && !readOnly
+  const pages = design?.pages.length ?? 0
+  return (
+    <KitEditorProvider editor={editor}>
+      <VisualProvider value={visual}>
+        <EditorFrame
+          tabs={tabs}
+          autosave
+          rail={rail}
+          sidebar={visual && showsLayers ? <Layers menu={menu} /> : null}
+          panels={visual ? <Properties assets={assets} /> : null}
+          exportOptions={exporting}
+          canvas={canvas}
+          zoom={zoom}
+          hiddenCommands={isForPanels}
+          shortcuts={shortcuts}
+          onKeyDown={(event: KeyboardEvent<HTMLDivElement>) => latest.current !== null && !view.get().sizes && !starting && canvasKey(latest.current, event, showChosen)}
+          keyboardHome={() => document.querySelector<HTMLElement>('.visual-stage')}
+          status={
+            design ? (
+              <span className="visual-facts" data-testid="visual-facts">
+                <span>{t(pages === 1 ? 'pages.one' : 'pages.other', { count: pages })}</span>
+                {count ? <span>{t(count === 1 ? 'chosen.one' : 'chosen.other', { count })}</span> : null}
+              </span>
+            ) : null
+          }
+        >
+          <div className="visual-body">
+            {visual ? (
+              <>
+                <Bindings assets={assets} />
+                <div className="visual-middle">
+                  <Stage canvas={canvas} assets={assets} onZoom={setZoom} menu={menu} />
+                  {starting ? <Start onDone={() => setStarted(true)} /> : null}
+                </div>
+                <Pages />
+                <SizesDialog />
+              </>
+            ) : null}
+          </div>
+        </EditorFrame>
+      </VisualProvider>
+    </KitEditorProvider>
+  )
+}

@@ -1,0 +1,15 @@
+import type { KitEngineInfo, KitModuleManifest } from '@kition/sdk/editor'
+import { designOf, type Design } from './design/model'
+
+/** The engine, from this package's own folder. */
+export function engineManifest(): KitModuleManifest {
+  return {
+    kitId: 'kit.visual',
+    base: new URL('./engine/', document.baseURI).href,
+    module: 'kition_visual_kit',
+    documentClass: 'VisualDocument',
+  }
+}
+
+/** The design in the engine's `inspect`. */
+export const describe = (info: KitEngineInfo): Design => designOf(info.inspected as Readonly<Record<string, unknown>>)

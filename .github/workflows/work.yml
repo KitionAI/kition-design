@@ -72,3 +72,62 @@ jobs:
             kition-visual/conformance
             kition-visual/web/public/sample
             kition-visual/target/look
+  # The editor: its types, its build and what a person does in it, in both browsers.
+  web:
+    runs-on: ubuntu-latest
+    env:
+      CARGO_TERM_COLOR: never
+      CARGO_INCREMENTAL: 0
+      KITION_RESOURCES_DIR: ${{ github.workspace }}/kition-resources
+      VISUAL_SHOTS: ${{ github.workspace }}/shots
+    defaults:
+      run:
+        working-directory: kition-visual/web
+        shell: bash
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          path: kition-visual
+      - uses: actions/checkout@v5
+        with:
+          repository: KitionAI/kition-resources
+          path: kition-resources
+          sparse-checkout: fonts
+      - uses: actions/checkout@v5
+        with:
+          repository: KitionAI/kition-sdk
+          path: kition-sdk
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            kition-visual/target
+          key: work-web-${{ github.run_id }}
+          restore-keys: |
+            work-web-
+      - run: npm install -g pnpm@10.34.9 && pnpm install --frozen-lockfile
+      - run: pnpm run typecheck
+      - run: |
+          rustup toolchain install stable --profile minimal --target wasm32-unknown-unknown && rustup default stable
+          curl -fsSL https://github.com/rustwasm/wasm-pack/releases/download/v0.13.1/wasm-pack-v0.13.1-x86_64-unknown-linux-musl.tar.gz | tar -xz --strip-components=1 -C "$HOME/.cargo/bin" wasm-pack-v0.13.1-x86_64-unknown-linux-musl/wasm-pack
+          cd .. && KITION_REPRODUCIBLE_IDS=1798000000 cargo +stable run -p kition-visual-kit --example sample
+          cd web && pnpm run engine
+      - run: pnpm exec vite build
+      - run: pnpm exec playwright install --with-deps chromium webkit
+      - run: |
+          failed=0
+          for name in open canvas text panels sizes; do
+            for browser in chromium webkit; do
+              timeout 300 node "tests/$name.mjs" "$browser" || { echo "$name in $browser failed"; failed=1; }
+            done
+          done
+          exit "$failed"
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: shots
+          path: shots

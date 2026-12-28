@@ -1,0 +1,403 @@
+/* The Visual editor's own layout. Colours, radii and font sizes come only from the host's theme
+   tokens (--kit-*) and Tessera's scales; the pages have the colours of the design. */
+
+.visual-facts {
+  display: inline-flex;
+  gap: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.visual-body {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  color: var(--kit-text);
+}
+
+.visual-middle {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+
+/* The canvas */
+
+.visual-stage {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  background: var(--kit-canvas);
+  outline: none;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.visual-stage:focus-visible {
+  box-shadow: inset 0 0 0 1px var(--kit-primary);
+}
+
+.visual-page {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+}
+
+.visual-page-art {
+  display: block;
+  overflow: hidden;
+}
+
+.visual-page > .visual-page-art {
+  box-shadow: var(--kit-shadow-card);
+}
+
+.visual-page-name {
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+  min-width: 80px;
+  padding-bottom: 6px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 12px;
+  color: var(--kit-text-muted);
+}
+
+.visual-page[data-active='true'] .visual-page-name {
+  color: var(--kit-primary);
+}
+
+.visual-page-size {
+  color: var(--kit-text-muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.visual-marks,
+.visual-writing-marks {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.visual-chosen,
+.visual-hover {
+  fill: none;
+  stroke: var(--kit-primary);
+  stroke-width: 1.5;
+}
+
+.visual-hover {
+  stroke-width: 1;
+}
+
+.visual-chosen-locked {
+  stroke-dasharray: 4 3;
+}
+
+.visual-handle {
+  fill: var(--kit-surface);
+  stroke: var(--kit-primary);
+  stroke-width: 1.5;
+}
+
+.visual-guide {
+  stroke: var(--kit-danger);
+  stroke-width: 1;
+}
+
+.visual-box {
+  fill: var(--kit-primary);
+  fill-opacity: 0.08;
+  stroke: var(--kit-primary);
+  stroke-width: 1;
+}
+
+.visual-words-chosen {
+  fill: var(--kit-primary);
+  fill-opacity: 0.28;
+}
+
+.visual-caret {
+  fill: var(--kit-primary);
+  animation: visual-blink 1.1s steps(1) infinite;
+}
+
+@keyframes visual-blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .visual-caret {
+    animation: none;
+  }
+}
+
+/* Takes the keys and is not seen: the engine draws the words. */
+.visual-writing {
+  position: absolute;
+  width: 1px;
+  padding: 0;
+  border: 0;
+  outline: none;
+  overflow: hidden;
+  resize: none;
+  opacity: 0;
+  white-space: pre;
+  font-size: 16px;
+  line-height: 1;
+  pointer-events: none;
+}
+
+/* The panels */
+
+.visual-fields {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.visual-fields .kui-panel-section-body .kui-element,
+.visual-paint,
+.visual-sizes {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.visual-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 28px;
+}
+
+.visual-label {
+  flex: none;
+  width: 88px;
+  font-size: 12px;
+  color: var(--kit-text-muted);
+}
+
+.visual-row > :last-child:not(.visual-label) {
+  min-width: 0;
+}
+
+.visual-swatch-button {
+  max-width: 140px;
+}
+
+.visual-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 8px;
+}
+
+.visual-arrange {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--kit-border);
+}
+
+.visual-paint {
+  width: 240px;
+  padding: 12px;
+}
+
+.visual-note {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--kit-text-muted);
+}
+
+.visual-layers .visual-note,
+.visual-start .visual-note {
+  padding: 8px 0;
+}
+
+.visual-link {
+  align-self: flex-start;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 12px;
+  color: var(--kit-primary);
+  cursor: pointer;
+}
+
+.visual-link:hover {
+  text-decoration: underline;
+}
+
+.visual-brand-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 28px;
+}
+
+.visual-brand-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 13px;
+}
+
+/* The strip of pages */
+
+.visual-pages {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  overflow-x: auto;
+  border-top: 1px solid var(--kit-border);
+  background: var(--kit-surface);
+}
+
+.visual-page-card {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px;
+  border: 1px solid transparent;
+  border-radius: var(--kit-radius-control);
+}
+
+.visual-page-card[data-active='true'] {
+  border-color: var(--kit-primary);
+  background: var(--kit-primary-soft);
+}
+
+.visual-page-thumb {
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.visual-page-thumb .visual-page-art {
+  outline: 1px solid var(--kit-border);
+}
+
+.visual-page-words {
+  display: flex;
+  flex-direction: column;
+  max-width: 132px;
+}
+
+.visual-page-title {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 12px;
+}
+
+.visual-pages-add {
+  flex: none;
+  display: flex;
+  gap: 4px;
+}
+
+/* Sizes, and the start of a design */
+
+.visual-scene h3 {
+  margin: 0 0 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--kit-text-muted);
+}
+
+.visual-size-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(116px, 1fr));
+  gap: 8px;
+}
+
+.visual-size-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 8px;
+  border: 1px solid var(--kit-border);
+  border-radius: var(--kit-radius-control);
+  background: var(--kit-surface);
+  color: inherit;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.visual-size-card:hover:not(:disabled) {
+  border-color: var(--kit-primary);
+}
+
+.visual-size-card[aria-pressed='true'] {
+  border-color: var(--kit-primary);
+  background: var(--kit-primary-soft);
+}
+
+.visual-size-card:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.visual-size-shape {
+  display: grid;
+  place-items: center;
+  height: 48px;
+}
+
+.visual-size-shape > span {
+  border: 1.5px solid var(--kit-text-muted);
+  border-radius: 2px;
+}
+
+.visual-start {
+  position: absolute;
+  inset: 0;
+  overflow-y: auto;
+  background: var(--kit-surface);
+}
+
+.visual-start-inner {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 32px 24px;
+}
+
+.visual-start h2 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.visual-start-inner > button {
+  align-self: flex-start;
+}
