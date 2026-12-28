@@ -167,6 +167,10 @@
   border: 0;
 }
 
+.visual-fields .kui-panel-section-body {
+  padding: 0 12px 12px;
+}
+
 .visual-fields .kui-panel-section-body .kui-element,
 .visual-paint,
 .visual-sizes {
@@ -193,8 +197,9 @@
   min-width: 0;
 }
 
-.visual-swatch-button {
-  max-width: 140px;
+.visual-row > .visual-swatch-button {
+  flex: 1;
+  justify-content: flex-start;
 }
 
 .visual-pair {
@@ -332,7 +337,7 @@
 
 .visual-size-cards {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(116px, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
 }
 

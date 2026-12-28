@@ -98,6 +98,28 @@ fn a_design_saves_to_the_same_bytes_until_it_changes() {
     assert_eq!(doc.save(None).unwrap(), changed);
 }
 
+/// An undo is no new change: back at what the file holds, there is nothing to save.
+#[test]
+fn a_design_undone_to_what_was_saved_is_saved() {
+    let mut doc = VisualDocument::open("Poster.kvisual", &fixture()).unwrap();
+    let rename = |doc: &mut VisualDocument, name: &str| run(doc, "file.properties", json!({ "set": { "name": name } }));
+    rename(&mut doc, "One");
+    run(&mut doc, "edit.undo", json!({}));
+    assert!(!doc.dirty());
+    run(&mut doc, "edit.redo", json!({}));
+    assert!(doc.dirty());
+    doc.save(None).unwrap();
+    doc.mark_saved();
+    rename(&mut doc, "Two");
+    doc.save(None).unwrap();
+    doc.save_dropped();
+    assert!(doc.dirty(), "the file did not get it");
+    run(&mut doc, "edit.undo", json!({}));
+    assert!(!doc.dirty());
+    run(&mut doc, "edit.undo", json!({}));
+    assert!(doc.dirty(), "the file holds what was undone");
+}
+
 /// Undo is by whose step it is: an agent's takes back only its own.
 #[test]
 fn undo_keeps_to_its_scope() {

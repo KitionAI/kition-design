@@ -5,11 +5,11 @@ import type { Size } from '../design/model'
 import { useVisual } from '../visual'
 
 /** One layer; drawn again when it looks different, or a picture of it has come. */
-const LayerArt = memo(function LayerArt({ id, art, seen }: { id: string; art: Art; seen: number }) {
+const LayerArt = memo(function LayerArt({ art, seen }: { art: Art; seen: number }) {
   const { pictures } = useVisual()
   // `seen` tells that an address is there which was not.
   const html = useMemo(() => ({ __html: pictures.shown(art.svg) }), [art, pictures, seen])
-  return <g data-layer={id} dangerouslySetInnerHTML={html} />
+  return <g dangerouslySetInnerHTML={html} />
 })
 
 export function PageArt({ page, size, width, height }: { page: string; size: Size; width: number; height: number }) {
@@ -23,7 +23,7 @@ export function PageArt({ page, size, width, height }: { page: string; size: Siz
       <g dangerouslySetInnerHTML={background} />
       {view?.order.map((id) => {
         const art = view.layers.get(id)
-        return art ? <LayerArt key={id} id={id} art={art} seen={seen} /> : null
+        return art ? <LayerArt key={id} art={art} seen={seen} /> : null
       })}
     </svg>
   )

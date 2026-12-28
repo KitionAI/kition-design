@@ -93,10 +93,9 @@ function SwatchRow({ swatch: { id, name, color } }: { swatch: Swatch }) {
         <PopoverContent className="visual-paint" align="start">
           <ColorPicker value={draft ?? parseHex(color.rgb) ?? [0, 0, 0]} onChange={give} testId="visual-brand-picker" />
           <TextInput
-            key={color.rgb}
             size="sm"
             aria-label={t('hex')}
-            defaultValue={color.rgb.toUpperCase()}
+            value={color.rgb.toUpperCase()}
             onCommit={(typed) => {
               const rgb = parseHex(typed)
               if (rgb) give(rgb, true)
@@ -117,7 +116,7 @@ function StyleRow({ style: { id, name, fontFamily, fontSize, fontWeight } }: { s
     <div className="visual-brand-row" data-style={id}>
       <Named id={id} name={name} of="style" />
       <span className="visual-brand-look" title={[fontFamily, fontWeight].filter(Boolean).join(' · ')}>
-        <NumberField label={t('text.size')} name={t('text.size')} value={fontSize ?? null} placeholder="–" min={1} max={5000} width={72} onChange={(value, final) => hand.change([{ command: 'style.set', params: { id, fontSize: value } }], final)} testId="visual-style-size" />
+        <NumberField label={t('text.size')} name={t('text.size')} value={fontSize ?? null} placeholder="–" min={1} max={5000} width={96} onChange={(value, final) => hand.change([{ command: 'style.set', params: { id, fontSize: value } }], final)} testId="visual-style-size" />
       </span>
     </div>
   )

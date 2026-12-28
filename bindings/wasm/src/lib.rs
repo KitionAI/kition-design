@@ -8,7 +8,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 
 use kition_kit::kdm::{ActorId, KdmState, Origin, UndoScope, Version};
 use kition_kit::outputs::Outputs;
-use kition_kit::session::{Damage, KitSession, KitSessionDocument, MemoryBlobs, history_scope};
+use kition_kit::session::{Damage, KitSession, KitSessionDocument, MemoryBlobs, SavedState, history_scope};
 use kition_kit::{KitCommand, KitDocument};
 use kition_visual_kdm::DesignModel;
 use kition_visual_kdm::file::{self, Assets, FileBase};
@@ -52,7 +52,10 @@ pub struct VisualDocument {
     /// What the last `save` wrote, taken as the base by `mark_saved` once the host has stored it.
     saving: Mutex<Option<FileBase>>,
     revision: u64,
-    saved: u64,
+    /// Whether the design is what its file holds.
+    saved: SavedState,
+    /// A picture's file came that the saved design named and lacked: the next save has more than the file.
+    brought: bool,
     shown: Mutex<Option<Arc<Shown>>>,
     /// The files an export made, until they are taken.
     outputs: Outputs,
@@ -77,13 +80,15 @@ pub(crate) fn invalid(message: impl std::fmt::Display) -> String {
 impl VisualDocument {
     fn attach(kdm_state: KdmState, base: Option<FileBase>, assets: Assets) -> Result<Self, String> {
         let session = KitSession::from_kdm_state(kdm_state, Box::new(MemoryBlobs::default()))?;
+        let saved = SavedState::opened(session.kdm_state());
         Ok(Self {
             session,
             shelf: pictures::Shelf::of(assets),
             base,
             saving: Mutex::new(None),
             revision: 0,
-            saved: 0,
+            saved,
+            brought: false,
             shown: Mutex::new(None),
             outputs: Outputs::default(),
         })
@@ -101,7 +106,14 @@ impl VisualDocument {
     fn changed(&mut self, damage: &Damage) {
         if *damage != Damage::None {
             self.revision += 1;
+            self.saved.changed();
         }
+    }
+
+    /// The same by an undo, a redo or a step taken back, which may bring back what the file holds.
+    fn stepped(&mut self, damage: &Damage) {
+        self.changed(damage);
+        self.saved.stepped(self.session.kdm_state());
     }
 
     /// Whether anybody, the person or an agent, has a step to take back (`undo`) or to make again: the
@@ -159,6 +171,7 @@ impl VisualDocument {
         if damage == Damage::None && picture.is_some_and(|picture| picture.is_new) {
             // The design named the picture and lacked its file: there is something to save.
             self.revision += 1;
+            self.brought = true;
         }
         let one = matches!(command, "frame.add" | "shape.add" | "text.add" | "image.add" | "code.add");
         let set = matches!(command, "frame.set" | "shape.set" | "text.set" | "image.set" | "code.set" | "layer.resize");
@@ -225,7 +238,7 @@ impl VisualDocument {
             return Err(invalid(format!("`steps[{at}].command` is {command:?}, which is no step")));
         }
         let scope = history_scope(&Value::Null, origin)?;
-        let before = Before { revision: self.revision, depth: self.session.undo_depth(scope), shelf: self.shelf.clone() };
+        let before = Before { revision: self.revision, depth: self.session.undo_depth(scope), shelf: self.shelf.clone(), brought: self.brought };
         self.session.begin_undo_group()?;
         let mut results: Vec<Value> = Vec::new();
         let done = commands.iter().zip(steps).enumerate().try_for_each(|(at, (command, step))| {
@@ -245,8 +258,9 @@ impl VisualDocument {
     fn take_back(&mut self, before: Before, scope: UndoScope) -> Result<(), String> {
         match self.session.cancel_undo_group() {
             Ok(damage) => {
-                self.changed(&damage);
+                self.stepped(&damage);
                 self.shelf = before.shelf;
+                self.brought = before.brought;
                 // The design is what it was, and its file with it.
                 self.revision = before.revision;
                 return Ok(());
@@ -289,6 +303,7 @@ struct Before {
     /// How many steps there were to undo.
     depth: usize,
     shelf: pictures::Shelf,
+    brought: bool,
 }
 
 /// Says which of several steps was refused, after the word that says why.
@@ -379,7 +394,7 @@ impl KitDocument for VisualDocument {
     }
 
     fn dirty(&self) -> bool {
-        self.revision != self.saved
+        self.brought || self.saved.unsaved()
     }
 
     fn render(&self, x: f64, y: f64, scale: f64, width: u32, height: u32) -> Result<Vec<u8>, String> {
@@ -401,7 +416,7 @@ impl KitDocument for VisualDocument {
     /// Gives up the value of a drag or a slider under the hand: the next one takes its place.
     fn take_back_step(&mut self, step: u64) -> Result<bool, String> {
         let (taken, damage) = self.session.take_back_step(UndoScope::Person, step)?;
-        self.changed(&damage);
+        self.stepped(&damage);
         Ok(taken)
     }
 
@@ -432,6 +447,7 @@ impl KitDocument for VisualDocument {
         name.map_or(Ok(()), check_name)?;
         let saved = file::save_package(self.session.kdm_state(), self.base.as_ref(), &self.shelf.carried())?;
         *self.saving.lock().unwrap_or_else(PoisonError::into_inner) = Some(saved.base);
+        self.saved.gave(self.session.kdm_state());
         Ok(saved.bytes)
     }
 
@@ -439,7 +455,14 @@ impl KitDocument for VisualDocument {
         if let Some(base) = self.saving.get_mut().unwrap_or_else(PoisonError::into_inner).take() {
             self.base = Some(base);
         }
-        self.saved = self.revision;
+        self.saved.saved(self.session.kdm_state());
+        self.brought = false;
+    }
+
+    /// The bytes of the last save did not reach the file, which holds what it held before.
+    fn save_dropped(&mut self) {
+        *self.saving.get_mut().unwrap_or_else(PoisonError::into_inner) = None;
+        self.saved.dropped();
     }
 
     /// `visual_check`: what cannot be read, is missing or probably not meant, errors first.
@@ -495,11 +518,13 @@ impl KitDocument for VisualDocument {
             let schema = kition_visual_kdm::schema();
             let ((), damage) =
                 self.session.execute(&Origin::system("import"), |_, tx| kition_kit::session::write_state(tx, &schema, &before, &after))?;
-            self.revision += u64::from(damage != Damage::None);
+            self.changed(&damage);
         }
         self.shelf.read_again(&fresh.shelf);
         self.base.clone_from(&fresh.base);
         *self.saving.get_mut().unwrap_or_else(PoisonError::into_inner) = None;
+        self.saved.took_in(self.session.kdm_state(), true);
+        self.brought = false;
         Ok(true)
     }
 
@@ -572,13 +597,13 @@ impl KitSessionDocument for VisualDocument {
 
     fn undo_in(&mut self, scope: UndoScope) -> Result<(bool, Damage), String> {
         let (done, damage) = self.session.undo_in(scope)?;
-        self.changed(&damage);
+        self.stepped(&damage);
         Ok((done, damage))
     }
 
     fn redo_in(&mut self, scope: UndoScope) -> Result<(bool, Damage), String> {
         let (done, damage) = self.session.redo_in(scope)?;
-        self.changed(&damage);
+        self.stepped(&damage);
         Ok((done, damage))
     }
 }

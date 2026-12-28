@@ -7,11 +7,12 @@ import { withEditor } from './editor.mjs'
 
 const manifest = JSON.parse(readFileSync(new URL('../../kit.json', import.meta.url), 'utf8'))
 
-await withEditor(async ({ kit, says, step, shot }) => {
+await withEditor(async ({ kit, inspect, every, says, step, shot }) => {
   await says('facts', async () => (await kit.getByTestId('visual-facts').innerText()).trim(), '3 pages')
   await says('every page is drawn in the strip', () => kit.locator('[data-testid="visual-pages"] [data-drawn="true"]').count(), 3)
   const shapes = await kit.locator('.visual-page .visual-page-art').first().locator('g[data-layer]').count()
-  step('the first page has its layers', shapes === 4, `${shapes} layers`)
+  const layers = every((await inspect()).pages[0].layers).length
+  step('the first page has its layers', shapes === layers, `${shapes} of ${layers} layers`)
   const menus = await kit.locator('.kui-frame-top [data-kit-ui-id^="menu:"]').evaluateAll((items) => items.map((item) => item.getAttribute('data-kit-ui-id')))
   step('menus', menus.join(' ') === 'menu:File menu:Edit menu:Insert menu:Page menu:Arrange menu:View', menus.join(' '))
   await shot('open')

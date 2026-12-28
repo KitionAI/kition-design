@@ -9,6 +9,9 @@ const manifest = JSON.parse(readFileSync(new URL('../../kit.json', import.meta.u
 /** As in `src/canvas/viewport.ts`. */
 const GAP = 96
 
+/** A value as text, the members of its objects in the order of their names. */
+const told = (value) => JSON.stringify(value, (_, one) => (one && typeof one === 'object' && !Array.isArray(one) ? Object.fromEntries(Object.entries(one).sort(([a], [b]) => (a < b ? -1 : 1))) : one))
+
 /** A new design's file, as the engine makes it. */
 export async function newDesign() {
   const engine = new URL('../public/engine/', import.meta.url)
@@ -61,11 +64,15 @@ export async function withEditor(test, { locale = 'en-US', design } = {}) {
     await kit.locator('.kui-app[data-ready]').first().waitFor({ state: 'attached', timeout: 60000 })
     await kit.locator('.visual-page [data-drawn="true"]').first().waitFor({ state: 'attached', timeout: 60000 })
     const canvas = kit.getByTestId('visual-canvas')
+    // The editor takes Cmd on a Mac by `navigator.platform`, which Playwright's WebKit answers with on any machine;
+    // `ControlOrMeta` goes by the machine the test runs on.
+    const mod = (await page.evaluate(() => /Mac|iPhone|iPad/i.test(navigator.platform))) ? 'Meta' : 'Control'
 
     /** Commands an agent runs in the open design. What each answered. */
     const agent = (steps) => page.evaluate(async (all) => (await window.devHost.connection().ai.run(all, false)).completed.map((one) => one.result), steps)
     /** The design as it is now. */
     const inspect = async () => (await page.evaluate(() => window.devHost.connection().ai.inspect())).details
+    /** All the layers among these and in them. */
     const every = (layers) => layers.flatMap((layer) => [layer, ...every(layer.layers ?? [])])
     /** The layer of this name on a page, the first page without one. */
     const layer = async (name, on = 0) => every((await inspect()).pages[on].layers).find((one) => one.name === name)
@@ -99,19 +106,19 @@ export async function withEditor(test, { locale = 'en-US', design } = {}) {
       let answer
       for (let tries = 0; tries < 80; tries += 1) {
         answer = await read()
-        if (JSON.stringify(answer) === JSON.stringify(wanted)) break
+        if (told(answer) === told(wanted)) break
         await page.waitForTimeout(50)
       }
       return answer
     }
     const says = async (name, read, wanted) => {
-      const [said, right] = [JSON.stringify(await until(read, wanted)), JSON.stringify(wanted)]
+      const [said, right] = [told(await until(read, wanted)), told(wanted)]
       step(name, said === right, said === right ? said : `${said}, not ${right}`)
     }
     /** The names of the chosen layers, in the design's order. */
     const chosen = () => kit.locator('[data-testid="visual-layer"][aria-selected="true"]').evaluateAll((rows) => rows.map((row) => row.dataset.layer))
-    const undo = () => page.keyboard.press('ControlOrMeta+z')
-    await test({ page, kit, canvas, agent, inspect, layer, at, press, drag, until, says, step, chosen, undo, shot, which })
+    const undo = () => page.keyboard.press(`${mod}+z`)
+    await test({ page, kit, canvas, agent, inspect, every, layer, at, press, drag, until, says, step, chosen, undo, shot, which, mod })
   } catch (error) {
     step('ran to its end', false, error.stack ?? error.message)
     if (page) await shot('failed').catch(() => undefined)

@@ -2,7 +2,7 @@
 // brand, and the page.
 import { withEditor } from './editor.mjs'
 
-await withEditor(async ({ page, kit, canvas, agent, inspect, press, says, step, until, undo, shot }) => {
+await withEditor(async ({ page, kit, canvas, agent, inspect, press, says, step, until, undo, shot, mod }) => {
   const [{ id: parent }] = await agent([{ command: 'page.insert', params: { width: 1000, height: 1000, name: 'Panels' } }])
   const [square, text] = await agent([
     { command: 'shape.add', params: { parent, name: 'Square', frame: { x: 100, y: 100, width: 300, height: 300 }, fill: { color: { rgb: '#FF0000' } } } },
@@ -13,7 +13,7 @@ await withEditor(async ({ page, kit, canvas, agent, inspect, press, says, step, 
   await until(() => kit.getByTestId('visual-page-thumb').count(), 4)
   await kit.getByTestId('visual-page-thumb').nth(ON).click()
   await canvas.focus()
-  await page.keyboard.press('ControlOrMeta+0')
+  await page.keyboard.press(`${mod}+0`)
   await page.waitForTimeout(100)
 
   const rows = () => kit.getByTestId('visual-layer').evaluateAll((all) => all.map((row) => row.dataset.layer))

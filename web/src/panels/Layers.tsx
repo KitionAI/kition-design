@@ -44,8 +44,9 @@ export function Layers({ menu }: { menu: () => ReactNode }) {
           icon: ICONS[kind],
           depth,
           muted: hidden,
+          kind,
           testId: 'visual-layer',
-          data: { 'data-layer': id, 'data-kind': kind, 'data-hidden': hidden, 'data-locked': locked },
+          data: { layer: id, hidden, locked },
           ...(inner.length ? { expanded } : {}),
           trailing: readOnly ? undefined : (
             <>

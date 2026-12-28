@@ -64,7 +64,7 @@ function PageFields({ page }: { page: Page }) {
   return (
     <>
       <PanelSection id="panel:page" title={t('panel.page')} testId="visual-page-fields">
-        <TextInput key={page.name} size="sm" aria-label={t('name')} defaultValue={page.name} maxLength={200} onCommit={(name) => name.trim() && name !== page.name && void run('page.rename', { id: page.id, name: name.trim() })} data-testid="visual-page-name" />
+        <TextInput size="sm" aria-label={t('name')} value={page.name} maxLength={200} onCommit={(name) => name.trim() && name !== page.name && void run('page.rename', { id: page.id, name: name.trim() })} data-testid="visual-page-name" />
         <div className="visual-pair">
           <PageSide label={t('width')} value={page.size.width} onSet={size('width')} testId="visual-page-width" />
           <PageSide label={t('height')} value={page.size.height} onSet={size('height')} testId="visual-page-height" />
@@ -162,7 +162,7 @@ function LayerFields({ details, assets }: { details: readonly Detail[]; assets: 
       {kind === 'image' && single ? <PictureFields detail={one} assets={assets} onSet={(params, final) => each(() => params, final)} /> : null}
       {kind === 'code' && single ? (
         <PanelSection id="panel:code" title={t('panel.code')} testId="visual-code">
-          <TextInput key={one.text} size="sm" aria-label={t('code.text')} defaultValue={one.text ?? ''} onCommit={(text) => text && text !== one.text && each(() => ({ text }), true)} data-testid="visual-code-text" />
+          <TextInput size="sm" aria-label={t('code.text')} value={one.text ?? ''} onCommit={(text) => text && text !== one.text && each(() => ({ text }), true)} data-testid="visual-code-text" />
           <p className="visual-note">{t('code.hint')}</p>
         </PanelSection>
       ) : null}

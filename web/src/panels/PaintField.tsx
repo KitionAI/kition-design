@@ -122,10 +122,9 @@ export function PaintField({ label, paint, swatch, mixed = false, gradient = fal
               <ColorPicker value={rgbOf(color)} onChange={(rgb, final) => giveColor(withRgb(color, rgb), final)} testId={`${testId}-picker`} />
               <div className="visual-pair">
                 <TextInput
-                  key={hex}
                   size="sm"
                   aria-label={t('hex')}
-                  defaultValue={hex}
+                  value={hex}
                   onCommit={(typed) => {
                     const rgb = parseHex(typed)
                     if (rgb) giveColor(withRgb(color, rgb), true)

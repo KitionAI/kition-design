@@ -8,7 +8,7 @@ const DESIGN = [
 ]
 const near = (value, wanted, by = 3) => Math.abs(value - wanted) <= by
 
-await withEditor(async ({ page, kit, canvas, agent, inspect, at, press, drag, until, says, step, undo, shot }) => {
+await withEditor(async ({ page, kit, canvas, agent, inspect, at, press, drag, until, says, step, undo, shot, mod }) => {
   const [{ id: parent }] = await agent(DESIGN)
   const ON = 3
   const [red, blue, row] = await agent([
@@ -26,7 +26,7 @@ await withEditor(async ({ page, kit, canvas, agent, inspect, at, press, drag, un
   await until(() => kit.getByTestId('visual-page-thumb').count(), 4)
   await kit.getByTestId('visual-page-thumb').nth(ON).click()
   await canvas.focus()
-  await page.keyboard.press('ControlOrMeta+0')
+  await page.keyboard.press(`${mod}+0`)
   await page.waitForTimeout(100)
 
   await press(200, 200, { on: ON })
@@ -78,7 +78,7 @@ await withEditor(async ({ page, kit, canvas, agent, inspect, at, press, drag, un
   await undo()
 
   // In a row a drag changes the order.
-  await press(170, 775, { on: ON, key: 'ControlOrMeta' })
+  await press(170, 775, { on: ON, key: mod })
   await says('Cmd picks in a frame', marked, [one.id])
   await drag([170, 775], [400, 775], { on: ON })
   await says('a drag in a row changes the order', async () => (await inspect()).pages[ON].layers.find(({ id }) => id === row.id).layers.map(({ id }) => id), [two.id, one.id])
@@ -87,9 +87,9 @@ await withEditor(async ({ page, kit, canvas, agent, inspect, at, press, drag, un
   await press(900, 500, { on: ON })
   await drag([60, 60], [760, 330], { on: ON })
   await says('a box chooses what it touches', marked, [red.id, blue.id])
-  await page.keyboard.press('ControlOrMeta+g')
+  await page.keyboard.press(`${mod}+g`)
   await says('Cmd+G groups', async () => (await inspect()).pages[ON].layers.map(({ kind }) => kind).sort(), ['frame', 'group'])
-  await page.keyboard.press('ControlOrMeta+Shift+g')
+  await page.keyboard.press(`${mod}+Shift+g`)
   await says('and takes apart again', async () => (await inspect()).pages[ON].layers.length, 3)
 
   await press(200, 200, { on: ON })
@@ -99,7 +99,7 @@ await withEditor(async ({ page, kit, canvas, agent, inspect, at, press, drag, un
   await undo()
   await says('one after another they are one step', async () => (await frame(red.id)).x, 100)
 
-  await page.keyboard.press('ControlOrMeta+d')
+  await page.keyboard.press(`${mod}+d`)
   await says('Cmd+D copies', count, 4)
   await page.keyboard.press('Delete')
   await says('Delete takes away', count, 3)
