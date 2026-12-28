@@ -1,0 +1,17 @@
+format: 1
+id: visual.import/clear
+feature: visual.import
+intent: >-
+  What is all clear in an SVG is left out, and the page stays white; what is half clear is a layer on it.
+layer: gate
+dimension: fidelity
+source:
+  kind: synthetic
+  from: "drawings written in the test"
+  license: owned
+input: []
+steps:
+  - cargo-test: { package: kition-visual-kit, test: import, filter: what_is_clear_leaves_the_page_white }
+expected:
+  - { actual: "out:cargo-test", compare: exit, value: 0 }
+since: "2026-12-28"

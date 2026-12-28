@@ -79,6 +79,19 @@ fn shapes_of_an_svg_are_shapes() {
 }
 
 #[test]
+fn what_is_clear_leaves_the_page_white() {
+    let mut doc = new(100, 100);
+    let (page, _) =
+        svg(&mut doc, r##"<rect width="400" height="300" fill="transparent"/><rect x="10" y="10" width="50" height="50" fill="#111111"/>"##);
+    assert_eq!((page["layers"].as_array().unwrap().len(), page["fill"]["color"]["rgb"].as_str()), (1, Some("#FFFFFF")), "{page}");
+    let (page, _) = svg(&mut doc, r##"<rect width="400" height="300" fill="#FF0000" fill-opacity="0.5"/>"##);
+    assert_eq!(page["layers"].as_array().unwrap().len(), 1, "half clear, it lies on the white page: {page}");
+    let picture = seen(&mut doc, page["id"].as_str().unwrap());
+    let point = picture.pixel(200, 150).unwrap();
+    assert!(point.alpha() == 255 && point.red() == 255 && (126..=129).contains(&point.green()), "{point:?}");
+}
+
+#[test]
 fn a_gradient_runs_where_it_ran() {
     let mut doc = new(100, 100);
     let (page, _) = svg(

@@ -124,7 +124,7 @@ features:
     status: has
     commands: [file.import]
     paths: ["crates/engine/import/**", "crates/engine/model/src/brought.rs", "bindings/wasm/src/files.rs"]
-    cases: [visual.import/shapes, visual.import/gradient, visual.import/words, visual.import/cut, visual.import/same-look, visual.import/pages, visual.import/into-a-page, visual.import/refused]
+    cases: [visual.import/shapes, visual.import/gradient, visual.import/clear, visual.import/words, visual.import/cut, visual.import/same-look, visual.import/pages, visual.import/into-a-page, visual.import/refused]
     since: "2026-12-28"
   - id: visual.check
     title: "A check names what is wrong with a design, most with a fix that runs as it is"

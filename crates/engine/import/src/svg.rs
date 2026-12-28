@@ -66,13 +66,16 @@ pub fn read(name: &str, svg: &str) -> Result<Brought, String> {
     Ok(Brought { pages: vec![page], missing_images: missing.load(Ordering::Relaxed) })
 }
 
-/// A plain box behind everything, as large as the page, is what the page is filled with.
+/// A plain box behind everything, as large as the page, is what the page is filled with; not one that is seen
+/// through, which lies on white as any page does.
 fn background(page: &mut NewPage) {
     let covers = |layer: &NewLayer| {
         let near = |one: f64, other: f64| (one - other).abs() < 0.5;
         let plain = layer.fields.keys().all(|name| name == "fill");
+        let is_clear = layer.fields.get("fill").and_then(|fill| fill.pointer("/color/alpha")).is_some_and(|alpha| alpha.as_f64() < Some(1.0));
         layer.kind == Kind::Shape
             && plain
+            && !is_clear
             && near(layer.position.x, 0.0)
             && near(layer.position.y, 0.0)
             && near(layer.size.width, page.size.width)
@@ -393,12 +396,14 @@ fn shapes(path: &usvg::Path, place: Affine) -> Option<Vec<NewLayer>> {
         return Some(Vec::new());
     }
     let to_box = Affine::translate(Vec2::new(-bounds.x0, -bounds.y0)) * to_outline;
-    let fill = match path.fill() {
+    // One that is all clear is as good as none.
+    let own_fill = path.fill().filter(|fill| fill.opacity().get() > 0.0);
+    let fill = match own_fill {
         Some(fill) => Some(paint::fill(fill.paint(), fill.opacity().get(), to_box, size)?),
         None => None,
     };
     let is_filled = fill.is_some();
-    let is_even_odd = path.fill().is_some_and(|fill| fill.rule() == FillRule::EvenOdd);
+    let is_even_odd = own_fill.is_some_and(|fill| fill.rule() == FillRule::EvenOdd);
     let outline = if is_even_odd && form == Form::Other { outline::without_even_odd(&outline)? } else { outline };
     let name = given_name(path.id());
     let called = |usual: &str| name.clone().unwrap_or_else(|| usual.to_owned());
@@ -436,7 +441,9 @@ fn shapes(path: &usvg::Path, place: Affine) -> Option<Vec<NewLayer>> {
             None => layer,
         }
     };
-    let Some(line) = path.stroke() else { return Some(if is_filled { vec![shape(fill, None)] } else { Vec::new() }) };
+    let Some(line) = path.stroke().filter(|line| line.opacity().get() > 0.0) else {
+        return Some(if is_filled { vec![shape(fill, None)] } else { Vec::new() });
+    };
 
     // A line that is as wide everywhere is the stroke of the shape; one that a transform pulls, or whose dashes
     // start in the middle of one, is an outline of its own.
