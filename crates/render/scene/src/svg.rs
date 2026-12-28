@@ -531,7 +531,7 @@ fn filter(out: &mut String, names: &mut Names, effects: &Effects, placed: &Place
         (num(cos * of.distance), num(sin * of.distance), num(of.blur.max(0.0) / 2.0), rgb, num(opacity))
     };
     // A blur of nothing is left out: some readers of SVG draw nothing for it, others what they are given.
-    let blurred = |blur: &str, of: &str| if blur == "0" { String::new() } else { format!(r#"<feGaussianBlur{of} stdDeviation="{blur}"/>"#) };
+    let blurred = |blur: f64, of: &str| if blur <= 0.0 { String::new() } else { format!(r#"<feGaussianBlur{of} stdDeviation="{blur}"/>"#) };
     let mut steps = String::new();
     let (mut below, mut top) = (Vec::new(), "SourceGraphic");
     if let Some(edge) = effects.soft_edge.filter(|edge| *edge > 0.0) {
@@ -547,7 +547,7 @@ fn filter(out: &mut String, names: &mut Names, effects: &Effects, placed: &Place
         let _ = write!(
             steps,
             r#"<feFlood flood-color="{rgb}" flood-opacity="{opacity}"/><feComposite in2="SourceAlpha" operator="out"/><feOffset dx="{dx}" dy="{dy}"/>{}<feComposite in2="SourceAlpha" operator="in" result="within"/><feMerge result="lit"><feMergeNode in="{top}"/><feMergeNode in="within"/></feMerge>"#,
-            blurred(&blur, "")
+            blurred(blur, "")
         );
         top = "lit";
     }
@@ -563,7 +563,7 @@ fn filter(out: &mut String, names: &mut Names, effects: &Effects, placed: &Place
     }
     if let Some(of) = &effects.shadow {
         let (dx, dy, blur, rgb, opacity) = shadow(of);
-        let (soft, of) = (blurred(&blur, r#" in="SourceAlpha""#), if blur == "0" { r#" in="SourceAlpha""# } else { "" });
+        let (soft, of) = (blurred(blur, r#" in="SourceAlpha""#), if blur <= 0.0 { r#" in="SourceAlpha""# } else { "" });
         let _ = write!(
             steps,
             r#"{soft}<feOffset{of} dx="{dx}" dy="{dy}" result="cast"/><feFlood flood-color="{rgb}" flood-opacity="{opacity}"/><feComposite in2="cast" operator="in" result="shadow"/>"#

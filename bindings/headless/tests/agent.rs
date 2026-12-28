@@ -74,7 +74,7 @@ async fn an_agent_makes_a_poster_and_its_files() {
     folder.ok("visual_create", json!({ "path": "Market.kvisual", "size": { "width": 1080, "height": 1440 } })).await;
     let made = folder.run("Market.kvisual", poster()).await;
     // A text says how large it came out: nothing is to be guessed.
-    assert_eq!((&made[1]["frame"]["x"], &made[1]["frame"]["width"]), (&json!(80), &json!(920)), "{made:?}");
+    assert_eq!((made[1]["frame"]["x"].as_f64(), made[1]["frame"]["width"].as_f64()), (Some(80.0), Some(920.0)), "{made:?}");
     assert!(made[1]["frame"]["height"].as_f64().unwrap() > 110.0, "{made:?}");
 
     let read = folder.ok("visual_inspect", json!({ "path": "Market.kvisual" })).await["details"].clone();
@@ -139,7 +139,7 @@ async fn an_agent_brings_in_a_picture() {
     let steps =
         json!([{ "command": "image.add", "params": { "parent": "page:page", "path": "Photo.png", "frame": { "x": 100, "y": 100, "width": 800 } } }]);
     let ran = folder.run("Card.kvisual", steps).await;
-    assert_eq!(ran[0]["frame"], json!({ "x": 100, "y": 100, "width": 800, "height": 600 }), "its own proportions");
+    assert_eq!(ran[0]["frame"], json!({ "x": 100.0, "y": 100.0, "width": 800.0, "height": 600.0 }), "its own proportions");
 
     // Elsewhere, without the file it came from.
     std::fs::remove_file(folder.dir.path().join("Photo.png")).unwrap();

@@ -72,9 +72,18 @@ fn list(description: &str, properties: Value) -> Value {
     with(node("array", description), &[("items", object(properties))])
 }
 
-/// A value, or `null` to take it away.
+/// Said of a parameter with members of its own that `null` takes away.
+const OR_NULL: &str = "; `null` takes it away";
+
+/// A value, or `null` to take it away. One with members of its own says so in words: hosts take `null` for
+/// every parameter that is not required, and name the member that is wrong only where there is no choice.
 fn or_null(value: Value) -> Value {
+    let closed = |node: &Value| node.get("properties").is_some();
     let description = value.get("description").cloned().unwrap_or_default();
+    if closed(&value) || value.get("items").is_some_and(closed) {
+        let said = format!("{}{OR_NULL}", description.as_str().unwrap_or_default());
+        return described(value, &said);
+    }
     json!({ "description": description, "oneOf": [value, { "type": "null" }] })
 }
 
@@ -809,8 +818,9 @@ fn told_of_a_layer() -> Value {
     });
     let mut told = Map::new();
     for (name, node) in joined(taken, more).as_object_mut().into_iter().flatten() {
-        let value = node.get("oneOf").and_then(|either| either.get(0)).cloned();
-        told.insert(name.clone(), value.unwrap_or_else(|| node.take()));
+        let value = node.get("oneOf").and_then(|either| either.get(0)).cloned().unwrap_or_else(|| node.take());
+        let said = value.get("description").and_then(Value::as_str).unwrap_or_default().trim_end_matches(OR_NULL).to_owned();
+        told.insert(name.clone(), described(value, &said));
     }
     Value::Object(told)
 }

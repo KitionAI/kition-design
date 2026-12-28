@@ -15,11 +15,11 @@ the id you read: `page:…`, `layer:…`, `swatch:…`, `textStyle:…`; a new d
 1. `visual_create` makes a design with one empty page of `size`, `visual_inspect {"path"}` reads one.
 2. Write in one `visual_run`: `as` names what a step makes, `"$name"` is its id in a later step. A step
    that fails undoes the whole run. Begin with brand colors and text styles, then use them by name.
-3. Say who it is for and what must be read first: one large heading, at least twice the size of the rest,
+3. Say who it is for and what must be read first: one heading, at least twice as large as the rest,
    few words, wide margins (about 80 on 1080), one or two fonts.
 4. Leave out a text's `height`, and give `width` for lines that break. Put texts that belong together in a
    frame with a `layout`, so nothing overlaps when words change.
-5. `visual_check`, and mend what it reports; then **look**: `visual_inspect` with `"preview": true`.
+5. `visual_check`, mend what it reports, then **look**: `visual_inspect` with `"preview": true`.
 6. Other sizes: finish one page, then `page.adapt`, and look at each. `visual_export` writes the files.
 
 ```json
@@ -27,10 +27,11 @@ visual_create {"path": "Market.kvisual", "size": {"width": 1080, "height": 1440}
 visual_run {"path": "Market.kvisual", "steps": [
 {"command": "swatch.add", "params": {"name": "Leaf", "color": {"rgb": "#1F5C45"}}, "as": "leaf"},
 {"command": "swatch.add", "params": {"name": "Paper", "color": {"rgb": "#F6EFE2"}}, "as": "paper"},
+{"command": "swatch.add", "params": {"name": "Sun", "color": {"rgb": "#E8742A"}}, "as": "sun"},
 {"command": "style.add", "params": {"name": "Heading", "fontFamily": "Smiley Sans", "fontSize": 230, "lineSpacing": 1.05, "colorSwatch": "$leaf"}, "as": "heading"},
 {"command": "style.add", "params": {"name": "Body", "fontFamily": "Screen Sans SC", "fontSize": 44, "lineSpacing": 1.5}, "as": "body"},
 {"command": "page.set", "params": {"id": "page:page", "fillSwatch": "$paper"}},
-{"command": "shape.add", "params": {"parent": "page:page", "geometry": {"preset": "ellipse"}, "fill": {"color": {"rgb": "#E8742A"}}, "frame": {"x": 600, "y": -160, "width": 640, "height": 640}}},
+{"command": "shape.add", "params": {"parent": "page:page", "geometry": {"preset": "ellipse"}, "fillSwatch": "$sun", "frame": {"x": 600, "y": -160, "width": 640, "height": 640}}},
 {"command": "text.add", "params": {"parent": "page:page", "text": "秋日\n市集", "textStyle": "$heading", "frame": {"x": 80, "y": 380}}},
 {"command": "frame.add", "params": {"parent": "page:page", "name": "Facts", "fillSwatch": "$leaf", "frame": {"x": 80, "y": 1040, "width": 920}, "layout": {"direction": "vertical", "gap": 12, "padding": {"left": 48, "top": 48, "right": 48, "bottom": 48}}}, "as": "facts"},
 {"command": "text.add", "params": {"parent": "$facts", "text": "10 月 10 日 周六 10:00–18:00", "textStyle": "$body", "color": {"rgb": "#FFFFFF"}}},

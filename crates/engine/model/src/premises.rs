@@ -62,10 +62,12 @@ pub fn under(model: &DesignModel, command: &str, params: &Value) -> Under {
             }
         }
         for id in around.iter().filter(|id| !ids.contains(id)) {
-            premises.push(if model.page(id).is_some() {
-                on(types::PAGE, id, &["size", "layers"])
-            } else {
-                on(types::LAYER, id, &["position", "size", "rotation", "layout", "layers"])
+            // In a frame that lays out its layers, each lies where the others leave room.
+            let lays_out = model.layer(id).is_some_and(|(_, layer)| layer.layout.is_some());
+            premises.push(match (model.page(id).is_some(), lays_out) {
+                (true, _) => on(types::PAGE, id, &["size"]),
+                (false, true) => on(types::LAYER, id, &["position", "size", "rotation", "layout", "layers"]),
+                (false, false) => on(types::LAYER, id, &["position", "size", "rotation", "layout"]),
             });
         }
     }
