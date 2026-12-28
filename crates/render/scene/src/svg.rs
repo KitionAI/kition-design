@@ -1,0 +1,470 @@
+//! A page as SVG. Every layer is a `<g>` in the coordinates of its own box, so its place, its turn and its
+//! look are apart, and the editor can draw one layer anew without the others.
+
+use std::fmt::Write as _;
+
+use base64::Engine as _;
+use kition_kit::kdm::asset::AssetRef;
+use kition_kit::session::BlobSource;
+use kition_office_core::display::custom_geometry;
+use kition_office_core::kurbo::BezPath;
+use kition_office_core::preset::{self, FillMode, SubPath};
+use kition_office_core::stored::{Effects, Fill, Geom, Line, PenAlign, Shadow};
+use kition_visual_kdm::{Kind, Layer, Size};
+use serde_json::{Value, json};
+
+use crate::paint::{Names, color, num, paint, stored_color, stored_fill, stored_line, stroke};
+use crate::picture::Picture;
+use crate::place::{Placed, Sheet, Spot, look_of};
+
+/// How a picture gets into the SVG.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Pictures {
+    /// Its bytes are in it.
+    Inline,
+    /// It is named `kition-asset:<sha256>`, and the editor puts the file it has in its place.
+    Named,
+}
+
+pub struct Options<'a> {
+    pub pictures: Pictures,
+    pub blobs: &'a dyn BlobSource,
+    /// Every layer's `<g>` has its id in `data-layer`.
+    pub marks: bool,
+    /// What is behind the layers of a page is drawn.
+    pub background: bool,
+}
+
+/// Text in an attribute.
+fn escaped(text: &str) -> String {
+    text.replace('&', "&amp;").replace('<', "&lt;").replace('"', "&quot;")
+}
+
+fn open(out: &mut String, x: f64, y: f64, size: Size) {
+    let [x, y, w, h] = [x, y, size.width, size.height].map(num);
+    let _ = write!(
+        out,
+        r#"<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="{w}" height="{h}" viewBox="{x} {y} {w} {h}">"#
+    );
+}
+
+/// The page as one SVG document.
+pub fn page_svg(sheet: &Sheet<'_>, options: &Options<'_>) -> String {
+    let mut out = String::new();
+    open(&mut out, 0.0, 0.0, sheet.page.size);
+    if options.background {
+        background(&mut out, sheet);
+    }
+    for layer in &sheet.layers {
+        draw(&mut out, layer, options);
+    }
+    out.push_str("</svg>");
+    out
+}
+
+/// What is behind the layers of a page.
+fn background(out: &mut String, sheet: &Sheet<'_>) {
+    let Some(fill) = sheet.page.fill.as_ref().and_then(stored_fill) else { return };
+    let mut names = Names::new(sheet.page.id.as_str());
+    let paint = paint(out, &mut names, "fill", &fill, sheet.page.size);
+    let _ = write!(out, r#"<rect width="{}" height="{}"{paint}/>"#, num(sheet.page.size.width), num(sheet.page.size.height));
+}
+
+/// The background and each layer of a page on its own, as the editor shows them.
+pub fn page_parts(sheet: &Sheet<'_>, options: &Options<'_>) -> (String, Vec<(String, String)>) {
+    let mut behind = String::new();
+    background(&mut behind, sheet);
+    let part = |layer: &Placed<'_>| {
+        let mut out = String::new();
+        draw(&mut out, layer, options);
+        (layer.layer.id.as_str().to_owned(), out)
+    };
+    (behind, sheet.layers.iter().map(part).collect())
+}
+
+/// One layer as an SVG document as large as its box, upright.
+pub fn layer_svg(placed: &Placed<'_>, options: &Options<'_>) -> String {
+    let mut out = String::new();
+    open(&mut out, 0.0, 0.0, placed.size);
+    inside(&mut out, placed, options);
+    out.push_str("</svg>");
+    out
+}
+
+fn draw(out: &mut String, placed: &Placed<'_>, options: &Options<'_>) {
+    let layer = placed.layer;
+    if layer.hidden || layer.opacity <= 0.0 {
+        return;
+    }
+    let _ = write!(out, r#"<g transform="translate({} {})"#, num(placed.position.x), num(placed.position.y));
+    if layer.rotation != 0.0 {
+        let _ = write!(out, " rotate({} {} {})", num(layer.rotation), num(placed.size.width / 2.0), num(placed.size.height / 2.0));
+    }
+    out.push('"');
+    if layer.opacity < 1.0 {
+        let _ = write!(out, r#" opacity="{}""#, num(layer.opacity));
+    }
+    if layer.blend != "normal" {
+        let _ = write!(out, r#" style="mix-blend-mode:{}""#, dashed(&layer.blend));
+    }
+    if options.marks {
+        let _ = write!(out, r#" data-layer="{}""#, escaped(layer.id.as_str()));
+    }
+    out.push('>');
+    inside(out, placed, options);
+    out.push_str("</g>");
+}
+
+/// `colorBurn` as `color-burn`.
+fn dashed(word: &str) -> String {
+    let mut out = String::new();
+    for c in word.chars() {
+        if c.is_ascii_uppercase() {
+            out.push('-');
+        }
+        out.push(c.to_ascii_lowercase());
+    }
+    out
+}
+
+/// What a layer shows, in its own box.
+fn inside(out: &mut String, placed: &Placed<'_>, options: &Options<'_>) {
+    let layer = placed.layer;
+    let mut names = Names::new(layer.id.as_str());
+    let effects: Option<Effects> = layer.effects.as_ref().and_then(|effects| serde_json::from_value(effects.clone()).ok());
+    let filter = effects.and_then(|effects| filter(out, &mut names, &effects, placed));
+    if let Some(filter) = &filter {
+        let _ = write!(out, r##"<g filter="url(#{filter})">"##);
+    }
+    let line = layer.stroke.as_ref().and_then(stored_line);
+    let fill = layer.fill.as_ref().and_then(stored_fill);
+    let box_of = || vec![SubPath { path: rounded(placed.size, layer.corners), fill: FillMode::Norm, stroke: true, even_odd: false }];
+    match layer.kind {
+        Kind::Group => held(out, placed, options),
+        Kind::Shape => outlines(out, &mut names, &shape(layer, placed.size), fill.as_ref(), line.as_ref(), placed.size),
+        Kind::Frame => {
+            let paths = box_of();
+            outlines(out, &mut names, &paths, fill.as_ref(), None, placed.size);
+            if layer.clip {
+                let clip = clip(out, &mut names, &paths);
+                let _ = write!(out, r##"<g clip-path="url(#{clip})">"##);
+            }
+            held(out, placed, options);
+            if layer.clip {
+                out.push_str("</g>");
+            }
+            outlines(out, &mut names, &paths, None, line.as_ref(), placed.size);
+        }
+        Kind::Text => {
+            outlines(out, &mut names, &box_of(), fill.as_ref(), line.as_ref(), placed.size);
+            words(out, placed);
+        }
+        Kind::Image => {
+            // The outline of a shape, if it has one: a picture in a circle.
+            let paths = if layer.geometry.is_some() { shape(layer, placed.size) } else { box_of() };
+            outlines(out, &mut names, &paths, fill.as_ref(), None, placed.size);
+            let clip = clip(out, &mut names, &paths);
+            let _ = write!(out, r##"<g clip-path="url(#{clip})">"##);
+            image(out, layer, placed.size, options);
+            out.push_str("</g>");
+            outlines(out, &mut names, &paths, None, line.as_ref(), placed.size);
+        }
+        Kind::Code => {
+            let _ = write!(out, r##"<path fill="#FFFFFF" d="{}"/>"##, rounded(placed.size, layer.corners).to_svg());
+            let ink = fill.unwrap_or_else(|| Fill::Solid(kition_kit::kdm::color::Color::rgb(kition_kit::kdm::color::Rgb(0, 0, 0))));
+            let paint = paint(out, &mut names, "fill", &ink, placed.size);
+            if let Some(modules) = code(&layer.content, placed.size) {
+                let _ = write!(out, r#"<path shape-rendering="crispEdges"{paint} d="{modules}"/>"#);
+            }
+        }
+    }
+    if filter.is_some() {
+        out.push_str("</g>");
+    }
+}
+
+fn held(out: &mut String, placed: &Placed<'_>, options: &Options<'_>) {
+    for layer in &placed.layers {
+        draw(out, layer, options);
+    }
+}
+
+/// A rectangle with a radius for each corner: top left, top right, bottom right, bottom left. Radii that do not
+/// fit beside each other shrink together, as a browser does it.
+pub fn rounded(size: Size, corners: [f64; 4]) -> BezPath {
+    // How far a control point is from the end of a quarter of a circle.
+    const ROUND: f64 = 0.447_715_25;
+    let (w, h) = (size.width, size.height);
+    let [a, b, c, d] = corners;
+    let fits = |room: f64, two: f64| if two > room && two > 0.0 { room / two } else { 1.0 };
+    let shrink = fits(w, a + b).min(fits(h, b + c)).min(fits(w, c + d)).min(fits(h, d + a));
+    let [a, b, c, d] = [a, b, c, d].map(|radius| radius * shrink);
+    let mut path = BezPath::new();
+    path.move_to((a, 0.0));
+    path.line_to((w - b, 0.0));
+    if b > 0.0 {
+        path.curve_to((w - b * ROUND, 0.0), (w, b * ROUND), (w, b));
+    }
+    path.line_to((w, h - c));
+    if c > 0.0 {
+        path.curve_to((w, h - c * ROUND), (w - c * ROUND, h), (w - c, h));
+    }
+    path.line_to((d, h));
+    if d > 0.0 {
+        path.curve_to((d * ROUND, h), (0.0, h - d * ROUND), (0.0, h - d));
+    }
+    path.line_to((0.0, a));
+    if a > 0.0 {
+        path.curve_to((0.0, a * ROUND), (a * ROUND, 0.0), (a, 0.0));
+    }
+    path.close_path();
+    path
+}
+
+/// The outlines of a shape at `size`; a rectangle for one that says nothing, or a name there is not.
+pub fn shape(layer: &Layer, size: Size) -> Vec<SubPath> {
+    let stored: Option<Geom> = layer.geometry.as_ref().and_then(|geometry| serde_json::from_value(geometry.clone()).ok());
+    let built = match &stored {
+        Some(Geom::Preset { preset, .. }) if preset == "rect" => None,
+        Some(geometry @ Geom::Preset { preset, .. }) => preset::build(preset, size.width, size.height, &geometry.adjust_values()),
+        Some(Geom::Custom { paths, .. }) => custom_geometry(paths, size.width, size.height),
+        None => None,
+    };
+    let plain = || vec![SubPath { path: rounded(size, layer.corners), fill: FillMode::Norm, stroke: true, even_odd: false }];
+    built.map_or_else(plain, |geometry| geometry.paths)
+}
+
+fn path(path: &BezPath) -> String {
+    let short = |point: kition_office_core::kurbo::Point| kition_office_core::kurbo::Point::new(num(point.x), num(point.y));
+    use kition_office_core::kurbo::PathEl;
+    let elements = path.elements().iter().map(|element| match *element {
+        PathEl::MoveTo(a) => PathEl::MoveTo(short(a)),
+        PathEl::LineTo(a) => PathEl::LineTo(short(a)),
+        PathEl::QuadTo(a, b) => PathEl::QuadTo(short(a), short(b)),
+        PathEl::CurveTo(a, b, c) => PathEl::CurveTo(short(a), short(b), short(c)),
+        PathEl::ClosePath => PathEl::ClosePath,
+    });
+    elements.collect::<BezPath>().to_svg()
+}
+
+/// Fills and strokes outlines.
+fn outlines(out: &mut String, names: &mut Names, paths: &[SubPath], fill: Option<&Fill>, line: Option<&Line>, size: Size) {
+    if let Some(fill) = fill.filter(|fill| !fill.is_none()) {
+        let paint = paint(out, names, "fill", fill, size);
+        for part in paths.iter().filter(|part| part.fill != FillMode::None) {
+            let rule = if part.even_odd { r#" fill-rule="evenodd""# } else { "" };
+            let _ = write!(out, r#"<path{paint}{rule} d="{}"/>"#, path(&part.path));
+            shade(out, part);
+        }
+    }
+    let Some(line) = line else { return };
+    // Inside its outline: twice as wide, and what is outside cut off.
+    let inside = line.pen_align == Some(PenAlign::Inside) && paths.iter().any(|part| part.fill != FillMode::None);
+    let Some(attributes) = stroke(out, names, line, size, if inside { 2.0 } else { 1.0 }) else { return };
+    let cut = if inside { format!(r##" clip-path="url(#{})""##, clip(out, names, paths)) } else { String::new() };
+    for part in paths.iter().filter(|part| part.stroke) {
+        let _ = write!(out, r#"<path fill="none"{attributes}{cut} d="{}"/>"#, path(&part.path));
+    }
+}
+
+/// The faces of a shape that looks solid are a little lighter or darker.
+fn shade(out: &mut String, part: &SubPath) {
+    let (ink, opacity) = match part.fill {
+        FillMode::Lighten => ("#FFFFFF", 0.4),
+        FillMode::LightenLess => ("#FFFFFF", 0.2),
+        FillMode::Darken => ("#000000", 0.4),
+        FillMode::DarkenLess => ("#000000", 0.2),
+        FillMode::Norm | FillMode::None => return,
+    };
+    let _ = write!(out, r#"<path fill="{ink}" fill-opacity="{opacity}" d="{}"/>"#, path(&part.path));
+}
+
+fn clip(out: &mut String, names: &mut Names, paths: &[SubPath]) -> String {
+    let name = names.name();
+    let _ = write!(out, r#"<clipPath id="{name}">"#);
+    for part in paths.iter().filter(|part| part.fill != FillMode::None) {
+        let rule = if part.even_odd { r#" clip-rule="evenodd""# } else { "" };
+        let _ = write!(out, r#"<path{rule} d="{}"/>"#, path(&part.path));
+    }
+    out.push_str("</clipPath>");
+    name
+}
+
+/// How far below the top of its box the words of a layer start.
+pub fn words_top(placed: &Placed<'_>) -> f64 {
+    let (Some(laid), Some(words)) = (&placed.words, &placed.layer.words) else { return 0.0 };
+    match words.vertical_align.as_str() {
+        "center" => (placed.size.height - laid.height) / 2.0,
+        "bottom" => placed.size.height - laid.height,
+        _ => 0.0,
+    }
+}
+
+fn words(out: &mut String, placed: &Placed<'_>) {
+    let Some(laid) = &placed.words else { return };
+    let top = words_top(placed);
+    for run in laid.lines.iter().flat_map(|line| &line.runs).filter(|run| !run.outline.is_empty()) {
+        let look = look_of(placed.layer, run.span);
+        let (ink, opacity) = look.and_then(|look| stored_color(&look.color)).map_or_else(|| ("#000000".to_owned(), 1.0), |of| color(&of));
+        let _ = write!(out, r#"<path transform="translate({} {})" fill="{ink}""#, num(run.left), num(top));
+        if opacity < 1.0 {
+            let _ = write!(out, r#" opacity="{}""#, num(opacity));
+        }
+        if run.embolden > 0.0 {
+            let _ = write!(out, r#" stroke="{ink}" stroke-linejoin="round" stroke-width="{}""#, num(run.embolden));
+        }
+        let _ = write!(out, r#" d="{}"/>"#, run.outline);
+    }
+}
+
+fn part(value: Option<&Value>, name: &str) -> f64 {
+    value.and_then(|value| value.get(name)).and_then(Value::as_f64).unwrap_or(0.0)
+}
+
+/// Where the whole picture lies in a box of `size` it covers: left, top, and how many points a pixel is. What
+/// `crop` cuts off is not seen; of the rest, `focus` stays in sight.
+pub fn covered(layer: &Layer, picture: Size, size: Size) -> [f64; 3] {
+    let crop = layer.crop.as_ref();
+    let [left, top, right, bottom] = ["left", "top", "right", "bottom"].map(|side| part(crop, side));
+    let seen = [picture.width * (1.0 - left - right), picture.height * (1.0 - top - bottom)].map(|side| side.max(1e-6));
+    let scale = (size.width / seen[0]).max(size.height / seen[1]);
+    let x = -left * picture.width * scale - (seen[0] * scale - size.width) * layer.focus.x.clamp(0.0, 1.0);
+    let y = -top * picture.height * scale - (seen[1] * scale - size.height) * layer.focus.y.clamp(0.0, 1.0);
+    [x, y, scale]
+}
+
+fn image(out: &mut String, layer: &Layer, size: Size, options: &Options<'_>) {
+    let bytes = layer.asset.as_ref().and_then(|asset: &AssetRef| options.blobs.get(asset.hash()?));
+    let known = bytes.as_ref().and_then(|bytes| Picture::read(bytes));
+    let (Some(asset), Some(bytes), Some(known)) = (&layer.asset, bytes, known) else {
+        // A picture that is not there: its place, crossed out.
+        let [w, h] = [size.width, size.height].map(num);
+        let _ = write!(out, r##"<path fill="#E9E9E9" stroke="#A8A8A8" d="M0 0H{w}V{h}H0ZL{w} {h}M{w} 0L0 {h}"/>"##);
+        return;
+    };
+    let [x, y, scale] = covered(layer, known.size(), size);
+    let href = match options.pictures {
+        Pictures::Named => asset.asset.clone(),
+        Pictures::Inline => format!("data:{};base64,{}", known.mime, base64::engine::general_purpose::STANDARD.encode(&bytes)),
+    };
+    let upright = known.upright().map(|turn| format!(" {turn}")).unwrap_or_default();
+    // A browser would turn it once more.
+    let _ = write!(
+        out,
+        r#"<image style="image-orientation:none" preserveAspectRatio="none" width="{}" height="{}" transform="translate({} {}) scale({}){upright}" xlink:href="{href}"/>"#,
+        known.width,
+        known.height,
+        num(x),
+        num(y),
+        (scale * 1e6).round() / 1e6,
+    );
+}
+
+/// The dark squares of a QR code in the middle of `size`, with four squares of white around it; none for more than a code holds.
+fn code(content: &str, size: Size) -> Option<String> {
+    let code = qrcodegen::QrCode::encode_text(content, qrcodegen::QrCodeEcc::Medium).ok()?;
+    let count = code.size();
+    let side = size.width.min(size.height) / f64::from(count + 8);
+    let [left, top] = [size.width, size.height].map(|room| (room - side * f64::from(count)) / 2.0);
+    let mut out = String::new();
+    for y in 0..count {
+        let mut x = 0;
+        while x < count {
+            let from = x;
+            while x < count && code.get_module(x, y) {
+                x += 1;
+            }
+            if x > from {
+                let [a, b] = [from, x].map(|at| num(left + side * f64::from(at)));
+                let [c, d] = [y, y + 1].map(|at| num(top + side * f64::from(at)));
+                let _ = write!(out, "M{a} {c}H{b}V{d}H{a}Z");
+            }
+            x += 1;
+        }
+    }
+    Some(out)
+}
+
+/// Whether a QR code can hold `content`.
+pub fn fits_code(content: &str) -> bool {
+    qrcodegen::QrCode::encode_text(content, qrcodegen::QrCodeEcc::Medium).is_ok()
+}
+
+/// Writes the filter of a layer's effects; none when there is nothing to draw.
+fn filter(out: &mut String, names: &mut Names, effects: &Effects, placed: &Placed<'_>) -> Option<String> {
+    let reach = |shadow: &Shadow| shadow.blur.max(0.0) * 1.5 + shadow.distance.abs();
+    let margin = [
+        effects.shadow.as_ref().map_or(0.0, reach),
+        effects.glow.as_ref().map_or(0.0, |glow| glow.size.max(0.0) * 2.0),
+        placed.layer.stroke.as_ref().and_then(stored_line).and_then(|line| line.width).unwrap_or(0.0),
+    ];
+    let mut around = [0.0, 0.0, placed.size.width, placed.size.height];
+    for layer in &placed.layers {
+        layer.each(Spot::default(), &mut |held, spot| {
+            let [left, top, right, bottom] = spot.bounds(held.size);
+            around = [around[0].min(left), around[1].min(top), around[2].max(right), around[3].max(bottom)];
+        });
+    }
+    let margin = margin.into_iter().fold(0.0, f64::max) + 2.0 + placed.layer.words.as_ref().map_or(0.0, |words| words.look.size);
+    let shadow = |of: &Shadow| {
+        let (sin, cos) = of.angle.to_radians().sin_cos();
+        let (rgb, opacity) = color(&of.color);
+        (num(cos * of.distance), num(sin * of.distance), num(of.blur.max(0.0) / 2.0), rgb, num(opacity))
+    };
+    let mut steps = String::new();
+    let (mut below, mut top) = (Vec::new(), "SourceGraphic");
+    if let Some(edge) = effects.soft_edge.filter(|edge| *edge > 0.0) {
+        let _ = write!(
+            steps,
+            r#"<feMorphology in="SourceAlpha" operator="erode" radius="{0}"/><feGaussianBlur stdDeviation="{0}" result="edge"/><feComposite in="SourceGraphic" in2="edge" operator="in" result="soft"/>"#,
+            num(edge / 2.0)
+        );
+        top = "soft";
+    }
+    if let Some(of) = &effects.inner_shadow {
+        let (dx, dy, blur, rgb, opacity) = shadow(of);
+        let _ = write!(
+            steps,
+            r#"<feFlood flood-color="{rgb}" flood-opacity="{opacity}"/><feComposite in2="SourceAlpha" operator="out"/><feOffset dx="{dx}" dy="{dy}"/><feGaussianBlur stdDeviation="{blur}"/><feComposite in2="SourceAlpha" operator="in" result="within"/><feMerge result="lit"><feMergeNode in="{top}"/><feMergeNode in="within"/></feMerge>"#
+        );
+        top = "lit";
+    }
+    if let Some(of) = &effects.glow {
+        let (rgb, opacity) = color(&of.color);
+        let _ = write!(
+            steps,
+            r#"<feMorphology in="SourceAlpha" operator="dilate" radius="{0}"/><feGaussianBlur stdDeviation="{0}" result="halo"/><feFlood flood-color="{rgb}" flood-opacity="{1}"/><feComposite in2="halo" operator="in" result="glow"/>"#,
+            num(of.size.max(0.0) / 2.0),
+            num(opacity)
+        );
+        below.push("glow");
+    }
+    if let Some(of) = &effects.shadow {
+        let (dx, dy, blur, rgb, opacity) = shadow(of);
+        let _ = write!(
+            steps,
+            r#"<feGaussianBlur in="SourceAlpha" stdDeviation="{blur}"/><feOffset dx="{dx}" dy="{dy}" result="cast"/><feFlood flood-color="{rgb}" flood-opacity="{opacity}"/><feComposite in2="cast" operator="in" result="shadow"/>"#
+        );
+        below.insert(0, "shadow");
+    }
+    if steps.is_empty() {
+        return None;
+    }
+    let name = names.name();
+    let [x, y, w, h] = [around[0] - margin, around[1] - margin, around[2] - around[0] + margin * 2.0, around[3] - around[1] + margin * 2.0].map(num);
+    let _ = write!(
+        out,
+        r#"<filter id="{name}" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB" x="{x}" y="{y}" width="{w}" height="{h}">{steps}<feMerge>"#
+    );
+    for step in below.into_iter().chain([top]) {
+        let _ = write!(out, r#"<feMergeNode in="{step}"/>"#);
+    }
+    out.push_str("</feMerge></filter>");
+    Some(name)
+}
+
+/// The frame of a placed layer, as agents read and write it.
+pub fn frame(placed: &Placed<'_>) -> Value {
+    let [x, y, width, height] = [placed.position.x, placed.position.y, placed.size.width, placed.size.height].map(num);
+    json!({ "x": x, "y": y, "width": width, "height": height })
+}

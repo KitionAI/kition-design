@@ -1,0 +1,63 @@
+[workspace]
+resolver = "3"
+members = ["crates/*/*", "tools/xtask"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "Apache-2.0"
+rust-version = "1.95"
+
+[workspace.dependencies]
+# internal
+kition-visual-kvisual = { path = "crates/formats/kvisual" }
+kition-visual-kdm = { path = "crates/kdm/kdm-model" }
+kition-visual-text = { path = "crates/render/text" }
+kition-visual-scene = { path = "crates/render/scene" }
+kition-visual-model = { path = "crates/engine/model" }
+kition-visual-check = { path = "crates/engine/check" }
+
+# kition-sdk, pinned by commit (one revision for every crate of it)
+kition-kit = { git = "https://github.com/KitionAI/kition-sdk", rev = "3cf6bf6c9d57f91d5e72bd94ab182228fd430903", features = ["session"] }
+kition-container = { git = "https://github.com/KitionAI/kition-sdk", rev = "3cf6bf6c9d57f91d5e72bd94ab182228fd430903" }
+kition-headless = { git = "https://github.com/KitionAI/kition-sdk", rev = "3cf6bf6c9d57f91d5e72bd94ab182228fd430903" }
+kition-kit-server = { git = "https://github.com/KitionAI/kition-sdk", rev = "3cf6bf6c9d57f91d5e72bd94ab182228fd430903" }
+kition-kit-host = { git = "https://github.com/KitionAI/kition-sdk", rev = "3cf6bf6c9d57f91d5e72bd94ab182228fd430903" }
+kition-kits = { git = "https://github.com/KitionAI/kition-sdk", rev = "3cf6bf6c9d57f91d5e72bd94ab182228fd430903" }
+kition-fontbook = { git = "https://github.com/KitionAI/kition-sdk", rev = "3cf6bf6c9d57f91d5e72bd94ab182228fd430903" }
+# The files of the fonts, for the headless server and the tests.
+kition-resources = { git = "https://github.com/KitionAI/kition-sdk", rev = "3cf6bf6c9d57f91d5e72bd94ab182228fd430903" }
+# Preset shapes, fills, strokes and effects, the forms every kit stores them in.
+kition-office-core = { git = "https://github.com/KitionAI/kition-sdk", rev = "3cf6bf6c9d57f91d5e72bd94ab182228fd430903" }
+
+# foundation
+serde_json = "1"
+base64 = "0.22"
+ttf-parser = "0.25"
+harfrust = "0.13"
+unicode-bidi = "0.3"
+unicode-linebreak = "0.1"
+qrcodegen = "1.8"
+resvg = { version = "0.47", default-features = false, features = ["raster-images"] }
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[workspace.lints.clippy]
+dbg_macro = "warn"
+todo = "warn"
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+unimplemented = "deny"
+unreachable = "deny"
+indexing_slicing = "deny"
+
+[profile.dev.package."*"]
+opt-level = 2
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 16
+debug = 0

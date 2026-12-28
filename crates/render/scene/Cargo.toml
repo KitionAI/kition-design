@@ -1,0 +1,21 @@
+[package]
+name = "kition-visual-scene"
+description = "The Visual kit's scene: where every layer lies, each layer as SVG (the editor draws these), and the same SVG as pixels."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+kition-kit = { workspace = true }
+kition-office-core = { workspace = true }
+kition-visual-kdm = { workspace = true }
+kition-visual-text = { workspace = true }
+base64 = { workspace = true }
+qrcodegen = { workspace = true }
+resvg = { workspace = true }
+serde_json = { workspace = true }

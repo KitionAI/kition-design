@@ -1,0 +1,21 @@
+[package]
+name = "kition-visual-text"
+description = "The Visual kit's words: the fonts of its package, line breaking, and lines of glyph outlines."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+kition-fontbook = { workspace = true }
+ttf-parser = { workspace = true }
+harfrust = { workspace = true }
+unicode-bidi = { workspace = true }
+unicode-linebreak = { workspace = true }
+
+[dev-dependencies]
+kition-resources = { workspace = true }

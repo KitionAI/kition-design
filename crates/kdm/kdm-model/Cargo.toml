@@ -1,0 +1,16 @@
+[package]
+name = "kition-visual-kdm"
+description = "The Visual kit's KDM model: schema kit.visual 1, the view of a design, validation and repair, and the .kvisual file as a KDM state."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+kition-kit = { workspace = true }
+kition-visual-kvisual = { workspace = true }
+serde_json = { workspace = true }

@@ -1,0 +1,44 @@
+name: Work
+
+# While the kit is being written: the crates that are there, on branches `work/**`.
+on:
+  push:
+    branches: ['work/**']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: work-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  crates:
+    runs-on: ubuntu-latest
+    env:
+      CARGO_TERM_COLOR: never
+      KITION_RESOURCES_DIR: ${{ github.workspace }}/kition-resources
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          path: kition-visual
+      - uses: actions/checkout@v5
+        with:
+          repository: KitionAI/kition-resources
+          path: kition-resources
+          sparse-checkout: fonts
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            kition-visual/target
+          key: work-${{ github.run_id }}
+          restore-keys: work-
+      - run: rustup toolchain install stable --profile minimal --component clippy,rustfmt
+      - run: cargo +stable clippy --workspace --all-targets --keep-going 2>&1 | tail -n 400
+        working-directory: kition-visual
+        shell: bash
+      - run: cargo +stable test --workspace --no-fail-fast 2>&1 | tail -n 300
+        working-directory: kition-visual
+        shell: bash -eo pipefail {0}

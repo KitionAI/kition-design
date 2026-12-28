@@ -1,0 +1,120 @@
+{
+  "kdm": 1,
+  "kit": "kit.visual",
+  "schemaVersion": 1,
+  "root": "Visual",
+  "types": {
+    "Visual": {
+      "batchOps": { "*": { "direct": true } },
+      "label": "name",
+      "fields": {
+        "name": { "kind": "string", "description": "What the design is called." },
+        "pages": { "kind": "list", "of": "Page", "description": "The pages in order, at least one." },
+        "swatches": { "kind": "list", "of": "Swatch", "description": "The colors of the brand." },
+        "textStyles": { "kind": "list", "of": "TextStyle", "description": "The text styles of the brand." }
+      }
+    },
+    "Page": {
+      "batchOps": { "*": { "direct": true } },
+      "label": "name",
+      "fields": {
+        "name": { "kind": "string", "description": "What the page is called." },
+        "size": { "kind": "json", "members": { "width": { "kind": "number", "unit": "pt" }, "height": { "kind": "number", "unit": "pt" } }, "description": "Its width and height; on a screen a point is a pixel." },
+        "fill": { "kind": "json", "type": "office.Fill", "optional": true, "description": "What is behind the layers; left out, nothing." },
+        "fillSwatch": { "kind": "ref", "of": "Swatch", "optional": true, "description": "The brand color it is filled with, in place of `fill`." },
+        "source": { "kind": "ref", "of": "Page", "optional": true, "readOnly": true, "description": "The page this one is another size of. What is left out here is as it is there." },
+        "layers": { "kind": "list", "of": "Layer", "description": "The layers from back to front." }
+      },
+      "toolId": { "field": "$id", "prefix": "page:" }
+    },
+    "Layer": {
+      "batchOps": { "*": { "direct": true } },
+      "label": "name",
+      "fields": {
+        "kind": { "kind": "enum", "values": ["frame", "group", "shape", "text", "image", "code"], "readOnly": true, "description": "A frame that can lay out and clip its layers, a group, a shape, text, a picture, or a QR code." },
+        "name": { "kind": "string", "description": "What the layer is called." },
+        "position": { "kind": "json", "position": true, "members": { "x": { "kind": "number", "unit": "pt" }, "y": { "kind": "number", "unit": "pt" } }, "description": "Its top left corner before it is turned, in the page or in the layer that holds it." },
+        "size": { "kind": "json", "members": { "width": { "kind": "number", "unit": "pt" }, "height": { "kind": "number", "unit": "pt" } }, "description": "Its width and height." },
+        "rotation": { "kind": "number", "unit": "deg", "optional": true, "description": "Turned clockwise about its center." },
+        "opacity": { "kind": "number", "unit": "ratio", "minimum": 0, "maximum": 1, "optional": true, "description": "Left out: 1." },
+        "blendMode": { "kind": "enum", "values": ["normal", "darken", "multiply", "colorBurn", "lighten", "screen", "colorDodge", "overlay", "softLight", "hardLight", "difference", "exclusion", "hue", "saturation", "color", "luminosity"], "optional": true, "description": "How it combines with what is below it; left out, `normal`." },
+        "hidden": { "kind": "boolean", "optional": true, "description": "It is not drawn and takes no room." },
+        "locked": { "kind": "boolean", "optional": true, "description": "The editor does not let it be picked." },
+        "fill": { "kind": "json", "type": "office.Fill", "optional": true, "description": "The paint of a frame, a shape, a text's box or a code." },
+        "fillSwatch": { "kind": "ref", "of": "Swatch", "optional": true, "description": "The brand color it is filled with, in place of `fill`." },
+        "stroke": { "kind": "json", "type": "office.Stroke", "optional": true, "description": "Its outline." },
+        "strokeSwatch": { "kind": "ref", "of": "Swatch", "optional": true, "description": "The brand color of its outline, in place of the one in `stroke`." },
+        "effects": { "kind": "json", "type": "office.Effects", "optional": true, "description": "Its shadow and soft edge." },
+        "corners": { "kind": "json", "members": { "topLeft": { "kind": "number", "unit": "pt" }, "topRight": { "kind": "number", "unit": "pt" }, "bottomRight": { "kind": "number", "unit": "pt" }, "bottomLeft": { "kind": "number", "unit": "pt" } }, "optional": true, "description": "The radius of each corner of a frame, a rectangle or a picture." },
+        "geometry": { "kind": "json", "type": "office.Geometry", "optional": true, "description": "The outline of a shape." },
+        "text": { "kind": "string", "optional": true, "description": "The words of a text; a line feed starts a paragraph." },
+        "textStyle": { "kind": "ref", "of": "TextStyle", "optional": true, "description": "The style it takes what is left out here from." },
+        "fontFamily": { "kind": "string", "optional": true, "description": "The font." },
+        "fontWeight": { "kind": "integer", "minimum": 100, "maximum": 900, "optional": true, "description": "400 is regular, 700 bold, 900 black." },
+        "fontSize": { "kind": "number", "unit": "pt", "minimum": 1, "maximum": 5000, "optional": true, "description": "The size of the letters." },
+        "color": { "kind": "json", "type": "kdm.Color", "optional": true, "description": "The color of the words." },
+        "colorSwatch": { "kind": "ref", "of": "Swatch", "optional": true, "description": "The brand color of the words, in place of `color`." },
+        "align": { "kind": "enum", "values": ["left", "center", "right", "justify"], "optional": true, "description": "Where the lines are from side to side." },
+        "verticalAlign": { "kind": "enum", "values": ["top", "center", "bottom"], "optional": true, "description": "Where the lines are in a box higher than they are." },
+        "lineSpacing": { "kind": "number", "unit": "ratio", "minimum": 0.5, "maximum": 5, "optional": true, "description": "The distance of two lines, in font sizes." },
+        "letterSpacing": { "kind": "number", "unit": "ratio", "minimum": -0.5, "maximum": 2, "optional": true, "description": "Added after each letter, in font sizes." },
+        "ranges": { "kind": "json", "items": { "type": "TextRange" }, "optional": true, "description": "Parts of the words that look otherwise, in order, not overlapping." },
+        "textScale": { "kind": "number", "unit": "ratio", "minimum": 0.01, "maximum": 100, "optional": true, "description": "On a page that is another size: how much larger all its font sizes are than on the page it came from." },
+        "asset": { "kind": "blob", "optional": true, "description": "The picture, by the SHA-256 of its bytes." },
+        "crop": { "kind": "json", "type": "office.Crop", "optional": true, "description": "What is cut off the picture; left out, it covers its box and is cut evenly about `focus`." },
+        "focus": { "kind": "json", "members": { "x": { "kind": "number", "unit": "ratio" }, "y": { "kind": "number", "unit": "ratio" } }, "optional": true, "description": "What of the picture stays in sight when it is cut, from its top left; left out, the middle." },
+        "content": { "kind": "string", "optional": true, "description": "What a code says when it is read." },
+        "layout": { "kind": "json", "type": "LayerLayout", "optional": true, "description": "How a frame places its layers in a row or a column; left out, they stay where they are." },
+        "sizing": { "kind": "json", "type": "LayerSizing", "optional": true, "description": "What its width and height follow." },
+        "clip": { "kind": "boolean", "optional": true, "description": "A frame shows nothing outside itself." },
+        "ignoredChecks": { "kind": "json", "items": { "kind": "string" }, "optional": true, "description": "The diagnostics that are meant to be so here, by their code." },
+        "source": { "kind": "ref", "of": "Layer", "optional": true, "readOnly": true, "description": "The layer of the page this page is another size of. What is left out here is as it is there." },
+        "layers": { "kind": "list", "of": "Layer", "description": "The layers in a frame or a group, from back to front." }
+      },
+      "toolId": { "field": "$id", "prefix": "layer:" }
+    },
+    "Swatch": {
+      "batchOps": { "*": { "direct": true } },
+      "label": "name",
+      "fields": {
+        "name": { "kind": "string", "description": "What the color is called." },
+        "color": { "kind": "json", "type": "kdm.Color", "description": "The color." }
+      },
+      "toolId": { "field": "$id", "prefix": "swatch:" }
+    },
+    "TextStyle": {
+      "batchOps": { "*": { "direct": true } },
+      "label": "name",
+      "fields": {
+        "name": { "kind": "string", "description": "What the style is called." },
+        "fontFamily": { "kind": "string", "optional": true, "description": "The font." },
+        "fontWeight": { "kind": "integer", "minimum": 100, "maximum": 900, "optional": true, "description": "400 is regular, 700 bold, 900 black." },
+        "fontSize": { "kind": "number", "unit": "pt", "minimum": 1, "maximum": 5000, "optional": true, "description": "The size of the letters." },
+        "color": { "kind": "json", "type": "kdm.Color", "optional": true, "description": "The color of the words." },
+        "colorSwatch": { "kind": "ref", "of": "Swatch", "optional": true, "description": "The brand color of the words, in place of `color`." },
+        "lineSpacing": { "kind": "number", "unit": "ratio", "minimum": 0.5, "maximum": 5, "optional": true, "description": "The distance of two lines, in font sizes." },
+        "letterSpacing": { "kind": "number", "unit": "ratio", "minimum": -0.5, "maximum": 2, "optional": true, "description": "Added after each letter, in font sizes." }
+      },
+      "toolId": { "field": "$id", "prefix": "textStyle:" }
+    }
+  },
+  "definitions": {
+    "TextRange": { "members": {
+      "start": { "kind": "integer", "minimum": 0, "description": "The first character, counted from 0." },
+      "end": { "kind": "integer", "minimum": 1, "description": "The character after the last." },
+      "fontFamily": { "kind": "string", "optional": true, "description": "The font." },
+      "fontWeight": { "kind": "integer", "minimum": 100, "maximum": 900, "optional": true, "description": "400 is regular, 700 bold, 900 black." },
+      "fontSize": { "kind": "number", "unit": "pt", "minimum": 1, "maximum": 5000, "optional": true, "description": "The size of the letters." },
+      "color": { "type": "kdm.Color", "optional": true, "description": "The color of the words." },
+      "letterSpacing": { "kind": "number", "unit": "ratio", "minimum": -0.5, "maximum": 2, "optional": true, "description": "Added after each letter, in font sizes." } } },
+    "LayerLayout": { "members": {
+      "direction": { "values": ["horizontal", "vertical"], "description": "A row or a column." },
+      "gap": { "kind": "number", "unit": "pt", "minimum": 0, "optional": true, "description": "The room between two layers." },
+      "padding": { "type": "office.Sides", "optional": true, "description": "The room inside the frame's edges." },
+      "align": { "values": ["start", "center", "end", "baseline"], "optional": true, "description": "Where the layers are across the direction; `baseline` puts the words of a row on one line." },
+      "distribute": { "values": ["start", "center", "end", "spaceBetween"], "optional": true, "description": "Where the layers are along the direction when there is room left." } } },
+    "LayerSizing": { "members": {
+      "width": { "values": ["fixed", "hug", "fill"], "optional": true, "description": "Its own, that of what is in it, or the room the frame around it has." },
+      "height": { "values": ["fixed", "hug", "fill"], "optional": true, "description": "Its own, that of what is in it, or the room the frame around it has." } } }
+  }
+}
