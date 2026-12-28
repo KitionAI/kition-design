@@ -97,9 +97,13 @@ fn v7_sizes_and_places_are_in_range() {
         tx.set(&id("card"), "size", json!({ "width": -5, "height": 10 })).unwrap();
         tx.set(&id("card"), "position", json!({ "x": 9e9, "y": 1 })).unwrap();
     });
-    assert_eq!(state.get(&id("page"), "size").unwrap(), json!({ "width": 1.0, "height": 20_000.0 }));
-    assert_eq!(state.get(&id("card"), "size").unwrap(), json!({ "width": 0.0, "height": 10.0 }));
-    assert_eq!(state.get(&id("card"), "position").unwrap(), json!({ "x": 200_000.0, "y": 1.0 }));
+    let two = |name: &str, field: &str, members: [&str; 2]| {
+        let held = state.get(&id(name), field).unwrap();
+        members.map(|member| held[member].as_f64().unwrap())
+    };
+    assert_eq!(two("page", "size", ["width", "height"]), [1.0, 20_000.0]);
+    assert_eq!(two("card", "size", ["width", "height"]), [0.0, 10.0]);
+    assert_eq!(two("card", "position", ["x", "y"]), [200_000.0, 1.0]);
 }
 
 #[test]

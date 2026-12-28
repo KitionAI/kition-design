@@ -197,7 +197,11 @@ fn common(new: bool) -> Value {
                 "horizontal": choice(&SIZINGS, "`hug`: as wide as what is in it; `fill`: all the room a frame with a layout has"),
                 "vertical": choice(&SIZINGS, "The same for how high it is"),
             })),
-            "Whether each side is that of `frame` (`fixed`) or follows from what is in it or around it",
+            if new {
+                "Whether each side is that of `frame` (`fixed`) or follows from what is in it or around it. A side of a text, or of a frame with a layout, that neither this nor `frame` says is as large as what is in it"
+            } else {
+                "Whether each side is that of `frame` (`fixed`) or follows from what is in it or around it; a side left out stays as it is"
+            },
         ),
         "ignoredChecks": ids("Codes of the check that are meant to be so on this layer, such as `visual.outside-page`"),
     });

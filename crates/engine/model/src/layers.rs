@@ -103,6 +103,20 @@ impl PlacedAt {
     }
 }
 
+/// Whether `sizing` says how large a layer is in this direction.
+fn names_side(given: &Params<'_>, direction: &str) -> bool {
+    given.given("sizing").and_then(|sizing| sizing.get(direction)).is_some_and(|side| !side.is_null())
+}
+
+/// How large a layer is in a direction, as `sizing` says it.
+fn way(sizing: Sizing) -> &'static str {
+    match sizing {
+        Sizing::Fixed => "fixed",
+        Sizing::Hug => "hug",
+        Sizing::Fill => "fill",
+    }
+}
+
 fn names(kind: Kind) -> Vec<&'static str> {
     COMMON.iter().chain(own(kind)).copied().collect()
 }
@@ -132,7 +146,7 @@ fn add(edit: &mut Edit<'_, '_>, given: Params<'_>, made: Made) -> Result<Value> 
         return Err(places_itself(&parent, "leave `frame.x` and `frame.y` out"));
     }
     let given_sizing = fields.iter().find(|(name, _)| *name == "sizing").map(|(_, value)| value.clone());
-    let mut sizing = given_sizing.clone().unwrap_or_else(|| json!({ "horizontal": "fixed", "vertical": "fixed" }));
+    let mut sizing = given_sizing.unwrap_or_else(|| json!({ "horizontal": "fixed", "vertical": "fixed" }));
     let measured =
         made.kind == Kind::Text || made.kind == Kind::Frame && fields.iter().any(|(name, _)| *name == "layout") || made.kind == Kind::Group;
     let mut side = |side: &str, direction: &str, known: Option<f64>| -> Result<f64> {
@@ -142,7 +156,7 @@ fn add(edit: &mut Edit<'_, '_>, given: Params<'_>, made: Made) -> Result<Value> 
         let way = sizing.get(direction).and_then(Value::as_str).unwrap_or("fixed").to_owned();
         match way.as_str() {
             // Its own words or layers say how large it is.
-            "fixed" if measured && given_sizing.is_none() => {
+            "fixed" if measured && !names_side(&given, direction) => {
                 if let Some(sizing) = sizing.as_object_mut() {
                     sizing.insert(direction.to_owned(), json!("hug"));
                 }
@@ -267,6 +281,14 @@ pub fn set(edit: &mut Edit<'_, '_>, given: Params<'_>, kind: Option<Kind>, asset
         let names = kind.map_or_else(|| COMMON.to_vec(), names);
         let mut fields = writes(&given, &names, count)?;
         edit.check_references(&fields)?;
+        // A side `sizing` does not name stays as it is.
+        if let Some((_, Value::Object(sizing))) = fields.iter_mut().find(|(name, _)| *name == "sizing") {
+            for (direction, held) in ["horizontal", "vertical"].into_iter().zip(layer.sizing) {
+                if !names_side(&given, direction) {
+                    sizing.insert(direction.to_owned(), json!(way(held)));
+                }
+            }
+        }
         if given.names().any(|name| name == "sourceScale") && layer.source.is_none() {
             return Err(given.wrong("sourceScale", "is for a layer of a page that is another size of a page (page.adapt)"));
         }
@@ -310,12 +332,7 @@ fn boxed(edit: &Edit<'_, '_>, page: &Page, layer: &Layer, frame: Frame, fields: 
     if frame.width.is_some() || frame.height.is_some() {
         all.push(("size", json!({ "width": frame.width.unwrap_or(at.size.width), "height": frame.height.unwrap_or(at.size.height) })));
         if !fields.iter().any(|(name, _)| *name == "sizing") && layer.sizing != [Sizing::Fixed; 2] {
-            let side = |given: Option<f64>, held: Sizing| match held {
-                _ if given.is_some() => "fixed",
-                Sizing::Fixed => "fixed",
-                Sizing::Hug => "hug",
-                Sizing::Fill => "fill",
-            };
+            let side = |given: Option<f64>, held: Sizing| if given.is_some() { "fixed" } else { way(held) };
             let [width, height] = layer.sizing;
             all.push(("sizing", json!({ "horizontal": side(frame.width, width), "vertical": side(frame.height, height) })));
         }

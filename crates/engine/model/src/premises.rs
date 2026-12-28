@@ -4,9 +4,9 @@
 use std::collections::BTreeSet;
 
 use kition_kit::kdm::{KdmState, ObjectId, UndoScope};
-use kition_kit::{Premise, Under};
+use kition_kit::{Premise, Under, Within};
 use kition_visual_kdm::validate::FOLLOWED;
-use kition_visual_kdm::{DesignModel, Layer, root_id, types};
+use kition_visual_kdm::{DesignModel, Kind, Layer, root_id, types};
 use serde_json::Value;
 
 use crate::pages::first_of;
@@ -24,6 +24,20 @@ fn all_of(layer: &Layer, held: &mut Vec<Premise>) {
     layer.each(&mut |layer| held.push(Premise::on(typed(types::LAYER, &layer.id)).positions([""; 0])));
 }
 
+/// What another size of a page is made from: all that is drawn or taken over, and which layers there are. A layer's
+/// name is taken over as it is by then.
+fn drawn(holder: Value, layers: &[Layer], under: &mut Under) {
+    for layer in layers {
+        let id = typed(types::LAYER, &layer.id);
+        let fields = FOLLOWED.into_iter().chain(["hidden", "locked", "ignoredChecks"]);
+        under.premises.push(Premise::on(id.clone()).fields(fields).positions(["position"]));
+        if !layer.layers.is_empty() || matches!(layer.kind, Kind::Frame | Kind::Group) {
+            drawn(id, &layer.layers, under);
+        }
+    }
+    under.within.push(Within { parent: holder, field: "layers".into(), from: 0, to: layers.len(), time: None });
+}
+
 /// What `command` reads of the design beside the objects it names in `id` and `ids`, which are held whole.
 pub fn under(model: &DesignModel, command: &str, params: &Value) -> Under {
     let given = |name: &str| params.get(name).filter(|value| !value.is_null());
@@ -34,10 +48,14 @@ pub fn under(model: &DesignModel, command: &str, params: &Value) -> Under {
         "file.properties" if given("set").is_some() => premises.push(on(types::VISUAL, &root_id(), &["name"])),
         // Everything on the page decides where everything goes.
         "page.adapt" => {
-            let page = ids.iter().next().and_then(|id| model.page(id)).and_then(|page| model.page(first_of(page)));
-            if let Some(page) = page {
-                premises.push(on(types::PAGE, &page.id, &["size", "layers"]));
-                page.layers.iter().for_each(|layer| all_of(layer, &mut premises));
+            let named = ids.iter().next().and_then(|id| model.page(id));
+            if let Some((named, page)) = named.and_then(|named| Some((named, model.page(first_of(named))?))) {
+                let mut under = Under { premises: vec![on(types::PAGE, &page.id, &["size"])], ..Under::default() };
+                if named.id != page.id {
+                    under.premises.push(on(types::PAGE, &named.id, &[]));
+                }
+                drawn(typed(types::PAGE, &page.id), &page.layers, &mut under);
+                return under;
             }
         }
         // What is in them goes, comes along or gets larger with them.

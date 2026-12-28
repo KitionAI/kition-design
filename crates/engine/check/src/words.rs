@@ -57,7 +57,9 @@ pub(crate) fn check(seen: &Seen<'_, '_>, blobs: &dyn BlobSource, found: &mut Fou
             let message = format!("{} lies on the words of {}.", called(cover.placed.layer), called(layer));
             let one = found.layer("covered-text", Severity::Error, layer, message);
             if cover.holder == item.holder {
-                fix(one, "layer.move", json!({ "ids": [named(types::LAYER, &layer.id)] }));
+                // In front of all that lies beside it.
+                let beside = item.holder.and_then(|at| seen.items.get(at)).map_or(&seen.sheet.layers, |holder| &holder.placed.layers).len();
+                fix(one, "layer.move", json!({ "ids": [named(types::LAYER, &layer.id)], "index": beside.saturating_sub(1) }));
             }
         } else if let Some(other) =
             seen.items.iter().skip(at + 1).filter(|other| other.has_words()).find(|other| share(&points, |at| other.words_at(at)) > 0.06)

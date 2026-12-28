@@ -515,6 +515,14 @@ pub fn spill(layer: &Layer) -> f64 {
     shadow.max(effects.glow.as_ref().map_or(0.0, |glow| glow.size.max(0.0) * 2.0)).max(line.unwrap_or(0.0) / 2.0)
 }
 
+/// How far from a point what is drawn there may come from, by the effects of a layer.
+pub fn reach(layer: &Layer) -> f64 {
+    let Some(effects) = layer.effects.as_ref().and_then(|effects| serde_json::from_value::<Effects>(effects.clone()).ok()) else { return 0.0 };
+    let shadow = |shadow: &Shadow| shadow.blur.max(0.0) * 1.5 + shadow.distance.abs();
+    let within = effects.inner_shadow.as_ref().map_or(0.0, shadow).max(effects.soft_edge.unwrap_or(0.0).max(0.0) * 3.5);
+    spill(layer).max(within)
+}
+
 /// Writes the filter of a layer's effects; none when there is nothing to draw.
 fn filter(out: &mut String, names: &mut Names, effects: &Effects, placed: &Placed<'_>) -> Option<String> {
     let mut around = [0.0, 0.0, placed.size.width, placed.size.height];

@@ -162,7 +162,7 @@ jobs:
         test: [open, canvas, text, panels, sizes]
         browser: [chromium, webkit]
     name: ${{ matrix.test }}-${{ matrix.browser }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     env:
       CARGO_TERM_COLOR: never
       CARGO_INCREMENTAL: 0

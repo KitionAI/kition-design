@@ -44,14 +44,14 @@ pub const MOST_EACH: usize = 5;
 
 /// What was found on one page, or in the whole design.
 pub(crate) struct Found {
-    page: Option<(ObjectId, u32)>,
+    page: Option<ObjectId>,
     all: Vec<Diagnostic>,
 }
 
 impl Found {
     fn target(&self, layer: Option<&ObjectId>) -> Target {
-        let id = layer.map(|id| named(types::LAYER, id)).or_else(|| self.page.as_ref().map(|(id, _)| named(types::PAGE, id)));
-        Target { object_id: id.map(Into::into), page: self.page.as_ref().map(|(_, number)| *number), ..Target::default() }
+        let id = layer.map(|id| named(types::LAYER, id)).or_else(|| self.page.as_ref().map(|id| named(types::PAGE, id)));
+        Target { object_id: id.map(Into::into), ..Target::default() }
     }
 
     /// Something about a layer, unless that layer says it is meant to be so.
@@ -106,10 +106,10 @@ pub(crate) fn called(layer: &kition_visual_kdm::Layer) -> String {
 /// What is wrong with the design, errors first. `blobs` has the files of its pictures.
 pub fn check(model: &DesignModel, blobs: &dyn BlobSource) -> Vec<Diagnostic> {
     let mut all = Vec::new();
-    for (at, page) in model.pages.iter().enumerate() {
+    for page in &model.pages {
         let sheet = sheet(page);
         let seen = seen::Seen::of(&sheet);
-        let mut found = Found { page: Some((page.id.clone(), at as u32 + 1)), all: Vec::new() };
+        let mut found = Found { page: Some(page.id.clone()), all: Vec::new() };
         words::check(&seen, blobs, &mut found);
         design::check(model, &seen, blobs, &mut found);
         all.extend(found.short());

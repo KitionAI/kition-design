@@ -16,7 +16,7 @@ the id you read: `page:…`, `layer:…`, `swatch:…`, `textStyle:…`; a new d
 2. Write in one `visual_run`: `as` names what a step makes, `"$name"` is its id in a later step. A step
    that fails undoes the whole run. Begin with brand colors and text styles, then use them by name.
 3. Say who it is for and what must be read first: one heading, at least twice as large as the rest,
-   few words, wide margins (about 80 on 1080), one or two fonts.
+   few words, wide margins (80 on 1080), one or two fonts.
 4. Leave out a text's `height`, and give `width` for lines that break. Put texts that belong together in a
    frame with a `layout`, so nothing overlaps when words change.
 5. `visual_check`, mend what it reports, then **look**: `visual_inspect` with `"preview": true`.

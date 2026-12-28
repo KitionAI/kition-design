@@ -23,7 +23,8 @@ fn fixture() -> Vec<u8> {
 fn keeps_the_kit_sdk_contract() {
     let bytes = fixture();
     testing::check_contract::<VisualDocument>(&bytes, "Poster.kvisual", |doc| {
-        doc.execute("page.insert", json!({ "width": 1080, "height": 1080 })).map(|_| ())
+        let page = doc.inspect()?["pages"][0]["id"].clone();
+        doc.execute("page.set", json!({ "id": page, "fill": { "color": { "rgb": "#22AA44" } } })).map(|_| ())
     })
     .unwrap();
 }
