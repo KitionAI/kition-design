@@ -36,7 +36,7 @@ fn market() -> VisualDocument {
     };
     let heading = style("Heading", json!({ "fontFamily": "Smiley Sans", "fontSize": 236, "lineSpacing": 1.05, "colorSwatch": leaf }));
     let lead = style("Lead", json!({ "fontFamily": "Screen Sans SC", "fontWeight": 700, "fontSize": 52, "lineSpacing": 1.4 }));
-    let small = style("Small", json!({ "fontFamily": "Screen Sans SC", "fontSize": 38, "lineSpacing": 1.5 }));
+    let small = style("Small", json!({ "fontFamily": "Screen Sans SC", "fontSize": 40, "lineSpacing": 1.5 }));
     run(&mut doc, "page.set", json!({ "id": page, "fillSwatch": paper }));
     run(&mut doc, "page.rename", json!({ "id": page, "name": "海报" }));
     run(

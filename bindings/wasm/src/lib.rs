@@ -394,6 +394,17 @@ impl KitDocument for VisualDocument {
         self.execute_as(command, params, &Origin::person("person:local"))
     }
 
+    fn undo_step(&self) -> Option<u64> {
+        Some(self.session.undo_step(UndoScope::Person))
+    }
+
+    /// Gives up the value of a drag or a slider under the hand: the next one takes its place.
+    fn take_back_step(&mut self, step: u64) -> Result<bool, String> {
+        let (taken, damage) = self.session.take_back_step(UndoScope::Person, step)?;
+        self.changed(&damage);
+        Ok(taken)
+    }
+
     /// The design's structure (`file.inspect`), and whether the person has a step of their own to undo and to redo.
     fn inspect(&self) -> Result<Value, String> {
         let mut design = self.structure()?;

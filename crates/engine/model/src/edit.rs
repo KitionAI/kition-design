@@ -110,7 +110,7 @@ pub fn duplicate(edit: &mut Edit<'_, '_>, given: Params<'_>) -> Result<Value> {
         None => (0.0, 0.0),
         Some(offset) => {
             offset.only(&["x", "y"])?;
-            let side = |key: &str| -> Result<f64> { Ok(offset.require(key, offset.number(key, -MAX_DISTANCE, MAX_DISTANCE)?)?) };
+            let side = |key: &str| -> Result<f64> { offset.require(key, offset.number(key, -MAX_DISTANCE, MAX_DISTANCE)?) };
             (side("x")?, side("y")?)
         }
     };

@@ -200,7 +200,7 @@ fn clusters(words: &Words<'_>, text: &str, at: usize, item: &Item) -> Vec<Cluste
 
 /// Where the lines of a paragraph start and end, as places in `all`; and whether a word was cut.
 fn broken(all: &[Cluster], text: &str, width: Option<f64>) -> (Vec<Range<usize>>, bool) {
-    let Some(width) = width else { return (vec![0..all.len()], false) };
+    let Some(width) = width else { return (Vec::from([0..all.len()]), false) };
     let may: BTreeSet<usize> = linebreaks(text).filter(|(_, kind)| *kind == BreakOpportunity::Allowed).map(|(at, _)| at).collect();
     // A hair more than the width, so a text put into the box it measured does not break anew.
     let width = width + 0.01;

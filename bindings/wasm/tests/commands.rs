@@ -334,3 +334,38 @@ fn the_editor_is_told_only_what_changed() {
     assert_eq!((lines["lines"][0]["end"].as_u64(), lines["lines"][0]["stops"].as_array().unwrap().len()), (Some(6), 6));
     assert!(doc.text_lines(&made.card).is_err());
 }
+
+/// What is in line at the margins of a poster is in line on a page of another size.
+#[test]
+fn another_size_keeps_its_margins() {
+    let (mut doc, made) = poster();
+    for (width, height) in [(1080, 1080), (1080, 1920), (1200, 630)] {
+        let page = id(&run(&mut doc, "page.adapt", json!({ "id": made.page, "width": width, "height": height })));
+        let design = doc.inspect().unwrap();
+        let of = design["pages"].as_array().unwrap().iter().find(|one| one["id"] == page.as_str()).unwrap().clone();
+        let mut left = |source: &str| {
+            let layer = of["layers"].as_array().unwrap().iter().find(|layer| layer["source"] == source).unwrap()["id"].as_str().unwrap().to_owned();
+            let bounds = get(&mut doc, &layer)["bounds"].clone();
+            let [x, wide] = ["x", "width"].map(|side| bounds[side].as_f64().unwrap());
+            (x, f64::from(width) - x - wide)
+        };
+        let (photo, title) = (left(&made.photo), left(&made.title));
+        assert!((photo.0 - photo.1).abs() < 1.0, "{width} × {height}: the picture lies between {photo:?}");
+        assert!((photo.0 - title.0).abs() < 1.0 || height == 630, "{width} × {height}: the picture starts at {photo:?}, the title at {title:?}");
+    }
+}
+
+/// A drag shows many values and leaves one step to undo.
+#[test]
+fn a_value_under_the_hand_is_taken_back_alone() {
+    let mut doc = new(200, 100);
+    let page = page(&doc);
+    let shape = json!({ "parent": page, "frame": { "x": 0, "y": 0, "width": 40, "height": 40 }, "fill": red() });
+    let id = id(&run(&mut doc, "shape.add", shape));
+    kition_kit::testing::check_take_back(
+        &mut doc,
+        |doc| doc.execute("shape.set", json!({ "id": id, "opacity": 0.5 })).map(|_| ()),
+        |doc| doc.execute("layer.set", json!({ "ids": [id], "frame": { "x": 60 } })).map(|_| ()),
+    )
+    .unwrap();
+}

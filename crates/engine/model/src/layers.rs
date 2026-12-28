@@ -86,8 +86,8 @@ impl<'a> Edit<'a, '_> {
 /// A layer of a page with its place, computed.
 pub fn placed(page: &Page, id: &ObjectId) -> Option<(PlacedAt, Spot)> {
     let sheet = sheet(page);
-    let found = sheet.every().into_iter().find(|(placed, _)| placed.layer.id == *id).map(|(placed, spot)| (PlacedAt::of(placed), spot));
-    found
+    let every = sheet.every();
+    every.into_iter().find(|(placed, _)| placed.layer.id == *id).map(|(placed, spot)| (PlacedAt::of(placed), spot))
 }
 
 /// Where a layer lies in what holds it, and how large it is there.
@@ -133,26 +133,33 @@ fn add(edit: &mut Edit<'_, '_>, given: Params<'_>, made: Made) -> Result<Value> 
     }
     let given_sizing = fields.iter().find(|(name, _)| *name == "sizing").map(|(_, value)| value.clone());
     let mut sizing = given_sizing.clone().unwrap_or_else(|| json!({ "width": "fixed", "height": "fixed" }));
-    let mut size = [0.0; 2];
-    for (at, (side, own)) in [("width", frame.width), ("height", frame.height)].into_iter().enumerate() {
-        let known = own.or(made.size.get(at).copied().flatten());
+    let measured =
+        made.kind == Kind::Text || made.kind == Kind::Frame && fields.iter().any(|(name, _)| *name == "layout") || made.kind == Kind::Group;
+    let mut side = |side: &str, known: Option<f64>| -> Result<f64> {
+        if let Some(known) = known {
+            return Ok(known);
+        }
         let way = sizing.get(side).and_then(Value::as_str).unwrap_or("fixed").to_owned();
-        let measured =
-            made.kind == Kind::Text || made.kind == Kind::Frame && fields.iter().any(|(name, _)| *name == "layout") || made.kind == Kind::Group;
-        match (known, way.as_str()) {
-            (Some(known), _) => size[at] = known,
+        match way.as_str() {
             // Its own words or layers say how large it is.
-            (None, "fixed") if measured && given_sizing.is_none() => sizing[side] = json!("hug"),
-            (None, "hug") if measured => {}
-            (None, "fill") if holder.lays_out => {}
-            (None, _) => {
+            "fixed" if measured && given_sizing.is_none() => {
+                if let Some(sizing) = sizing.as_object_mut() {
+                    sizing.insert(side.to_owned(), json!("hug"));
+                }
+            }
+            "hug" if measured => {}
+            "fill" if holder.lays_out => {}
+            _ => {
                 return Err(invalid(format!(
                     "`frame.{side}` is required: a {} has a size of its own, or fills a frame that lays out its layers (`sizing`)",
                     made.kind.word()
                 )));
             }
         }
-    }
+        Ok(0.0)
+    };
+    let [width, height] = made.size;
+    let (width, height) = (side("width", frame.width.or(width))?, side("height", frame.height.or(height))?);
     let name = match given.given("name") {
         Some(_) => given.title("name")?.to_owned(),
         None => made.name,
@@ -161,7 +168,7 @@ fn add(edit: &mut Edit<'_, '_>, given: Params<'_>, made: Made) -> Result<Value> 
         "kind": made.kind.word(),
         "name": name,
         "position": { "x": frame.x.unwrap_or(0.0), "y": frame.y.unwrap_or(0.0) },
-        "size": { "width": size[0], "height": size[1] },
+        "size": { "width": width, "height": height },
     });
     if let Some(object) = value.as_object_mut() {
         object.extend(fields.into_iter().chain(made.more).map(|(name, value)| (name.to_owned(), value)));
@@ -212,7 +219,7 @@ pub fn add_code(edit: &mut Edit<'_, '_>, given: Params<'_>) -> Result<Value> {
 
 fn check_code(given: &Params<'_>) -> Result<()> {
     match given.opt_text("text")? {
-        Some(text) if text.is_empty() => Err(given.wrong("text", "is empty: a QR code says something")),
+        Some("") => Err(given.wrong("text", "is empty: a QR code says something")),
         Some(text) if !kition_visual_scene::svg::fits_code(text) => Err(given.wrong("text", "is more than a QR code holds")),
         _ => Ok(()),
     }

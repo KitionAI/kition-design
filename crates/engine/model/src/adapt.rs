@@ -5,9 +5,11 @@
 //!
 //! 1. A page of the same proportions is scaled as a whole.
 //! 2. What fills the page, or goes across it, goes across the new one: a background, a band, a rule.
+//!    So does a picture, a shape or a card from margin to margin, between margins as much larger as it is.
 //! 3. The rest is put together in blocks: layers that overlap or nearly touch, and lines of words below
-//!    each other. A block is scaled as one, with the area of the page, and keeps its share of the room on
-//!    either side of it, so what was near a corner still is.
+//!    each other. A block is scaled as one, with the area of the page. One that was at an edge keeps its
+//!    distance to it, as much larger as it is, so what was in line there still is; another keeps its share
+//!    of the room on either side of it.
 //! 4. Blocks that come to lie on each other are pushed apart, in the order they were in. When there is no
 //!    room for that they get smaller; when even that does not help, all of them together are scaled as they
 //!    were, and the answer says that somebody should look at it.
@@ -30,6 +32,12 @@ mod by {
     pub const SAME: f64 = 0.01;
     /// A layer goes across a page when it covers this much of it.
     pub const ACROSS: f64 = 0.92;
+    /// So does one that covers this much of it with the same margin on both sides, which differ by no more
+    /// than a part of the page.
+    pub const BETWEEN_MARGINS: f64 = 0.75;
+    pub const SAME_MARGIN: f64 = 0.03;
+    /// What is no further from an edge than this part of the page belongs to that edge.
+    pub const AT_EDGE: f64 = 0.13;
     /// Layers closer than this part of the page's shorter side are one block.
     pub const TOUCH: f64 = 0.012;
     /// Lines of words closer than this many font sizes are one block.
@@ -85,6 +93,26 @@ struct Item<'a, 'b> {
     bounds: Bounds,
     /// It goes from side to side, and from top to bottom.
     across: [bool; 2],
+    /// From side to side with a margin, not from edge to edge.
+    between: bool,
+}
+
+/// Where the words of an upright text start and end from side to side: its box may be much wider.
+fn worded(placed: &Placed<'_>, bounds: Bounds) -> Bounds {
+    let lines = placed.words.as_ref().filter(|_| placed.layer.kind == Kind::Text && placed.layer.rotation == 0.0).map(|words| &words.lines);
+    let widest = lines.into_iter().flatten().filter(|line| line.width > 0.0).map(|line| (line.left, line.left + line.width));
+    let [left, top, _, bottom] = bounds;
+    widest.reduce(|one, other| (one.0.min(other.0), one.1.max(other.1))).map_or(bounds, |(start, end)| [left + start, top, left + end, bottom])
+}
+
+/// Whether a layer can be wider without looking wrong: what is in it goes along.
+fn gives(layer: &Layer) -> bool {
+    match layer.kind {
+        Kind::Shape => layer.geometry.is_none() || layer.geometry.as_ref().and_then(|shape| shape.get("preset")).is_some_and(|name| name == "rect"),
+        Kind::Image => layer.geometry.is_none(),
+        Kind::Frame => layer.layout.is_some() || layer.layers.is_empty(),
+        Kind::Text | Kind::Group | Kind::Code => false,
+    }
 }
 
 fn has_words(placed: &Placed<'_>) -> bool {
@@ -100,7 +128,15 @@ fn items<'a, 'b>(layers: &'b [Placed<'a>], from: Size) -> Vec<Item<'a, 'b>> {
             let covers = |from: f64, to: f64, side: f64| (to.min(side) - from.max(0.0)) / side >= by::ACROSS;
             let level = placed.layer.rotation.rem_euclid(90.0) == 0.0 && placed.layer.kind != Kind::Text;
             let across = [level && covers(bounds[0], bounds[2], from.width), level && covers(bounds[1], bounds[3], from.height)];
-            Item { placed, bounds, across }
+            let margins = [bounds[0], from.width - bounds[2]];
+            let between = placed.layer.rotation.rem_euclid(180.0) == 0.0
+                && gives(placed.layer)
+                && margins[0] > 0.0
+                && margins[1] > 0.0
+                && (margins[0] - margins[1]).abs() <= from.width * by::SAME_MARGIN
+                && wide(bounds) >= from.width * by::BETWEEN_MARGINS;
+            let across = [across[0] || between, across[1]];
+            Item { placed, bounds: worded(placed, bounds), across, between }
         })
         .collect()
 }
@@ -138,7 +174,7 @@ fn arrange(plan: &mut Plan, layers: &[Placed<'_>], from: Size, to: Size) -> bool
         let under_words = !whole && item.across != [false; 2] && words.iter().any(|words| holds(item.bounds, *words));
         if whole {
             review |= stretch(plan, item.placed, item.bounds, from, to, area);
-        } else if item.across == [false; 2] || under_words || has_words(item.placed) {
+        } else if item.across == [false; 2] || item.between || under_words || has_words(item.placed) {
             free.push(item);
         } else {
             band(plan, &item, from, to, area);
@@ -238,6 +274,22 @@ fn band(plan: &mut Plan, item: &Item<'_, '_>, from: Size, to: Size, area: f64) {
     plan.insert(item.placed.layer.id.clone(), To { position, size, scale: area });
 }
 
+/// Where something `long` starts on a side of the new page that is `room` long. It went from `start` to `end`
+/// on one that was `side` long, and what was beside it is `scale` times as wide now.
+fn start_of((start, end): (f64, f64), side: f64, long: f64, room: f64, scale: f64) -> f64 {
+    let (before, after) = (start, side - end);
+    let near = |distance: f64| distance >= 0.0 && distance <= side * by::AT_EDGE;
+    if (before - after).abs() <= side * by::SAME_MARGIN {
+        (room - long) / 2.0
+    } else if near(before) && before <= after {
+        before * scale
+    } else if near(after) {
+        room - long - after * scale
+    } else {
+        share(start, end, side) * (room - long)
+    }
+}
+
 /// How much of the room beside it lies before it: 0 at the start, 1 at the end, a half in the middle.
 fn share(start: f64, end: f64, side: f64) -> f64 {
     let (before, after) = (start.max(0.0), (side - end).max(0.0));
@@ -247,6 +299,37 @@ fn share(start: f64, end: f64, side: f64) -> f64 {
 struct Block {
     items: Vec<usize>,
     bounds: Bounds,
+    /// All of it goes from side to side, and is as wide as there is room.
+    is_across: bool,
+}
+
+/// From side to side, or up and down.
+#[derive(Clone, Copy)]
+enum Axis {
+    Across,
+    Down,
+}
+
+impl Axis {
+    const BOTH: [Self; 2] = [Self::Across, Self::Down];
+
+    /// The one of two values that is of this axis.
+    fn of<T>(self, [across, down]: [T; 2]) -> T {
+        match self {
+            Self::Across => across,
+            Self::Down => down,
+        }
+    }
+
+    /// Where `bounds` start and end.
+    fn span(self, [left, top, right, bottom]: Bounds) -> (f64, f64) {
+        self.of([(left, right), (top, bottom)])
+    }
+
+    /// `bounds` that start and end elsewhere.
+    fn with(self, [left, top, right, bottom]: Bounds, (start, end): (f64, f64)) -> Bounds {
+        self.of([[start, top, end, bottom], [left, start, right, end]])
+    }
 }
 
 /// Puts layers together that belong together.
@@ -276,13 +359,14 @@ fn together(items: &[Item<'_, '_>], from: Size) -> Vec<Block> {
         let members = || own.iter().filter_map(|at| items.get(*at));
         // What goes across the page says nothing of where the others lie from side to side.
         let mut bounds = members().map(|item| item.bounds).reduce(joined)?;
-        for axis in 0..2 {
-            let narrow = members().filter(|item| !item.across[axis]).map(|item| item.bounds).reduce(joined);
+        for axis in Axis::BOTH {
+            let narrow = members().filter(|item| !axis.of(item.across)).map(|item| item.bounds).reduce(joined);
             if let Some(narrow) = narrow {
-                (bounds[axis], bounds[axis + 2]) = (narrow[axis], narrow[axis + 2]);
+                bounds = axis.with(bounds, axis.span(narrow));
             }
         }
-        Some(Block { items: own, bounds })
+        let is_across = members().all(|item| item.across[0]);
+        Some(Block { items: own, bounds, is_across })
     };
     let mut blocks: Vec<Block> = blocks.into_iter().filter_map(block).collect();
     blocks.sort_by(|one, other| one.bounds[1].total_cmp(&other.bounds[1]).then(one.bounds[0].total_cmp(&other.bounds[0])));
@@ -297,10 +381,10 @@ fn blocks(plan: &mut Plan, items: &[Item<'_, '_>], from: Size, to: Size, area: f
     }
     let mut most = area;
     for _ in 0..by::TRIES {
-        if let Some(places) = placed(&blocks, from, to, most) {
+        if let Some(places) = placed(&blocks, items, from, to, most) {
             for (block, (bounds, scale)) in blocks.iter().zip(places) {
                 for item in block.items.iter().filter_map(|at| items.get(*at)) {
-                    put(plan, item, block.bounds, bounds, scale, from, to);
+                    put(plan, item, (block.bounds, bounds), scale, most, (from, to));
                 }
             }
             return most < area * 0.75;
@@ -316,27 +400,48 @@ fn blocks(plan: &mut Plan, items: &[Item<'_, '_>], from: Size, to: Size, area: f
     true
 }
 
-/// Puts one layer of a block where the block went.
-fn put(plan: &mut Plan, item: &Item<'_, '_>, was: Bounds, is: Bounds, scale: f64, from: Size, to: Size) {
+/// Puts one layer of a block where the block went. The margins of the page are `margins` times as wide.
+fn put(plan: &mut Plan, item: &Item<'_, '_>, (was, is): (Bounds, Bounds), scale: f64, margins: f64, (from, to): (Size, Size)) {
     let at = item.placed.position;
     let position = Point { x: is[0] + (at.x - was[0]) * scale, y: is[1] + (at.y - was[1]) * scale };
     scaled(plan, item.placed, position, scale);
     let level = item.placed.layer.rotation.rem_euclid(180.0) == 0.0;
     if let Some(own) = plan.get_mut(&item.placed.layer.id).filter(|_| level) {
         if item.across[0] {
-            own.position.x = item.bounds[0] * scale;
-            own.size.width = to.width - (from.width - wide(item.bounds)) * scale;
+            own.position.x = item.bounds[0] * margins;
+            own.size.width = to.width - (from.width - wide(item.bounds)) * margins;
         }
         if item.across[1] {
             own.position.y = item.bounds[1] * scale;
             own.size.height = to.height - (from.height - high(item.bounds)) * scale;
         }
     }
+    let words = item.placed.layer.words.as_ref().filter(|_| item.placed.layer.rotation == 0.0);
+    if let (Some(words), Some(own)) = (words, plan.get_mut(&item.placed.layer.id)) {
+        let room = (at.x.max(0.0) * margins, to.width - (from.width - at.x - item.placed.size.width).max(0.0) * margins);
+        let needed = (is[0] + (item.bounds[0] - was[0]) * scale - 0.5, is[0] + (item.bounds[2] - was[0]) * scale + 0.5);
+        let (start, end) = narrowed(&words.align, (own.position.x, own.position.x + own.size.width), needed, room);
+        (own.position.x, own.size.width) = (start, end - start);
+    }
+}
+
+/// The box of a text, from `start` to `end`, brought into `room` without another place for its words, which
+/// lie at `needed`.
+fn narrowed(align: &str, (start, end): (f64, f64), needed: (f64, f64), room: (f64, f64)) -> (f64, f64) {
+    match align {
+        "center" => {
+            let middle = (start + end) / 2.0;
+            let half = ((end - start) / 2.0).min(middle - room.0).min(room.1 - middle).max(middle - needed.0).max(needed.1 - middle);
+            (middle - half, middle + half)
+        }
+        "right" => (start.max(room.0.min(needed.0)), end),
+        _ => (start, end.min(room.1.max(needed.1))),
+    }
 }
 
 /// Where each block goes when it is `scale` times as large, or smaller when it would not fit alone; none when
 /// they do not all find room.
-fn placed(blocks: &[Block], from: Size, to: Size, scale: f64) -> Option<Vec<(Bounds, f64)>> {
+fn placed(blocks: &[Block], items: &[Item<'_, '_>], from: Size, to: Size, scale: f64) -> Option<Vec<(Bounds, f64)>> {
     let margin = to.width.min(to.height) * by::MARGIN;
     let mut places: Vec<(Bounds, f64)> = Vec::with_capacity(blocks.len());
     for block in blocks {
@@ -345,44 +450,46 @@ fn placed(blocks: &[Block], from: Size, to: Size, scale: f64) -> Option<Vec<(Bou
         let edge = |room: f64| if room > 0.5 { margin.min(room * scale) } else { 0.0 };
         let least = [edge(was[0]), edge(was[1])];
         let most = [to.width - edge(from.width - was[2]), to.height - edge(from.height - was[3])];
-        let own = scale.min((most[0] - least[0]) / wide(was).max(1e-6)).min((most[1] - least[1]) / high(was).max(1e-6));
-        let (width, height) = (wide(was) * own, high(was) * own);
-        let start = |axis: usize, long: f64, side: f64, room: f64| {
-            let over = was[axis] < -0.5 || was[axis + 2] > side + 0.5;
-            let at = share(was[axis], was[axis + 2], side) * (room - long);
-            if over { was[axis] * own } else { at.clamp(least[axis], (most[axis] - long).max(least[axis])) }
+        let own = scale.min((most[1] - least[1]) / high(was).max(1e-6));
+        let own = if block.is_across { own } else { own.min((most[0] - least[0]) / wide(was).max(1e-6)) };
+        let own = block.items.iter().filter_map(|at| items.get(*at)).fold(own, |own, item| roomy(item, from, to, own, scale));
+        let (width, height) = (if block.is_across { to.width - (from.width - wide(was)) * scale } else { wide(was) * own }, high(was) * own);
+        let start = |axis: Axis, long: f64, side: f64, room: f64| {
+            let (first, last) = axis.span(was);
+            let (least, most) = (axis.of(least), axis.of(most));
+            let at = start_of((first, last), side, long, room, scale);
+            if first < -0.5 || last > side + 0.5 { first * own } else { at.clamp(least, (most - long).max(least)) }
         };
-        let (x, y) = (start(0, width, from.width, to.width), start(1, height, from.height, to.height));
+        let (x, y) = (start(Axis::Across, width, from.width, to.width), start(Axis::Down, height, from.height, to.height));
         places.push(([x, y, x + width, y + height], own));
     }
     // In their order from the top, each below or beside those before it.
-    let gap = |one: &Block, other: &Block, axis: usize| (other.bounds[axis] - one.bounds[axis + 2]).max(0.0) * scale * 0.5;
+    let gap = |one: &Block, other: &Block, axis: Axis| (axis.span(other.bounds).0 - axis.span(one.bounds).1).max(0.0) * scale * 0.5;
     for at in 1..blocks.len() {
         for before in 0..at {
             let (Some(own), Some(first)) = (blocks.get(at), blocks.get(before)) else { continue };
-            let (Some((mut bounds, size)), Some((other, _))) = (places.get(at).copied(), places.get(before).copied()) else { continue };
+            let (Some((bounds, size)), Some((other, _))) = (places.get(at).copied(), places.get(before).copied()) else { continue };
             if overlap(own.bounds, first.bounds, 0.0) || !overlap(bounds, other, 0.0) {
                 continue;
             }
-            let axis = usize::from(own.bounds[1] >= first.bounds[3] - 0.5);
-            let by = other[axis + 2] + gap(first, own, axis) - bounds[axis];
-            bounds[axis] += by;
-            bounds[axis + 2] += by;
-            *places.get_mut(at)? = (bounds, size);
+            let axis = if own.bounds[1] >= first.bounds[3] - 0.5 { Axis::Down } else { Axis::Across };
+            let (start, end) = axis.span(bounds);
+            let by = axis.span(other).1 + gap(first, own, axis) - start;
+            *places.get_mut(at)? = (axis.with(bounds, (start + by, end + by)), size);
         }
     }
     // What was pushed over the edge pulls those before it back with it.
-    for axis in 0..2 {
-        let side = if axis == 0 { to.width } else { to.height };
-        let over = |(bounds, block): (&(Bounds, f64), &Block)| {
-            let was_over = block.bounds[axis + 2] > if axis == 0 { from.width } else { from.height } + 0.5;
-            if was_over { 0.0 } else { bounds.0[axis + 2] - (side - margin.min(side * 0.02)) }
+    for axis in Axis::BOTH {
+        let (was_side, side) = (axis.of([from.width, from.height]), axis.of([to.width, to.height]));
+        let over = |(place, block): (&(Bounds, f64), &Block)| {
+            let was_over = axis.span(block.bounds).1 > was_side + 0.5;
+            if was_over { 0.0 } else { axis.span(place.0).1 - (side - margin.min(side * 0.02)) }
         };
         let most = places.iter().zip(blocks).map(over).fold(0.0, f64::max);
         if most > 0.5 {
             for (bounds, _) in &mut places {
-                bounds[axis] -= most;
-                bounds[axis + 2] -= most;
+                let (start, end) = axis.span(*bounds);
+                *bounds = axis.with(*bounds, (start - most, end - most));
             }
         }
     }
@@ -399,6 +506,23 @@ fn placed(blocks: &[Block], from: Size, to: Size, scale: f64) -> Option<Vec<(Bou
         places.iter().zip(blocks).take(at).all(|((other, _), first)| overlap(was.bounds, first.bounds, 0.0) || !overlap(*own, *other, -0.5))
     };
     (places.iter().zip(blocks).all(inside) && (0..places.len()).all(apart)).then_some(places)
+}
+
+/// How large what is in a card that goes across the page may be, at most `scale`, to stay in it.
+fn roomy(item: &Item<'_, '_>, from: Size, to: Size, scale: f64, margins: f64) -> f64 {
+    let layer = item.placed.layer;
+    if !item.across[0] || layer.layout.is_none() {
+        return scale;
+    }
+    let mut own = scale;
+    for _ in 0..by::TRIES {
+        let size = Size { width: to.width - (from.width - wide(item.bounds)) * margins, height: high(item.bounds) * own };
+        if fits(layer, size, own) {
+            break;
+        }
+        own *= by::STEP;
+    }
+    own
 }
 
 /// Adds the layers of the new page, each following the one it came from.

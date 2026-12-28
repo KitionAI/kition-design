@@ -112,14 +112,14 @@ pub fn stack(edit: &mut Edit<'_, '_>, given: Params<'_>, command: &str) -> Resul
         "arrange.sendToBack" => order.sort_by_key(|id| !chosen(id)),
         "arrange.bringForward" => {
             for at in (1..order.len()).rev() {
-                if order.get(at - 1).is_some_and(&chosen) && !order.get(at).is_some_and(&chosen) {
+                if order.get(at - 1).is_some_and(chosen) && !order.get(at).is_some_and(chosen) {
                     order.swap(at - 1, at);
                 }
             }
         }
         _ => {
             for at in 1..order.len() {
-                if order.get(at).is_some_and(&chosen) && !order.get(at - 1).is_some_and(&chosen) {
+                if order.get(at).is_some_and(chosen) && !order.get(at - 1).is_some_and(chosen) {
                     order.swap(at - 1, at);
                 }
             }

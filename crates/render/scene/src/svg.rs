@@ -189,7 +189,7 @@ fn drawn(out: &mut String, placed: &Placed<'_>, place: &str, options: &Options<'
 /// `colorBurn` as `color-burn`.
 fn dashed(word: &str) -> String {
     let mut out = String::new();
-    for c in word.chars() {
+    for c in word.chars().filter(char::is_ascii_alphabetic) {
         if c.is_ascii_uppercase() {
             out.push('-');
         }
