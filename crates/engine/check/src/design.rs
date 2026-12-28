@@ -38,7 +38,8 @@ pub(crate) fn check(model: &DesignModel, seen: &Seen<'_, '_>, blobs: &dyn BlobSo
     heading(seen, found);
     alignment(seen, found);
     spacing(seen, found);
-    empty(seen, found);
+    // A new design has one page with nothing on it.
+    empty(seen, model.pages.len() == 1, found);
     colors(seen, found);
 }
 
@@ -228,10 +229,12 @@ fn spacing(seen: &Seen<'_, '_>, found: &mut Found) {
     }
 }
 
-fn empty(seen: &Seen<'_, '_>, found: &mut Found) {
+fn empty(seen: &Seen<'_, '_>, alone: bool, found: &mut Found) {
     let size = seen.sheet.page.size;
-    if seen.items.is_empty() {
+    if seen.items.is_empty() && !alone {
         found.whole("empty-area", Severity::Info, "Nothing is on the page.".to_owned());
+    }
+    if seen.items.is_empty() {
         return;
     }
     let whole = |bounds: [f64; 4]| bounds[2] - bounds[0] > size.width * 0.92 && bounds[3] - bounds[1] > size.height * 0.92;

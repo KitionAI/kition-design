@@ -858,9 +858,11 @@ dependencies = [
  "kition-resources",
  "kition-visual-check",
  "kition-visual-kdm",
+ "kition-visual-kvisual",
  "kition-visual-model",
  "kition-visual-scene",
  "kition-visual-text",
+ "resvg",
  "serde_json",
 ]
 

@@ -1,0 +1,8 @@
+{
+  "steps": [
+    {
+      "command": "text.add",
+      "params": { "parent": "page:page", "text": "Rain or shine", "fontFamily": "Inter", "fontSize": 40, "frame": { "x": 88, "y": 970 } }
+    }
+  ]
+}

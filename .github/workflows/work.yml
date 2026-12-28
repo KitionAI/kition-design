@@ -14,10 +14,21 @@ concurrency:
 
 jobs:
   crates:
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [clippy, test, fixtures]
+    name: ${{ matrix.part }}
     runs-on: ubuntu-latest
     env:
       CARGO_TERM_COLOR: never
+      CARGO_INCREMENTAL: 0
+      CARGO_PROFILE_DEV_DEBUG: 0
       KITION_RESOURCES_DIR: ${{ github.workspace }}/kition-resources
+    defaults:
+      run:
+        working-directory: kition-visual
+        shell: bash
     steps:
       - uses: actions/checkout@v5
         with:
@@ -33,13 +44,29 @@ jobs:
             ~/.cargo/registry
             ~/.cargo/git
             kition-visual/target
-          key: work-${{ github.run_id }}
-          restore-keys: work-
+          key: work-${{ matrix.part }}-${{ github.run_id }}
+          restore-keys: |
+            work-${{ matrix.part }}-
       - run: rustup toolchain install stable --profile minimal --component clippy,rustfmt
-      - run: cargo +stable clippy --workspace --all-targets --keep-going 2>&1 | tail -n 400
-        working-directory: kition-visual
-        shell: bash
-      - if: always()
-        run: cargo +stable test --workspace --no-fail-fast 2>&1 | tail -n 300
-        working-directory: kition-visual
-        shell: bash -eo pipefail {0}
+      - if: matrix.part == 'clippy'
+        run: |
+          cargo +stable fmt --all --check || true
+          cargo +stable clippy --workspace --all-targets --keep-going 2>&1 | tail -n 600
+      - if: matrix.part == 'test'
+        run: cargo +stable test --workspace --no-fail-fast 2>&1 | tail -n 800
+      # The designs of `conformance/` and the sample, to be looked at and committed.
+      - if: matrix.part == 'fixtures'
+        run: |
+          mkdir -p conformance/expected
+          KITION_REPRODUCIBLE_IDS=1798000001 cargo +stable run -p kition-visual-kit --example checks
+          KITION_REPRODUCIBLE_IDS=1798000000 cargo +stable run -p kition-visual-kit --example sample
+          cargo +stable run -p kition-visual-kit --example sample -- picture
+          cargo +stable run -p kition-visual-kit --example sample -- look
+      - if: always() && matrix.part == 'fixtures'
+        uses: actions/upload-artifact@v4
+        with:
+          name: fixtures
+          path: |
+            kition-visual/conformance
+            kition-visual/web/public/sample
+            kition-visual/target/look

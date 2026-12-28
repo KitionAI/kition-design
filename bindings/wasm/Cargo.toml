@@ -29,3 +29,6 @@ base64 = { workspace = true }
 # shipped engine.
 kition-kit = { workspace = true, features = ["reproducible-ids"] }
 kition-resources = { workspace = true }
+# The conformance designs that no command would write.
+kition-visual-kvisual = { workspace = true }
+resvg = { workspace = true }

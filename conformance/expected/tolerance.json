@@ -1,0 +1,5 @@
+{
+  "maxChannelDelta": 3,
+  "maxDifferentPixels": 0,
+  "note": "The engine draws pictures itself, words as outlines of the fonts it brings. Curves are drawn in floating point, which processors round their own way: a part of a color may be off by a few of 255."
+}

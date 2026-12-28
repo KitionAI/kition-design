@@ -92,6 +92,68 @@ pub fn color(given: &Params<'_>, key: &str) -> Result<Option<Value>> {
     read.map(Some).ok_or_else(|| given.wrong(key, format!("is {value}: a color is {{\"rgb\": \"#RRGGBB\", \"alpha\": 1}}")))
 }
 
+/// The members of the values every kit writes in the same form, at any depth. A color tells its own.
+const IN_FILL: [&str; 15] = [
+    "color",
+    "gradient",
+    "none",
+    "stops",
+    "position",
+    "angle",
+    "path",
+    "focus",
+    "scaled",
+    "tileRect",
+    "rotateWithShape",
+    "left",
+    "top",
+    "right",
+    "bottom",
+];
+const IN_STROKE: [&str; 15] =
+    ["width", "fill", "dash", "space", "cap", "join", "miterLimit", "compound", "penAlign", "head", "tail", "kind", "length", "background", "group"];
+const IN_EFFECTS: [&str; 15] = [
+    "shadow",
+    "innerShadow",
+    "glow",
+    "softEdge",
+    "color",
+    "blur",
+    "distance",
+    "angle",
+    "size",
+    "align",
+    "rotateWithShape",
+    "scaleX",
+    "scaleY",
+    "skewX",
+    "skewY",
+];
+const IN_GEOMETRY: [&str; 10] = ["preset", "adjust", "paths", "source", "d", "width", "height", "filled", "stroked", "shade"];
+
+/// The first member of `value` that is none of `names`: reading the value would pass over it.
+fn other<'a>(value: &'a Value, names: &[&[&str]]) -> Option<&'a str> {
+    match value {
+        Value::Object(members) => members.iter().find_map(|(name, inner)| {
+            if !names.iter().any(|names| names.contains(&name.as_str())) {
+                return Some(name.as_str());
+            }
+            // A color refuses what it does not know, and the guides of a shape have names of their own.
+            if ["color", "adjust"].contains(&name.as_str()) { None } else { other(inner, names) }
+        }),
+        Value::Array(items) => items.iter().find_map(|item| other(item, names)),
+        _ => None,
+    }
+}
+
+/// Refuses a member that is none of `names`.
+fn only(given: &Params<'_>, key: &str, names: &[&[&str]]) -> Result<()> {
+    match given.given(key).and_then(|value| other(value, names)) {
+        Some(name) => Err(given.wrong(key, format!("has a member `{name}`, which is not known there"))),
+        None => Ok(()),
+    }
+}
+
 fn shows(fill: &Fill) -> bool {
     let known = |color: &Color| shown_rgb(color, &|_| None).is_some();
     match fill {
@@ -104,6 +166,7 @@ fn shows(fill: &Fill) -> bool {
 
 pub fn fill(given: &Params<'_>, key: &str) -> Result<Option<Value>> {
     let Some(value) = given.given(key) else { return Ok(None) };
+    only(given, key, &[&IN_FILL])?;
     let read: Option<Fill> = serde_json::from_value(value.clone()).ok();
     let read = read.filter(shows).and_then(|fill| serde_json::to_value(fill).ok());
     read.map(Some).ok_or_else(|| {
@@ -118,6 +181,7 @@ pub fn fill(given: &Params<'_>, key: &str) -> Result<Option<Value>> {
 
 fn stroke(given: &Params<'_>, key: &str) -> Result<Option<Value>> {
     let Some(value) = given.given(key) else { return Ok(None) };
+    only(given, key, &[&IN_STROKE, &IN_FILL])?;
     let read: Option<Line> = serde_json::from_value(value.clone()).ok();
     let right = |line: &Line| line.fill.as_ref().is_none_or(shows) && line.width.is_none_or(|width| (0.0..=2_000.0).contains(&width));
     let read = read.filter(right).and_then(|line| serde_json::to_value(line).ok());
@@ -128,6 +192,7 @@ fn stroke(given: &Params<'_>, key: &str) -> Result<Option<Value>> {
 
 fn effects(given: &Params<'_>, key: &str) -> Result<Option<Value>> {
     let Some(value) = given.given(key) else { return Ok(None) };
+    only(given, key, &[&IN_EFFECTS])?;
     let known = |effects: &Map<String, Value>| effects.keys().all(|name| ["shadow", "innerShadow", "glow", "softEdge"].contains(&name.as_str()));
     let read: Option<Effects> = value.as_object().filter(|effects| known(effects)).and_then(|_| serde_json::from_value(value.clone()).ok());
     let read = read.and_then(|effects| serde_json::to_value(effects).ok());
@@ -138,6 +203,7 @@ fn effects(given: &Params<'_>, key: &str) -> Result<Option<Value>> {
 
 fn geometry(given: &Params<'_>, key: &str) -> Result<Option<Value>> {
     let Some(value) = given.given(key) else { return Ok(None) };
+    only(given, key, &[&IN_GEOMETRY])?;
     let read: Option<Geom> = serde_json::from_value(value.clone()).ok();
     let known = |geometry: &Geom| match geometry {
         Geom::Preset { preset, .. } => preset::info(preset).is_some(),
