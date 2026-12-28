@@ -1,0 +1,17 @@
+format: 1
+id: visual.text/fonts-named
+feature: visual.text
+intent: >-
+  A font there is not, and a character no font has, are named.
+layer: gate
+dimension: ai
+source:
+  kind: synthetic
+  from: "designs built with the kit's own commands"
+  license: owned
+input: []
+steps:
+  - cargo-test: { package: kition-visual-text, test: lines, filter: a_family_there_is_not_and_a_character_no_font_has_are_named }
+expected:
+  - { actual: "out:cargo-test", compare: exit, value: 0 }
+since: "2026-12-27"

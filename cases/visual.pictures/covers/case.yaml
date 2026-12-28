@@ -1,0 +1,17 @@
+format: 1
+id: visual.pictures/covers
+feature: visual.pictures
+intent: >-
+  A picture covers its box, about the point that is to be seen.
+layer: gate
+dimension: fidelity
+source:
+  kind: synthetic
+  from: "designs built with the kit's own commands"
+  license: owned
+input: []
+steps:
+  - cargo-test: { package: kition-visual-scene, test: pages, filter: a_picture_covers_its_box_about_its_focus }
+expected:
+  - { actual: "out:cargo-test", compare: exit, value: 0 }
+since: "2026-12-27"

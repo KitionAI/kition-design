@@ -1,0 +1,17 @@
+format: 1
+id: visual.agent.act/poster
+feature: visual.agent.act
+intent: >-
+  An agent makes a poster in one run, reads it back, and writes its picture and its PDF.
+layer: gate
+dimension: ai
+source:
+  kind: synthetic
+  from: "designs built with the kit's own commands"
+  license: owned
+input: []
+steps:
+  - cargo-test: { package: kition-visual, test: agent, filter: an_agent_makes_a_poster_and_its_files }
+expected:
+  - { actual: "out:cargo-test", compare: exit, value: 0 }
+since: "2026-12-27"

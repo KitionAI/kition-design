@@ -1,0 +1,17 @@
+format: 1
+id: visual.export/declared
+feature: visual.export
+intent: >-
+  Every parameter of an export is declared.
+layer: gate
+dimension: ai
+source:
+  kind: synthetic
+  from: "designs built with the kit's own commands"
+  license: owned
+input: []
+steps:
+  - cargo-test: { package: kition-visual-kit, filter: every_file_parameter_is_declared }
+expected:
+  - { actual: "out:cargo-test", compare: exit, value: 0 }
+since: "2026-12-27"

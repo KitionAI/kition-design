@@ -1,0 +1,201 @@
+format: 1
+kit: visual
+updated: "2026-12-27"
+gate_budget_s: 600
+protected: ["conformance/expected/**"]
+features:
+  - id: visual.agent.act
+    title: "An agent makes a design and its files in one run that happens completely or not at all"
+    dimension: [ai]
+    priority: P0
+    status: has
+    paths: ["bindings/headless/**", "agent/guide.md"]
+    cases: [visual.agent.act/poster, visual.agent.act/other-sizes, visual.agent.act/picture, visual.agent.act/failed-run, visual.agent.act/undo-one-command]
+    since: "2026-12-27"
+  - id: visual.agent.guide
+    title: "The guide's start is short and every example in it runs as written"
+    dimension: [ai]
+    priority: P0
+    status: has
+    paths: ["agent/guide.md"]
+    cases: [visual.agent.guide/start-short, visual.agent.guide/examples]
+    since: "2026-12-27"
+  - id: visual.agent.one-way
+    title: "An agent has one way to do each thing: what it reads it can write, and a write gives way to another's change"
+    dimension: [ai, collab]
+    priority: P0
+    status: has
+    paths: ["bindings/headless/tests/one_way.rs", "crates/engine/model/src/**"]
+    cases: [visual.agent.one-way/members, visual.agent.one-way/read-equals-write, visual.agent.one-way/basis, visual.agent.one-way/write-guard, visual.agent.one-way/undo-guard, visual.agent.one-way/allow-list, visual.agent.one-way/closed-commands]
+    since: "2026-12-27"
+  - id: visual.commands
+    title: "Every command says what it does, takes what it declares and refuses the rest"
+    dimension: [function, ai]
+    priority: P0
+    status: has
+    paths: ["crates/engine/model/src/catalogue.rs"]
+    cases: [visual.commands/declared, visual.commands/unknown-refused, visual.commands/wrong-values, visual.commands/contract, visual.commands/manifest, visual.commands/context]
+    since: "2026-12-27"
+  - id: visual.text
+    title: "Words are set in lines as a reader expects, in Chinese, Latin and right-to-left scripts"
+    dimension: [function, fidelity]
+    priority: P0
+    status: has
+    commands: [text.add, text.set]
+    paths: ["crates/render/text/**"]
+    cases: [visual.text/as-large-as-words, visual.text/parts-cleared, visual.text/ideographs, visual.text/long-word, visual.text/right-to-left, visual.text/aligned, visual.text/line-height, visual.text/baseline, visual.text/letters-apart, visual.text/measured-box, visual.text/fonts-named]
+    since: "2026-12-27"
+  - id: visual.pictures
+    title: "A picture keeps its file and its proportions, and is cut and seen through"
+    dimension: [function, fidelity]
+    priority: P0
+    status: has
+    commands: [image.add, image.set]
+    paths: ["bindings/wasm/src/pictures.rs", "crates/render/scene/**"]
+    cases: [visual.pictures/proportions, visual.pictures/see-through, visual.pictures/covers]
+    since: "2026-12-27"
+  - id: visual.layout
+    title: "A frame lays out its layers in a row or a column and grows with them"
+    dimension: [function, fidelity]
+    priority: P0
+    status: has
+    commands: [frame.add, frame.set]
+    paths: ["crates/render/scene/**"]
+    cases: [visual.layout/grows, visual.layout/hug, visual.layout/fill]
+    since: "2026-12-27"
+  - id: visual.layers
+    title: "Layers are placed, sized, turned, grouped, copied and put in line"
+    dimension: [function]
+    priority: P0
+    status: has
+    commands: [layer.set, layer.move, layer.resize, arrange.align, arrange.distribute, arrange.group, arrange.ungroup, edit.duplicate]
+    paths: ["crates/engine/model/src/**"]
+    cases: [visual.layers/copies, visual.layers/align, visual.layers/move-between, visual.layers/scale, visual.layers/turned]
+    since: "2026-12-27"
+  - id: visual.brand
+    title: "Brand colors and text styles change everywhere at once"
+    dimension: [function]
+    priority: P0
+    status: has
+    commands: [swatch.add, swatch.set, style.add, style.set]
+    paths: ["crates/kdm/kdm-model/src/**"]
+    cases: [visual.brand/everywhere, visual.brand/taken]
+    since: "2026-12-27"
+  - id: visual.sizes
+    title: "The same design in another size follows the page it came from"
+    dimension: [function]
+    priority: P0
+    status: has
+    commands: [page.adapt]
+    paths: ["crates/engine/model/src/**", "crates/kdm/kdm-model/src/**"]
+    cases: [visual.sizes/follows, visual.sizes/margins, visual.sizes/own-values, visual.sizes/background]
+    since: "2026-12-27"
+  - id: visual.picture
+    title: "A design is drawn as it is exported"
+    dimension: [fidelity, ai]
+    priority: P0
+    status: has
+    commands: [file.render]
+    paths: ["crates/render/scene/**"]
+    cases: [visual.picture/conformance, visual.picture/clipped, visual.picture/shadow-code, visual.picture/names, visual.picture/one-layer]
+    since: "2026-12-27"
+  - id: visual.export
+    title: "A design is written as PNG, JPEG, SVG and PDF"
+    dimension: [conversion]
+    priority: P0
+    status: has
+    commands: [file.export]
+    paths: ["bindings/wasm/src/files.rs"]
+    cases: [visual.export/each-kind, visual.export/pages, visual.export/names, visual.export/declared]
+    since: "2026-12-27"
+  - id: visual.check
+    title: "A check names what is wrong with a design, most with a fix that runs as it is"
+    dimension: [ai]
+    priority: P0
+    status: has
+    paths: ["crates/engine/check/**", "agent/checks.json"]
+    cases: [visual.check/each-code, visual.check/clean, visual.check/fixes, visual.check/many, visual.check/meant, visual.check/by-agent, visual.check/agent-ready]
+    since: "2026-12-27"
+  - id: visual.history
+    title: "Every change is one step to undo, and an undo keeps later changes of others"
+    dimension: [function, collab]
+    priority: P0
+    status: has
+    commands: [edit.undo, edit.redo, edit.steps]
+    paths: ["bindings/wasm/src/state.rs"]
+    cases: [visual.history/scopes, visual.history/steps, visual.history/under-the-hand, visual.history/batch]
+    since: "2026-12-27"
+  - id: visual.file
+    title: "A design saves to the same bytes until it changes, and a damaged file is repaired or refused"
+    dimension: [conversion, data-safety]
+    priority: P0
+    status: has
+    paths: ["crates/formats/kvisual/**", "crates/kdm/kdm-model/**"]
+    cases: [visual.file/same-bytes, visual.file/round-trip, visual.file/carries-pictures, visual.file/committed, visual.file/conformance-edit, visual.file/damaged, visual.file/not-a-design, visual.file/own-files, visual.file/schema, visual.file/repaired, visual.file/healthy]
+    since: "2026-12-27"
+  - id: visual.platform.document-identity
+    title: "A design's file carries its identity, and a fork is another document"
+    dimension: [platform]
+    priority: P0
+    status: has
+    paths: ["bindings/headless/src/**"]
+    cases: [visual.platform.document-identity/identity-fork]
+    since: "2026-12-27"
+  - id: visual.collab.merge
+    title: "A draft and a copy of a design come together with it"
+    dimension: [collab]
+    priority: P1
+    status: has
+    paths: ["bindings/wasm/src/state.rs"]
+    cases: [visual.collab.merge/copy-follows, visual.collab.merge/changed-elsewhere]
+    since: "2026-12-27"
+  - id: visual.editor.open
+    title: "The editor opens a design, draws it and has the frame every kit has"
+    dimension: [function, platform]
+    priority: P0
+    status: has
+    paths: ["web/src/**"]
+    cases: [visual.editor.open/sample, visual.editor.open/told-changes]
+    since: "2026-12-27"
+  - id: visual.editor.canvas
+    title: "Layers are chosen, moved, sized and turned by hand on the page"
+    dimension: [function]
+    priority: P0
+    status: has
+    paths: ["web/src/canvas/**"]
+    cases: [visual.editor.canvas/by-hand]
+    since: "2026-12-27"
+  - id: visual.editor.text
+    title: "Words are written where they lie on the page"
+    dimension: [function]
+    priority: P0
+    status: has
+    paths: ["web/src/canvas/TextEditing.tsx", "web/src/panels/TextFields.tsx"]
+    cases: [visual.editor.text/by-hand]
+    since: "2026-12-27"
+  - id: visual.editor.panels
+    title: "Panels show and change how a layer looks, the layers, the brand and the page"
+    dimension: [function]
+    priority: P0
+    status: has
+    paths: ["web/src/panels/**"]
+    cases: [visual.editor.panels/by-hand]
+    since: "2026-12-27"
+  - id: visual.editor.sizes
+    title: "A design is begun in a size, made in others and exported by hand"
+    dimension: [function]
+    priority: P0
+    status: has
+    paths: ["web/src/design/sizes.ts", "web/src/panels/SizesDialog.tsx", "web/src/exports.ts"]
+    cases: [visual.editor.sizes/by-hand]
+    since: "2026-12-27"
+  - id: visual.review.comments
+    title: "A design has comments"
+    dimension: [collab]
+    priority: P1
+    status: missing
+  - id: visual.collab.live
+    title: "Two people edit a design at once in the editor"
+    dimension: [collab]
+    priority: P1
+    status: missing

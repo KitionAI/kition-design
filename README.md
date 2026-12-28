@@ -1,0 +1,78 @@
+<div align="center">
+
+# Kition Visual
+
+**Kition Visual: make posters, covers and social posts, for people and AI agents**
+
+Texts · Shapes · Pictures · QR codes · Layouts · Brand colors · Other sizes · PNG, JPEG, SVG and PDF · MCP tools for agents
+
+[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-5645d4)](LICENSE)
+[![KHP 202612](https://img.shields.io/badge/KHP-202612-5645d4)](https://github.com/kitharness/kitharness)
+[![Engine: Rust](https://img.shields.io/badge/engine-Rust%20%2B%20WebAssembly-5645d4)](bindings/wasm)
+
+[Give it to your agent](#give-it-to-your-agent) · [Developer docs](https://developer.kition.ai) · [KHP](https://github.com/kitharness/kitharness)
+
+</div>
+
+The poster is done, and then it is wanted as a square, a banner and a story. The date changes, and
+now there are four files to mend. Or an AI model drew it, and the date is part of the picture.
+
+Visual keeps a design as layers in a `.kvisual` file on your disk: words stay words. The same design
+in another size follows the first, so a new date is written once. An AI agent works in the same file
+through the same engine, and what it makes you can go on editing by hand.
+
+## What it does
+
+### Why Visual
+
+- **One design, many sizes.** Make a page in more sizes at once. Each follows the first until you
+  change something there, and then only that is its own.
+- **Words that stay words.** Write on the page where the text lies. Chinese, Latin and right-to-left
+  scripts break into lines by their own rules.
+- **Layouts that hold.** Put a heading, a date and a place in a frame that lays them out. When the
+  words get longer, the rest makes room.
+- **Your brand, once.** Name your colors and text styles, and change them everywhere at once.
+- **The same picture everywhere.** The editor, the agent's preview and the exported file are drawn by
+  one engine, with the same fonts on every machine.
+- **Built for agents.** An agent makes a whole design in one run that happens completely or not at
+  all, looks at a picture of it, and gets a list of what is wrong, most with a fix to run as it is.
+- **Your file, open source.** A design is a `.kvisual` file you keep. Engine and editor are Apache-2.0.
+
+### Formats
+
+| Opens | Creates | Exports |
+| --- | --- | --- |
+| `.kvisual` | `.kvisual` | `.png` `.jpg` `.svg` `.pdf` |
+
+## Quick start
+
+### Give it to your agent
+
+Build the headless executable ([docs/development.md](docs/development.md)) and serve it to an agent
+with the Kition SDK's
+[`kition` command line](https://github.com/KitionAI/kition-sdk/blob/main/docs/sdk/cli.md). The agent
+gets the `visual_*` tools on a folder of designs; its guide, with examples to run as they are, is
+[agent/guide.md](agent/guide.md).
+
+## Maturity
+
+Version 0.1.0 · KHP 202612, conformance level `agent-ready`. Not published yet.
+
+| Works today | Partly there | Not yet |
+| --- | --- | --- |
+| Texts, shapes, pictures, QR codes, frames and groups, by commands and by hand<br />Layouts in rows and columns<br />Brand colors and text styles<br />Checks of a design<br />PNG, JPEG, SVG and PDF | Other sizes: a very different shape needs a look<br />Fonts: no Chinese serif | Opening other design files<br />Comments and live co-editing<br />Print marks and CMYK<br />Animation |
+
+Known gaps: [docs/gaps.md](docs/gaps.md). What's next: [docs/roadmap.md](docs/roadmap.md).
+
+## Build and contribute
+
+Build and test instructions are in [docs/development.md](docs/development.md). How the kit is built
+is in [docs/architecture.md](docs/architecture.md), and how it is tested in
+[docs/quality.md](docs/quality.md).
+
+## License
+
+Apache-2.0 ([LICENSE](LICENSE)). Third-party licenses and notices are listed in [NOTICE](NOTICE)
+and [docs/attribution.md](docs/attribution.md).
+
+The designs you make with Kition Visual are yours.

@@ -1,0 +1,17 @@
+format: 1
+id: visual.agent.guide/start-short
+feature: visual.agent.guide
+intent: >-
+  The start of the guide keeps to the length an agent reads before it begins.
+layer: gate
+dimension: ai
+source:
+  kind: synthetic
+  from: "designs built with the kit's own commands"
+  license: owned
+input: []
+steps:
+  - cargo-test: { package: kition-visual, test: guide, filter: the_start_of_the_guide_is_short }
+expected:
+  - { actual: "out:cargo-test", compare: exit, value: 0 }
+since: "2026-12-27"

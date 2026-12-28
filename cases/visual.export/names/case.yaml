@@ -1,0 +1,17 @@
+format: 1
+id: visual.export/names
+feature: visual.export
+intent: >-
+  A written file has a name every system takes.
+layer: gate
+dimension: conversion
+source:
+  kind: synthetic
+  from: "designs built with the kit's own commands"
+  license: owned
+input: []
+steps:
+  - cargo-test: { package: kition-visual-kit, filter: a_file_has_a_name_every_system_takes }
+expected:
+  - { actual: "out:cargo-test", compare: exit, value: 0 }
+since: "2026-12-27"

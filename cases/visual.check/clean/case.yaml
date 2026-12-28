@@ -1,0 +1,17 @@
+format: 1
+id: visual.check/clean
+feature: visual.check
+intent: >-
+  A new design and the conformance design are clean.
+layer: gate
+dimension: ai
+source:
+  kind: synthetic
+  from: "designs built with the kit's own commands"
+  license: owned
+input: []
+steps:
+  - cargo-test: { package: kition-visual-kit, test: checks, filter: a_new_design_and_the_conformance_design_are_clean }
+expected:
+  - { actual: "out:cargo-test", compare: exit, value: 0 }
+since: "2026-12-27"

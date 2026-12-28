@@ -1,0 +1,24 @@
+format: 1
+id: visual.editor.text/by-hand
+feature: visual.editor.text
+intent: >-
+  A text is written in where it lies, by the lines the engine breaks; parts of it look otherwise;
+  typing is one step to undo.
+layer: gate
+dimension: function
+source:
+  kind: synthetic
+  from: "designs built with the kit's own commands"
+  license: owned
+input: []
+steps:
+  - exec:
+      cmd: [node, web/tests/text.mjs, chromium]
+  - exec:
+      cmd: [node, web/tests/text.mjs, webkit]
+expected:
+  - { actual: "out:exec", compare: exit, value: 0 }
+since: "2026-12-27"
+timeout_s: 120
+requires: [chromium, webkit]
+tags: [browser]

@@ -1,0 +1,17 @@
+format: 1
+id: visual.brand/everywhere
+feature: visual.brand
+intent: >-
+  A brand color and a text style change on every layer that has them.
+layer: gate
+dimension: function
+source:
+  kind: synthetic
+  from: "designs built with the kit's own commands"
+  license: owned
+input: []
+steps:
+  - cargo-test: { package: kition-visual-kit, test: commands, filter: a_brand_color_and_a_style_change_everywhere }
+expected:
+  - { actual: "out:cargo-test", compare: exit, value: 0 }
+since: "2026-12-27"

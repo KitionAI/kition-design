@@ -1,0 +1,17 @@
+format: 1
+id: visual.file/same-bytes
+feature: visual.file
+intent: >-
+  A design that did not change saves to the same bytes.
+layer: gate
+dimension: conversion
+source:
+  kind: synthetic
+  from: "designs built with the kit's own commands"
+  license: owned
+input: []
+steps:
+  - cargo-test: { package: kition-visual-kit, test: contract, filter: a_design_saves_to_the_same_bytes_until_it_changes }
+expected:
+  - { actual: "out:cargo-test", compare: exit, value: 0 }
+since: "2026-12-27"

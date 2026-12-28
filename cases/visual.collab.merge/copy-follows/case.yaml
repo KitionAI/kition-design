@@ -1,0 +1,17 @@
+format: 1
+id: visual.collab.merge/copy-follows
+feature: visual.collab.merge
+intent: >-
+  A copy of a design follows it, change by change.
+layer: gate
+dimension: collab
+source:
+  kind: synthetic
+  from: "designs built with the kit's own commands"
+  license: owned
+input: []
+steps:
+  - cargo-test: { package: kition-visual-kit, test: contract, filter: a_copy_of_a_design_follows_it }
+expected:
+  - { actual: "out:cargo-test", compare: exit, value: 0 }
+since: "2026-12-27"

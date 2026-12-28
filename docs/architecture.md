@@ -1,0 +1,102 @@
+# Architecture of Kition Visual
+
+A design is a KDM state; a command is one transaction of it; the page's editor and an agent's
+headless process run the same engine. This page says what is particular to Visual. What every kit
+shares is in the [Kition SDK's architecture](https://github.com/KitionAI/kition-sdk/blob/main/docs/architecture/README.md).
+
+## Layers
+
+| Crate | Owns | Depends on |
+|---|---|---|
+| `crates/formats/kvisual` | The `.kvisual` container's parameters | kition-sdk |
+| `crates/kdm/kdm-model` | The schema, the view of a design, repair, the file as a KDM state | `kvisual` |
+| `crates/render/text` | Words as lines of glyphs: fonts, breaking, spacing, where each letter is | kition-sdk's font book |
+| `crates/render/scene` | Where every layer lies, and each as SVG | `kdm-model`, `text` |
+| `crates/engine/model` | The commands, other sizes, what is read | `scene` |
+| `crates/engine/check` | `visual_check`: what is wrong with a design | `scene` |
+| `bindings/wasm` | `VisualDocument`: the engine of the page and of the process, pictures, exports | all of the above |
+| `bindings/headless` | The `kition-visual` executable | `bindings/wasm` |
+| `web/` | The editor, on `@kition/sdk/editor` | the engine as WebAssembly |
+
+## The design
+
+A design has pages, brand colors and text styles. A page has a size, what is behind its layers, and layers
+from back to front. A layer is a frame, a group, a shape, a text, a picture or a QR code; the first two hold
+layers.
+
+- **Everything a person can point at is an object with an id**: pages, layers, brand colors, text styles.
+- **A length is a point of the page**, a pixel of a picture exported at its own size. A box is `x`, `y`,
+  `width` and `height` in what the layer lies in, and a turn about its middle.
+- **The words of a text are one field**, and the parts that look otherwise are ranges of its characters.
+- **A picture names its file and does not hold it** (`kdm.AssetRef`, the SHA-256 of the bytes).
+- **A look is looked up in one order**: what the layer says itself, its text style, the layer it follows on
+  another size, then the default. A brand color is named, not copied, so it changes everywhere at once.
+
+## One picture, drawn once
+
+Every layer becomes SVG with its words as outlines (`crates/render/scene`). The editor puts that SVG on the
+page, `file.render` and the PNG and JPEG exports rasterize it, and the SVG and PDF exports write it. So what a
+person sees, what an agent looks at and what is exported have the same line breaks and the same letters, and
+no font of the machine changes them.
+
+Each layer's SVG has a print. The editor sends the prints it has and is given only the layers that look
+different (`pageView`), so a drag redraws what it moves.
+
+Words are laid out by the kit: bidirectional order, line breaks by Unicode's rules with those of Chinese and
+Japanese, shaping, and one letter after another from the font book. `textLines` tells the editor where each
+letter came to lie, for its caret and selection.
+
+## Layout
+
+A frame without a `layout` leaves its layers where their boxes say. One with a layout puts them in a row or a
+column: each side of a layer is fixed, as large as what is in it (`hug`), or takes the room that is left
+(`fill`). Sizes are found from the inside out, then room is given from the outside in. A width that changes
+breaks a text anew and so changes its height, which is why widths are settled first.
+
+## Other sizes
+
+`page.adapt` makes a page of another size. It copies the layers with their boxes only: every other field stays
+empty and is read from the layer it follows (`source`). A change of the first page is seen on every size, and a
+field that is set on the new page stops following. `sourceScale` says how many times as large the letters, lines,
+corners and gaps are.
+
+The arrangement is found in steps: what touches the whole width or height goes along with it; what lies together
+moves together; each block keeps its margin at the edge it was nearest to; blocks are put below each other, or
+beside each other on a page that is much wider. `needsReview` in the answer says that the shape is so different
+that a person or an agent should look.
+
+## Commands
+
+`crates/engine/model/src/catalogue.rs` declares them with their parameters. Every write is one transaction: it
+happens or it does not. What a command does not know is refused by name. `edit.steps` runs several as one step to
+undo. `layer.set` works on any number of layers of any kind; what only one kind has is set by the command of that
+kind.
+
+A write states what it rests on (`premises.rs`): the objects it names and the fields it reads. When another
+person or the agent changed one of those, it is refused as a conflict that names it.
+
+## The editor
+
+`web/src` keeps no copy of the design. It reads the engine's `file.inspect` after each change, and `layer.get`
+for what is chosen.
+
+| Folder | What |
+|---|---|
+| `design/` | The design as it is read, its pages as they are drawn, parts of a text |
+| `canvas/` | The pages, what the hand does on them, words written in place |
+| `panels/` | Layers, looks, the brand, pages and sizes |
+| `pictures/` | The files of pictures, between the engine and the host |
+| `view/` | What is shown and chosen, and what is done with it |
+
+- **A value under the hand is one step.** A drag or a slider runs a command for each value; each takes the place
+  of the one before (`replaces`), so the page shows the real result, one undo takes all of it back, and Escape
+  leaves the design as it was.
+- **A drag is worked out from where it began**, never from its last value, so what rounding does never adds up.
+- **Words are written on the page.** The engine draws them. A field that is not seen takes the keys and what an
+  input method composes, and lies at the caret so that its window opens there.
+
+## Files
+
+A `.kvisual` file is kition-sdk's container with the KDM state and the pictures. PNG, JPEG, WebP and GIF files can
+be put on a page. A picture is read once when it is added, with limits on its size, and one that is damaged is
+refused. Exports are PNG, JPEG, SVG and PDF, with a page of the design for each page of a PDF.

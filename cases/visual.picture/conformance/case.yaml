@@ -1,0 +1,17 @@
+format: 1
+id: visual.picture/conformance
+feature: visual.picture
+intent: >-
+  The conformance design looks as its expected picture.
+layer: gate
+dimension: fidelity
+source:
+  kind: synthetic
+  from: "designs built with the kit's own commands"
+  license: owned
+input: []
+steps:
+  - cargo-test: { package: kition-visual-kit, test: committed, filter: the_conformance_design_looks_as_expected }
+expected:
+  - { actual: "out:cargo-test", compare: exit, value: 0 }
+since: "2026-12-27"

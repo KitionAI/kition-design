@@ -1,0 +1,17 @@
+format: 1
+id: visual.agent.one-way/allow-list
+feature: visual.agent.one-way
+intent: >-
+  Every command is offered to agents or is on the list of those that are not.
+layer: gate
+dimension: ai
+source:
+  kind: synthetic
+  from: "designs built with the kit's own commands"
+  license: owned
+input: []
+steps:
+  - cargo-test: { package: kition-visual, test: one_way, filter: each_command_is_offered_or_one_that_is_not }
+expected:
+  - { actual: "out:cargo-test", compare: exit, value: 0 }
+since: "2026-12-27"

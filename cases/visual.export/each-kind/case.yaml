@@ -1,0 +1,17 @@
+format: 1
+id: visual.export/each-kind
+feature: visual.export
+intent: >-
+  A design is written as each kind of file, of the right size.
+layer: gate
+dimension: conversion
+source:
+  kind: synthetic
+  from: "designs built with the kit's own commands"
+  license: owned
+input: []
+steps:
+  - cargo-test: { package: kition-visual-kit, test: commands, filter: a_design_is_exported_as_each_kind_of_file }
+expected:
+  - { actual: "out:cargo-test", compare: exit, value: 0 }
+since: "2026-12-27"

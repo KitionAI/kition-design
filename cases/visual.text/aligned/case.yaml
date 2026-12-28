@@ -1,0 +1,17 @@
+format: 1
+id: visual.text/aligned
+feature: visual.text
+intent: >-
+  Lines are aligned left, in the middle and right, and justified.
+layer: gate
+dimension: fidelity
+source:
+  kind: synthetic
+  from: "designs built with the kit's own commands"
+  license: owned
+input: []
+steps:
+  - cargo-test: { package: kition-visual-text, test: lines, filter: lines_are_aligned_and_justified }
+expected:
+  - { actual: "out:cargo-test", compare: exit, value: 0 }
+since: "2026-12-27"

@@ -1,0 +1,17 @@
+format: 1
+id: visual.agent.one-way/closed-commands
+feature: visual.agent.one-way
+intent: >-
+  A command that is not offered is refused with the name of what an agent uses instead.
+layer: gate
+dimension: ai
+source:
+  kind: synthetic
+  from: "designs built with the kit's own commands"
+  license: owned
+input: []
+steps:
+  - cargo-test: { package: kition-visual, test: one_way, filter: a_command_that_is_not_offered_names_what_an_agent_uses }
+expected:
+  - { actual: "out:cargo-test", compare: exit, value: 0 }
+since: "2026-12-27"

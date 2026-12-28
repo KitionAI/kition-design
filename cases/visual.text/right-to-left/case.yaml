@@ -1,0 +1,17 @@
+format: 1
+id: visual.text/right-to-left
+feature: visual.text
+intent: >-
+  Right-to-left words are drawn in the order they are seen.
+layer: gate
+dimension: fidelity
+source:
+  kind: synthetic
+  from: "designs built with the kit's own commands"
+  license: owned
+input: []
+steps:
+  - cargo-test: { package: kition-visual-text, test: lines, filter: right_to_left_words_are_in_the_order_they_are_seen }
+expected:
+  - { actual: "out:cargo-test", compare: exit, value: 0 }
+since: "2026-12-27"
