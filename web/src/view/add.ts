@@ -4,7 +4,7 @@ import { boxIn, tidy, type Edges, type Point } from '../canvas/geometry'
 import { pageOf, type Box, type Page } from '../design/model'
 import { typeOf } from '../pictures/pictures'
 import type { PictureAssets } from '../pictures/assets'
-import type { Visual } from '../visual'
+import type { Step, Visual } from '../visual'
 import { choose, type Tool } from './view'
 
 /** The color of a new shape in a design without brand colors, and that of a new line. */
@@ -90,7 +90,7 @@ async function sizeOf(bytes: Uint8Array): Promise<{ width: number; height: numbe
 export async function addPictures(visual: Visual, assets: PictureAssets | null, files: readonly PictureFile[], at?: Point): Promise<void> {
   const page = activePage(visual)
   if (!page || !files.length) return
-  const steps = []
+  const steps: Step[] = []
   for (const file of files) {
     const [params, size] = await Promise.all([pictureParams(assets, file), sizeOf(file.bytes)])
     if (!params) continue

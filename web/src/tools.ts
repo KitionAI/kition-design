@@ -11,7 +11,7 @@ const SHAPE_SLOT = 1
 export type RailId = Tool | 'image'
 
 export function railTools(t: Strings | ((key: string) => string)): readonly (RailTool & { id: RailId })[] {
-  const tool = (id: RailId, label: string, icon: IconComponent, more: Partial<RailTool> = {}) => ({ id, label: t(label), icon, shortcut: id === 'image' ? null : (TOOL_KEYS[id] ?? null), ...more })
+  const tool = (id: RailId, label: string, icon: IconComponent, more: Partial<RailTool> = {}): RailTool & { id: RailId } => ({ label: t(label), icon, shortcut: id === 'image' ? null : (TOOL_KEYS[id] ?? null), ...more, id })
   return [
     tool('select', 'tool.select', MousePointerIcon, { section: 0 }),
     tool('hand', 'tool.hand', HandIcon, { section: 0 }),

@@ -45,8 +45,8 @@ export function TextFields({ details }: { details: readonly Detail[] }) {
       const ranges = detail.ranges ?? []
       if (part) return { command: 'text.set', params: { id: detail.id, ranges: painted(ranges, part, look as Look) } }
       // Given to the whole text, no part of it has it otherwise.
-      const left = ranges.length ? { ranges: without(ranges, [...keys, ...(keys.includes('color') || keys.includes('colorSwatch') ? ['color', 'colorSwatch'] : [])]) } : {}
-      return { command: 'text.set', params: { id: detail.id, ...look, ...('ranges' in left ? { ranges: left.ranges.length ? left.ranges : null } : {}) } }
+      const left = without(ranges, [...keys, ...(keys.includes('color') || keys.includes('colorSwatch') ? ['color', 'colorSwatch'] : [])])
+      return { command: 'text.set', params: { id: detail.id, ...look, ...(ranges.length ? { ranges: left.length ? left : null } : {}) } }
     })
     hand.change(steps, final)
   }

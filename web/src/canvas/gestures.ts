@@ -108,13 +108,13 @@ export function sizedTo(one: Taken, handle: Handle, point: Point, sizing: Sizing
   const isCorner = handle.x !== 0.5 && handle.y !== 0.5
   const { width, height, middle } = pulled(place, handle, point, { ...sizing, even: sizing.even && isCorner })
   const { frame } = boxIn(holder, middle, { width, height }, turnOf(place))
-  const spot = laidOut ? {} : { x: frame.x, y: frame.y }
+  const spot: Record<string, number> = laidOut ? {} : { x: frame.x, y: frame.y }
   // Letters grow with the corner of a text, and all that is in a group with that of the group.
   if (isCorner && (layer.kind === 'group' || (layer.kind === 'text' && sizing.even))) {
     const scaled: Step = { command: 'layer.resize', params: { id: layer.id, width: Math.max(0.01, frame.width) } }
     return laidOut ? [scaled] : [scaled, setBox(layer.id, spot)]
   }
-  const sides = { ...(handle.x === 0.5 ? {} : { width: frame.width }), ...(handle.y === 0.5 && !(sizing.even && isCorner) ? {} : { height: frame.height }) }
+  const sides: Record<string, number> = { ...(handle.x === 0.5 ? {} : { width: frame.width }), ...(handle.y === 0.5 && !(sizing.even && isCorner) ? {} : { height: frame.height }) }
   return [setBox(layer.id, { ...spot, ...sides })]
 }
 
