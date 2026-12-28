@@ -12,12 +12,15 @@ both.
 | unicode-bidi | MIT OR Apache-2.0 | The order of right-to-left words |
 | unicode-linebreak | Apache-2.0 | Where a line may break |
 | resvg | Apache-2.0 OR MIT | A page's SVG as pixels |
+| usvg, fontdb | Apache-2.0 OR MIT; MIT | Reading SVG |
+| hayro | Apache-2.0 OR MIT | Drawing the pages of a PDF |
 | krilla, krilla-svg | MIT OR Apache-2.0 | PDF |
 | image | MIT OR Apache-2.0 | Reading pictures, writing JPEG |
 | qrcodegen | MIT | QR codes |
 | serde_json, base64 | MIT OR Apache-2.0 | Commands and their answers |
 
-What these bring with them is in `Cargo.lock`. The tests also use the SDK's `kition-kit-host` and
+hayro brings the Foxit standard-14 fonts, for PDFs that do not hold their own, and the Adobe CMap resources, both
+BSD-3-Clause; [NOTICE](../NOTICE) has their licenses. What else these bring with them is in `Cargo.lock`. The tests also use the SDK's `kition-kit-host` and
 `kition-kits`, which are in no build of the kit.
 
 ## Fonts

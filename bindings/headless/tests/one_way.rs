@@ -537,6 +537,7 @@ fn against(ids: &BTreeMap<&'static str, Value>) -> BTreeMap<&'static str, Vec<Ve
         ("edit.delete", vec![vec![clear("shape")]]),
         ("edit.duplicate", vec![vec![clear("shape"), gone("empty")], vec![clear("source")]]),
         ("edit.replace", vec![vec![("text.set", json!({ "id": id("first"), "text": "Another line" }))]]),
+        ("file.import", vec![vec![], vec![gone("page")]]),
         ("file.properties", vec![vec![("file.properties", json!({ "set": { "name": "Theirs" } }))]]),
         ("frame.add", vec![vec![], vec![gone("blue")]]),
         ("frame.set", vec![vec![clear("card")], vec![gone("blue"), paint("card")]]),

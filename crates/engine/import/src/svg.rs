@@ -89,9 +89,8 @@ fn given_name(id: &str) -> Option<String> {
     let mut parts = id.split("_x");
     let mut name = parts.next().unwrap_or_default().to_owned();
     for part in parts {
-        let coded = part
-            .split_once('_')
-            .and_then(|(code, rest)| Some((char::from_u32(u32::from_str_radix(code, 16).ok()?)?, rest)).filter(|_| (2..=5).contains(&code.len())));
+        let coded = part.split_once('_').filter(|(code, _)| (2..=5).contains(&code.len()));
+        let coded = coded.and_then(|(code, rest)| Some((char::from_u32(u32::from_str_radix(code, 16).ok()?)?, rest)));
         match coded {
             Some((letter, rest)) => name.extend([letter].into_iter().chain(rest.chars())),
             None => name.extend("_x".chars().chain(part.chars())),

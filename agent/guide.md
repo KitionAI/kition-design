@@ -97,6 +97,13 @@ People see these on a phone, about 390 wide: on a page 1080 wide, words under 34
 A `fill` is `{"color": …}`, `{"gradient": {"angle": 90, "stops": [{"position": 0, "color": …}, …]}}` or
 `{"none": true}`.
 
+## Other files
+
+`file.import` with `path` brings in an SVG, a PDF, an AI file or a picture. Without `parent` it becomes pages of its
+own (`pages` names those of a PDF: `1-3,5`); with `parent` it goes in there as one layer, `frame` says where and how
+large. Shapes and words of an SVG can be changed like any others; a page of a PDF is a picture and its words cannot.
+`drawnAsPictures`, `missingFonts` and `missingImages` in the answer say what did not come as it was: tell the person.
+
 ## Brand
 
 A brand color (`swatch.add`) is used with `fillSwatch`, `strokeSwatch` or `colorSwatch`, a text style

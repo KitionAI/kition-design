@@ -85,15 +85,24 @@ fn cut_by(radii: [f64; 4]) -> f64 {
 }
 
 fn is_one_piece(path: &BezPath) -> bool {
-    let starts = path.elements().iter().filter(|element| matches!(element, PathEl::MoveTo(_))).count();
-    starts == 1 && matches!(path.elements().last(), Some(PathEl::ClosePath))
+    path.elements().iter().filter(|element| matches!(element, PathEl::MoveTo(_))).count() == 1
+}
+
+fn is_closed(path: &BezPath) -> bool {
+    matches!(path.elements().last(), Some(PathEl::ClosePath))
+}
+
+/// Whether the path ends where it began, said to be closed or not. That shows only at a corner.
+fn comes_round(path: &BezPath, near: f64) -> bool {
+    let ends = path.segments().next().zip(path.segments().last());
+    is_closed(path) || ends.is_some_and(|(first, last)| (first.eval(0.0) - last.eval(1.0)).hypot() <= near)
 }
 
 /// Whether the outline is a box, its corners round or not.
 pub fn as_box(path: &BezPath) -> Option<[f64; 4]> {
     let bounds = path.bounding_box();
     let (width, height) = (bounds.width(), bounds.height());
-    if path.elements().len() > 24 || !is_one_piece(path) || width.min(height) < 1e-3 {
+    if path.elements().len() > 24 || !is_one_piece(path) || !is_closed(path) || width.min(height) < 1e-3 {
         return None;
     }
     let near = width.max(height) * 1e-3 + 0.01;
@@ -121,7 +130,7 @@ pub fn as_box(path: &BezPath) -> Option<[f64; 4]> {
 pub fn form(path: &BezPath) -> Form {
     let bounds = path.bounding_box();
     let (width, height) = (bounds.width(), bounds.height());
-    if path.elements().len() <= 24 && is_one_piece(path) && width.min(height) >= 1e-3 {
+    if path.elements().len() <= 24 && is_one_piece(path) && comes_round(path, width.max(height) * 1e-4) && width.min(height) >= 1e-3 {
         let middle = bounds.center();
         let off = |point: &Point| ((point.x - middle.x) / (width / 2.0)).hypot((point.y - middle.y) / (height / 2.0)) - 1.0;
         let area = std::f64::consts::FRAC_PI_4 * width * height;
@@ -178,7 +187,7 @@ fn spread(path: &BezPath) -> Vec<Point> {
 /// The path with each of its pieces closed, as it is when it is filled.
 fn closed(path: &BezPath) -> BezPath {
     let close = |piece: BezPath| {
-        let is_open = !matches!(piece.elements().last(), Some(PathEl::ClosePath));
+        let is_open = !is_closed(&piece);
         piece.elements().iter().copied().chain(is_open.then_some(PathEl::ClosePath)).collect::<Vec<_>>()
     };
     pieces(path).into_iter().flat_map(close).collect()
@@ -189,7 +198,7 @@ fn closed(path: &BezPath) -> BezPath {
 pub fn without_even_odd(path: &BezPath) -> Option<BezPath> {
     let points = spread(path);
     let filled = closed(path);
-    if points.iter().all(|point| matches!(filled.winding(*point), 0 | 1 | -1)) {
+    if points.iter().all(|point| (-1..=1).contains(&filled.winding(*point))) {
         return Some(path.clone());
     }
     let pieces = pieces(path);

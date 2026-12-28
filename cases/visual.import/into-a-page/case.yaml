@@ -1,0 +1,17 @@
+format: 1
+id: visual.import/into-a-page
+feature: visual.import
+intent: >-
+  A file goes into a page, a frame or a layout as one layer and one step to undo.
+layer: gate
+dimension: function
+source:
+  kind: synthetic
+  from: "drawings written in the test"
+  license: owned
+input: []
+steps:
+  - cargo-test: { package: kition-visual-kit, test: import, filter: a_file_goes_in_a_page_as_one_layer_and_one_step }
+expected:
+  - { actual: "out:cargo-test", compare: exit, value: 0 }
+since: "2026-12-28"

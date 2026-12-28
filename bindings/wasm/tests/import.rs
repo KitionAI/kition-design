@@ -170,6 +170,25 @@ fn what_the_kit_writes_looks_the_same_when_it_is_read() {
 }
 
 #[test]
+fn pages_of_a_pdf_are_pages_in_the_order_asked_for() {
+    let (mut doc, made) = poster();
+    run(&mut doc, "page.adapt", json!({ "id": made.page, "width": 1080, "height": 1080, "name": "Square" }));
+    run(&mut doc, "page.insert", json!({ "width": 600, "height": 400, "name": "Wide" }));
+    let pdf = run(&mut doc, "file.export", json!({ "format": "pdf" }))["base64"].clone();
+    let mut other = new(100, 100);
+    let answer = run(&mut other, "file.import", json!({ "base64": pdf, "pages": "3,1", "index": 0, "name": "Set" }));
+    let pages = other.inspect().unwrap()["pages"].as_array().unwrap().clone();
+    let sizes: Vec<_> = pages.iter().map(|page| (page["size"]["width"].as_f64().unwrap(), page["size"]["height"].as_f64().unwrap())).collect();
+    assert_eq!(sizes, [(600.0, 400.0), (1080.0, 1440.0), (100.0, 100.0)]);
+    assert_eq!((&answer["pages"][0], &answer["pages"][1]), (&pages[0]["id"], &pages[1]["id"]));
+    assert_eq!(pages[1]["layers"][0]["kind"], "image");
+    // One of them goes in a page; several do not.
+    let into = |pages: &str| json!({ "base64": pdf, "parent": answer["pages"][0], "pages": pages });
+    assert!(refused(&mut other, "file.import", into("1-2")).contains("pages"));
+    assert!(refused(&mut other, "file.import", into("4")).contains("1 to 3"));
+    run(&mut other, "file.import", into("2"));
+}
+
 #[test]
 fn a_file_goes_in_a_page_as_one_layer_and_one_step() {
     let (mut doc, made) = poster();

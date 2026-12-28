@@ -117,6 +117,15 @@ features:
     paths: ["bindings/wasm/src/files.rs"]
     cases: [visual.export/each-kind, visual.export/pages, visual.export/names, visual.export/declared]
     since: "2026-12-27"
+  - id: visual.import
+    title: "Other files come in: SVG as layers that can be changed, PDF pages and pictures as pictures"
+    dimension: [conversion, fidelity, function]
+    priority: P0
+    status: has
+    commands: [file.import]
+    paths: ["crates/engine/import/**", "crates/engine/model/src/brought.rs", "bindings/wasm/src/files.rs"]
+    cases: [visual.import/shapes, visual.import/gradient, visual.import/words, visual.import/cut, visual.import/same-look, visual.import/pages, visual.import/into-a-page, visual.import/refused]
+    since: "2026-12-28"
   - id: visual.check
     title: "A check names what is wrong with a design, most with a fix that runs as it is"
     dimension: [ai]

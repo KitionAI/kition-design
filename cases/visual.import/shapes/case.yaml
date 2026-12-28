@@ -1,0 +1,17 @@
+format: 1
+id: visual.import/shapes
+feature: visual.import
+intent: >-
+  Boxes, round corners, ellipses, turned boxes and other outlines of an SVG are shapes with their own fill and line, where they were.
+layer: gate
+dimension: conversion
+source:
+  kind: synthetic
+  from: "drawings written in the test"
+  license: owned
+input: []
+steps:
+  - cargo-test: { package: kition-visual-kit, test: import, filter: shapes_of_an_svg_are_shapes }
+expected:
+  - { actual: "out:cargo-test", compare: exit, value: 0 }
+since: "2026-12-28"

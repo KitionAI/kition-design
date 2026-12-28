@@ -3,10 +3,10 @@ import { useEffect, useRef } from 'react'
 import { useKitEditor } from '@kition/sdk/editor'
 import type { PictureAssets } from './pictures/assets'
 import { ORDERS, copyChosen, deleteChosen, duplicateChosen, groupChosen, pasteText, reorderChosen, ungroupChosen } from './view/actions'
-import { activePage, addPictures, readFiles } from './view/add'
+import { activePage, addFiles, addPictures, importPages, readFiles } from './view/add'
 import type { Tool } from './view/view'
 import { useVisual } from './visual'
-import { usePictureFiles } from './panels/usePictureFiles'
+import { useImportFile, usePictureFiles } from './panels/usePictureFiles'
 
 /** Whether a field has the keyboard: the clipboard is its own then. */
 const inField = (event: Event): boolean => event.target instanceof HTMLElement && event.target.closest('input, textarea, select, [contenteditable="true"]') !== null
@@ -15,8 +15,9 @@ export function Bindings({ assets }: { assets: PictureAssets | null }) {
   const { opens } = useKitEditor()
   const visual = useVisual()
   const ask = usePictureFiles()
-  const latest = useRef({ visual, ask, assets })
-  latest.current = { visual, ask, assets }
+  const askImport = useImportFile()
+  const latest = useRef({ visual, ask, askImport, assets })
+  latest.current = { visual, ask, askImport, assets }
 
   useEffect(() => {
     const now = () => latest.current.visual
@@ -24,6 +25,10 @@ export function Bindings({ assets }: { assets: PictureAssets | null }) {
     const picture = async () => {
       const files = await latest.current.ask(true)
       if (files.length) await addPictures(now(), latest.current.assets, files)
+    }
+    const bring = async () => {
+      const file = await latest.current.askImport()
+      if (file) await importPages(now(), file)
     }
     const adapt = () => {
       const page = activePage(now())
@@ -40,6 +45,7 @@ export function Bindings({ assets }: { assets: PictureAssets | null }) {
       ['frame.add', tool('frame')],
       ['code.add', tool('code')],
       ['image.add', () => void picture()],
+      ['file.import', () => void bring()],
       ['page.insert', () => now().view.set({ sizes: { kind: 'insert' } })],
       ['page.adapt', adapt],
     ]
@@ -63,7 +69,7 @@ export function Bindings({ assets }: { assets: PictureAssets | null }) {
       const text = event.clipboardData?.getData('text/plain') ?? ''
       if (!files.length && !text) return
       event.preventDefault()
-      void (files.length ? readFiles(files).then((read) => addPictures(now, held, read)) : pasteText(now, text))
+      void (files.length ? readFiles(files).then((read) => addFiles(now, held, read)) : pasteText(now, text))
     }
     // WebKit sends `copy` and `paste` where nothing is selected only when these are taken.
     const take = (event: Event) => {

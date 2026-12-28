@@ -113,21 +113,31 @@ await withEditor(async ({ page, kit, canvas, agent, inspect, at, press, drag, un
   // A picture dropped on the page lies where it was let go of.
   const data = await picture(page, 300, 200, '#FFAA00')
   const spot = await at(800, 500, ON)
-  await canvas.evaluate(
-    (element, [base, x, y]) => {
+  const drop = (base, name, type) => canvas.evaluate(
+    (element, [base, name, kind, x, y]) => {
       const bytes = Uint8Array.from(atob(base), (letter) => letter.charCodeAt(0))
       const files = new DataTransfer()
-      files.items.add(new File([bytes], 'Sun.png', { type: 'image/png' }))
+      files.items.add(new File([bytes], name, { type: kind }))
       const box = element.getBoundingClientRect()
       const frameBox = window.frameElement?.getBoundingClientRect() ?? { left: 0, top: 0 }
       for (const type of ['dragover', 'drop']) element.dispatchEvent(new DragEvent(type, { bubbles: true, cancelable: true, dataTransfer: files, clientX: x - frameBox.left, clientY: y - frameBox.top }))
       return box.left
     },
-    [data, spot.x, spot.y],
+    [base, name, type, spot.x, spot.y],
   )
+  await drop(data, 'Sun.png', 'image/png')
   await says('a dropped picture is added', async () => (await inspect()).pages[ON].layers.at(-1).name, 'Sun')
   const image = (await inspect()).pages[ON].layers.at(-1)
   step('at its size, where it was let go of', near(image.frame.width, 300) && near(image.frame.x + 150, 800, 5), JSON.stringify(image.frame))
+
+  // A drawing comes as layers that can be changed, a document as pages of its own.
+  const drawing = '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="100"><rect width="80" height="100" fill="#C8102E"/><circle cx="150" cy="50" r="50" fill="#005BBB"/></svg>'
+  await drop(Buffer.from(drawing).toString('base64'), 'Mark.svg', 'image/svg+xml')
+  await says('a dropped drawing is added', async () => (await inspect()).pages[ON].layers.at(-1).name, 'Mark')
+  const mark = (await inspect()).pages[ON].layers.at(-1)
+  step('as its shapes, where it was let go of', mark.kind === 'group' && mark.layers.length === 2 && near(mark.frame.x + 100, 800, 5) && near(mark.frame.width, 200), JSON.stringify(mark.frame))
+  await undo()
+  await says('in one step', async () => (await inspect()).pages[ON].layers.at(-1).name, 'Sun')
 
   const zoom = Number(await canvas.getAttribute('data-zoom'))
   await page.mouse.move(spot.x, spot.y)

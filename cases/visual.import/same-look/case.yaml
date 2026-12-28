@@ -1,0 +1,17 @@
+format: 1
+id: visual.import/same-look
+feature: visual.import
+intent: >-
+  A design written as SVG, PDF or PNG looks the same when it is read again.
+layer: gate
+dimension: fidelity
+source:
+  kind: synthetic
+  from: "files the kit exports"
+  license: owned
+input: []
+steps:
+  - cargo-test: { package: kition-visual-kit, test: import, filter: what_the_kit_writes_looks_the_same_when_it_is_read }
+expected:
+  - { actual: "out:cargo-test", compare: exit, value: 0 }
+since: "2026-12-28"

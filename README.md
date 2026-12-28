@@ -10,7 +10,7 @@ Texts · Shapes · Pictures · QR codes · Layouts · Brand colors · Other size
 [![KHP 202612](https://img.shields.io/badge/KHP-202612-5645d4)](https://github.com/kitharness/kitharness)
 [![Engine: Rust](https://img.shields.io/badge/engine-Rust%20%2B%20WebAssembly-5645d4)](bindings/wasm)
 
-[Give it to your agent](#give-it-to-your-agent) · [Developer docs](https://developer.kition.ai) · [KHP](https://github.com/kitharness/kitharness)
+[Give it to your agent](#give-it-to-your-agent) · [Kition](https://kition.ai) · [Developer docs](https://developer.kition.ai) · [KHP](https://github.com/kitharness/kitharness)
 
 </div>
 
@@ -20,6 +20,8 @@ now there are four files to mend. Or an AI model drew it, and the date is part o
 Visual keeps a design as layers in a `.kvisual` file on your disk: words stay words. The same design
 in another size follows the first, so a new date is written once. An AI agent works in the same file
 through the same engine, and what it makes you can go on editing by hand.
+
+<img src="assets/readme/hero.png" alt="The Visual editor on a market poster in three sizes: the layers at the left, the headline chosen on the page, its place and letters at the right, and the pages below." width="100%" />
 
 ## What it does
 
@@ -38,11 +40,23 @@ through the same engine, and what it makes you can go on editing by hand.
   all, looks at a picture of it, and gets a list of what is wrong, most with a fix to run as it is.
 - **Your file, open source.** A design is a `.kvisual` file you keep. Engine and editor are Apache-2.0.
 
+### See it
+
+<table>
+<tr>
+<td width="50%"><img src="assets/readme/sizes.png" alt="The Another size dialog, with sizes for posts, covers, print and screens; Link picture is chosen." /><br /><b>Other sizes</b>: choose as many as you need, and each is made from the page you are on.</td>
+<td width="50%"><img src="assets/readme/one-design.png" alt="A flask advertisement with a headline, two lines of facts and a price, as a square, in portrait and as a wide picture for a link: the same words, colors and bottle, placed anew for each." /><br /><b>One design</b>: the first page, and the sizes made from it.</td>
+</tr>
+</table>
+
 ### Formats
 
 | Opens | Creates | Exports |
 | --- | --- | --- |
 | `.kvisual` | `.kvisual` | `.png` `.jpg` `.svg` `.pdf` |
+
+Into an open design, `file.import` brings `.svg` as layers that can be changed, and `.pdf`, `.ai` (saved with its
+PDF), `.png`, `.jpg`, `.webp` and `.gif` as pictures.
 
 ## Quick start
 
@@ -56,12 +70,12 @@ gets the `visual_*` tools on a folder of designs; its guide, with examples to ru
 
 ## Maturity
 
-Version 0.1.0 · KHP 202612, aimed at conformance level `agent-ready`. Under construction: it is
-written and not yet tested as a whole, and nothing is published.
+Version 0.1.0 · KHP 202612, aimed at conformance level `agent-ready`. It is new: every change is
+tested in Chromium and WebKit, and nothing is published yet.
 
-| Written | Partly there | Not yet |
+| Works today | Partly there | Not yet |
 | --- | --- | --- |
-| Texts, shapes, pictures, QR codes, frames and groups, by commands and by hand<br />Layouts in rows and columns<br />Brand colors and text styles<br />Checks of a design<br />PNG, JPEG, SVG and PDF | Other sizes: a very different shape needs a look<br />Fonts: no Chinese serif | Opening other design files<br />Comments and live co-editing<br />Print marks and CMYK<br />Animation |
+| Texts, shapes, pictures, QR codes, frames and groups, by commands and by hand<br />Layouts in rows and columns<br />Brand colors and text styles<br />Checks of a design<br />PNG, JPEG, SVG and PDF<br />Importing SVG as layers | Other sizes: a very different shape needs a look<br />Importing PDF: each page as a picture<br />Fonts: no Chinese serif | Importing PSD and PPTX as layers<br />Comments and live co-editing<br />Print marks and CMYK<br />Animation |
 
 Known gaps: [docs/gaps.md](docs/gaps.md). What's next: [docs/roadmap.md](docs/roadmap.md).
 

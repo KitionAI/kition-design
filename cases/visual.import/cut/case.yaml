@@ -1,0 +1,17 @@
+format: 1
+id: visual.import/cut
+feature: visual.import
+intent: >-
+  An outline that cuts is a crop or a frame; what a design has nothing like is a picture of it, and is named; a picture the file does not hold is counted.
+layer: gate
+dimension: fidelity
+source:
+  kind: synthetic
+  from: "drawings written in the test"
+  license: owned
+input: []
+steps:
+  - cargo-test: { package: kition-visual-kit, test: import, filter: an_outline_cuts_and_what_a_design_has_not_is_a_picture }
+expected:
+  - { actual: "out:cargo-test", compare: exit, value: 0 }
+since: "2026-12-28"

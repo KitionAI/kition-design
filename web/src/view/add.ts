@@ -1,10 +1,11 @@
-/** New layers: a text, a shape, a frame, a QR code or a picture, put on the page that is worked on. */
+/** New layers: a text, a shape, a frame, a QR code, a picture or a drawing, put on the page that is worked on; and pages of other files. */
 import { base64, toast } from '@kition/sdk/editor'
 import { boxIn, tidy, type Edges, type Point } from '../canvas/geometry'
 import { pageOf, type Box, type Page } from '../design/model'
 import { typeOf } from '../pictures/pictures'
 import type { PictureAssets } from '../pictures/assets'
 import type { Step, Visual } from '../visual'
+import type { Answer } from './live'
 import { choose, type Tool } from './view'
 
 /** The color of a new shape in a design without brand colors, and that of a new line. */
@@ -77,6 +78,66 @@ async function pictureParams(assets: PictureAssets | null, { name, bytes }: Pict
   return asset ? { asset } : { data: base64(bytes), mimeType }
 }
 
+const nameOf = (file: string): string => file.replace(/\.[^.]+$/, '').slice(0, 200)
+
+/** Tells the person what of a file did not come as it was. */
+function tellMissing({ t }: Visual, { missingFonts, missingImages }: Answer): void {
+  if (Array.isArray(missingFonts) && missingFonts.length) toast.info(t('import.fonts', { fonts: missingFonts.slice(0, 5).join(', ') }))
+  if (typeof missingImages === 'number' && missingImages > 0) toast.info(t('import.images', { count: missingImages }))
+}
+
+/** Brings in a file as pages of its own, after the page that is worked on, and goes to the first. */
+export async function importPages(visual: Visual, { name, bytes }: PictureFile): Promise<void> {
+  const at = visual.design.pages.findIndex(({ id }) => id === activePage(visual)?.id)
+  const named = nameOf(name)
+  const answer = await visual.run('file.import', { base64: base64(bytes), index: at + 1, ...(named ? { name: named } : {}) })
+  const [first] = Array.isArray(answer?.pages) ? (answer.pages as unknown[]) : []
+  if (!answer || typeof first !== 'string') return
+  visual.view.set({ page: first, selected: [], editing: null })
+  tellMissing(visual, answer)
+}
+
+/** Files that programs draw in, by their names: `file.import` reads them. */
+const [DRAWING, DOCUMENT] = [/\.svg$/i, /\.(pdf|ai)$/i]
+
+/** How large a drawing says it is. */
+async function sizeOfDrawing(bytes: Uint8Array): Promise<{ width: number; height: number } | null> {
+  const url = URL.createObjectURL(new Blob([new Uint8Array(bytes)], { type: 'image/svg+xml' }))
+  const image = new Image()
+  image.src = url
+  const read = await image.decode().then(() => true, () => false)
+  URL.revokeObjectURL(url)
+  return read && image.naturalWidth && image.naturalHeight ? { width: image.naturalWidth, height: image.naturalHeight } : null
+}
+
+/** Adds a drawing to the page as layers that can be changed, with its middle at `at`. */
+async function addDrawing(visual: Visual, { name, bytes }: PictureFile, at?: Point): Promise<void> {
+  const page = activePage(visual)
+  if (!page) return
+  const [size, { x, y }, named] = [await sizeOfDrawing(bytes), at ?? middle(page), nameOf(name)]
+  const box = size && placed(page, size, { x, y })
+  const answer = await visual.run('file.import', { base64: base64(bytes), parent: page.id, ...(named ? { name: named } : {}), ...(box ? { frame: box } : {}) })
+  const ids = Array.isArray(answer?.ids) ? (answer.ids as unknown[]).filter((id): id is string => typeof id === 'string') : []
+  if (!answer || !ids.length) return
+  choose(visual.view, visual.design, ids)
+  tellMissing(visual, answer)
+}
+
+/** Adds files that were let go of or pasted: pictures and drawings on the page, a document as pages of its own. */
+export async function addFiles(visual: Visual, assets: PictureAssets | null, files: readonly PictureFile[], at?: Point): Promise<void> {
+  const [drawings, documents] = [DRAWING, DOCUMENT].map((kind) => files.filter(({ name }) => kind.test(name)))
+  await addPictures(visual, assets, files.filter(({ name }) => !DRAWING.test(name) && !DOCUMENT.test(name)), at, 'file.unread')
+  for (const file of drawings ?? []) await addDrawing(visual, file, at)
+  for (const file of documents ?? []) await importPages(visual, file)
+}
+
+/** The box of something new with its middle at a point: at its own size, but no larger than most of the page. */
+function placed(page: Page, size: { width: number; height: number }, { x, y }: Point): Box {
+  const scale = Math.min(1, (page.size.width * 0.6) / size.width, (page.size.height * 0.6) / size.height)
+  const [width, height] = [tidy(size.width * scale), tidy(size.height * scale)]
+  return { x: tidy(x - width / 2), y: tidy(y - height / 2), width, height }
+}
+
 /** The size of a picture in pixels, turned as a camera says. */
 async function sizeOf(bytes: Uint8Array): Promise<{ width: number; height: number } | null> {
   const bitmap = await createImageBitmap(new Blob([new Uint8Array(bytes)])).catch(() => null)
@@ -87,7 +148,7 @@ async function sizeOf(bytes: Uint8Array): Promise<{ width: number; height: numbe
 }
 
 /** Adds pictures as one step, the first with its middle at `at`, the others a little further each. */
-export async function addPictures(visual: Visual, assets: PictureAssets | null, files: readonly PictureFile[], at?: Point): Promise<void> {
+export async function addPictures(visual: Visual, assets: PictureAssets | null, files: readonly PictureFile[], at?: Point, unread = 'picture.unread'): Promise<void> {
   const page = activePage(visual)
   if (!page || !files.length) return
   const steps: Step[] = []
@@ -96,13 +157,11 @@ export async function addPictures(visual: Visual, assets: PictureAssets | null, 
     if (!params) continue
     const { x, y } = at ?? middle(page)
     const by = steps.length * Math.round(shortSide(page) / 40)
-    const scale = size ? Math.min(1, (page.size.width * 0.6) / size.width, (page.size.height * 0.6) / size.height) : 0
-    const box = size ? { width: tidy(size.width * scale), height: tidy(size.height * scale) } : null
-    const frame = box ? { x: tidy(x + by - box.width / 2), y: tidy(y + by - box.height / 2), ...box } : undefined
-    const name = file.name.replace(/\.[^.]+$/, '').slice(0, 200)
+    const frame = size ? placed(page, size, { x: x + by, y: y + by }) : undefined
+    const name = nameOf(file.name)
     steps.push({ command: 'image.add', params: { parent: page.id, ...params, ...(name ? { name } : {}), ...(frame ? { frame } : {}) } })
   }
-  if (steps.length < files.length) toast.error(visual.t('picture.unread'))
+  if (steps.length < files.length) toast.error(visual.t(unread))
   if (!steps.length) return
   const answers = await visual.steps(steps)
   const ids = (answers ?? []).flatMap(({ id }) => (typeof id === 'string' ? [id] : []))

@@ -5,7 +5,7 @@ Every known shortfall of Kition Visual. The order of work is in [roadmap.md](roa
 ## Not there yet
 
 - **Comments and live co-editing.** The engine merges drafts and follows copies; the editor does not co-edit.
-- **Opening other design files.** A design begins empty or from a `.kvisual` file. Only pictures are brought in.
+- **Importing PSD and PPTX as layers.** Save them as PDF or PNG: those come in as pictures.
 - **Print.** No bleed, no crop marks, no CMYK. A PDF has the page's own size.
 - **Animation and video.** A design is still.
 
@@ -21,6 +21,10 @@ Every known shortfall of Kition Visual. The order of work is in [roadmap.md](roa
   shorten words, leaves out only what it is told to (`ids`), and a very different shape needs a look.
 - **What was set on another size stays its own:** the editor cannot make a field follow the first page again
   except by undo.
+- **A page of a PDF or an AI file is one picture:** its words and shapes cannot be changed.
+- **An imported SVG is not always layers.** What has a mask, a filter or a pattern becomes a picture of itself. Words
+  on a path, and words with an outline or a line under them, become shapes. Over 5,000 layers the whole drawing is
+  one picture. A picture the SVG only names is left out.
 - **Layers are copied and not cut.** Copied layers can be pasted in the same design; in another design their
   words are pasted as a text.
 - **A text is selected letter by letter in the order it is stored:** in a line that mixes writing directions the

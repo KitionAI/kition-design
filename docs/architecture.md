@@ -14,6 +14,7 @@ shares is in the [Kition SDK's architecture](https://github.com/KitionAI/kition-
 | `crates/render/scene` | Where every layer lies, and each as SVG | `kdm-model`, `text` |
 | `crates/engine/model` | The commands, other sizes, what is read | `scene` |
 | `crates/engine/check` | `visual_check`: what is wrong with a design | `scene` |
+| `crates/engine/import` | Other files as layers: SVG, PDF, pictures | `scene`, `model` |
 | `bindings/wasm` | `VisualDocument`: the engine of the page and of the process, pictures, exports | all of the above |
 | `bindings/headless` | The `kition-visual` executable | `bindings/wasm` |
 | `web/` | The editor, on `@kition/sdk/editor` | the engine as WebAssembly |
@@ -102,3 +103,10 @@ for what is chosen.
 A `.kvisual` file is kition-sdk's container with the KDM state and the pictures. PNG, JPEG, WebP and GIF files can
 be put on a page. A picture is read once when it is added, with limits on its size, and one that is damaged is
 refused. Exports are PNG, JPEG, SVG and PDF, with a page of the design for each page of a PDF.
+
+`file.import` reads another file into a tree of layers first and then writes that in one transaction, so a drawing
+of thousands of shapes is one step to undo, or nothing at all. An SVG comes apart: outlines are shapes, lines of
+words are texts, a clip is a crop or a frame that cuts. What a design has nothing like (a mask, a filter, a
+pattern) is drawn as it looks and put in its place as a picture, and the answer names those layers. Words that
+follow a path or are set letter by letter come as their outlines. A page of a PDF is one picture on a page of its
+size. A file never makes the kit read another: a picture it only names is counted as missing.

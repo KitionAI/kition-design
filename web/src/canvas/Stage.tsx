@@ -3,7 +3,8 @@ import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, 
 import { ContextMenu, isMac, type KitCanvasHandle } from '@kition/sdk/editor'
 import { sizeName } from '../design/model'
 import type { PictureAssets } from '../pictures/assets'
-import { activePage, addPictures, readFiles, replacePicture } from '../view/add'
+import { typeOf } from '../pictures/pictures'
+import { activePage, addFiles, readFiles, replacePicture } from '../view/add'
 import { choose } from '../view/view'
 import { createStore, useStore, type Store } from '../view/store'
 import { useVisual, useView } from '../visual'
@@ -232,8 +233,8 @@ export function Stage({ canvas, assets, onZoom, menu }: { canvas: RefObject<KitC
           void readFiles(files).then((read) => {
             const [file] = read
             // One file let go of over a picture takes its place.
-            if (file && read.length === 1 && under.layer?.kind === 'image') return replacePicture(latest.current, assets, under.layer.id, file)
-            return addPictures(latest.current, assets, read, under.point)
+            if (file && read.length === 1 && under.layer?.kind === 'image' && typeOf(file.bytes)) return replacePicture(latest.current, assets, under.layer.id, file)
+            return addFiles(latest.current, assets, read, under.point)
           })
         }}
       >
