@@ -10,9 +10,10 @@
 //!    each other. A block is scaled as one, with the area of the page. One that was at an edge keeps its
 //!    distance to it, as much larger as it is, so what was in line there still is; another keeps its share
 //!    of the room on either side of it.
-//! 4. Blocks that come to lie on each other are pushed apart, in the order they were in. When there is no
-//!    room for that they get smaller; when even that does not help, all of them together are scaled as they
-//!    were, and the answer says that somebody should look at it.
+//! 4. A block with words that could be read on a phone is as large as they have to be to be read there still.
+//! 5. Blocks that come to lie on each other, or nearly, are pushed apart, in the order they were in. When
+//!    there is no room for that they get smaller, small words too in the end; when even that does not help,
+//!    all of them together are scaled as they were, and the answer says that somebody should look at it.
 
 use std::collections::BTreeMap;
 
@@ -52,6 +53,10 @@ mod by {
     /// Words narrower than this on a phone's screen are not read.
     pub const PHONE: f64 = 360.0;
     pub const LEAST_TEXT: f64 = 12.0;
+    /// A block with small words may be this many times as large as the others, so that they are read.
+    pub const LARGER: f64 = 1.35;
+    /// How much of the room between two blocks stays, at least.
+    pub const APART: f64 = 0.5;
 }
 
 /// Where a layer lies on the new page, and how much larger it is.
@@ -379,17 +384,20 @@ fn blocks(plan: &mut Plan, items: &[Item<'_, '_>], from: Size, to: Size, area: f
     if blocks.is_empty() {
         return false;
     }
-    let mut most = area;
-    for _ in 0..by::TRIES {
-        if let Some(places) = placed(&blocks, items, from, to, most) {
-            for (block, (bounds, scale)) in blocks.iter().zip(places) {
-                for item in block.items.iter().filter_map(|at| items.get(*at)) {
-                    put(plan, item, (block.bounds, bounds), scale, most, (from, to));
+    let readable: Vec<f64> = blocks.iter().map(|block| read_at(block, items, from, to).min(area * by::LARGER)).collect();
+    for least in [readable, vec![0.0; blocks.len()]] {
+        let mut most = area;
+        for _ in 0..by::TRIES {
+            if let Some(places) = placed(&blocks, items, from, to, most, &least) {
+                for (block, (bounds, scale)) in blocks.iter().zip(places) {
+                    for item in block.items.iter().filter_map(|at| items.get(*at)) {
+                        put(plan, item, (block.bounds, bounds), scale, most, (from, to));
+                    }
                 }
+                return most < area * 0.75;
             }
-            return most < area * 0.75;
+            most *= by::STEP;
         }
-        most *= by::STEP;
     }
     // As it was, as large as it can be, in the middle.
     let (x, y) = ((to.width - from.width * even) / 2.0, (to.height - from.height * even) / 2.0);
@@ -398,6 +406,14 @@ fn blocks(plan: &mut Plan, items: &[Item<'_, '_>], from: Size, to: Size, area: f
         scaled(plan, item.placed, Point { x: x + position.x * even, y: y + position.y * even }, even);
     }
     true
+}
+
+/// How large a block has to be for its words to be read on a phone, when they could be read there before.
+fn read_at(block: &Block, items: &[Item<'_, '_>], from: Size, to: Size) -> f64 {
+    let least = block.items.iter().filter_map(|at| items.get(*at)).map(|item| letters(item.placed, &Plan::new())).fold(f64::INFINITY, f64::min);
+    let read = |width: f64| by::LEAST_TEXT * width / by::PHONE;
+    // A little more, for what rounding takes away.
+    if least.is_finite() && least >= read(from.width) { read(to.width) / least * 1.0005 } else { 0.0 }
 }
 
 /// Puts one layer of a block where the block went. The margins of the page are `margins` times as wide.
@@ -439,18 +455,18 @@ fn narrowed(align: &str, (start, end): (f64, f64), needed: (f64, f64), room: (f6
     }
 }
 
-/// Where each block goes when it is `scale` times as large, or smaller when it would not fit alone; none when
-/// they do not all find room.
-fn placed(blocks: &[Block], items: &[Item<'_, '_>], from: Size, to: Size, scale: f64) -> Option<Vec<(Bounds, f64)>> {
+/// Where each block goes when it is `scale` times as large and no smaller than `readable` says, or smaller when
+/// it would not fit alone; none when they do not all find room.
+fn placed(blocks: &[Block], items: &[Item<'_, '_>], from: Size, to: Size, scale: f64, readable: &[f64]) -> Option<Vec<(Bounds, f64)>> {
     let margin = to.width.min(to.height) * by::MARGIN;
+    // One that had room to the edge keeps some; one that lay over it does not have to.
+    let edge = |room: f64| if room > 0.5 { margin.min(room * scale) } else { 0.0 };
     let mut places: Vec<(Bounds, f64)> = Vec::with_capacity(blocks.len());
-    for block in blocks {
+    for (block, readable) in blocks.iter().zip(readable) {
         let was = block.bounds;
-        // One that had room to the edge keeps some; one that lay over it does not have to.
-        let edge = |room: f64| if room > 0.5 { margin.min(room * scale) } else { 0.0 };
         let least = [edge(was[0]), edge(was[1])];
         let most = [to.width - edge(from.width - was[2]), to.height - edge(from.height - was[3])];
-        let own = scale.min((most[1] - least[1]) / high(was).max(1e-6));
+        let own = scale.max(*readable).min((most[1] - least[1]) / high(was).max(1e-6));
         let own = if block.is_across { own } else { own.min((most[0] - least[0]) / wide(was).max(1e-6)) };
         let own = block.items.iter().filter_map(|at| items.get(*at)).fold(own, |own, item| roomy(item, from, to, own, scale));
         let (width, height) = (if block.is_across { to.width - (from.width - wide(was)) * scale } else { wide(was) * own }, high(was) * own);
@@ -463,18 +479,27 @@ fn placed(blocks: &[Block], items: &[Item<'_, '_>], from: Size, to: Size, scale:
         let (x, y) = (start(Axis::Across, width, from.width, to.width), start(Axis::Down, height, from.height, to.height));
         places.push(([x, y, x + width, y + height], own));
     }
-    // In their order from the top, each below or beside those before it.
-    let gap = |one: &Block, other: &Block, axis: Axis| (axis.span(other.bounds).0 - axis.span(one.bounds).1).max(0.0) * scale * 0.5;
+    // In their order from the top, each below or beside those before it, and not much nearer than it was.
+    let beside = |own: &Block, first: &Block| if own.bounds[1] >= first.bounds[3] - 0.5 { Axis::Down } else { Axis::Across };
+    let gap = |own: &Block, first: &Block| {
+        let axis = beside(own, first);
+        (axis.span(own.bounds).0 - axis.span(first.bounds).1).max(0.0) * scale * by::APART
+    };
+    // `bounds` with the room after it that the next one leaves.
+    let with_room = |bounds: Bounds, axis: Axis, room: f64| {
+        let (start, end) = axis.span(bounds);
+        axis.with(bounds, (start, end + room))
+    };
     for at in 1..blocks.len() {
         for before in 0..at {
             let (Some(own), Some(first)) = (blocks.get(at), blocks.get(before)) else { continue };
             let (Some((bounds, size)), Some((other, _))) = (places.get(at).copied(), places.get(before).copied()) else { continue };
-            if overlap(own.bounds, first.bounds, 0.0) || !overlap(bounds, other, 0.0) {
+            let (axis, room) = (beside(own, first), gap(own, first));
+            if overlap(own.bounds, first.bounds, 0.0) || !overlap(bounds, with_room(other, axis, room), 0.0) {
                 continue;
             }
-            let axis = if own.bounds[1] >= first.bounds[3] - 0.5 { Axis::Down } else { Axis::Across };
             let (start, end) = axis.span(bounds);
-            let by = axis.span(other).1 + gap(first, own, axis) - start;
+            let by = axis.span(other).1 + room - start;
             *places.get_mut(at)? = (axis.with(bounds, (start + by, end + by)), size);
         }
     }
@@ -482,8 +507,10 @@ fn placed(blocks: &[Block], items: &[Item<'_, '_>], from: Size, to: Size, scale:
     for axis in Axis::BOTH {
         let (was_side, side) = (axis.of([from.width, from.height]), axis.of([to.width, to.height]));
         let over = |(place, block): (&(Bounds, f64), &Block)| {
-            let was_over = axis.span(block.bounds).1 > was_side + 0.5;
-            if was_over { 0.0 } else { axis.span(place.0).1 - (side - margin.min(side * 0.02)) }
+            let after = was_side - axis.span(block.bounds).1;
+            // One at the edge keeps its distance to it.
+            let keeps = if after <= was_side * by::AT_EDGE { after.max(0.0) * scale } else { margin };
+            if after < -0.5 { 0.0 } else { axis.span(place.0).1 - (side - keeps) }
         };
         let most = places.iter().zip(blocks).map(over).fold(0.0, f64::max);
         if most > 0.5 {
@@ -496,14 +523,16 @@ fn placed(blocks: &[Block], items: &[Item<'_, '_>], from: Size, to: Size, scale:
     let inside = |(place, block): (&(Bounds, f64), &Block)| {
         let was = block.bounds;
         let (is, _) = place;
-        (was[0] < 0.0 || is[0] >= -0.5)
-            && (was[1] < 0.0 || is[1] >= -0.5)
+        (was[0] < 0.0 || is[0] >= edge(was[0]) - 0.5)
+            && (was[1] < 0.0 || is[1] >= edge(was[1]) - 0.5)
             && (was[2] > from.width || is[2] <= to.width + 0.5)
             && (was[3] > from.height || is[3] <= to.height + 0.5)
     };
     let apart = |at: usize| {
         let (Some((own, _)), Some(was)) = (places.get(at), blocks.get(at)) else { return true };
-        places.iter().zip(blocks).take(at).all(|((other, _), first)| overlap(was.bounds, first.bounds, 0.0) || !overlap(*own, *other, -0.5))
+        places.iter().zip(blocks).take(at).all(|((other, _), first)| {
+            overlap(was.bounds, first.bounds, 0.0) || !overlap(*own, with_room(*other, beside(was, first), gap(was, first)), -0.5)
+        })
     };
     (places.iter().zip(blocks).all(inside) && (0..places.len()).all(apart)).then_some(places)
 }
@@ -552,19 +581,21 @@ fn follow(edit: &mut Edit<'_, '_>, layers: &[Placed<'_>], holder: &ObjectId, pla
     Ok(())
 }
 
+/// The smallest letters of a layer and all in it, at the size `plan` gives them.
+fn letters(placed: &Placed<'_>, plan: &Plan) -> f64 {
+    let mut least = f64::INFINITY;
+    placed.each(kition_visual_scene::Spot::default(), &mut |placed, _| {
+        if let Some(words) = placed.layer.words.as_ref().filter(|words| !words.text.trim().is_empty()) {
+            let scale = plan.get(&placed.layer.id).map_or(1.0, |to| to.scale);
+            least = least.min(larger("fontSize", json!(words.look.size), scale).as_f64().unwrap_or(0.0));
+        }
+    });
+    least
+}
+
 /// The smallest letters of the page as they are seen on a phone, in its points.
 fn smallest(layers: &[Placed<'_>], plan: &Plan, to: Size) -> f64 {
-    let mut least = f64::INFINITY;
-    for placed in layers {
-        placed.each(kition_visual_scene::Spot::default(), &mut |placed, _| {
-            if let Some(words) = placed.layer.words.as_ref().filter(|words| !words.text.trim().is_empty()) {
-                let scale = plan.get(&placed.layer.id).map_or(1.0, |to| to.scale);
-                let size = larger("fontSize", json!(words.look.size), scale).as_f64().unwrap_or(0.0);
-                least = least.min(size * by::PHONE / to.width);
-            }
-        });
-    }
-    least
+    layers.iter().map(|placed| letters(placed, plan)).fold(f64::INFINITY, f64::min) * by::PHONE / to.width
 }
 
 pub fn adapt(edit: &mut Edit<'_, '_>, given: Params<'_>) -> Result<Value> {

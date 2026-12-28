@@ -17,7 +17,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [clippy, test, fixtures]
+        part: [clippy, fixtures, test-crates, test-kit, test-headless]
     name: ${{ matrix.part }}
     runs-on: ubuntu-latest
     env:
@@ -52,10 +52,15 @@ jobs:
         run: |
           cargo +stable fmt --all --check || true
           cargo +stable clippy --workspace --all-targets --keep-going 2>&1 | tail -n 600
-      - if: matrix.part == 'test'
+      - if: startsWith(matrix.part, 'test-')
         run: |
-          cargo +stable test --workspace --no-run 2>&1 | tail -n 60
-          timeout 600 cargo +stable test --workspace --no-fail-fast
+          case ${{ matrix.part }} in
+            test-crates) of=(--workspace --exclude kition-visual-kit --exclude kition-visual) ;;
+            test-kit) of=(-p kition-visual-kit) ;;
+            test-headless) of=(-p kition-visual) ;;
+          esac
+          cargo +stable test "${of[@]}" --no-run 2>&1 | tail -n 60
+          timeout 600 cargo +stable test "${of[@]}" --no-fail-fast
       # The designs of `conformance/` and the sample, to be looked at and committed.
       - if: matrix.part == 'fixtures'
         run: |

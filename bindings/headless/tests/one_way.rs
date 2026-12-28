@@ -448,7 +448,8 @@ async fn what_is_read_and_written_back_changes_nothing() {
                 "code" => &["text", "corners"],
                 _ => &[],
             };
-            let mut params = pick(got, &[&common, own, if kind == "text" { &letters[1..] } else { &[] }].concat());
+            let looks: &[&str] = if kind == "text" { &letters[1..] } else { &[] };
+            let mut params = pick(got, &[&common[..], own, looks].concat());
             if kind == "group" {
                 params.insert("ids".into(), json!([params["id"]]));
                 params.remove("id");
