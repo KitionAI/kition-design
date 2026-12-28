@@ -11,11 +11,11 @@ use crate::values::{ALIGNS, BLEND_MODES, DIRECTIONS, DISTRIBUTES, LAYOUT_ALIGNS,
 /// The most commands one `edit.steps` runs.
 pub const MAX_STEPS: usize = 1_000;
 
-/// The commands the open document runs itself, not [`crate::run`] or [`crate::read`]: its undo, and what it
-/// makes files and pictures of, and where a search stands. It also reads the picture of `image.add`, and of an `image.set` that names one,
-/// which [`crate::layers`] then puts in the design.
-pub const OF_THE_DOCUMENT: [&str; 8] =
-    ["edit.undo", "edit.redo", "edit.steps", "edit.find", "file.properties", "file.render", "file.export", "image.add"];
+/// The commands the open document runs itself, not [`crate::run`] or [`crate::read`]: its undo, what it makes files
+/// and pictures of, what it reads of other files, and where a search stands. It also reads the picture of `image.add`,
+/// and of an `image.set` that names one, which [`crate::layers`] then puts in the design.
+pub const OF_THE_DOCUMENT: [&str; 9] =
+    ["edit.undo", "edit.redo", "edit.steps", "edit.find", "file.properties", "file.render", "file.import", "file.export", "image.add"];
 
 fn node(ty: &str, description: &str) -> Value {
     json!({ "type": ty, "description": description })
@@ -568,7 +568,33 @@ fn files() -> Vec<KitCommand> {
         &["ids"],
         EXPORTED,
     );
-    vec![menu(properties, "File", None), render, menu(export, "File", Some("Cmd+Shift+E"))]
+    vec![menu(properties, "File", None), menu(import(), "File", None), render, menu(export, "File", Some("Cmd+Shift+E"))]
+}
+
+fn import() -> KitCommand {
+    const PUT_IN: Types = &[("parent", HOLDER)];
+    let import = change(
+        "file.import",
+        "Import…",
+        "Brings in what another file holds. Shapes, words and pictures of an SVG become layers that can be changed; what a design has nothing like, such as a mask or a filter, becomes a picture of it. Each page of a PDF, or of an AI file saved with its PDF, becomes a picture, as a picture file does. The file becomes pages of its own; with `parent` it goes in there as one layer.",
+        json!({
+            "path": text("The file to read: SVG, PDF, AI, PNG, JPEG, WebP or GIF"),
+            "base64": not_a_file(text("The file's bytes instead of `path`")),
+            "name": text("What the new pages, or the layer, are called; the file's name without it"),
+            "pages": text("Which pages of a PDF, counted from 1: `1-3,5`. All of them without it"),
+            "parent": text("Where it goes instead of pages of its own: a page, a frame or a group (`page:…`, `layer:…`). A file, or one page of it"),
+            "frame": frame("With `parent`: where it goes and how large it is, in its own proportions. As large as it is without a size, but no larger than what it goes in"),
+            "index": whole(0, 20_000, "Its place among the pages, or with `parent` in the order from back to front, counted from 0; the last without it"),
+        }),
+    );
+    let output = json!({
+        "pages": need(ids("The new pages")),
+        "ids": need(ids("With `parent`: the new layer, which holds the others")),
+        "drawnAsPictures": need(ids("Layers that are a picture of something a design has nothing like, or of a page")),
+        "missingFonts": need(ids("Fonts the file names that are not here: another stands in for each")),
+        "missingImages": need(node("integer", "How many pictures it names and does not hold: they are left out")),
+    });
+    naming(answers(import, output), &["parent"], PUT_IN)
 }
 
 fn pages() -> Vec<KitCommand> {

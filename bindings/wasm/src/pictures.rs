@@ -143,6 +143,19 @@ impl VisualDocument {
         Ok(Some(Taken { asset, size: picture.size(), is_new }))
     }
 
+    /// Keeps the file of a picture another file held; the inner error says why it cannot be drawn.
+    pub(crate) fn keep_picture(&mut self, bytes: &[u8]) -> Result<Result<AssetRef, String>, String> {
+        let picture = match read(bytes) {
+            Ok(picture) => picture,
+            Err(error) => return Ok(Err(error)),
+        };
+        let asset = AssetRef::of_bytes(bytes, picture.mime);
+        let hash = asset.hash().unwrap_or_default().to_owned();
+        self.shelf.check_room(&hash, bytes.len() as u64)?;
+        self.shelf.put(&hash, bytes, true);
+        Ok(Ok(asset))
+    }
+
     /// A picture the host keeps, by its reference; the page has handed its bytes over before.
     fn held(&self, asset: &Value) -> Result<Taken, String> {
         const KNOWN: [&str; 4] = ["asset", "mime", "name", "size"];

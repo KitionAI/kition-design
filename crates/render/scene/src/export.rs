@@ -19,12 +19,29 @@ impl Drawing {
         let on_white = |color: u8, alpha: u8| color.saturating_add(255 - alpha);
         let rgb: Vec<u8> =
             pixels.pixels().iter().flat_map(|pixel| [pixel.red(), pixel.green(), pixel.blue()].map(|color| on_white(color, pixel.alpha()))).collect();
-        let mut file = Vec::new();
-        JpegEncoder::new_with_quality(&mut file, quality.clamp(1, 100))
-            .write_image(&rgb, width, height, ExtendedColorType::Rgb8)
-            .map_err(|error| format!("the picture was not written: {error}"))?;
-        Ok(file)
+        written(&rgb, width, height, quality)
     }
+}
+
+fn written(rgb: &[u8], width: u32, height: u32, quality: u8) -> Result<Vec<u8>, String> {
+    let mut file = Vec::new();
+    JpegEncoder::new_with_quality(&mut file, quality.clamp(1, 100))
+        .write_image(rgb, width, height, ExtendedColorType::Rgb8)
+        .map_err(|error| format!("the picture was not written: {error}"))?;
+    Ok(file)
+}
+
+/// Pixels of RGBA that cover fully, as a JPEG file.
+pub fn jpeg_of(rgba: &[u8], width: u32, height: u32, quality: u8) -> Result<Vec<u8>, String> {
+    let rgb: Vec<u8> = rgba.chunks(4).flat_map(|pixel| pixel.iter().take(3).copied()).collect();
+    written(&rgb, width, height, quality)
+}
+
+/// Pixels of RGBA, premultiplied, as a PNG file.
+pub fn png_of(rgba: &[u8], width: u32, height: u32) -> Result<Vec<u8>, String> {
+    let size = resvg::tiny_skia::IntSize::from_wh(width, height);
+    let pixels = size.and_then(|size| resvg::tiny_skia::Pixmap::from_vec(rgba.to_vec(), size)).ok_or("the picture has no pixels")?;
+    pixels.encode_png().map_err(|error| format!("the picture was not written: {error}"))
 }
 
 /// One PDF with a page for each drawing, a point of it a point of the PDF.

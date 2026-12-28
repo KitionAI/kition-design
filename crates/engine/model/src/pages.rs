@@ -14,7 +14,16 @@ impl<'a> Edit<'a, '_> {
     }
 
     pub(crate) fn room_for_a_page(&self) -> Result<()> {
-        if self.model.pages.len() >= MAX_PAGES { Err(invalid(format!("the design has {MAX_PAGES} pages, the most there are"))) } else { Ok(()) }
+        self.room_for_another(0)
+    }
+
+    /// The same when `more` were added before it in this transaction.
+    pub(crate) fn room_for_another(&self, more: usize) -> Result<()> {
+        if self.model.pages.len() + more >= MAX_PAGES {
+            Err(invalid(format!("the design has {MAX_PAGES} pages, the most there are")))
+        } else {
+            Ok(())
+        }
     }
 }
 

@@ -1,4 +1,5 @@
-//! What the document makes of the design: `file.properties`, `file.render` and `file.export`.
+//! What the document makes of the design, `file.properties`, `file.render` and `file.export`, and what it reads of
+//! other files, `file.import`.
 
 use std::collections::BTreeSet;
 
@@ -8,7 +9,9 @@ use kition_kit::files::FileParam;
 use kition_kit::kdm::{ObjectId, Origin};
 use kition_kit::outputs::OutputInfo;
 use kition_visual_kdm::{Layer, Page, types};
-use kition_visual_model::params::{bare, named};
+use kition_visual_model::Edit;
+use kition_visual_model::brought::{self, Brought, NewLayer, missing_fonts};
+use kition_visual_model::params::{Params, bare, named};
 use kition_visual_model::read::bounds_of;
 use kition_visual_scene::export::pdf;
 use kition_visual_scene::svg::layers_svg;
@@ -22,10 +25,14 @@ use crate::{VisualDocument, invalid};
 pub const EXPORTS: &[&str] = &["png", "jpg", "svg", "pdf"];
 
 /// The parameters that name files on disk.
-pub const FILES: &[FileParam] = &[FileParam::read("image.add", "path", PICTURE_FILES), FileParam::read("image.set", "path", PICTURE_FILES)];
+pub const FILES: &[FileParam] = &[
+    FileParam::read("file.import", "path", kition_visual_import::FILES),
+    FileParam::read("image.add", "path", PICTURE_FILES),
+    FileParam::read("image.set", "path", PICTURE_FILES),
+];
 
 /// Commands that read their files through what the host lends, so an agent may run them headless.
-pub const SANDBOXED: &[&str] = &["image.add", "image.set"];
+pub const SANDBOXED: &[&str] = &["file.import", "image.add", "image.set"];
 
 /// The longest side of a picture `file.render` answers without `maxSize`.
 const MAX_SIDE: u32 = 4_096;
@@ -49,7 +56,7 @@ fn mime(format: &str) -> &'static str {
 
 /// The pages a range such as `1-3,5` names, by their place from 0, in the order it names them.
 fn range(text: &str, count: usize) -> Result<Vec<usize>, String> {
-    let wrong = || invalid(format!("`pages` is {text:?}: it is a range such as `1-3,5`, and the design has pages 1 to {count}"));
+    let wrong = || invalid(format!("`pages` is {text:?}: it is a range such as `1-3,5`, and there are pages 1 to {count}"));
     let number = |text: &str| text.trim().parse::<usize>().ok().filter(|number| (1..=count).contains(number)).ok_or_else(wrong);
     let mut all = Vec::new();
     for part in text.split(',') {
@@ -106,7 +113,89 @@ fn settings(params: &Value) -> Result<Settings<'_>, String> {
     Ok(Settings { format, scale: number("scale", 0.1, 8.0, 1.0)?, quality: number("quality", 1.0, 100.0, 90.0)? as u8, behind })
 }
 
+/// The name and the bytes of the file that `path` or `base64` gives.
+fn given_file(params: &Value) -> Result<(String, Vec<u8>), String> {
+    let text = |key: &str| {
+        let given = params.get(key).filter(|value| !value.is_null());
+        given.map(|value| value.as_str().ok_or_else(|| invalid(format!("`{key}` must be a string")))).transpose()
+    };
+    let most = kition_visual_import::MOST_BYTES;
+    let check = |size: u64| {
+        if size > most { Err(invalid(format!("the file has {} MB, and {} MB is the most", size >> 20, most >> 20))) } else { Ok(()) }
+    };
+    match (text("path")?, text("base64")?) {
+        (Some(path), None) => {
+            check(kition_kit::host::size(path)?)?;
+            // A file the person granted has a handle in place of its path, which says nothing.
+            let name = if kition_kit::host::is_handle(path) { "" } else { path.rsplit(['/', '\\']).next().unwrap_or(path) };
+            let name = name.rsplit_once('.').map_or(name, |(stem, _)| stem);
+            Ok((name.to_owned(), kition_kit::host::read(path)?))
+        }
+        (None, Some(data)) => {
+            check(data.len() as u64 / 4 * 3)?;
+            Ok((String::new(), STANDARD.decode(data).map_err(|error| invalid(format!("`base64` cannot be read: {error}")))?))
+        }
+        _ => Err(invalid("give the file as `path` or as `base64`")),
+    }
+}
+
+/// The families of the file `file.import` is about to read.
+pub(crate) fn fonts_of_the_file(params: &Value) -> Vec<String> {
+    given_file(params).map(|(_, bytes)| kition_visual_import::want_fonts(&bytes)).unwrap_or_default()
+}
+
 impl VisualDocument {
+    /// `file.import`: what another file holds, in the design as one step.
+    pub(crate) fn import(&mut self, params: &Value, origin: &Origin) -> Result<Value, String> {
+        let given = Params::new(params)?;
+        let own_name = given.given("name").map(|_| given.title("name")).transpose()?;
+        let wanted = given.opt_text("pages")?;
+        let (file_name, bytes) = given_file(params)?;
+        let name = own_name.map_or(file_name, str::to_owned);
+        let name = if name.trim().is_empty() { "Imported".to_owned() } else { name };
+        let pages = |count: usize| wanted.map_or_else(|| Ok((0..count).collect()), |wanted| range(wanted, count));
+        let mut brought = kition_visual_import::read(&name, &bytes, &pages)?;
+        let before = self.shelf.clone();
+        let done = self.keep_pictures(&mut brought).and_then(|damaged| {
+            let (fonts, missing) = (missing_fonts(&brought), brought.missing_images + damaged);
+            let (answer, damage) = self.session_edit(origin, |model, tx| brought::import(&mut Edit { model, tx }, Params::new(params)?, brought))?;
+            Ok((answer, damage, fonts, missing))
+        });
+        let (mut answer, damage, fonts, missing) = done.inspect_err(|_| self.shelf = before)?;
+        self.changed(&damage);
+        if let Some(answer) = answer.as_object_mut() {
+            answer.insert("missingFonts".into(), json!(fonts));
+            answer.insert("missingImages".into(), json!(missing));
+        }
+        Ok(answer)
+    }
+
+    /// Keeps the files of the pictures in `brought`, which name them then. Answers how many could not be read: those
+    /// are left out.
+    fn keep_pictures(&mut self, brought: &mut Brought) -> Result<usize, String> {
+        fn keep(document: &mut VisualDocument, layers: &mut Vec<NewLayer>, damaged: &mut usize) -> Result<(), String> {
+            let mut kept = Vec::with_capacity(layers.len());
+            for mut layer in std::mem::take(layers) {
+                if let Some(bytes) = layer.picture.take() {
+                    let Ok(asset) = document.keep_picture(&bytes)? else {
+                        *damaged += 1;
+                        continue;
+                    };
+                    layer.fields.insert("asset".into(), serde_json::to_value(asset).map_err(invalid)?);
+                }
+                keep(document, &mut layer.layers, damaged)?;
+                kept.push(layer);
+            }
+            *layers = kept;
+            Ok(())
+        }
+        let mut damaged = 0;
+        for page in &mut brought.pages {
+            keep(self, &mut page.layers, &mut damaged)?;
+        }
+        Ok(damaged)
+    }
+
     pub(crate) fn properties(&mut self, params: &Value, origin: &Origin) -> Result<Value, String> {
         if let Some(set) = params.get("set").filter(|set| !set.is_null()) {
             let set = set.as_object().ok_or_else(|| invalid("`set` is { name }"))?;

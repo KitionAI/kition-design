@@ -17,7 +17,7 @@ pub fn fonts_from_package() {
     book();
 }
 
-fn font_use(family: &str, weight: Option<u16>) -> FontUse {
+pub(crate) fn font_use(family: &str, weight: Option<u16>) -> FontUse {
     FontUse { font_family: family.to_owned(), weight, italic: Some(false) }
 }
 

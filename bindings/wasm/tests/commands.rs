@@ -547,7 +547,7 @@ fn words_stay_above_a_band_that_something_stands_on() {
     };
     shape("Floor", 0, 700, 800, 100);
     shape("Bottle", 500, 60, 200, 665);
-    for (name, y, size) in [("Title", 80, 100), ("Price", 560, 110)] {
+    for (name, y, size) in [("Title", 80, 100), ("Price", 540, 110)] {
         let words = json!({ "parent": page, "name": name, "text": name, "fontFamily": "Inter", "fontSize": size, "frame": { "x": 48, "y": y } });
         run(&mut doc, "text.add", words);
     }

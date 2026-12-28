@@ -69,6 +69,11 @@ pub(crate) fn face_for(c: char, family: &str, weight: u16) -> Option<(Found, boo
     found.or(own).or_else(|| book().faces().into_iter().next().map(|face| styled(face, weight))).map(|found| (found, false))
 }
 
+/// The font file `c` is drawn from in text of `family`.
+pub fn face_of(c: char, family: &str, weight: u16) -> Option<&'static Face> {
+    face_for(c, family, weight).map(|(found, _)| found.face)
+}
+
 fn styled(face: &'static Face, weight: u16) -> Found {
     let family = book().find(face.family(), weight, false);
     family.unwrap_or(Found { face, weight: face.weights().map(|(least, most)| weight.clamp(least, most)), embolden: false, slant: false })

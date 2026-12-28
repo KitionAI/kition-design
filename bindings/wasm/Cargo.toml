@@ -17,6 +17,7 @@ workspace = true
 kition-kit = { workspace = true }
 kition-fontbook = { workspace = true }
 kition-visual-check = { workspace = true }
+kition-visual-import = { workspace = true }
 kition-visual-kdm = { workspace = true }
 kition-visual-model = { workspace = true }
 kition-visual-scene = { workspace = true }

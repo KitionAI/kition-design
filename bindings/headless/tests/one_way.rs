@@ -25,7 +25,7 @@ use kition_visual_kit::VisualDocument;
 use serde_json::{Map, Value, json};
 
 /// What an agent writes with.
-const WRITES: [&str; 35] = [
+const WRITES: [&str; 36] = [
     "arrange.align",
     "arrange.distribute",
     "arrange.group",
@@ -37,6 +37,7 @@ const WRITES: [&str; 35] = [
     "edit.redo",
     "edit.replace",
     "edit.undo",
+    "file.import",
     "file.properties",
     "frame.add",
     "frame.set",
@@ -75,6 +76,9 @@ const EDITOR: [(&str, &str); 5] = [
     ("edit.steps", "visual_run"),
 ];
 
+/// A drawing another program made.
+const LOGO: &str = r##"<svg xmlns="http://www.w3.org/2000/svg" width="80" height="40"><circle cx="20" cy="20" r="16" fill="#C8102E"/><rect x="40" y="8" width="36" height="24"/></svg>"##;
+
 struct Folder {
     dir: tempfile::TempDir,
     kits: KitManager,
@@ -88,6 +92,7 @@ impl Folder {
         let program = PathBuf::from(env!("CARGO_BIN_EXE_kition-visual"));
         let kits = KitManager::new(Some(dir.path().to_path_buf()), vec![(definition, Some(program))]);
         std::fs::write(dir.path().join("Photo.png"), photo("#334455")).unwrap();
+        std::fs::write(dir.path().join("Logo.svg"), LOGO).unwrap();
         Folder { dir, kits, designs: std::cell::Cell::new(0) }
     }
 
@@ -247,6 +252,8 @@ fn calls(ids: &BTreeMap<&'static str, Value>) -> Vec<(&'static str, Value)> {
         ("edit.duplicate", json!({ "ids": [id("lone")] })),
         ("edit.find", and(&found, json!({ "backward": true }))),
         ("edit.replace", and(&found, json!({ "replacement": "row", "all": true }))),
+        ("file.import", json!({ "path": "Logo.svg", "name": "New", "pages": "1", "index": 0 })),
+        ("file.import", json!({ "base64": STANDARD.encode(LOGO), "parent": id("page"), "frame": place(40), "index": 1 })),
         ("file.properties", json!({ "set": { "name": "Named" } })),
         ("font.list", json!({ "query": "inter" })),
         ("frame.add", new(layout.clone())),

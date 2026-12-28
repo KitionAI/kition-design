@@ -249,6 +249,7 @@ impl VisualDocument {
             "edit.steps" => self.steps(&params, origin),
             "edit.find" => self.find(&params),
             "file.properties" => self.properties(&params, origin),
+            "file.import" => self.import(&params, origin),
             "file.render" => self.render_view(&params),
             "file.export" => self.export_files(&params),
             "file.inspect" => self.structure(),
@@ -534,7 +535,13 @@ impl KitDocument for VisualDocument {
         fonts::font_families(self.model())
     }
 
-    fn command_fonts(&self, _command: &str, params: &Value) -> Vec<kition_kit::fonts::FontUse> {
+    fn command_fonts(&self, command: &str, params: &Value) -> Vec<kition_kit::fonts::FontUse> {
+        if command == "file.import" {
+            return files::fonts_of_the_file(params)
+                .iter()
+                .flat_map(|family| [400, 700].map(|weight| fonts::font_use(family, Some(weight))))
+                .collect();
+        }
         fonts::command_fonts(self.model(), params)
     }
 

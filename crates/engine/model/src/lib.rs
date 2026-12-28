@@ -15,6 +15,7 @@ pub(crate) use kition_visual_kdm::MAX_DISTANCE;
 pub mod adapt;
 pub mod arrange;
 pub mod brand;
+pub mod brought;
 pub mod catalogue;
 pub mod edit;
 pub mod find;

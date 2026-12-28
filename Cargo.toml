@@ -16,6 +16,7 @@ kition-visual-kdm = { path = "crates/kdm/kdm-model" }
 kition-visual-text = { path = "crates/render/text" }
 kition-visual-scene = { path = "crates/render/scene" }
 kition-visual-model = { path = "crates/engine/model" }
+kition-visual-import = { path = "crates/engine/import" }
 kition-visual-check = { path = "crates/engine/check" }
 
 # kition-sdk, pinned by commit (one revision for every crate of it)
@@ -43,7 +44,9 @@ qrcodegen = "1.8"
 image = { version = "0.25", default-features = false, features = ["jpeg"] }
 krilla = { version = "0.8", default-features = false, features = ["raster-images"] }
 krilla-svg = "0.8"
-resvg = { version = "0.47", default-features = false, features = ["raster-images"] }
+# Pages of PDF files as pixels, for the files that are imported.
+hayro = "0.7"
+resvg = { version = "0.47", default-features = false, features = ["raster-images", "text"] }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"
