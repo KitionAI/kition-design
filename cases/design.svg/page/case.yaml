@@ -1,0 +1,17 @@
+format: 1
+id: design.svg/page
+feature: design.svg
+intent: >-
+  A page of an SVG that gets another size or color has it in the saved file.
+layer: gate
+dimension: conversion
+source:
+  kind: synthetic
+  from: "a drawing written for the test"
+  license: owned
+input: []
+steps:
+  - cargo-test: { package: kition-design-kit, test: svg, filter: a_page_of_an_svg_gets_another_size_and_color }
+expected:
+  - { actual: "out:cargo-test", compare: exit, value: 0 }
+since: "2026-12-28"

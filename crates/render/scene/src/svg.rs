@@ -4,6 +4,7 @@
 use std::fmt::Write as _;
 
 use base64::Engine as _;
+use kition_design_kdm::view::{DEFAULT_FAMILY, Look};
 use kition_design_kdm::{Kind, Layer, Point, Size};
 use kition_kit::kdm::ObjectId;
 use kition_kit::kdm::asset::AssetRef;
@@ -36,15 +37,31 @@ pub enum Behind<'a> {
     Color(&'a Value),
 }
 
+#[derive(Clone, Copy)]
 pub struct Options<'a> {
     pub pictures: Pictures,
     pub blobs: &'a dyn BlobSource,
     /// Every layer's `<g>` has its id in `data-layer`.
     pub marks: bool,
     pub behind: Behind<'a>,
-    /// The words of texts are drawn; without them it is what they are read against.
-    pub words: bool,
+    pub letters: Letters,
+    /// The layers in a frame or a group are left out: see [`layer_around`].
+    pub hole: bool,
 }
+
+/// How the words of a page get into the SVG.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Letters {
+    /// As their outlines: they look the same wherever it is shown.
+    Outlines,
+    /// As words, which another program can write over; they look as the fonts there make them.
+    Words,
+    /// Not at all: what is left is what they are read against.
+    None,
+}
+
+/// What is there in place of the layers of a frame or a group with [`Options::hole`].
+const HOLE: char = '\u{0}';
 
 /// Text in an attribute.
 fn escaped(text: &str) -> String {
@@ -102,6 +119,27 @@ pub fn layer_svg(placed: &Placed<'_>, options: &Options<'_>) -> String {
     open(&mut out, 0.0, 0.0, placed.size);
     inside(&mut out, placed, options);
     out.push_str("</svg>");
+    out
+}
+
+/// What a layer shows in its own box, without its place, its opacity and how it is mixed with what is below it.
+pub fn layer_inside(placed: &Placed<'_>, options: &Options<'_>) -> String {
+    let mut out = String::new();
+    inside(&mut out, placed, options);
+    out
+}
+
+/// The same of a frame or a group, before and after the layers in it.
+pub fn layer_around(placed: &Placed<'_>, options: &Options<'_>) -> (String, String) {
+    let out = layer_inside(placed, &Options { hole: true, ..*options });
+    let (before, after) = out.split_once(HOLE).unwrap_or((&out, ""));
+    (before.to_owned(), after.to_owned())
+}
+
+/// What fills a page, as large as it is.
+pub fn behind_svg(sheet: &Sheet<'_>) -> String {
+    let mut out = String::new();
+    background(&mut out, sheet, Behind::Page);
     out
 }
 
@@ -228,8 +266,10 @@ fn inside(out: &mut String, placed: &Placed<'_>, options: &Options<'_>) {
         }
         Kind::Text => {
             outlines(out, &mut names, &box_of(), fill.as_ref(), line.as_ref(), placed.size);
-            if options.words {
-                words(out, placed);
+            match options.letters {
+                Letters::Outlines => words(out, placed),
+                Letters::Words => written(out, placed),
+                Letters::None => {}
             }
         }
         Kind::Image => {
@@ -257,6 +297,9 @@ fn inside(out: &mut String, placed: &Placed<'_>, options: &Options<'_>) {
 }
 
 fn held(out: &mut String, placed: &Placed<'_>, options: &Options<'_>) {
+    if options.hole {
+        return out.push(HOLE);
+    }
     for layer in &placed.layers {
         draw(out, layer, options);
     }
@@ -401,6 +444,73 @@ fn words(out: &mut String, placed: &Placed<'_>) {
         }
         let _ = write!(out, r#" d="{}"/>"#, run.outline);
     }
+}
+
+/// Words that stay words: a `<text>` with a line of its own for each line there is.
+fn written(out: &mut String, placed: &Placed<'_>) {
+    let (Some(laid), Some(words)) = (&placed.words, &placed.layer.words) else { return };
+    let look = |look: &Look, base: Option<&Look>| {
+        let mut said = String::new();
+        let differs = |of: fn(&Look, &Look) -> bool| base.is_none_or(|base| of(look, base));
+        if differs(|one, other| one.family != other.family) {
+            let family = look.family.replace(['\'', '"', '\\'], "");
+            let more = if family == DEFAULT_FAMILY { String::new() } else { format!(", '{DEFAULT_FAMILY}'") };
+            let _ = write!(said, r#" font-family="'{}'{more}, sans-serif""#, escaped(&family));
+        }
+        if differs(|one, other| one.weight != other.weight) {
+            let _ = write!(said, r#" font-weight="{}""#, look.weight);
+        }
+        if differs(|one, other| one.size != other.size) {
+            let _ = write!(said, r#" font-size="{}""#, num(look.size));
+        }
+        if differs(|one, other| (one.letter_spacing, one.size) != (other.letter_spacing, other.size))
+            && (base.is_some() || look.letter_spacing != 0.0)
+        {
+            let _ = write!(said, r#" letter-spacing="{}""#, num(look.letter_spacing * look.size));
+        }
+        if differs(|one, other| one.color != other.color) {
+            let (ink, opacity) = stored_color(&look.color).map_or_else(|| ("#000000".to_owned(), 1.0), |of| color(&of));
+            let _ = write!(said, r#" fill="{ink}""#);
+            if opacity < 1.0 || base.is_some() {
+                let _ = write!(said, r#" fill-opacity="{}""#, num(opacity));
+            }
+        }
+        said
+    };
+    let letters: Vec<char> = words.text.chars().collect();
+    let (anchor, share) = match words.align.as_str() {
+        "center" => (r#" text-anchor="middle""#, 0.5),
+        "right" => (r#" text-anchor="end""#, 1.0),
+        _ => ("", 0.0),
+    };
+    let top = words_top(placed);
+    let _ = write!(out, r#"<text xml:space="preserve"{anchor}{}>"#, look(&words.look, None));
+    for line in &laid.lines {
+        let end =
+            (line.start..line.end).rev().find(|at| letters.get(*at).is_some_and(|letter| !letter.is_whitespace())).map_or(line.start, |at| at + 1);
+        if end == line.start {
+            continue;
+        }
+        let _ = write!(out, r#"<tspan x="{}" y="{}">"#, num(line.left + line.width * share), num(top + line.baseline));
+        let mut at = line.start;
+        while at < end {
+            let range = words.ranges.iter().find(|range| (range.start..range.end).contains(&at));
+            let next = range
+                .map_or_else(|| words.ranges.iter().map(|range| range.start).filter(|start| *start > at).min().unwrap_or(end), |range| range.end);
+            let next = next.min(end).max(at + 1);
+            let text: String = letters.get(at..next).unwrap_or_default().iter().collect();
+            let own = range.map(|range| look(&range.look, Some(&words.look))).unwrap_or_default();
+            let text = text.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;");
+            if own.is_empty() {
+                out.push_str(&text);
+            } else {
+                let _ = write!(out, "<tspan{own}>{text}</tspan>");
+            }
+            at = next;
+        }
+        out.push_str("</tspan>");
+    }
+    out.push_str("</text>");
 }
 
 fn part(value: Option<&Value>, name: &str) -> f64 {

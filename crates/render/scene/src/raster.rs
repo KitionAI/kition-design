@@ -5,7 +5,7 @@ use kition_kit::session::BlobSource;
 use resvg::{tiny_skia, usvg};
 
 use crate::place::Sheet;
-use crate::svg::{Behind, Options, Pictures, page_svg, reach};
+use crate::svg::{Behind, Letters, Options, Pictures, page_svg, reach};
 
 /// The most pixels a picture has.
 pub const MOST_PIXELS: f64 = 100_000_000.0;
@@ -23,13 +23,13 @@ pub struct Drawing {
 
 impl Drawing {
     pub fn of(sheet: &Sheet<'_>, blobs: &dyn BlobSource, behind: Behind<'_>) -> Result<Self, String> {
-        let svg = page_svg(sheet, &Options { pictures: Pictures::Inline, blobs, marks: false, behind, words: true });
+        let svg = page_svg(sheet, &Options { pictures: Pictures::Inline, blobs, marks: false, behind, letters: Letters::Outlines, hole: false });
         Self::read(&svg, sheet.page.size).map(|drawing| drawing.with_effects(sheet))
     }
 
     /// The page without the words of its texts: what they are read against.
     pub fn without_words(sheet: &Sheet<'_>, blobs: &dyn BlobSource) -> Result<Self, String> {
-        let options = Options { pictures: Pictures::Inline, blobs, marks: false, behind: Behind::Page, words: false };
+        let options = Options { pictures: Pictures::Inline, blobs, marks: false, behind: Behind::Page, letters: Letters::None, hole: false };
         Self::read(&page_svg(sheet, &options), sheet.page.size).map(|drawing| drawing.with_effects(sheet))
     }
 

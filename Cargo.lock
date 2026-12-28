@@ -857,6 +857,7 @@ dependencies = [
  "kition-design-model",
  "kition-design-scene",
  "kition-design-text",
+ "kition-kit",
  "kition-office-core",
  "resvg",
  "serde_json",

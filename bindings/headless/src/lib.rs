@@ -1,4 +1,4 @@
-//! What `kition-design` tells its host about a `.kdesign` file.
+//! What `kition-design` tells its host about its files.
 
 use std::sync::Arc;
 
@@ -13,7 +13,7 @@ pub const MANIFEST: &str = include_str!("../../../kit.json");
 pub const RESOURCES: &str = include_str!("../../../resources.lock.json");
 
 /// Where a `.kdesign` file keeps its design's KDM state (`file.identity`, `file.fork`): it is the
-/// file's content.
+/// file's content. An SVG holds none.
 pub struct DesignFiles;
 
 fn unsupported(error: impl std::fmt::Display) -> RpcError {
@@ -26,6 +26,9 @@ impl EmbeddedKdmState for DesignFiles {
     }
 
     fn kdm_state(&self, bytes: &[u8]) -> Result<Option<Vec<u8>>, RpcError> {
+        if kition_design_kit::is_svg(bytes) {
+            return Ok(None);
+        }
         file::embedded_kdm_state(bytes).map_err(unsupported)
     }
 

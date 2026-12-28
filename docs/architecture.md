@@ -104,6 +104,14 @@ A `.kdesign` file is kition-sdk's container with the KDM state and the pictures.
 be put on a page. A picture is read once when it is added, with limits on its size, and one that is damaged is
 refused. Exports are PNG, JPEG, SVG and PDF, with a page of the design for each page of a PDF.
 
+An SVG is also opened itself (`crates/engine/import/src/native`). Its text is kept, and each layer knows the element
+it was read from. A save is always worked out from the text that was opened and the design as it is now: an element
+that lies elsewhere gets a `transform`, one of another color a `style`, one whose layer is something else is written
+anew, and all other characters stay. So what a design has nothing like is still there, and nobody's change is
+written twice. Nothing of the kit goes into the file. What an SVG does not say of a layer (that it is locked, which
+brand color it has) is in the state the host keeps; when the file is read again, the file is right about all it says,
+and a layer it still has keeps the rest.
+
 `file.import` reads another file into a tree of layers first and then writes that in one transaction, so a drawing
 of thousands of shapes is one step to undo, or nothing at all. An SVG comes apart: outlines are shapes, lines of
 words are texts, a clip is a crop or a frame that cuts. What a design has nothing like (a mask, a filter, a

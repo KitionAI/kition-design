@@ -1,4 +1,5 @@
-//! `kition-design-import`: the files `file.import` reads, as layers of a design.
+//! `kition-design-import`: the files `file.import` reads, as layers of a design, and the SVG files that are opened
+//! themselves and saved as what they were ([`native`]).
 //!
 //! - [`svg`]: shapes, words and pictures, each a layer. What the kit has nothing like (a mask, a filter, a
 //!   pattern) comes as a picture of what it looks like, in its place.
@@ -13,6 +14,7 @@ use kition_design_kdm::{Kind, Point, Size};
 use kition_design_model::brought::{Brought, NewLayer, NewPage};
 use kition_design_scene::Picture;
 
+pub mod native;
 pub mod pdf;
 pub mod svg;
 
@@ -87,12 +89,15 @@ pub fn read(name: &str, bytes: &[u8], pages: &dyn Fn(usize) -> Result<Vec<usize>
     }
 }
 
-fn svg_text(bytes: &[u8]) -> Result<Cow<'_, str>, String> {
+fn text_of(bytes: &[u8]) -> Result<&str, String> {
     if bytes.len() > MOST_SVG {
         return Err(format!("invalid-params: the SVG has {} MB, and {} MB is the most", bytes.len() >> 20, MOST_SVG >> 20));
     }
-    let text = std::str::from_utf8(bytes).map_err(|_| "unsupported-format: the SVG is not UTF-8: save it again")?;
-    Ok(css::plain(text.trim_start_matches('\u{FEFF}')))
+    std::str::from_utf8(bytes).map_err(|_| "unsupported-format: the SVG is not UTF-8: save it again".to_owned())
+}
+
+fn svg_text(bytes: &[u8]) -> Result<Cow<'_, str>, String> {
+    Ok(css::plain(text_of(bytes)?.trim_start_matches('\u{FEFF}')))
 }
 
 /// Has the kit's fonts read that the words of a file need, before it is imported: which of them stay words, and

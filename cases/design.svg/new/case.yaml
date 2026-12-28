@@ -1,0 +1,17 @@
+format: 1
+id: design.svg/new
+feature: design.svg
+intent: >-
+  A new SVG holds pictures, shadows, codes and words as SVG, with nothing of the kit in it, and looks the same when opened again.
+layer: gate
+dimension: conversion
+source:
+  kind: synthetic
+  from: "a drawing written for the test"
+  license: owned
+input: []
+steps:
+  - cargo-test: { package: kition-design-kit, test: svg, filter: a_new_svg_holds_what_a_design_has }
+expected:
+  - { actual: "out:cargo-test", compare: exit, value: 0 }
+since: "2026-12-28"

@@ -47,6 +47,7 @@ export function App({ host, phrase }: { host: HostConnection; phrase: Phrases })
   const { doc, state: design } = session
   const change = session.change.revision
   const readOnly = host.readOnly === true
+  const morePages = byId.get('page.insert')?.enabled !== false
 
   const views = useMemo(() => (doc ? new PageViews(doc) : null), [doc])
   const pictures = useMemo(() => (doc ? new Pictures(doc) : null), [doc])
@@ -93,7 +94,7 @@ export function App({ host, phrase }: { host: HostConnection; phrase: Phrases })
     } satisfies Partial<OpenDesign>
   }, [])
 
-  const openDesign = useMemo<OpenDesign | null>(() => (design && doc && views && pictures ? { design, doc, change, views, pictures, view, ...calls, readOnly, t, phrase } : null), [calls, change, design, doc, phrase, pictures, readOnly, t, view, views])
+  const openDesign = useMemo<OpenDesign | null>(() => (design && doc && views && pictures ? { design, doc, change, views, pictures, view, ...calls, readOnly, morePages, t, phrase } : null), [calls, change, design, doc, morePages, phrase, pictures, readOnly, t, view, views])
   const latest = useRef(openDesign)
   latest.current = openDesign
 

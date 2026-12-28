@@ -221,3 +221,23 @@ async fn a_design_tells_its_identity_and_forks_into_another() {
     assert_eq!(kit.identity("Text.kdesign", LIMIT).await.unwrap_err().reason(), Some("unsupported_format"));
     kit.shutdown(Duration::from_secs(5)).await;
 }
+
+/// A person's SVG in the folder is worked on where it is, and stays an SVG.
+#[tokio::test(flavor = "multi_thread")]
+async fn an_agent_changes_an_svg_in_place() {
+    let folder = Folder::new();
+    let drawing = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"200\" height=\"100\">\n  <!-- the mark -->\n  <rect id=\"Mark\" width=\"80\" height=\"100\" fill=\"#C8102E\"/>\n  <circle id=\"Dot\" cx=\"150\" cy=\"50\" r=\"20\"/>\n</svg>\n";
+    std::fs::write(folder.dir.path().join("Mark.svg"), drawing).unwrap();
+    let read = folder.ok("design_inspect", json!({ "path": "Mark.svg" })).await["details"].clone();
+    let mark = &read["pages"][0]["layers"][0];
+    assert_eq!(mark["name"], "Mark", "{read}");
+    assert_eq!(folder.read("Mark.svg"), drawing.as_bytes(), "reading writes nothing");
+    let steps = json!([{ "command": "layer.set", "params": { "ids": [mark["id"]], "fill": { "color": { "rgb": "#005BBB" } } } }]);
+    folder.run("Mark.svg", steps).await;
+    let text = String::from_utf8(folder.read("Mark.svg")).unwrap();
+    assert!(
+        text.contains("#005BBB") && text.contains("<!-- the mark -->") && text.contains("<circle id=\"Dot\" cx=\"150\" cy=\"50\" r=\"20\"/>"),
+        "{text}"
+    );
+    folder.kits.shutdown().await;
+}

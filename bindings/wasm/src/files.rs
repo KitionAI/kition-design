@@ -12,7 +12,7 @@ use kition_design_model::params::{Params, bare, named};
 use kition_design_model::read::bounds_of;
 use kition_design_scene::export::pdf;
 use kition_design_scene::svg::layers_svg;
-use kition_design_scene::{Behind, Drawing, Options, Pictures, page_svg, sheet};
+use kition_design_scene::{Behind, Drawing, Letters, Options, Pictures, page_svg, sheet};
 use kition_kit::files::FileParam;
 use kition_kit::kdm::{ObjectId, Origin};
 use kition_kit::outputs::OutputInfo;
@@ -177,7 +177,7 @@ impl DesignDocument {
             let mut kept = Vec::with_capacity(layers.len());
             for mut layer in std::mem::take(layers) {
                 if let Some(bytes) = layer.picture.take() {
-                    let Ok(asset) = document.keep_picture(&bytes)? else {
+                    let Ok(asset) = document.shelf.keep(&bytes)? else {
                         *damaged += 1;
                         continue;
                     };
@@ -361,7 +361,7 @@ impl DesignDocument {
     }
 
     fn options<'a>(&'a self, behind: Behind<'a>) -> Options<'a> {
-        Options { pictures: Pictures::Inline, blobs: &self.shelf, marks: false, behind, words: true }
+        Options { pictures: Pictures::Inline, blobs: &self.shelf, marks: false, behind, letters: Letters::Outlines, hole: false }
     }
 
     /// The files `params` ask for, each with its name.

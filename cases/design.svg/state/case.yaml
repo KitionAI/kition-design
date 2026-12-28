@@ -1,0 +1,17 @@
+format: 1
+id: design.svg/state
+feature: design.svg
+intent: >-
+  What an SVG does not say of a layer is kept beside it, and what another program changed in the file wins.
+layer: gate
+dimension: data-safety
+source:
+  kind: synthetic
+  from: "a drawing written for the test"
+  license: owned
+input: []
+steps:
+  - cargo-test: { package: kition-design-kit, test: svg, filter: a_design_kept_of_an_svg_knows_more_than_the_file }
+expected:
+  - { actual: "out:cargo-test", compare: exit, value: 0 }
+since: "2026-12-28"

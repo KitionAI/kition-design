@@ -57,6 +57,10 @@ before.
 | Opens | Creates | Exports |
 | --- | --- | --- |
 | `.kdesign` | `.kdesign` | `.png` `.jpg` `.svg` `.pdf` |
+| `.svg` | | `.png` `.jpg` `.svg` `.pdf` |
+
+An `.svg` stays an `.svg`: it is saved over itself, with only the elements you changed written anew. Unchanged, it is
+the same file. It has one page; a design with more is a `.kdesign` file.
 
 Into an open design, `file.import` brings `.svg` as layers that can be changed, and `.pdf`, `.ai` (saved with its
 PDF), `.png`, `.jpg`, `.webp` and `.gif` as pictures.

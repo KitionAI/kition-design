@@ -1,0 +1,17 @@
+format: 1
+id: design.svg/one-change
+feature: design.svg
+intent: >-
+  A change of one element is written into that element, and every other line stays as it was written.
+layer: gate
+dimension: conversion
+source:
+  kind: synthetic
+  from: "a drawing written for the test"
+  license: owned
+input: []
+steps:
+  - cargo-test: { package: kition-design-kit, test: svg, filter: a_change_of_one_element_leaves_the_others_as_they_are_written }
+expected:
+  - { actual: "out:cargo-test", compare: exit, value: 0 }
+since: "2026-12-28"

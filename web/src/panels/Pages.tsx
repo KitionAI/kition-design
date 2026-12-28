@@ -12,7 +12,7 @@ const SMALL = 56
 
 export function Pages() {
   const openDesign = useDesign()
-  const { design, view, readOnly, t } = openDesign
+  const { design, view, readOnly, morePages, t } = openDesign
   useView((now) => now.page)
   const active = activePage(openDesign)
   return (
@@ -20,7 +20,7 @@ export function Pages() {
       {design.pages.map((page, index) => (
         <PageCard key={page.id} page={page} index={index} active={page.id === active?.id} />
       ))}
-      {readOnly ? null : (
+      {readOnly || !morePages ? null : (
         <div className="design-pages-add">
           {active ? <IconButton icon={ScalingIcon} label={t('page.anotherSize')} onClick={() => view.set({ sizes: { kind: 'adapt', page: active.source ?? active.id } })} data-testid="design-pages-adapt" /> : null}
           <IconButton icon={PlusIcon} label={t('page.new')} onClick={() => view.set({ sizes: { kind: 'insert' } })} data-testid="design-pages-add" />
@@ -31,7 +31,7 @@ export function Pages() {
 }
 
 function PageCard({ page, index, active }: { page: Page; index: number; active: boolean }) {
-  const { design, view, run, readOnly, t } = useDesign()
+  const { design, view, run, readOnly, morePages, t } = useDesign()
   const [text, setText] = useState<string | null>(null)
   const scale = SMALL / Math.max(page.size.width, page.size.height)
   const source = pageOf(design, page.source ?? null)
@@ -67,8 +67,8 @@ function PageCard({ page, index, active }: { page: Page; index: number; active: 
       </div>
       {readOnly ? null : (
         <MenuButton label={page.name} placement="auto" align="end" menuTestId="design-page-menu" trigger={({ open, toggle }) => <IconButton icon={EllipsisIcon} label={t('moreOf', { name: page.name })} size="xs" pressed={open} onClick={toggle} data-testid="design-page-more" />}>
-          <MenuItem icon={ScalingIcon} label={t('page.anotherSize')} onSelect={() => view.set({ sizes: { kind: 'adapt', page: page.source ?? page.id } })} />
-          <MenuItem label={t('duplicate')} onSelect={() => void duplicate()} testId="design-page-duplicate" />
+          <MenuItem icon={ScalingIcon} label={t('page.anotherSize')} disabled={!morePages} onSelect={() => view.set({ sizes: { kind: 'adapt', page: page.source ?? page.id } })} />
+          <MenuItem label={t('duplicate')} disabled={!morePages} onSelect={() => void duplicate()} testId="design-page-duplicate" />
           <MenuItem label={t('rename')} onSelect={() => setText(page.name)} testId="design-page-rename-row" />
           <MenuSeparator />
           <MenuItem label={t('page.before')} disabled={index === 0} onSelect={() => void run('page.move', { id: page.id, index: index - 1 })} testId="design-page-before" />

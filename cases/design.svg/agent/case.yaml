@@ -1,0 +1,17 @@
+format: 1
+id: design.svg/agent
+feature: design.svg
+intent: >-
+  An agent changes an SVG where it lies in the folder, and the file stays an SVG with the rest as it was.
+layer: gate
+dimension: conversion
+source:
+  kind: synthetic
+  from: "a drawing written for the test"
+  license: owned
+input: []
+steps:
+  - cargo-test: { package: kition-design, test: agent, filter: an_agent_changes_an_svg_in_place }
+expected:
+  - { actual: "out:cargo-test", compare: exit, value: 0 }
+since: "2026-12-28"

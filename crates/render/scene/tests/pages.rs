@@ -2,7 +2,7 @@
 #![allow(clippy::unwrap_used, clippy::indexing_slicing, clippy::panic)]
 
 use kition_design_kdm::{DesignModel, create_kdm_state, fields, types};
-use kition_design_scene::{Behind, Drawing, Options, Pictures, page_svg, sheet};
+use kition_design_scene::{Behind, Drawing, Letters, Options, Pictures, page_svg, sheet};
 use kition_kit::kdm::{ActorId, KdmState, ObjectId, Origin};
 use kition_kit::session::MemoryBlobs;
 use serde_json::{Value, json};
@@ -163,7 +163,10 @@ fn the_editor_finds_its_layers_and_an_exported_page_names_none() {
     let model = DesignModel::read(&state);
     let blobs = MemoryBlobs::default();
     let svg = |marks| {
-        page_svg(&sheet(&model.pages[0]), &Options { pictures: Pictures::Inline, blobs: &blobs, marks, behind: Behind::Nothing, words: true })
+        page_svg(
+            &sheet(&model.pages[0]),
+            &Options { pictures: Pictures::Inline, blobs: &blobs, marks, behind: Behind::Nothing, letters: Letters::Outlines, hole: false },
+        )
     };
     assert!(svg(true).contains(r#"data-layer="a""#) && !svg(false).contains("data-layer"));
     assert!(!svg(false).contains("<rect"), "no background");

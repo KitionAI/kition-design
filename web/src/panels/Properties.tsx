@@ -57,7 +57,7 @@ export function Properties({ assets }: { assets: PictureAssets | null }) {
 }
 
 function PageFields({ page }: { page: Page }) {
-  const { design, run, view, t } = useDesign()
+  const { design, run, view, morePages, t } = useDesign()
   const hand = useHand()
   const source = pageOf(design, page.source ?? null)
   const size = (side: 'width' | 'height') => (value: number, final: boolean) => hand.change([{ command: 'page.set', params: { id: page.id, ...page.size, [side]: value } }], final)
@@ -79,9 +79,11 @@ function PageFields({ page }: { page: Page }) {
           testId="design-page-fill"
         />
         {source ? <p className="design-note">{t('page.follows', { name: source.name })}</p> : null}
-        <Button size="sm" variant="secondary" onClick={() => view.set({ sizes: { kind: 'adapt', page: source?.id ?? page.id } })} data-testid="design-another-size">
-          <ScalingIcon size={14} /> {t('page.anotherSize')}
-        </Button>
+        {morePages ? (
+          <Button size="sm" variant="secondary" onClick={() => view.set({ sizes: { kind: 'adapt', page: source?.id ?? page.id } })} data-testid="design-another-size">
+            <ScalingIcon size={14} /> {t('page.anotherSize')}
+          </Button>
+        ) : null}
       </PanelSection>
       <Brand />
     </>

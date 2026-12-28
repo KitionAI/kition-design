@@ -1,6 +1,6 @@
 // The editor on its sample design: node tests/open.mjs [chromium|webkit]. It opens the design, draws its
 // pages, tells how many there are, offers its menus, and passes kition-sdk's shared editor test
-// (`checkCommonEditor`) without a page error. With DESIGN_SHOTS set to a folder it saves a picture there.
+// (`checkCommonEditor`) without a page error; then an SVG, which has one page. With DESIGN_SHOTS set to a folder it saves a picture there.
 import { readFileSync } from 'node:fs'
 import { checkCommonEditor } from '@kition/sdk/dev-host/common-smoke'
 import { withEditor } from './editor.mjs'
@@ -25,4 +25,9 @@ await withEditor(async ({ page, kit, inspect, every, says, step, shot }) => {
   await page.keyboard.press('Escape')
   await says('Escape closes the sizes', () => kit.getByTestId('design-sizes').count(), 0)
   for (const result of await checkCommonEditor(kit, { exports: manifest.exports.length, find: true, zoom: true })) step(result.step, result.ok, result.detail)
+
+  const drawing = '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="100"><rect id="Mark" width="80" height="100" fill="#C8102E"/></svg>'
+  await page.setInputFiles('#file', { name: 'Mark.svg', mimeType: 'image/svg+xml', buffer: Buffer.from(drawing) })
+  await says('an SVG opens as a design', async () => (await inspect()).pages.map((one) => one.layers.map((layer) => layer.name)), [['Mark']])
+  await says('it is offered no more pages', () => kit.getByTestId('design-pages-add').count(), 0)
 })

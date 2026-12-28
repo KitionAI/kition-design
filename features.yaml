@@ -151,6 +151,14 @@ features:
     paths: ["crates/formats/kdesign/**", "crates/kdm/kdm-model/**"]
     cases: [design.file/same-bytes, design.file/round-trip, design.file/carries-pictures, design.file/committed, design.file/conformance-edit, design.file/damaged, design.file/not-a-design, design.file/own-files, design.file/schema, design.file/repaired, design.file/healthy]
     since: "2026-12-27"
+  - id: design.svg
+    title: "An SVG is opened itself and saved as an SVG, with only what changed written into it"
+    dimension: [conversion, data-safety]
+    priority: P0
+    status: has
+    paths: ["crates/engine/import/src/native/**", "crates/engine/import/src/svg.rs"]
+    cases: [design.svg/unchanged, design.svg/one-change, design.svg/structure, design.svg/page, design.svg/new, design.svg/state, design.svg/one-page, design.svg/save-as, design.svg/contract, design.svg/damaged, design.svg/agent]
+    since: "2026-12-28"
   - id: design.platform.document-identity
     title: "A design's file carries its identity, and a fork is another document"
     dimension: [platform]

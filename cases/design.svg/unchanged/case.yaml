@@ -1,0 +1,17 @@
+format: 1
+id: design.svg/unchanged
+feature: design.svg
+intent: >-
+  An SVG that was opened and not changed, or changed and undone, is saved as the same bytes.
+layer: gate
+dimension: data-safety
+source:
+  kind: synthetic
+  from: "a drawing written for the test"
+  license: owned
+input: []
+steps:
+  - cargo-test: { package: kition-design-kit, test: svg, filter: an_svg_nobody_changed_is_saved_as_it_was }
+expected:
+  - { actual: "out:cargo-test", compare: exit, value: 0 }
+since: "2026-12-28"

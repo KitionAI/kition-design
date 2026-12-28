@@ -11,4 +11,4 @@ pub mod svg;
 pub use picture::Picture;
 pub use place::{Placed, Sheet, Spot, sheet, sheets};
 pub use raster::Drawing;
-pub use svg::{Behind, Options, Pictures, layer_svg, page_svg};
+pub use svg::{Behind, Letters, Options, Pictures, layer_svg, page_svg};

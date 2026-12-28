@@ -3,7 +3,8 @@
 The Design kit makes pictures with words in them (`.kdesign`): posters, covers, social posts, banners,
 cards. A design has pages of any size; a page holds texts, shapes, pictures, QR codes and frames that lay
 out what is in them. The same design can be had in other sizes that follow the first, and written out as
-PNG, JPEG, SVG or PDF.
+PNG, JPEG, SVG or PDF. An `.svg` file is opened the same way and stays an SVG: it has one page, and only what you
+change in it is written.
 
 <!-- agent-start -->
 ## Start here

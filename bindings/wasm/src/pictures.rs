@@ -76,6 +76,19 @@ impl Shelf {
         }
     }
 
+    /// Keeps the file of a picture another file held; the inner error says why it cannot be drawn.
+    pub(crate) fn keep(&mut self, bytes: &[u8]) -> Result<Result<AssetRef, String>, String> {
+        let picture = match read(bytes) {
+            Ok(picture) => picture,
+            Err(error) => return Ok(Err(error)),
+        };
+        let asset = AssetRef::of_bytes(bytes, picture.mime);
+        let hash = asset.hash().unwrap_or_default().to_owned();
+        self.check_room(&hash, bytes.len() as u64)?;
+        self.put(&hash, bytes, true);
+        Ok(Ok(asset))
+    }
+
     fn check_room(&self, hash: &str, size: u64) -> Result<(), String> {
         if size > MAX_FILE {
             return Err(invalid(format!("the picture has {} MB, and {} MB is the most: save it smaller", size >> 20, MAX_FILE >> 20)));
@@ -141,19 +154,6 @@ impl DesignDocument {
         self.shelf.check_room(&hash, bytes.len() as u64)?;
         let is_new = self.shelf.put(&hash, &bytes, carried);
         Ok(Some(Taken { asset, size: picture.size(), is_new }))
-    }
-
-    /// Keeps the file of a picture another file held; the inner error says why it cannot be drawn.
-    pub(crate) fn keep_picture(&mut self, bytes: &[u8]) -> Result<Result<AssetRef, String>, String> {
-        let picture = match read(bytes) {
-            Ok(picture) => picture,
-            Err(error) => return Ok(Err(error)),
-        };
-        let asset = AssetRef::of_bytes(bytes, picture.mime);
-        let hash = asset.hash().unwrap_or_default().to_owned();
-        self.shelf.check_room(&hash, bytes.len() as u64)?;
-        self.shelf.put(&hash, bytes, true);
-        Ok(Ok(asset))
     }
 
     /// A picture the host keeps, by its reference; the page has handed its bytes over before.

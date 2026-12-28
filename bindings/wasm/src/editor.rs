@@ -7,7 +7,7 @@ use std::hash::{Hash as _, Hasher as _};
 use kition_design_kdm::types;
 use kition_design_model::params::{bare, named};
 use kition_design_scene::svg::{page_parts, words_top};
-use kition_design_scene::{Behind, Options, Pictures, sheet};
+use kition_design_scene::{Behind, Letters, Options, Pictures, sheet};
 use serde_json::{Map, Value, json};
 
 use crate::DesignDocument;
@@ -26,7 +26,8 @@ impl DesignDocument {
     pub fn page_view(&self, page: &str, known: &Value) -> Result<Value, String> {
         let page = self.model().page(&bare(page)).ok_or_else(|| format!("not-found: there is no page {page}"))?;
         let sheet = sheet(page);
-        let options = Options { pictures: Pictures::Named, blobs: &self.shelf, marks: true, behind: Behind::Page, words: true };
+        let options =
+            Options { pictures: Pictures::Named, blobs: &self.shelf, marks: true, behind: Behind::Page, letters: Letters::Outlines, hole: false };
         let (background, parts) = page_parts(&sheet, &options);
         let (mut layers, mut order) = (Map::new(), Vec::new());
         for (id, svg) in parts {

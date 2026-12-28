@@ -12,6 +12,7 @@ workspace = true
 
 [dependencies]
 kition-office-core = { workspace = true }
+kition-kit = { workspace = true }
 kition-design-kdm = { workspace = true }
 kition-design-model = { workspace = true }
 kition-design-scene = { workspace = true }

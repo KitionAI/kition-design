@@ -1,0 +1,17 @@
+format: 1
+id: design.svg/save-as
+feature: design.svg
+intent: >-
+  An SVG is saved as a design under a .kdesign name, and a design is not saved under an .svg name, which would lose its pages.
+layer: gate
+dimension: conversion
+source:
+  kind: synthetic
+  from: "a drawing written for the test"
+  license: owned
+input: []
+steps:
+  - cargo-test: { package: kition-design-kit, test: svg, filter: an_svg_is_saved_as_a_design_when_asked }
+expected:
+  - { actual: "out:cargo-test", compare: exit, value: 0 }
+since: "2026-12-28"

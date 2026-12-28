@@ -12,6 +12,23 @@ use crate::Edit;
 use crate::params::{Params, Result, invalid, typed};
 use crate::values::frame;
 
+/// The element of a file a layer came from, for a file that is written back in its own format.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Origin {
+    /// The element that is this layer and nothing else; several layers may be of one.
+    pub unit: usize,
+    /// The one outline the layer is, whose fill and stroke are the layer's.
+    pub leaf: Option<usize>,
+    /// The layers in this one have elements of their own in it. Without it the element is one with them.
+    pub holds: bool,
+    /// How opaque the element itself says it is; none when that is said within it.
+    pub opacity: Option<f64>,
+    /// An element around it has a part in its look.
+    pub is_wrapped: bool,
+    /// The elements that hide it.
+    pub hidden: Vec<usize>,
+}
+
 /// A layer another file has.
 #[derive(Clone, Debug, PartialEq)]
 pub struct NewLayer {
@@ -27,11 +44,26 @@ pub struct NewLayer {
     /// The kit has nothing like it, so it came as a picture of what it looks like.
     pub is_drawn: bool,
     pub layers: Vec<NewLayer>,
+    /// Set when the file is opened itself, not imported.
+    pub origin: Option<Origin>,
+    /// The id it gets; a new one without it.
+    pub id: Option<ObjectId>,
 }
 
 impl NewLayer {
     pub fn new(kind: Kind, name: &str, position: Point, size: Size) -> Self {
-        Self { kind, name: name.to_owned(), position, size, fields: Map::new(), picture: None, is_drawn: false, layers: Vec::new() }
+        Self {
+            kind,
+            name: name.to_owned(),
+            position,
+            size,
+            fields: Map::new(),
+            picture: None,
+            is_drawn: false,
+            layers: Vec::new(),
+            origin: None,
+            id: None,
+        }
     }
 
     #[must_use]
@@ -47,7 +79,7 @@ impl NewLayer {
         self.layers.iter().for_each(|layer| layer.each(see));
     }
 
-    fn count(&self) -> usize {
+    pub fn count(&self) -> usize {
         1 + self.layers.iter().map(Self::count).sum::<usize>()
     }
 
@@ -56,7 +88,7 @@ impl NewLayer {
     }
 
     /// The same, `scale` times as large.
-    fn scaled(&mut self, scale: f64) {
+    pub fn scaled(&mut self, scale: f64) {
         self.position = Point { x: self.position.x * scale, y: self.position.y * scale };
         self.size = Size { width: self.size.width * scale, height: self.size.height * scale };
         for (name, value) in &mut self.fields {
@@ -105,7 +137,14 @@ impl Edit<'_, '_> {
         fields.insert("name".into(), json!(title(&layer.name)));
         fields.insert("position".into(), json!({ "x": round(layer.position.x), "y": round(layer.position.y) }));
         fields.insert("size".into(), json!({ "width": round(layer.size.width.max(0.0)), "height": round(layer.size.height.max(0.0)) }));
-        let id = self.add(holder, "layers", types::LAYER, Value::Object(fields), Some(at))?;
+        let id = match &layer.id {
+            Some(id) => {
+                self.tx.create_with_id(types::LAYER, id, fields)?;
+                self.tx.list_insert(holder, "layers", at, id)?;
+                id.clone()
+            }
+            None => self.add(holder, "layers", types::LAYER, Value::Object(fields), Some(at))?,
+        };
         if layer.is_drawn {
             drawn.push(typed(types::LAYER, &id));
         }
@@ -151,6 +190,14 @@ pub fn group(name: &str, mut layers: Vec<NewLayer>) -> NewLayer {
         layer.position = Point { x: layer.position.x - at.x, y: layer.position.y - at.y };
     }
     NewLayer { layers, ..NewLayer::new(Kind::Group, name, at, Size::default()) }
+}
+
+/// Fills the one page of an empty design with what a file holds, which is as large as the page.
+pub fn fill(edit: &mut Edit<'_, '_>, page: &ObjectId, held: &NewPage) -> Result<()> {
+    if let Some(fill) = &held.fill {
+        edit.tx.set(page, "fill", fill.clone())?;
+    }
+    held.layers.iter().enumerate().try_for_each(|(at, layer)| edit.put_new(layer, page, at, &mut Vec::new()).map(drop))
 }
 
 /// Puts what a file holds in the design: as pages of its own, or in what `parent` names.

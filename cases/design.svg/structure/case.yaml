@@ -1,0 +1,17 @@
+format: 1
+id: design.svg/structure
+feature: design.svg
+intent: >-
+  Layers that are added, deleted, moved in the order, grouped and ungrouped are so in the saved SVG, and filters and notes of other programs survive.
+layer: gate
+dimension: conversion
+source:
+  kind: synthetic
+  from: "a drawing written for the test"
+  license: owned
+input: []
+steps:
+  - cargo-test: { package: kition-design-kit, test: svg, filter: layers_are_added_taken_out_and_put_elsewhere_in_an_svg }
+expected:
+  - { actual: "out:cargo-test", compare: exit, value: 0 }
+since: "2026-12-28"

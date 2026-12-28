@@ -27,6 +27,8 @@ export type OpenDesign = {
   /** Begins a value under the hand. */
   live: () => Live
   readOnly: boolean
+  /** Whether the design may have more pages: an SVG has one. */
+  morePages: boolean
   t: Strings
   /** The engine's own names in the person's language. */
   phrase: Phrases

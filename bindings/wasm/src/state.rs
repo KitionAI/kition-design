@@ -12,7 +12,8 @@ use kition_kit::session::{KitSessionDocument, take_file};
 use kition_kit::{KitCommand, KitDocument};
 use serde_json::Value;
 
-use crate::{DesignDocument, check_name};
+use crate::pictures::Shelf;
+use crate::{Base, DesignDocument, Format};
 
 fn check_no_blobs(blobs: &[u8]) -> Result<(), String> {
     if blobs.is_empty() { Ok(()) } else { Err("a design's changes carry no blobs; the bundle must be empty".into()) }
@@ -25,11 +26,19 @@ impl DesignDocument {
 
     /// Opens a design with the KDM state the host stored for it. Without `bytes` that state alone;
     /// with the file of the same design, what the file holds is taken into the state. A state that
-    /// does not open, or is another design's, gives way to the file.
+    /// does not open, or is another design's, gives way to the file. An SVG says of itself what it holds,
+    /// and the state what it does not ([`kition_design_import::native::take`]).
     pub fn open_with_kdm_state(name: &str, bytes: &[u8], snapshot: &[u8], blobs: &[u8]) -> Result<Self, String> {
-        check_name(name)?;
+        let format = Format::of(name)?;
         check_no_blobs(blobs)?;
         let stored = KdmState::load(schema(), snapshot, ActorId::random());
+        if format == Format::Svg {
+            return match stored {
+                Ok(stored) => Self::open_svg(name, bytes, Some(stored)),
+                Err(error) if bytes.is_empty() => Err(format!("the stored KDM state does not open: {error}")),
+                Err(_) => Self::open_svg(name, bytes, None),
+            };
+        }
         let (mut kdm_state, base, assets) = if bytes.is_empty() {
             (stored.map_err(|error| format!("the stored KDM state does not open: {error}"))?, None, Assets::new())
         } else {
@@ -44,7 +53,7 @@ impl DesignDocument {
         };
         file::repair_once(&mut kdm_state)?;
         kdm_state.take_changed();
-        Self::attach(kdm_state, base, assets)
+        Self::attach(kdm_state, Base::Design(base), Shelf::of(assets))
     }
 
     pub fn add_blobs(&mut self, bundle: &[u8]) -> Result<bool, String> {

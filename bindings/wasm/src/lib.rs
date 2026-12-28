@@ -1,13 +1,15 @@
 //! `kition-design-kit`: the Design kit's engine (`kit.design`) on the Kition SDK, engine contract 2.
 //!
-//! A design is a KDM state (`kition-design-kdm`), its `.kdesign` file the content of that state. A
-//! command is one transaction of it (`kition-design-model`). The same document runs in the page as
+//! A design is a KDM state (`kition-design-kdm`), its `.kdesign` file the content of that state. An SVG is
+//! opened as a design too, and saved as the SVG it was (`kition_design_import::native`). A command is
+//! one transaction of the state (`kition-design-model`). The same document runs in the page as
 //! WebAssembly under the kit's editor (`web/`) and headless as `kition-design`.
 
 use std::sync::{Arc, Mutex, PoisonError};
 
+use kition_design_import::native::{self, SvgFile};
 use kition_design_kdm::DesignModel;
-use kition_design_kdm::file::{self, Assets, FileBase};
+use kition_design_kdm::file::{self, FileBase};
 use kition_design_model::find::{self, Query};
 use kition_design_model::params::{Params, bare};
 use kition_design_model::{Edit, catalogue, layers, premises, read};
@@ -27,8 +29,43 @@ mod state;
 pub use files::{EXPORTS, SANDBOXED};
 pub use fonts::fonts_from_package;
 
-/// The file extension a design opens and saves.
+/// The file extension of a design of the kit's own.
 pub const EXTENSION: &str = "kdesign";
+/// The commands that would give a design a second page, which an SVG has not.
+const FOR_PAGES: [&str; 2] = ["page.insert", "page.adapt"];
+
+/// The files that are opened and saved. Each is saved as what it was opened as.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Format {
+    Design,
+    Svg,
+}
+
+impl Format {
+    /// The format a file has by its name.
+    fn of(name: &str) -> Result<Self, String> {
+        let extension = std::path::Path::new(name).extension().map(|extension| extension.to_string_lossy().to_ascii_lowercase());
+        match extension.as_deref() {
+            Some(EXTENSION) => Ok(Self::Design),
+            Some("svg") => Ok(Self::Svg),
+            _ => Err(format!("a design is a .kdesign or an .svg file, not {name:?}")),
+        }
+    }
+}
+
+/// What the file of the design holds, for the next save.
+#[derive(Clone)]
+pub(crate) enum Base {
+    /// A save of its version writes the same bytes.
+    Design(Option<FileBase>),
+    /// The SVG as it was opened: a save writes into it what changed since.
+    Svg(Box<SvgFile>),
+}
+
+/// Whether the bytes are an SVG, which holds nothing of the kit's own.
+pub fn is_svg(bytes: &[u8]) -> bool {
+    native::is_svg(bytes)
+}
 
 /// What `inspect` says of the editor rather than of the design: nothing. What the editor shows and
 /// has selected is the editor's own.
@@ -48,10 +85,10 @@ pub struct DesignDocument {
     session: KitSession<DesignModel>,
     /// The files of its pictures, as far as they are here.
     shelf: pictures::Shelf,
-    /// What the file holds: a save of its version writes the same bytes.
-    base: Option<FileBase>,
-    /// What the last `save` wrote, taken as the base by `mark_saved` once the host has stored it.
-    saving: Mutex<Option<FileBase>>,
+    base: Base,
+    /// What the last `save` wrote, taken as the base by `mark_saved` once the host has stored it. None for an SVG,
+    /// whose changes are always those since it was opened.
+    saving: Mutex<Option<Base>>,
     revision: u64,
     /// Whether the design is what its file holds.
     saved: SavedState,
@@ -71,12 +108,6 @@ struct Searched {
     start: usize,
 }
 
-/// Bytes are opened as a design only under a `.kdesign` name.
-fn check_name(name: &str) -> Result<(), String> {
-    let extension = std::path::Path::new(name).extension().map(|extension| extension.to_string_lossy().to_ascii_lowercase());
-    if extension.as_deref() == Some(EXTENSION) { Ok(()) } else { Err(format!("a design is a .kdesign file, not {name:?}")) }
-}
-
 /// A new design's name: the file's, without its folder and extension.
 fn name_of(file: &str) -> String {
     let stem = std::path::Path::new(file).file_stem().map(|stem| stem.to_string_lossy().chars().take(200).collect::<String>()).unwrap_or_default();
@@ -88,12 +119,12 @@ pub(crate) fn invalid(message: impl std::fmt::Display) -> String {
 }
 
 impl DesignDocument {
-    fn attach(kdm_state: KdmState, base: Option<FileBase>, assets: Assets) -> Result<Self, String> {
+    fn attach(kdm_state: KdmState, base: Base, shelf: pictures::Shelf) -> Result<Self, String> {
         let session = KitSession::from_kdm_state(kdm_state, Box::new(MemoryBlobs::default()))?;
         let saved = SavedState::opened(session.kdm_state());
         Ok(Self {
             session,
-            shelf: pictures::Shelf::of(assets),
+            shelf,
             base,
             saving: Mutex::new(None),
             revision: 0,
@@ -103,6 +134,38 @@ impl DesignDocument {
             outputs: Outputs::default(),
             searched: None,
         })
+    }
+
+    /// Opens an SVG. `stored`: the design the host kept of it, which knows more of its layers than the file says; with
+    /// no `bytes` it is all there is.
+    fn open_svg(name: &str, bytes: &[u8], stored: Option<KdmState>) -> Result<Self, String> {
+        let mut shelf = pictures::Shelf::default();
+        let title = name_of(name);
+        let read =
+            |bytes: &[u8], shelf: &mut pictures::Shelf| native::open(&title, bytes, ActorId::random(), &mut |picture| Ok(shelf.keep(picture)?.ok()));
+        let (state, file) = match stored {
+            Some(stored) if bytes.is_empty() => {
+                let size = DesignModel::read(&stored).pages.first().map(|page| page.size).unwrap_or_default();
+                let (_, file) = read(native::blank(size).as_bytes(), &mut shelf)?;
+                (stored, file)
+            }
+            Some(mut stored) => {
+                let (state, file) = read(bytes, &mut shelf)?;
+                match native::take::take(&stored, &state, &file, &shelf)? {
+                    Some(taken) => {
+                        let file = taken.into(&mut stored)?;
+                        (stored, file)
+                    }
+                    None => (state, file),
+                }
+            }
+            None => read(bytes, &mut shelf)?,
+        };
+        Self::attach(state, Base::Svg(Box::new(file)), shelf)
+    }
+
+    fn is_svg(&self) -> bool {
+        matches!(self.base, Base::Svg(_))
     }
 
     pub fn model(&self) -> &DesignModel {
@@ -149,7 +212,15 @@ impl DesignDocument {
         origin: &Origin,
         work: impl FnOnce(&DesignModel, &mut kition_kit::kdm::Tx<'_>) -> kition_kit::session::Result<T>,
     ) -> Result<(T, Damage), String> {
-        Ok(self.session.execute(origin, work)?)
+        let is_svg = self.is_svg();
+        let checked = |model: &DesignModel, tx: &mut kition_kit::kdm::Tx<'_>| {
+            let done = work(model, tx)?;
+            if is_svg {
+                one_page(tx)?;
+            }
+            Ok(done)
+        };
+        Ok(self.session.execute(origin, checked)?)
     }
 
     /// Runs a command that changes the design, as one step of `origin`. One that adds or changes a layer
@@ -173,14 +244,14 @@ impl DesignDocument {
                 layers::set(edit, given, Some(kition_design_kdm::Kind::Image), Some(&picture.asset))
             }
         };
-        let done = self.session.execute(origin, run);
+        let done = self.session_edit(origin, run);
         let (mut answer, damage) = match done {
             Ok(done) => done,
             Err(error) => {
                 if let Some(picture) = picture.filter(|picture| picture.is_new) {
                     self.shelf.forget(&picture.asset);
                 }
-                return Err(error.into());
+                return Err(error);
             }
         };
         self.changed(&damage);
@@ -330,6 +401,14 @@ impl DesignDocument {
         Ok(())
     }
 
+    /// The design is what its file holds now.
+    fn is_read_again(&mut self) -> bool {
+        *self.saving.get_mut().unwrap_or_else(PoisonError::into_inner) = None;
+        self.saved.took_in(self.session.kdm_state(), true);
+        self.brought = false;
+        true
+    }
+
     /// The first page as pixels, drawn once for each revision and each font that comes.
     fn shown(&self) -> Result<Arc<Shown>, String> {
         let fonts = kition_design_text::fonts::book().faces().len();
@@ -344,6 +423,11 @@ impl DesignDocument {
         *shown = Some(drawn.clone());
         Ok(drawn)
     }
+}
+
+/// Refuses a second page in an SVG.
+fn one_page(tx: &kition_kit::kdm::Tx<'_>) -> kition_kit::session::Result<()> {
+    if tx.list_items(&kition_design_kdm::root_id(), "pages")?.len() > 1 { Err(native::write::ONE_PAGE.into()) } else { Ok(()) }
 }
 
 /// What a gesture started from.
@@ -380,8 +464,12 @@ impl KitDocument for DesignDocument {
     /// An object-model batch leaves a design whose rules hold, as every command does: the repair is
     /// part of the batch's own step.
     fn batch_settler(&self) -> Option<kition_kit::BatchSettler> {
-        Some(Box::new(|tx| {
+        let is_svg = self.is_svg();
+        Some(Box::new(move |tx| {
             kition_design_kdm::validate::repair(tx)?;
+            if is_svg {
+                one_page(tx)?;
+            }
             Ok(())
         }))
     }
@@ -390,22 +478,32 @@ impl KitDocument for DesignDocument {
         self.changed(&Damage::Full);
     }
 
-    /// Opens a `.kdesign` file. Refuses other names, and files that are not designs (`not-design: …`),
-    /// damaged (`damaged: …`) or newer (`newer-version: …`).
+    /// Opens a `.kdesign` file, or an `.svg` file, which stays one. Refuses other names, and files that are
+    /// not designs (`not-design: …`), damaged (`damaged: …`) or newer (`newer-version: …`).
     fn open(name: &str, bytes: &[u8]) -> Result<Self, String> {
-        check_name(name)?;
+        if Format::of(name)? == Format::Svg {
+            return Self::open_svg(name, bytes, None);
+        }
         let opened = file::open_file(bytes, ActorId::random())?;
-        Self::attach(opened.kdm_state, Some(opened.base), opened.assets)
+        Self::attach(opened.kdm_state, Base::Design(Some(opened.base)), pictures::Shelf::of(opened.assets))
     }
 
     /// A new design named after its file, with one white page of this size.
     fn create(name: &str, width: u32, height: u32) -> Result<Self, String> {
+        if Format::of(name) == Ok(Format::Svg) {
+            let size = kition_design_kdm::Size { width: f64::from(width), height: f64::from(height) };
+            return Self::open_svg(name, native::blank(size).as_bytes(), None);
+        }
         let origin = Origin::system("create");
         let state = kition_design_kdm::create_kdm_state(&name_of(name), f64::from(width), f64::from(height), ActorId::random(), &origin)?;
-        Self::attach(state, None, Assets::new())
+        Self::attach(state, Base::Design(None), pictures::Shelf::default())
     }
 
     fn fork_file(bytes: &[u8], _format: &str) -> Result<Vec<u8>, String> {
+        // It says nothing of which document it is.
+        if is_svg(bytes) {
+            return Ok(bytes.to_vec());
+        }
         kition_kit::session::fork_embedded(bytes, kition_design_kdm::schema(), file::embedded_kdm_state, file::replace_kdm_state)
     }
 
@@ -414,6 +512,9 @@ impl KitDocument for DesignDocument {
         format: &str,
         params: &kition_kit::template::InstantiateFormatParams,
     ) -> Result<kition_kit::template::InstantiatedFormat, kition_kit::template::TemplateError> {
+        if is_svg(bytes) {
+            return Ok(kition_kit::template::InstantiatedFormat::unchanged(bytes, format));
+        }
         kition_kit::session::instantiate_embedded(
             bytes,
             format,
@@ -481,28 +582,43 @@ impl KitDocument for DesignDocument {
 
     fn commands(&self) -> Vec<KitCommand> {
         let mut commands = catalogue::commands(self.can_step(true), self.can_step(false));
+        if self.is_svg() {
+            commands.iter_mut().filter(|command| FOR_PAGES.contains(&command.id.as_str())).for_each(|command| command.enabled = false);
+        }
         kition_kit::files::declare(&mut commands, files::FILES);
         commands
     }
 
     /// Asked after every change, so answered without building the command table.
     fn disabled_commands(&self) -> Vec<String> {
-        [("edit.undo", true), ("edit.redo", false)].into_iter().filter(|(_, undo)| !self.can_step(*undo)).map(|(id, _)| id.to_owned()).collect()
+        let steps = [("edit.undo", true), ("edit.redo", false)].into_iter().filter(|(_, undo)| !self.can_step(*undo)).map(|(id, _)| id);
+        steps.chain(FOR_PAGES.into_iter().filter(|_| self.is_svg())).map(str::to_owned).collect()
     }
 
-    /// The design as a `.kdesign` file: its content, no history, with the pictures no host keeps for it.
+    /// The design as the file it was opened as, or as the `.kdesign` file `name` names. That is its content, no
+    /// history, with the pictures no host keeps for it; an SVG is the one that was opened, with what changed in it.
     /// The same design gives the same bytes.
     fn save(&self, name: Option<&str>) -> Result<Vec<u8>, String> {
-        name.map_or(Ok(()), check_name)?;
-        let saved = file::save_package(self.session.kdm_state(), self.base.as_ref(), &self.shelf.carried())?;
-        *self.saving.lock().unwrap_or_else(PoisonError::into_inner) = Some(saved.base);
+        let own = if self.is_svg() { Format::Svg } else { Format::Design };
+        let (bytes, saved) = match (&self.base, name.map_or(Ok(own), Format::of)?) {
+            (Base::Svg(file), Format::Svg) => (file.save(self.model(), &self.shelf)?, None),
+            (Base::Design(_), Format::Svg) => {
+                return Err("unsupported: a design is saved as a .kdesign file; file.export writes an SVG of it".to_owned());
+            }
+            (base, Format::Design) => {
+                let base = if let Base::Design(base) = base { base.as_ref() } else { None };
+                let saved = file::save_package(self.session.kdm_state(), base, &self.shelf.carried())?;
+                (saved.bytes, Some(Base::Design(Some(saved.base))))
+            }
+        };
+        *self.saving.lock().unwrap_or_else(PoisonError::into_inner) = saved;
         self.saved.gave(self.session.kdm_state());
-        Ok(saved.bytes)
+        Ok(bytes)
     }
 
     fn mark_saved(&mut self) {
         if let Some(base) = self.saving.get_mut().unwrap_or_else(PoisonError::into_inner).take() {
-            self.base = Some(base);
+            self.base = base;
         }
         self.saved.saved(self.session.kdm_state());
         self.brought = false;
@@ -557,13 +673,31 @@ impl KitDocument for DesignDocument {
         kition_kit::resources::paths(kition_kit::resources::FONTS, fonts::package_fonts(self.model()))
     }
 
+    /// The words of an SVG are layers as wide as they are, so they are measured when it is opened.
+    fn package_resources_to_open(name: &str, bytes: &[u8]) -> Vec<String> {
+        if Format::of(name) != Ok(Format::Svg) {
+            return Vec::new();
+        }
+        kition_design_import::want_fonts(bytes);
+        kition_kit::resources::paths(kition_kit::resources::FONTS, kition_design_text::fonts::book().wanted())
+    }
+
     fn add_package_resource(path: &str, bytes: Vec<u8>) -> bool {
         kition_kit::resources::file_of(kition_kit::resources::FONTS, path).is_some_and(|file| fonts::add_package_font(file, bytes) > 0)
     }
 
     /// Takes a save of the file from elsewhere into the open design, as one `system` step that is in
-    /// nobody's undo. A file of another design is not taken (`false`).
+    /// nobody's undo. A file of another design is not taken (`false`); an SVG does not say whose it is.
     fn reconcile_reread(&mut self, fresh: &Self) -> Result<bool, String> {
+        if let (Base::Svg(_), Base::Svg(file)) = (&self.base, &fresh.base) {
+            self.shelf.read_again(&fresh.shelf);
+            let taken = native::take::take(self.session.kdm_state(), fresh.session.kdm_state(), file, &self.shelf)?;
+            let Some(taken) = taken else { return Ok(false) };
+            let ((), damage) = self.session.execute(&Origin::system("import"), |_, tx| taken.put(tx))?;
+            self.base = Base::Svg(Box::new(taken.file(self.session.kdm_state())));
+            self.changed(&damage);
+            return Ok(self.is_read_again());
+        }
         if fresh.session.kdm_state().doc_id() != self.session.kdm_state().doc_id() {
             return Ok(false);
         }
@@ -576,11 +710,8 @@ impl KitDocument for DesignDocument {
             self.changed(&damage);
         }
         self.shelf.read_again(&fresh.shelf);
-        self.base.clone_from(&fresh.base);
-        *self.saving.get_mut().unwrap_or_else(PoisonError::into_inner) = None;
-        self.saved.took_in(self.session.kdm_state(), true);
-        self.brought = false;
-        Ok(true)
+        self.base = fresh.base.clone();
+        Ok(self.is_read_again())
     }
 
     /// What an agent's write is refused for when another changed it since the agent read the design.
