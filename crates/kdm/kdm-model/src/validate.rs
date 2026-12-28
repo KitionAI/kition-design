@@ -157,11 +157,11 @@ pub fn larger(field: &str, mut value: Value, scale: f64) -> Value {
 
 /// The layers of `holder` and all in them, each after the one that holds it.
 pub fn layers_in(tx: &Tx<'_>, holder: &ObjectId) -> Vec<ObjectId> {
-    let mut all = Vec::new();
+    let (mut all, mut seen) = (Vec::new(), BTreeSet::new());
     let mut open: Vec<ObjectId> = tx.list_items(holder, "layers").unwrap_or_default();
     open.reverse();
     while let Some(id) = open.pop() {
-        if !tx.exists(&id) || all.contains(&id) {
+        if !tx.exists(&id) || !seen.insert(id.clone()) {
             continue;
         }
         open.extend(tx.list_items(&id, "layers").unwrap_or_default().into_iter().rev());
