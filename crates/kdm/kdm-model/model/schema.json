@@ -113,7 +113,7 @@
       "align": { "values": ["start", "center", "end", "baseline"], "optional": true, "description": "Where the layers are across the direction; `baseline` puts the words of a row on one line." },
       "distribute": { "values": ["start", "center", "end", "spaceBetween"], "optional": true, "description": "Where the layers are along the direction when there is room left." } } },
     "LayerSizing": { "members": {
-      "width": { "values": ["fixed", "hug", "fill"], "optional": true, "description": "Its own, that of what is in it, or the room the frame around it has." },
-      "height": { "values": ["fixed", "hug", "fill"], "optional": true, "description": "Its own, that of what is in it, or the room the frame around it has." } } }
+      "horizontal": { "values": ["fixed", "hug", "fill"], "optional": true, "description": "How wide: its own, that of what is in it, or the room the frame around it has." },
+      "vertical": { "values": ["fixed", "hug", "fill"], "optional": true, "description": "How high: its own, that of what is in it, or the room the frame around it has." } } }
   }
 }

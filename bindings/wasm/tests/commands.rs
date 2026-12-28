@@ -30,7 +30,7 @@ fn a_text_is_as_large_as_its_words_or_breaks_in_its_box() {
     // A height of its own stays, whatever the words are.
     assert_eq!(run(&mut doc, "text.set", json!({ "id": layer, "frame": { "height": 50 } }))["frame"]["height"], 50.0);
     assert_eq!(
-        run(&mut doc, "text.set", json!({ "id": layer, "sizing": { "width": "fixed", "height": "hug" }, "text": "Hi" }))["frame"]["height"],
+        run(&mut doc, "text.set", json!({ "id": layer, "sizing": { "horizontal": "fixed", "vertical": "hug" }, "text": "Hi" }))["frame"]["height"],
         height
     );
 }
@@ -47,7 +47,7 @@ fn a_frame_lays_out_its_layers_and_grows_with_them() {
     run(&mut doc, "edit.delete", json!({ "ids": [made.second] }));
     assert_eq!(frame(&mut doc, &made.card)[3], 64.0 + line);
     run(&mut doc, "frame.set", json!({ "id": made.card, "layout": null }));
-    assert_eq!(get(&mut doc, &made.card)["sizing"]["height"], "hug", "it still holds what is in it");
+    assert_eq!(get(&mut doc, &made.card)["sizing"]["vertical"], "hug", "it still holds what is in it");
 }
 
 #[test]

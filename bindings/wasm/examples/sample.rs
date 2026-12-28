@@ -58,10 +58,10 @@ fn market() -> VisualDocument {
     let facts = id(&run(
         &mut doc,
         "frame.add",
-        json!({ "parent": foot, "name": "时间地点", "sizing": { "width": "fill", "height": "hug" }, "layout": { "direction": "vertical", "gap": 12 } }),
+        json!({ "parent": foot, "name": "时间地点", "sizing": { "horizontal": "fill", "vertical": "hug" }, "layout": { "direction": "vertical", "gap": 12 } }),
     ));
     let white = json!({ "rgb": "#FFFFFF" });
-    let fill = json!({ "width": "fill", "height": "hug" });
+    let fill = json!({ "horizontal": "fill", "vertical": "hug" });
     run(
         &mut doc,
         "text.add",

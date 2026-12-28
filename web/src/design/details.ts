@@ -33,7 +33,7 @@ export type Detail = {
   strokeSwatch?: string
   colorSwatch?: string
   ranges?: Range[]
-  sizing?: { width: string; height: string }
+  sizing?: { horizontal: string; vertical: string }
   corners?: Corners
   clip?: boolean
   layout?: Layout

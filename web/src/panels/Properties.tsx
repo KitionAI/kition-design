@@ -146,13 +146,13 @@ function LayerFields({ details, assets }: { details: readonly Detail[]; assets: 
           <NumberOf label={t('opacity')} details={details} of={(detail) => Math.round((detail.opacity ?? 1) * 100)} min={0} max={100} unit="%" onSet={(value, final) => all({ opacity: value / 100 }, final)} testId="visual-opacity" />
         </div>
         {sized
-          ? (['width', 'height'] as const).map((which) => (
+          ? (['horizontal', 'vertical'] as const).map((which) => (
               <Choose
                 key={which}
                 label={t(`sizing.${which}`)}
                 value={one.sizing?.[which] ?? 'fixed'}
                 choices={[['fixed', t('sizing.fixed')], ...(one.kind === 'text' || one.layout ? [['hug', t('sizing.hug')] as const] : []), ...(holders[0] ? [['fill', t('sizing.fill')] as const] : [])]}
-                onChange={(mode) => all({ sizing: { width: 'fixed', height: 'fixed', ...one.sizing, [which]: mode } }, true)}
+                onChange={(mode) => all({ sizing: { horizontal: 'fixed', vertical: 'fixed', ...one.sizing, [which]: mode } }, true)}
                 testId={`visual-sizing-${which}`}
               />
             ))

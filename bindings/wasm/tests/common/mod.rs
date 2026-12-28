@@ -110,8 +110,7 @@ pub fn poster() -> (VisualDocument, Made) {
             "layout": { "direction": "vertical", "gap": 16, "padding": { "left": 32, "top": 32, "right": 32, "bottom": 32 } },
         }),
     ));
-    let words =
-        |text: &str| json!({ "parent": card, "text": text, "fontFamily": "Inter", "fontSize": 40, "sizing": { "width": "fill", "height": "hug" } });
+    let words = |text: &str| json!({ "parent": card, "text": text, "fontFamily": "Inter", "fontSize": 40, "sizing": { "horizontal": "fill", "vertical": "hug" } });
     let first = id(&run(&mut doc, "text.add", words("Saturday, 10 to 18")));
     let second = id(&run(&mut doc, "text.add", words("Old harbour")));
     (doc, Made { page, red, heading, title, card, first, second, photo })

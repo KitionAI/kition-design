@@ -204,7 +204,7 @@ fn calls(ids: &BTreeMap<&'static str, Value>) -> Vec<(&'static str, Value)> {
         "stroke": { "color": color, "width": 2, "dash": "dash", "penAlign": "inside" },
         "strokeSwatch": id("red"),
         "effects": { "shadow": { "color": color, "blur": 6, "distance": 3, "angle": 90 } },
-        "sizing": { "width": "fixed", "height": "fixed" },
+        "sizing": { "horizontal": "fixed", "vertical": "fixed" },
         "ignoredChecks": ["visual.outside-page"]
     });
     let new = |more: Value| and(&and(&look, json!({ "parent": id("page"), "index": 1, "name": "New", "frame": place(40) })), more);

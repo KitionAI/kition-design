@@ -90,7 +90,7 @@ People see these on a phone, about 390 wide: on a page 1080 wide, words under 34
   stretched; `focus` says what stays in sight, `geometry` cuts it to an outline such as an ellipse.
 - **QR code**: `code.add`; at least 120 wide on a page of 1080, and nothing on it.
 - **Frame**: a box with a look of its own. `layout` puts its layers in a row or a column. In one, `sizing`
-  `{"width": "fill"}` takes the room that is left, and `hug` is as large as what is in it.
+  `{"horizontal": "fill"}` takes the room that is left, and `hug` is as large as what is in it.
 - **Group**: `arrange.group` puts layers together that move as one.
 
 A `fill` is `{"color": …}`, `{"gradient": {"angle": 90, "stops": [{"position": 0, "color": …}, …]}}` or
@@ -123,8 +123,8 @@ visual_create {"path": "Talk.kvisual", "size": {"width": 1080, "height": 1440}}
 visual_run {"path": "Talk.kvisual", "steps": [
   {"command": "page.set", "params": {"id": "page:page", "fill": {"color": {"rgb": "#14213D"}}}},
   {"command": "frame.add", "params": {"parent": "page:page", "name": "Words", "frame": {"x": 90, "y": 120, "width": 900}, "layout": {"direction": "vertical", "gap": 48}}, "as": "words"},
-  {"command": "text.add", "params": {"parent": "$words", "text": "Design for\nbusy people", "fontFamily": "Bricolage Grotesque", "fontWeight": 700, "fontSize": 160, "lineSpacing": 1.05, "color": {"rgb": "#FFFFFF"}, "sizing": {"width": "fill"}}},
-  {"command": "text.add", "params": {"parent": "$words", "text": "A talk in three parts, Thursday at 19:00", "fontFamily": "Inter", "fontSize": 48, "color": {"rgb": "#FCA311"}, "sizing": {"width": "fill"}}},
+  {"command": "text.add", "params": {"parent": "$words", "text": "Design for\nbusy people", "fontFamily": "Bricolage Grotesque", "fontWeight": 700, "fontSize": 160, "lineSpacing": 1.05, "color": {"rgb": "#FFFFFF"}, "sizing": {"horizontal": "fill"}}},
+  {"command": "text.add", "params": {"parent": "$words", "text": "A talk in three parts, Thursday at 19:00", "fontFamily": "Inter", "fontSize": 48, "color": {"rgb": "#FCA311"}, "sizing": {"horizontal": "fill"}}},
   {"command": "shape.add", "params": {"parent": "page:page", "geometry": {"preset": "ellipse"}, "fill": {"color": {"rgb": "#FCA311"}}, "frame": {"x": 190, "y": 720, "width": 700, "height": 600}}},
   {"command": "page.adapt", "params": {"id": "page:page", "width": 1080, "height": 1080, "name": "Square"}, "as": "square"},
   {"command": "page.adapt", "params": {"id": "page:page", "width": 1200, "height": 630, "name": "Link"}}

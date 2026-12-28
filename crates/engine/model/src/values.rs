@@ -243,9 +243,9 @@ fn numbers<const N: usize>(given: &Params<'_>, key: &'static str, names: [&'stat
 
 pub fn sizing(given: &Params<'_>) -> Result<Option<Value>> {
     let Some(sizing) = given.object("sizing")? else { return Ok(None) };
-    sizing.only(&["width", "height"])?;
+    sizing.only(&["horizontal", "vertical"])?;
     let side = |side: &str| -> Result<&str> { Ok(sizing.word(side, &SIZINGS)?.unwrap_or("fixed")) };
-    Ok(Some(json!({ "width": side("width")?, "height": side("height")? })))
+    Ok(Some(json!({ "horizontal": side("horizontal")?, "vertical": side("vertical")? })))
 }
 
 fn layout(given: &Params<'_>) -> Result<Option<Value>> {

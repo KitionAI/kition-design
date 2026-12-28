@@ -185,8 +185,8 @@ fn common(new: bool) -> Value {
         "effects": or_null(shared("office.Effects", "`{shadow: {color, blur, distance, angle}}`, `innerShadow`, `glow: {color, size}` or `softEdge`")),
         "sizing": described(
             object(json!({
-                "width": choice(&SIZINGS, "`hug`: as wide as what is in it; `fill`: all the room a frame with a layout has"),
-                "height": choice(&SIZINGS, "The same for its height"),
+                "horizontal": choice(&SIZINGS, "`hug`: as wide as what is in it; `fill`: all the room a frame with a layout has"),
+                "vertical": choice(&SIZINGS, "The same for how high it is"),
             })),
             "Whether each side is that of `frame` (`fixed`) or follows from what is in it or around it",
         ),

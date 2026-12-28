@@ -58,7 +58,7 @@ fn pixel(state: &KdmState, x: f64, y: f64) -> [u8; 4] {
 fn a_row_shares_the_room_that_is_left() {
     let row =
         json!({ "layout": { "direction": "horizontal", "gap": 10, "padding": { "left": 5, "right": 5, "top": 5, "bottom": 5 }, "align": "center" } });
-    let fill = json!({ "sizing": { "width": "fill", "height": "fixed" } });
+    let fill = json!({ "sizing": { "horizontal": "fill", "vertical": "fixed" } });
     let state = page(&[
         ("page", "row", boxed("frame", [0.0, 0.0, 100.0, 50.0], row)),
         ("row", "a", boxed("shape", [9.0, 9.0, 20.0, 10.0], json!({}))),
@@ -73,13 +73,13 @@ fn a_row_shares_the_room_that_is_left() {
 
 #[test]
 fn a_frame_hugs_a_column_in_a_row_and_hidden_layers_take_no_room() {
-    let layout = |direction: &str| json!({ "layout": { "direction": direction, "gap": 4, "distribute": "spaceBetween" }, "sizing": { "width": "hug", "height": "hug" } });
+    let layout = |direction: &str| json!({ "layout": { "direction": direction, "gap": 4, "distribute": "spaceBetween" }, "sizing": { "horizontal": "hug", "vertical": "hug" } });
     let state = page(&[
         ("page", "row", boxed("frame", [0.0, 0.0, 1.0, 1.0], layout("horizontal"))),
         ("row", "column", boxed("frame", [0.0, 0.0, 1.0, 1.0], layout("vertical"))),
         ("column", "a", boxed("shape", [0.0, 0.0, 20.0, 10.0], json!({}))),
         ("column", "gone", boxed("shape", [0.0, 0.0, 90.0, 90.0], json!({ "hidden": true }))),
-        ("column", "b", boxed("shape", [0.0, 0.0, 5.0, 10.0], json!({ "sizing": { "width": "fill", "height": "fixed" } }))),
+        ("column", "b", boxed("shape", [0.0, 0.0, 5.0, 10.0], json!({ "sizing": { "horizontal": "fill", "vertical": "fixed" } }))),
         ("row", "c", boxed("shape", [0.0, 0.0, 10.0, 10.0], json!({}))),
     ]);
     let all: std::collections::BTreeMap<String, [f64; 4]> = frames(&state).into_iter().collect();

@@ -405,7 +405,7 @@ impl Reader<'_> {
             focus: all.get("focus").map_or(Point { x: 0.5, y: 0.5 }, |focus| Point { x: member(Some(focus), "x"), y: member(Some(focus), "y") }),
             content: word(all.get("text").filter(|_| kind == Kind::Code)).unwrap_or_default(),
             layout: all.get("layout").map(layout),
-            sizing: ["width", "height"].map(|side| sizing(all.get("sizing").and_then(|sizing| sizing.get(side)))),
+            sizing: ["horizontal", "vertical"].map(|side| sizing(all.get("sizing").and_then(|sizing| sizing.get(side)))),
             clip: flag("clip"),
             ignored: all.get("ignoredChecks").and_then(Value::as_array).into_iter().flatten().filter_map(|code| word(Some(code))).collect(),
             source: own.get("source").and_then(Value::as_str).map(ObjectId::from_string),

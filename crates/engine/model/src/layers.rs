@@ -132,19 +132,19 @@ fn add(edit: &mut Edit<'_, '_>, given: Params<'_>, made: Made) -> Result<Value> 
         return Err(places_itself(&parent, "leave `frame.x` and `frame.y` out"));
     }
     let given_sizing = fields.iter().find(|(name, _)| *name == "sizing").map(|(_, value)| value.clone());
-    let mut sizing = given_sizing.clone().unwrap_or_else(|| json!({ "width": "fixed", "height": "fixed" }));
+    let mut sizing = given_sizing.clone().unwrap_or_else(|| json!({ "horizontal": "fixed", "vertical": "fixed" }));
     let measured =
         made.kind == Kind::Text || made.kind == Kind::Frame && fields.iter().any(|(name, _)| *name == "layout") || made.kind == Kind::Group;
-    let mut side = |side: &str, known: Option<f64>| -> Result<f64> {
+    let mut side = |side: &str, direction: &str, known: Option<f64>| -> Result<f64> {
         if let Some(known) = known {
             return Ok(known);
         }
-        let way = sizing.get(side).and_then(Value::as_str).unwrap_or("fixed").to_owned();
+        let way = sizing.get(direction).and_then(Value::as_str).unwrap_or("fixed").to_owned();
         match way.as_str() {
             // Its own words or layers say how large it is.
             "fixed" if measured && given_sizing.is_none() => {
                 if let Some(sizing) = sizing.as_object_mut() {
-                    sizing.insert(side.to_owned(), json!("hug"));
+                    sizing.insert(direction.to_owned(), json!("hug"));
                 }
             }
             "hug" if measured => {}
@@ -159,7 +159,7 @@ fn add(edit: &mut Edit<'_, '_>, given: Params<'_>, made: Made) -> Result<Value> 
         Ok(0.0)
     };
     let [width, height] = made.size;
-    let (width, height) = (side("width", frame.width.or(width))?, side("height", frame.height.or(height))?);
+    let (width, height) = (side("width", "horizontal", frame.width.or(width))?, side("height", "vertical", frame.height.or(height))?);
     let name = match given.given("name") {
         Some(_) => given.title("name")?.to_owned(),
         None => made.name,
@@ -172,7 +172,7 @@ fn add(edit: &mut Edit<'_, '_>, given: Params<'_>, made: Made) -> Result<Value> 
     });
     if let Some(object) = value.as_object_mut() {
         object.extend(fields.into_iter().chain(made.more).map(|(name, value)| (name.to_owned(), value)));
-        if sizing != json!({ "width": "fixed", "height": "fixed" }) {
+        if sizing != json!({ "horizontal": "fixed", "vertical": "fixed" }) {
             object.insert("sizing".into(), sizing);
         }
     }
@@ -317,7 +317,7 @@ fn boxed(edit: &Edit<'_, '_>, page: &Page, layer: &Layer, frame: Frame, fields: 
                 Sizing::Fill => "fill",
             };
             let [width, height] = layer.sizing;
-            all.push(("sizing", json!({ "width": side(frame.width, width), "height": side(frame.height, height) })));
+            all.push(("sizing", json!({ "horizontal": side(frame.width, width), "vertical": side(frame.height, height) })));
         }
     }
     Ok(all)
