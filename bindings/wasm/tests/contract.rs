@@ -155,12 +155,12 @@ fn a_batch_leaves_a_design_whose_rules_hold() {
     let title = kition_visual_model::params::bare(&made.title);
     doc.session_mut()
         .execute(&Origin::agent("agent:test"), |_, tx| {
-            tx.set(&title, "opacity", json!(7))?;
+            tx.set(&title, "position", json!({ "x": 9e9, "y": 0 }))?;
             settle(tx).map_err(kition_kit::session::KitError::new)
         })
         .unwrap();
     doc.batch_applied();
     let bytes = doc.save(None).unwrap();
-    assert!(doc.model().layer(&title).unwrap().1.opacity <= 1.0);
+    assert_eq!(doc.model().layer(&title).unwrap().1.position.x, kition_visual_kdm::MAX_DISTANCE);
     assert!(!kition_visual_kdm::file::open_file(&bytes, kition_kit::kdm::ActorId::random()).unwrap().repaired);
 }

@@ -142,10 +142,11 @@ fn a_picture_covers_its_box_about_its_focus() {
         let state = page(&[("page", "a", boxed("image", [0.0, 0.0, 100.0, 100.0], image))]);
         let model = DesignModel::read(&state);
         let drawing = Drawing::of(&sheet(&model.pages[0]), &blobs, Behind::Page).unwrap();
-        let rgba = drawing.rgba(2.0, 50.0, 1.0, 1, 1).unwrap();
+        // The middle of the pixel that is seen: between two of them one goes over into the other.
+        let rgba = drawing.rgba(50.0, 50.0, 1.0, 1, 1).unwrap();
         (rgba[0], rgba[2])
     };
-    assert!(at(0.0).0 > 250 && at(1.0).1 > 200, "{:?} {:?}", at(0.0), at(1.0));
+    assert!(at(0.0) == (255, 0) && at(1.0) == (0, 255), "{:?} {:?}", at(0.0), at(1.0));
 }
 
 fn resvg_png(width: u32, height: u32, pixels: &[[u8; 4]]) -> Vec<u8> {

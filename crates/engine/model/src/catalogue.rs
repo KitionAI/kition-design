@@ -798,14 +798,27 @@ fn brand() -> Vec<KitCommand> {
     ]
 }
 
+/// The fields of a layer as they are read: each in the form the set commands take it, but never `null`.
+fn told_of_a_layer() -> Value {
+    let kinds = [Kind::Frame, Kind::Group, Kind::Shape, Kind::Text, Kind::Image, Kind::Code];
+    let taken = kinds.into_iter().map(own).fold(common(false), joined);
+    let more = json!({
+        "text": text("The words of a text, or what a QR code says"),
+        "asset": shared("kdm.AssetRef", "The file of a picture"),
+        "source": text("The layer it follows, on a page made by page.adapt (`layer:…`)"),
+    });
+    let mut told = Map::new();
+    for (name, node) in joined(taken, more).as_object_mut().into_iter().flatten() {
+        let value = node.get("oneOf").and_then(|either| either.get(0)).cloned();
+        told.insert(name.clone(), value.unwrap_or_else(|| node.take()));
+    }
+    Value::Object(told)
+}
+
 fn reads() -> Vec<KitCommand> {
     let any = |description: &str| json!({ "type": "object", "description": description, "additionalProperties": true });
     let many = |description: &str| need(with(node("array", description), &[("items", json!({ "type": "object", "additionalProperties": true }))]));
-    let mut layer = Map::new();
-    let is = "As the set commands take it; left out where the layer does not say it itself";
-    for name in kition_visual_kdm::view::LAYER_FIELDS.iter().filter(|name| !["position", "size", "kind", "name"].contains(*name)) {
-        layer.insert((*name).to_owned(), json!({ "description": is }));
-    }
+    let layer = told_of_a_layer();
     let told = json!({
         "id": need(text("The layer")),
         "kind": need(text("frame, group, shape, text, image or code")),
@@ -836,9 +849,9 @@ fn reads() -> Vec<KitCommand> {
             read(
                 "layer.get",
                 "Read layer",
-                "Answers all that one layer says of itself, and what it is drawn with when its brand, its text style and the layer it follows are taken in.",
+                "Answers all that one layer says of itself, as the set commands take it and without what it does not say, and what it is drawn with when its brand, its text style and the layer it follows are taken in.",
                 json!({ "id": need(text("The layer (`layer:…`)")) }),
-                joined(told, Value::Object(layer)),
+                joined(told, layer),
             ),
             "id",
             LAYER,

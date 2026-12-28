@@ -120,7 +120,7 @@ fn layers_move_between_frames_and_stay_where_they_are() {
     assert_eq!(get(&mut doc, &made.title)["rotation"], 30.0);
     let order: Vec<String> =
         doc.inspect().unwrap()["pages"][0]["layers"].as_array().unwrap().iter().map(|layer| layer["id"].as_str().unwrap().to_owned()).collect();
-    assert_eq!(order, [made.photo.clone(), made.card.clone(), made.title.clone()]);
+    assert_eq!(order, [made.photo.clone(), made.title.clone(), made.card.clone()], "what was in the group is where the group was");
     run(&mut doc, "arrange.bringToFront", json!({ "ids": [made.photo] }));
     assert_eq!(doc.inspect().unwrap()["pages"][0]["layers"][2]["id"], made.photo.as_str());
     assert!(refused(&mut doc, "layer.move", json!({ "ids": [made.card], "parent": made.card })).contains("itself"));
@@ -362,9 +362,14 @@ fn a_value_under_the_hand_is_taken_back_alone() {
     let page = page(&doc);
     let shape = json!({ "parent": page, "frame": { "x": 0, "y": 0, "width": 40, "height": 40 }, "fill": red() });
     let id = id(&run(&mut doc, "shape.add", shape));
+    // Another value each time, so that each is a step of its own.
+    let mut opacity = 1.0;
     kition_kit::testing::check_take_back(
         &mut doc,
-        |doc| doc.execute("shape.set", json!({ "id": id, "opacity": 0.5 })).map(|_| ()),
+        |doc| {
+            opacity /= 2.0;
+            doc.execute("shape.set", json!({ "id": id, "opacity": opacity })).map(|_| ())
+        },
         |doc| doc.execute("layer.set", json!({ "ids": [id], "frame": { "x": 60 } })).map(|_| ()),
     )
     .unwrap();

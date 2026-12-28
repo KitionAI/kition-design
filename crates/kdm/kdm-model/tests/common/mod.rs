@@ -71,7 +71,7 @@ pub fn design() -> KdmState {
             "layers",
             types::LAYER,
             "title-2",
-            json!({ "kind": "text", "name": "text", "source": "title", "position": { "x": 80, "y": 200 }, "sourceScale": 1.5 }),
+            json!({ "kind": "text", "name": "text", "source": "title", "position": { "x": 80, "y": 200 }, "size": { "width": 1380, "height": 360 }, "sourceScale": 1.5 }),
         );
     });
     state

@@ -21,7 +21,7 @@ fn a_page_of_another_size_follows_until_it_says_otherwise() {
     let mut state = design();
     let title = |state: &_| DesignModel::read(state).layer(&id("title-2")).unwrap().1.clone();
     let held = title(&state);
-    assert_eq!((held.position, held.size), (Point { x: 80.0, y: 200.0 }, Size { width: 920.0, height: 240.0 }));
+    assert_eq!((held.position, held.size), (Point { x: 80.0, y: 200.0 }, Size { width: 1380.0, height: 360.0 }));
     write(&mut state, |tx| {
         tx.set(&id("title"), "text", json!("New words")).unwrap();
         tx.set(&id("title"), "size", json!({ "width": 500, "height": 100 })).unwrap();
@@ -30,7 +30,8 @@ fn a_page_of_another_size_follows_until_it_says_otherwise() {
     });
     let held = title(&state);
     let words = held.words.as_ref().unwrap();
-    assert_eq!((words.text.as_str(), held.size.width, held.hidden), ("New words", 500.0, false));
+    // Its box is its own; so is whether it is hidden.
+    assert_eq!((words.text.as_str(), held.size.width, held.hidden), ("New words", 1380.0, false));
     assert_eq!(words.look.color, json!({ "rgb": "#0000FF" }));
     // A color of its own takes the place of the brand color it followed.
     write(&mut state, |tx| tx.set(&id("title-2"), "color", json!({ "rgb": "#00FF00" })).unwrap());
