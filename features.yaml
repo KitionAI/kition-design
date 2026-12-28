@@ -45,6 +45,15 @@ features:
     paths: ["crates/render/text/**"]
     cases: [visual.text/as-large-as-words, visual.text/parts-cleared, visual.text/ideographs, visual.text/long-word, visual.text/right-to-left, visual.text/aligned, visual.text/line-height, visual.text/baseline, visual.text/letters-apart, visual.text/measured-box, visual.text/fonts-named]
     since: "2026-12-27"
+  - id: visual.find
+    title: "Words are found on every page, and others put in their place without changing anything else"
+    dimension: [function, ai]
+    priority: P0
+    status: has
+    commands: [edit.find, edit.replace]
+    paths: ["crates/engine/model/src/find.rs"]
+    cases: [visual.find/next, visual.find/everywhere]
+    since: "2026-12-28"
   - id: visual.pictures
     title: "A picture keeps its file and its proportions, and is cut and seen through"
     dimension: [function, fidelity]
@@ -88,7 +97,7 @@ features:
     status: has
     commands: [page.adapt]
     paths: ["crates/engine/model/src/**", "crates/kdm/kdm-model/src/**"]
-    cases: [visual.sizes/follows, visual.sizes/margins, visual.sizes/own-values, visual.sizes/background, visual.sizes/areas, visual.sizes/beside, visual.sizes/cut-off, visual.sizes/some-layers]
+    cases: [visual.sizes/follows, visual.sizes/margins, visual.sizes/own-values, visual.sizes/background, visual.sizes/areas, visual.sizes/beside, visual.sizes/cut-off, visual.sizes/on-a-band, visual.sizes/some-layers]
     since: "2026-12-27"
   - id: visual.picture
     title: "A design is drawn as it is exported"

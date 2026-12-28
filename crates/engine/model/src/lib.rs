@@ -17,6 +17,7 @@ pub mod arrange;
 pub mod brand;
 pub mod catalogue;
 pub mod edit;
+pub mod find;
 pub mod layers;
 pub mod pages;
 pub mod params;
@@ -69,6 +70,7 @@ pub fn run(model: &DesignModel, tx: &mut Tx<'_>, command: &str, params: &Value) 
         "style.rename" => brand::rename(edit, given, kition_visual_kdm::types::TEXT_STYLE),
         "edit.delete" => edit::delete(edit, given),
         "edit.duplicate" => edit::duplicate(edit, given),
+        "edit.replace" => find::replace(edit, given, None),
         _ => Err(invalid(format!("{command} is not a command that changes a design"))),
     }
 }

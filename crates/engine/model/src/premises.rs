@@ -9,8 +9,9 @@ use kition_visual_kdm::validate::FOLLOWED;
 use kition_visual_kdm::{DesignModel, Kind, Layer, root_id, types};
 use serde_json::Value;
 
+use crate::find::{Query, matches};
 use crate::pages::first_of;
-use crate::params::{bare, named, typed};
+use crate::params::{Params, bare, named, typed};
 
 /// Parameters that point at something the command does not change: it has to be there, no more.
 const POINTS_AT: [&str; 5] = ["parent", "fillSwatch", "strokeSwatch", "colorSwatch", "textStyle"];
@@ -56,6 +57,13 @@ pub fn under(model: &DesignModel, command: &str, params: &Value) -> Under {
                 }
                 drawn(typed(types::PAGE, &page.id), &page.layers, &mut under);
                 return under;
+            }
+        }
+        // The words that are replaced are those that were found.
+        "edit.replace" => {
+            if let Ok(query) = Params::new(params).and_then(|given| Query::of(&given)) {
+                let texts: BTreeSet<ObjectId> = matches(model, &query).into_iter().map(|one| one.id).collect();
+                premises.extend(texts.iter().map(|id| on(types::LAYER, id, &["text", "ranges"])));
             }
         }
         // What is in them goes, comes along or gets larger with them.

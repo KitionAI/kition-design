@@ -24,5 +24,5 @@ await withEditor(async ({ page, kit, inspect, every, says, step, shot }) => {
   await shot('another-size')
   await page.keyboard.press('Escape')
   await says('Escape closes the sizes', () => kit.getByTestId('visual-sizes').count(), 0)
-  for (const result of await checkCommonEditor(kit, { exports: manifest.exports.length, zoom: true })) step(result.step, result.ok, result.detail)
+  for (const result of await checkCommonEditor(kit, { exports: manifest.exports.length, find: true, zoom: true })) step(result.step, result.ok, result.detail)
 })

@@ -480,3 +480,82 @@ fn another_size_may_have_only_some_layers() {
     let error = refused(&mut doc, "page.adapt", json!({ "id": page, "width": 100, "height": 100, "ids": ["layer:none"] }));
     assert!(error.starts_with("invalid-params") && error.contains("layer:none"), "{error}");
 }
+
+#[test]
+fn words_are_found_one_after_the_other_on_every_page() {
+    let (mut doc, made) = poster();
+    let page = id(&run(&mut doc, "page.adapt", json!({ "id": made.page, "width": 1080, "height": 1080 })));
+    let more = id(&run(&mut doc, "text.add", json!({ "parent": page, "text": "Market day, market hall", "fontFamily": "Inter", "fontSize": 40 })));
+    let mut find = |params: serde_json::Value| {
+        let found = run(&mut doc, "edit.find", params);
+        (found["count"].as_u64().unwrap(), found["current"].as_u64().unwrap(), found["id"].as_str().map(str::to_owned), found["start"].as_u64())
+    };
+    let any = || json!({ "text": "market" });
+    // The heading of the other size follows the first, and is not found for itself.
+    assert_eq!(find(any()), (3, 1, Some(made.title.clone()), Some(7)));
+    assert_eq!(find(any()), (3, 2, Some(more.clone()), Some(0)));
+    assert_eq!(find(any()), (3, 3, Some(more.clone()), Some(12)));
+    assert_eq!(find(any()).1, 1, "after the last comes the first");
+    assert_eq!(find(json!({ "text": "market", "backward": true })).1, 3);
+    assert_eq!(find(json!({ "text": "market h" })).3, Some(12), "a longer text is looked for from where that was");
+    assert_eq!(find(json!({ "text": "Market", "matchCase": true })).0, 1);
+    assert_eq!(find(json!({ "text": "mark", "wholeWord": true })), (0, 0, None, None));
+    assert!(refused(&mut doc, "edit.find", json!({ "text": "" })).starts_with("invalid-params"));
+}
+
+/// A price changed on all pages of a design made earlier: nothing else is touched.
+#[test]
+fn a_price_is_replaced_everywhere_in_one_step() {
+    let (mut doc, made) = poster();
+    let square = id(&run(&mut doc, "page.adapt", json!({ "id": made.page, "width": 1080, "height": 1080 })));
+    let big = json!([{ "start": 0, "end": 4, "fontSize": 20 }, { "start": 4, "end": 8, "fontWeight": 700 }]);
+    run(&mut doc, "text.set", json!({ "id": made.first, "text": "Now ¥129 or ¥129", "ranges": big }));
+    run(&mut doc, "text.set", json!({ "id": made.second, "text": "¥1290" }));
+    let own = {
+        let design = doc.inspect().unwrap();
+        let layers = design["pages"][1]["layers"].as_array().unwrap().clone();
+        layers.iter().find(|layer| layer["source"] == made.title.as_str()).unwrap()["id"].as_str().unwrap().to_owned()
+    };
+    run(&mut doc, "text.set", json!({ "id": own, "text": "Only here" }));
+    let price = |all: bool| json!({ "text": "¥129", "replacement": "¥99", "wholeWord": true, "all": all });
+    let done = run(&mut doc, "edit.replace", price(true));
+    assert_eq!((&done["replaced"], &done["count"], &done["current"]), (&json!(2), &json!(0), &json!(0)), "{done}");
+    let first = get(&mut doc, &made.first);
+    assert_eq!(first["text"], "Now ¥99 or ¥99");
+    let parts: Vec<_> = first["ranges"].as_array().unwrap().iter().map(|range| (range["start"].as_u64(), range["end"].as_u64())).collect();
+    assert_eq!(parts, [(Some(0), Some(4)), (Some(4), Some(7))]);
+    assert_eq!(get(&mut doc, &made.second)["text"], "¥1290");
+    assert_eq!(get(&mut doc, &own)["text"], "Only here");
+    assert_eq!(doc.inspect().unwrap()["pages"][1]["id"], square.as_str());
+    run(&mut doc, "edit.undo", json!({}));
+    assert_eq!(get(&mut doc, &made.first)["text"], "Now ¥129 or ¥129", "one step to undo");
+    // One at a time: the match that was found, then the next.
+    run(&mut doc, "edit.find", json!({ "text": "¥129", "wholeWord": true }));
+    let one = run(&mut doc, "edit.replace", price(false));
+    assert_eq!((&one["replaced"], &one["count"], &one["current"], &one["start"]), (&json!(1), &json!(1), &json!(1), &json!(11)), "{one}");
+    assert_eq!(get(&mut doc, &made.first)["text"], "Now ¥99 or ¥129");
+}
+
+/// A bottle that stands on a band across the foot of the page: the price beside it stays above the band.
+#[test]
+fn words_stay_above_a_band_that_something_stands_on() {
+    let mut doc = new(800, 800);
+    let page = page(&doc);
+    let mut shape = |name: &str, x: i32, y: i32, width: i32, height: i32| {
+        let frame = json!({ "x": x, "y": y, "width": width, "height": height });
+        run(&mut doc, "shape.add", json!({ "parent": page, "name": name, "fill": red(), "frame": frame }))
+    };
+    shape("Floor", 0, 700, 800, 100);
+    shape("Bottle", 500, 60, 200, 665);
+    for (name, y, size) in [("Title", 80, 100), ("Price", 560, 110)] {
+        let words = json!({ "parent": page, "name": name, "text": name, "fontFamily": "Inter", "fontSize": size, "frame": { "x": 48, "y": y } });
+        run(&mut doc, "text.add", words);
+    }
+    for (width, height) in [(1200, 628), (750, 1000)] {
+        let made = run(&mut doc, "page.adapt", json!({ "id": page, "width": width, "height": height }));
+        let is = boxes(&mut doc, &id(&made));
+        let (floor, bottle, price) = (is["Floor"], is["Bottle"], is["Price"]);
+        assert!(price[3] <= floor[1] + 1.0 && price[2] <= bottle[0], "{width} × {height}: {is:?}");
+        assert!(bottle[3] > floor[1] && near(floor[3], f64::from(height)), "it stands on it: {is:?}");
+    }
+}

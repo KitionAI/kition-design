@@ -20,7 +20,7 @@ import { railTools } from './tools'
 import { alignChosen, copyChosen, distributeChosen, pasteText, selectAll, type Alignment } from './view/actions'
 import { startLive, type Answer } from './view/live'
 import { createStore, useStore } from './view/store'
-import { FIRST_VIEW, follow, type Tool, type View } from './view/view'
+import { FIRST_VIEW, choose, follow, type Tool, type View } from './view/view'
 import { VisualProvider, together, type Visual } from './visual'
 
 /** A value once it has stayed the same for a while: what a drag gives in between is left out. */
@@ -147,6 +147,27 @@ export function App({ host, phrase }: { host: HostConnection; phrase: Phrases })
     [readOnly, t, tool, view],
   )
   const exporting = useMemo(() => exportOptions(t, view, () => latest.current?.design ?? null, count > 0), [count, t, view])
+  // The text a search found is chosen, and comes into view when it is outside.
+  const finding = useMemo(
+    () => ({
+      onMatch: (match: Record<string, unknown> | null) => {
+        const [now, id] = [latest.current, match?.id]
+        if (!now || typeof id !== 'string' || !now.design.layers.has(id)) return
+        choose(view, now.design, [id])
+        const [area, seen] = [areaOfChosen(now), canvas.current?.view()]
+        if (!area || !seen) return
+        const outside = area.x1 < seen.x || area.y1 < seen.y || area.x0 > seen.x + seen.width / seen.zoom || area.y0 > seen.y + seen.height / seen.zoom
+        if (outside) showChosen()
+      },
+      selectionText: () => {
+        const now = latest.current
+        const { editing, range } = view.get()
+        const words = (editing && now?.design.layers.get(editing)?.text) || ''
+        return [...words].slice(...range).join('') || null
+      },
+    }),
+    [showChosen, view],
+  )
   const shortcuts = useMemo(() => SHORTCUTS.map(({ group, label, keys }) => ({ group: t(group), label: t(label), keys })), [t])
   const menu = useCallback(() => <LayerMenu onPaste={paste} />, [paste])
 
@@ -163,6 +184,7 @@ export function App({ host, phrase }: { host: HostConnection; phrase: Phrases })
           sidebar={visual && showsLayers ? <Layers menu={menu} /> : null}
           panels={visual ? <Properties assets={assets} /> : null}
           exportOptions={exporting}
+          findOptions={finding}
           canvas={canvas}
           zoom={zoom}
           hiddenCommands={isForPanels}

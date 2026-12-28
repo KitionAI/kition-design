@@ -25,7 +25,7 @@ use kition_visual_kit::VisualDocument;
 use serde_json::{Map, Value, json};
 
 /// What an agent writes with.
-const WRITES: [&str; 34] = [
+const WRITES: [&str; 35] = [
     "arrange.align",
     "arrange.distribute",
     "arrange.group",
@@ -35,6 +35,7 @@ const WRITES: [&str; 34] = [
     "edit.delete",
     "edit.duplicate",
     "edit.redo",
+    "edit.replace",
     "edit.undo",
     "file.properties",
     "frame.add",
@@ -62,7 +63,7 @@ const WRITES: [&str; 34] = [
     "text.set",
 ];
 /// What it reads with.
-const READS: [&str; 2] = ["font.list", "layer.get"];
+const READS: [&str; 3] = ["edit.find", "font.list", "layer.get"];
 /// Kition's tools do these for an agent (`visual_inspect`, `visual_export`).
 const SHARED: [&str; 3] = ["file.inspect", "file.render", "file.export"];
 /// What is kept for the editor, with what an agent uses instead.
@@ -231,6 +232,7 @@ fn calls(ids: &BTreeMap<&'static str, Value>) -> Vec<(&'static str, Value)> {
     let kept = json!({ "asset": AssetRef::of_bytes(&photo("#222222"), "image/png").with_name("Kept.png") });
     let on = |name: &str, more: &Value| and(more, json!({ "id": id(name) }));
     let all = and(&look, json!({ "frame": place(60) }));
+    let found = json!({ "text": "line", "matchCase": true, "wholeWord": true });
     vec![
         ("arrange.align", json!({ "ids": [id("shape"), id("third")], "horizontal": "left", "vertical": "bottom" })),
         ("arrange.distribute", json!({ "ids": [id("shape"), id("other"), id("third")], "axis": "horizontal" })),
@@ -243,6 +245,8 @@ fn calls(ids: &BTreeMap<&'static str, Value>) -> Vec<(&'static str, Value)> {
         ("edit.delete", json!({ "ids": [id("shape")] })),
         ("edit.duplicate", json!({ "ids": [id("shape")], "parent": id("empty"), "offset": { "x": 10, "y": 10 } })),
         ("edit.duplicate", json!({ "ids": [id("lone")] })),
+        ("edit.find", and(&found, json!({ "backward": true }))),
+        ("edit.replace", and(&found, json!({ "replacement": "row", "all": true }))),
         ("file.properties", json!({ "set": { "name": "Named" } })),
         ("font.list", json!({ "query": "inter" })),
         ("frame.add", new(layout.clone())),
@@ -264,6 +268,7 @@ fn calls(ids: &BTreeMap<&'static str, Value>) -> Vec<(&'static str, Value)> {
         ("layer.set", and(&brand, json!({ "ids": [id("shape")] }))),
         ("layer.set", json!({ "ids": [id("copy")], "sourceScale": 0.6 })),
         ("page.adapt", json!({ "id": id("page"), "width": 500, "height": 800, "name": "New" })),
+        ("page.adapt", json!({ "id": id("page"), "width": 500, "height": 800, "ids": [id("title"), id("card")] })),
         ("page.insert", json!({ "width": 500, "height": 800, "name": "New", "index": 0, "fill": { "color": color } })),
         ("page.insert", json!({ "width": 500, "height": 800, "fillSwatch": id("blue") })),
         ("page.move", json!({ "id": id("empty"), "index": 0 })),
@@ -524,6 +529,7 @@ fn against(ids: &BTreeMap<&'static str, Value>) -> BTreeMap<&'static str, Vec<Ve
         ("code.set", vec![vec![clear("code")], vec![gone("blue"), paint("code")]]),
         ("edit.delete", vec![vec![clear("shape")]]),
         ("edit.duplicate", vec![vec![clear("shape"), gone("empty")], vec![clear("source")]]),
+        ("edit.replace", vec![vec![("text.set", json!({ "id": id("first"), "text": "Another line" }))]]),
         ("file.properties", vec![vec![("file.properties", json!({ "set": { "name": "Theirs" } }))]]),
         ("frame.add", vec![vec![], vec![gone("blue")]]),
         ("frame.set", vec![vec![clear("card")], vec![gone("blue"), paint("card")]]),
@@ -539,7 +545,10 @@ fn against(ids: &BTreeMap<&'static str, Value>) -> BTreeMap<&'static str, Vec<Ve
             ],
         ),
         ("layer.set", vec![vec![clear("shape"), gone("other")], vec![paint("shape"), gone("blue")], vec![clear("source"), gone("copy")]]),
-        ("page.adapt", vec![vec![placed("shape"), clear("first"), ("page.set", json!({ "id": id("page"), "width": 900, "height": 900 }))]]),
+        (
+            "page.adapt",
+            vec![vec![placed("shape"), clear("first"), ("page.set", json!({ "id": id("page"), "width": 900, "height": 900 }))], vec![clear("first")]],
+        ),
         ("page.insert", vec![vec![], vec![gone("blue")]]),
         ("page.move", vec![vec![gone("empty")]]),
         ("page.rename", vec![vec![("page.rename", json!({ "id": id("empty"), "name": "Theirs" }))]]),

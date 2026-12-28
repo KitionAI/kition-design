@@ -210,6 +210,8 @@ export const SHELL = words({
     Redo: '重做',
     Delete: '删除',
     Duplicate: '复制一份',
+    'Find…': '查找…',
+    'Replace…': '替换…',
     'Properties…': '属性…',
     'Export…': '导出…',
     Picture: '画面',

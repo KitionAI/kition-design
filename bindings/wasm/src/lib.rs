@@ -6,12 +6,13 @@
 
 use std::sync::{Arc, Mutex, PoisonError};
 
-use kition_kit::kdm::{ActorId, KdmState, Origin, UndoScope, Version};
+use kition_kit::kdm::{ActorId, KdmState, ObjectId, Origin, UndoScope, Version};
 use kition_kit::outputs::Outputs;
 use kition_kit::session::{Damage, KitSession, KitSessionDocument, MemoryBlobs, SavedState, history_scope};
 use kition_kit::{KitCommand, KitDocument};
 use kition_visual_kdm::DesignModel;
 use kition_visual_kdm::file::{self, Assets, FileBase};
+use kition_visual_model::find::{self, Query};
 use kition_visual_model::params::{Params, bare};
 use kition_visual_model::{Edit, catalogue, layers, premises, read};
 use kition_visual_scene::{Behind, Drawing, sheet};
@@ -59,6 +60,15 @@ pub struct VisualDocument {
     shown: Mutex<Option<Arc<Shown>>>,
     /// The files an export made, until they are taken.
     outputs: Outputs,
+    /// What was looked for last and where it was found: the next search goes on there.
+    searched: Option<Searched>,
+}
+
+/// Where a search stands: at a character of a text.
+struct Searched {
+    query: Query,
+    id: ObjectId,
+    start: usize,
 }
 
 /// Bytes are opened as a design only under a `.kvisual` name.
@@ -91,6 +101,7 @@ impl VisualDocument {
             brought: false,
             shown: Mutex::new(None),
             outputs: Outputs::default(),
+            searched: None,
         })
     }
 
@@ -148,7 +159,12 @@ impl VisualDocument {
         if command == "image.add" && picture.is_none() {
             return Err(invalid("give the picture as one of `path`, `data` and `asset`"));
         }
+        let replaces = if command == "edit.replace" { Some(Query::of(&Params::new(params)?)?) } else { None };
+        let from = self.searched.as_ref().filter(|last| replaces.as_ref() == Some(&last.query)).map(|last| (&last.id, last.start));
         let run = |model: &DesignModel, tx: &mut kition_kit::kdm::Tx<'_>| {
+            if replaces.is_some() {
+                return find::replace(&mut Edit { model, tx }, Params::new(params)?, from);
+            }
             let Some(picture) = &picture else { return kition_visual_model::run(model, tx, command, params) };
             let (edit, given) = (&mut Edit { model, tx }, Params::new(params)?);
             if command == "image.add" {
@@ -173,6 +189,9 @@ impl VisualDocument {
             self.revision += 1;
             self.brought = true;
         }
+        if let Some(query) = replaces {
+            return Ok(self.replaced(query, &answer));
+        }
         let one = matches!(command, "frame.add" | "shape.add" | "text.add" | "image.add" | "code.add");
         let set = matches!(command, "frame.set" | "shape.set" | "text.set" | "image.set" | "code.set" | "layer.resize");
         let id = if one { answer.get("id").cloned() } else { params.get("id").filter(|_| set).cloned() };
@@ -182,6 +201,34 @@ impl VisualDocument {
             answer.insert("frame".into(), frame);
         }
         Ok(answer)
+    }
+
+    /// `edit.find`: the next match, or the one before. A longer or shorter text than last time is looked for
+    /// from where that was found.
+    fn find(&mut self, params: &Value) -> Result<Value, String> {
+        let given = Params::new(params)?;
+        let (query, backward) = (Query::of(&given)?, given.flag("backward")?.unwrap_or_default());
+        let last = self.searched.as_ref();
+        let again = last.is_some_and(|last| last.query == query);
+        let found = find::matches(self.model(), &query);
+        let shown = find::next(self.model(), &found, last.map(|last| (&last.id, last.start)), again, backward);
+        if let Some(one) = shown.and_then(|at| found.get(at)) {
+            self.searched = Some(Searched { query, id: one.id.clone(), start: one.start });
+        }
+        Ok(find::answer(&found, shown))
+    }
+
+    /// What `edit.replace` answers: how many it replaced, and the match that comes next.
+    fn replaced(&mut self, query: Query, done: &Value) -> Value {
+        let found = find::matches(self.model(), &query);
+        let at = done.get("id").and_then(Value::as_str).map(bare).zip(done.get("start").and_then(Value::as_u64));
+        let shown = at.and_then(|(id, start)| find::next(self.model(), &found, Some((&id, start as usize)), false, false));
+        self.searched = shown.and_then(|at| found.get(at)).map(|one| Searched { query, id: one.id.clone(), start: one.start });
+        let mut answer = find::answer(&found, shown);
+        if let (Some(answer), Some(count)) = (answer.as_object_mut(), done.get("replaced")) {
+            answer.insert("replaced".into(), count.clone());
+        }
+        answer
     }
 
     /// Runs a command, one of several or by itself.
@@ -200,6 +247,7 @@ impl VisualDocument {
                 Ok(json!({ "done": done, "damage": damage }))
             }
             "edit.steps" => self.steps(&params, origin),
+            "edit.find" => self.find(&params),
             "file.properties" => self.properties(&params, origin),
             "file.render" => self.render_view(&params),
             "file.export" => self.export_files(&params),

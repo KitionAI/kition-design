@@ -12,9 +12,10 @@ use crate::values::{ALIGNS, BLEND_MODES, DIRECTIONS, DISTRIBUTES, LAYOUT_ALIGNS,
 pub const MAX_STEPS: usize = 1_000;
 
 /// The commands the open document runs itself, not [`crate::run`] or [`crate::read`]: its undo, and what it
-/// makes files and pictures of. It also reads the picture of `image.add`, and of an `image.set` that names one,
+/// makes files and pictures of, and where a search stands. It also reads the picture of `image.add`, and of an `image.set` that names one,
 /// which [`crate::layers`] then puts in the design.
-pub const OF_THE_DOCUMENT: [&str; 7] = ["edit.undo", "edit.redo", "edit.steps", "file.properties", "file.render", "file.export", "image.add"];
+pub const OF_THE_DOCUMENT: [&str; 8] =
+    ["edit.undo", "edit.redo", "edit.steps", "edit.find", "file.properties", "file.render", "file.export", "image.add"];
 
 fn node(ty: &str, description: &str) -> Value {
     json!({ "type": ty, "description": description })
@@ -889,7 +890,45 @@ fn reads() -> Vec<KitCommand> {
     ]
 }
 
+/// Finding words, and putting others there.
+fn finding() -> Vec<KitCommand> {
+    let query = || {
+        json!({
+            "text": need(text("What to look for")),
+            "matchCase": flag("Capital and small letters are not the same"),
+            "wholeWord": flag("Only where no letter comes directly before or after it"),
+        })
+    };
+    let found = || {
+        json!({
+            "count": need(node("integer", "How many matches there are")),
+            "current": need(node("integer", "Which of them this is, counted from 1; 0 when there is none")),
+            "id": text("The text it is in (`layer:…`)"),
+            "start": node("integer", "The first character of it there, counted from 0"),
+            "end": node("integer", "The character after it"),
+        })
+    };
+    let find = read(
+        "edit.find",
+        "Find…",
+        "Finds words in the texts of all pages: the next match with each call. A text that follows one of another page is not counted, since it changes with that.",
+        joined(query(), json!({ "backward": flag("The match before instead of the next") })),
+        found(),
+    );
+    let replace = change(
+        "edit.replace",
+        "Replace…",
+        "Puts other words where some are found, and goes on to the next match; with `all` on every page in one step. The new words look like those they replace.",
+        joined(
+            query(),
+            json!({ "replacement": need(text("What to put there; empty takes the words away")), "all": flag("Every match on all pages") }),
+        ),
+    );
+    let replaced = joined(found(), json!({ "replaced": need(node("integer", "How many were replaced")) }));
+    vec![menu(find, "Edit", Some("Cmd+F")), menu(answers(replace, replaced), "Edit", Some("Cmd+Alt+F"))]
+}
+
 /// Every command, in the order menus and lists have them.
 pub fn commands(can_undo: bool, can_redo: bool) -> Vec<KitCommand> {
-    [reads(), files(), history(can_undo, can_redo), objects(), pages(), layers(), arranging(), brand()].concat()
+    [reads(), files(), history(can_undo, can_redo), finding(), objects(), pages(), layers(), arranging(), brand()].concat()
 }

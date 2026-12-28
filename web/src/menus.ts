@@ -33,6 +33,9 @@ export function menuRows(t: T): readonly MenuRow[] {
     engine(EDIT, 'Delete', 'edit.delete', 'Delete'),
     line(EDIT),
     own(EDIT, t('selectAll'), 'edit.selectAll', 'Cmd+A'),
+    line(EDIT),
+    engine(EDIT, 'Find…', 'edit.find', 'Cmd+F'),
+    engine(EDIT, 'Replace…', 'edit.replace', 'Cmd+Alt+F'),
     tool('text', 'tool.text'),
     engine(INSERT, 'Image', 'image.add'),
     ...SHAPES.map((shape) => tool(`shape.${shape}`, `shape.${shape}`, ['Insert', 'Shape'])),
@@ -60,7 +63,7 @@ export function menuRows(t: T): readonly MenuRow[] {
 }
 
 /** What is left of them where nothing may be changed. */
-export const LOOKING: ReadonlySet<string> = new Set(['kit:edit.copy', 'kit:edit.selectAll'])
+export const LOOKING: ReadonlySet<string> = new Set(['kit:edit.copy', 'kit:edit.selectAll', 'edit.find'])
 
 /** Commands with ids the person does not see: their panels and handles run them, and no list offers them. */
 const FOR_PANELS = /^(layer|swatch|style)\.|\.set$|^(page\.(rename|move)|edit\.steps|arrange\.(align|distribute)|file\.(inspect|render)|font\.list)$/

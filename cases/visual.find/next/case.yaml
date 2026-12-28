@@ -1,0 +1,17 @@
+format: 1
+id: visual.find/next
+feature: visual.find
+intent: >-
+  Each search goes on to the next match on any page; a text that follows another is not found for itself.
+layer: gate
+dimension: function
+source:
+  kind: synthetic
+  from: "designs built with the kit's own commands"
+  license: owned
+input: []
+steps:
+  - cargo-test: { package: kition-visual-kit, test: commands, filter: words_are_found_one_after_the_other_on_every_page }
+expected:
+  - { actual: "out:cargo-test", compare: exit, value: 0 }
+since: "2026-12-28"

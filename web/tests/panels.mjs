@@ -60,6 +60,13 @@ await withEditor(async ({ page, kit, canvas, agent, inspect, press, says, step, 
   await press(300, 250, { on: ON })
   await says('a locked layer is not under the hand', () => kit.locator('.visual-marks [data-chosen]').count(), 0)
 
+  // Words are found on any page, and others put there.
+  await page.keyboard.press(`${mod}+f`)
+  await kit.getByTestId('visual-find-bar-input').fill('title')
+  await says('the text that is found is chosen', () => kit.locator('.visual-marks [data-chosen]').count(), 1)
+  await kit.getByTestId('visual-find-bar-input').press('Escape')
+  await page.keyboard.press('Escape')
+
   // Nothing is chosen: the page, and the brand.
   await kit.getByTestId('visual-add-color').click()
   await says('a color more in the brand', async () => (await inspect()).swatches.length, swatches.length + 1)

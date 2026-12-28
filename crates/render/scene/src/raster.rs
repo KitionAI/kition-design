@@ -70,8 +70,8 @@ impl Drawing {
         // An effect is made of what is in the picture alone, so what is around it is drawn too.
         let around = (self.reach * scale).ceil().clamp(0.0, MOST_AROUND) as u32;
         let with_around = |side: u32| side.saturating_add(around.saturating_mul(2));
-        let mut pixels = Some((with_around(width), with_around(height)))
-            .filter(|_| !most)
+        let mut pixels = (!most)
+            .then_some((with_around(width), with_around(height)))
             .and_then(|(width, height)| tiny_skia::Pixmap::new(width, height))
             .ok_or("the picture is too large: give a smaller `scale`")?;
         let [x, y] = [x, y].map(|at| if at.is_finite() { at } else { 0.0 });
