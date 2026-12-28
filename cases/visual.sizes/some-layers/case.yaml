@@ -1,0 +1,17 @@
+format: 1
+id: visual.sizes/some-layers
+feature: visual.sizes
+intent: >-
+  Only the layers that are named go along, and the room of the others is closed.
+layer: gate
+dimension: function
+source:
+  kind: synthetic
+  from: "designs built with the kit's own commands"
+  license: owned
+input: []
+steps:
+  - cargo-test: { package: kition-visual-kit, test: commands, filter: another_size_may_have_only_some_layers }
+expected:
+  - { actual: "out:cargo-test", compare: exit, value: 0 }
+since: "2026-12-28"

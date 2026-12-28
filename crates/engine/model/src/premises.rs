@@ -48,7 +48,7 @@ pub fn under(model: &DesignModel, command: &str, params: &Value) -> Under {
         "file.properties" if given("set").is_some() => premises.push(on(types::VISUAL, &root_id(), &["name"])),
         // Everything on the page decides where everything goes.
         "page.adapt" => {
-            let named = ids.iter().next().and_then(|id| model.page(id));
+            let named = given("id").and_then(Value::as_str).and_then(|id| model.page(&bare(id)));
             if let Some((named, page)) = named.and_then(|named| Some((named, model.page(first_of(named))?))) {
                 let mut under = Under { premises: vec![on(types::PAGE, &page.id, &["size"])], ..Under::default() };
                 if named.id != page.id {

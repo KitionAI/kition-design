@@ -374,3 +374,109 @@ fn a_value_under_the_hand_is_taken_back_alone() {
     )
     .unwrap();
 }
+
+/// The boxes of the layers of `page`, by the name each has: left, top, right, bottom.
+fn boxes(doc: &mut kition_visual_kit::VisualDocument, page: &str) -> std::collections::BTreeMap<String, [f64; 4]> {
+    let design = doc.inspect().unwrap();
+    let of = design["pages"].as_array().unwrap().iter().find(|one| one["id"] == page).unwrap().clone();
+    let layers = of["layers"].as_array().unwrap().clone();
+    let one = |layer: &serde_json::Value| {
+        let bounds = get(doc, layer["id"].as_str().unwrap())["bounds"].clone();
+        let [x, y, width, height] = ["x", "y", "width", "height"].map(|side| bounds[side].as_f64().unwrap());
+        (layer["name"].as_str().unwrap().to_owned(), [x, y, x + width, y + height])
+    };
+    layers.iter().map(one).collect()
+}
+
+fn near(one: f64, other: f64) -> bool {
+    (one - other).abs() < 1.0
+}
+
+/// A poster with a picture from edge to edge between a title and a band with words.
+#[test]
+fn a_picture_across_the_page_takes_up_the_difference() {
+    let mut doc = new(1000, 1500);
+    let page = page(&doc);
+    let words =
+        json!({ "parent": page, "name": "Title", "text": "Open now", "fontFamily": "Inter", "fontSize": 160, "frame": { "x": 80, "y": 100 } });
+    run(&mut doc, "text.add", words);
+    run(
+        &mut doc,
+        "image.add",
+        json!({ "parent": page, "name": "Photo", "data": picture(400, 200), "frame": { "x": 0, "y": 600, "width": 1000, "height": 500 } }),
+    );
+    let foot = json!({
+        "parent": page, "name": "Foot", "fill": red(), "frame": { "x": 0, "y": 1100, "width": 1000, "height": 400 },
+        "layout": { "direction": "vertical", "padding": { "left": 80, "right": 80, "top": 60, "bottom": 60 } },
+    });
+    let foot = id(&run(&mut doc, "frame.add", foot));
+    run(&mut doc, "text.add", json!({ "parent": foot, "text": "Second cup half price", "fontFamily": "Inter", "fontSize": 64 }));
+    for (width, height) in [(1000, 1900), (1000, 1300)] {
+        let made = run(&mut doc, "page.adapt", json!({ "id": page, "width": width, "height": height }));
+        assert_eq!(made["needsReview"], false);
+        let is = boxes(&mut doc, &id(&made));
+        let high = f64::from(height);
+        assert!(is["Photo"].into_iter().zip([0.0, 600.0, 1000.0, high - 400.0]).all(|(one, other)| near(one, other)), "{height}: {is:?}");
+        assert!(is["Foot"].into_iter().zip([0.0, high - 400.0, 1000.0, high]).all(|(one, other)| near(one, other)), "{height}: {is:?}");
+        assert!(near(is["Title"][0], 80.0) && near(is["Title"][1], 100.0), "{height}: {is:?}");
+    }
+}
+
+/// A cover with an area of color at its side: on a square the title does not come to lie on it.
+#[test]
+fn words_stay_beside_an_area_of_color() {
+    let mut doc = new(900, 383);
+    let page = page(&doc);
+    run(&mut doc, "shape.add", json!({ "parent": page, "name": "Side", "fill": red(), "frame": { "x": 690, "y": 0, "width": 210, "height": 383 } }));
+    let words =
+        json!({ "parent": page, "name": "Title", "text": "Why we stopped", "fontFamily": "Inter", "fontSize": 72, "frame": { "x": 40, "y": 120 } });
+    run(&mut doc, "text.add", words);
+    for (width, height) in [(1200, 1200), (1920, 480)] {
+        let made = run(&mut doc, "page.adapt", json!({ "id": page, "width": width, "height": height }));
+        let is = boxes(&mut doc, &id(&made));
+        let (side, title) = (is["Side"], is["Title"]);
+        assert!(near(side[1], 0.0) && near(side[2], f64::from(width)) && near(side[3], f64::from(height)), "{width}: {is:?}");
+        assert!(title[2] <= side[0] && title[0] < f64::from(width) * 0.1, "{width}: {is:?}");
+    }
+}
+
+/// A screenshot that the foot of the page cuts off is cut off there on another size too, with its proportions.
+#[test]
+fn what_an_edge_cuts_off_is_cut_off_again() {
+    let mut doc = new(1080, 1080);
+    let page = page(&doc);
+    let words =
+        json!({ "parent": page, "name": "Title", "text": "New today", "fontFamily": "Inter", "fontSize": 150, "frame": { "x": 72, "y": 120 } });
+    run(&mut doc, "text.add", words);
+    run(&mut doc, "image.add", json!({ "parent": page, "name": "Screen", "data": picture(936, 620), "frame": { "x": 72, "y": 590, "width": 936 } }));
+    for (width, height) in [(1080, 1350), (1600, 900)] {
+        let made = run(&mut doc, "page.adapt", json!({ "id": page, "width": width, "height": height }));
+        let is = boxes(&mut doc, &id(&made));
+        let [left, top, right, bottom] = is["Screen"];
+        assert!(((right - left) / (bottom - top) - 936.0 / 620.0).abs() < 0.01, "{width} × {height}: {is:?}");
+        assert!(bottom > f64::from(height) + 1.0 && top >= is["Title"][3], "{width} × {height}: {is:?}");
+    }
+}
+
+/// A square that says less than the long page it is made of.
+#[test]
+fn another_size_may_have_only_some_layers() {
+    let mut doc = new(1080, 3240);
+    let page = page(&doc);
+    let mut add = |name: &str, y: i32| {
+        let words = json!({ "parent": page, "name": name, "text": name, "fontFamily": "Inter", "fontSize": 160, "frame": { "x": 80, "y": y } });
+        id(&run(&mut doc, "text.add", words))
+    };
+    let (year, distance, _) = (add("Year", 80), add("Distance", 600), add("Thanks", 2800));
+    let made = run(&mut doc, "page.adapt", json!({ "id": page, "width": 1080, "height": 1080, "ids": [year, distance] }));
+    let design = doc.inspect().unwrap();
+    let hidden = |name: &str| {
+        let layers = design["pages"][1]["layers"].as_array().unwrap();
+        layers.iter().find(|layer| layer["name"] == name).unwrap()["hidden"] == true
+    };
+    assert_eq!(["Year", "Distance", "Thanks"].map(hidden), [false, false, true]);
+    let is = boxes(&mut doc, &id(&made));
+    assert!(is["Distance"][3] > 700.0 && is["Distance"][3] <= 1080.0, "the room below is closed: {is:?}");
+    let error = refused(&mut doc, "page.adapt", json!({ "id": page, "width": 100, "height": 100, "ids": ["layer:none"] }));
+    assert!(error.starts_with("invalid-params") && error.contains("layer:none"), "{error}");
+}

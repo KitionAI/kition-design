@@ -604,6 +604,7 @@ fn pages() -> Vec<KitCommand> {
             "width": need(side("How wide the new one is")),
             "height": need(side("How high the new one is")),
             "name": text("What the new page is called"),
+            "ids": ids("The layers of the first page that go along (`layer:…`), with what is in them; the others are hidden there and leave no room. All when left out"),
         }),
     );
     let new = || json!({ "id": need(text("The page (`page:…`)")) });

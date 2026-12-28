@@ -88,7 +88,7 @@ features:
     status: has
     commands: [page.adapt]
     paths: ["crates/engine/model/src/**", "crates/kdm/kdm-model/src/**"]
-    cases: [visual.sizes/follows, visual.sizes/margins, visual.sizes/own-values, visual.sizes/background]
+    cases: [visual.sizes/follows, visual.sizes/margins, visual.sizes/own-values, visual.sizes/background, visual.sizes/areas, visual.sizes/beside, visual.sizes/cut-off, visual.sizes/some-layers]
     since: "2026-12-27"
   - id: visual.picture
     title: "A design is drawn as it is exported"

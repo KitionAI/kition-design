@@ -60,10 +60,12 @@ empty and is read from the layer it follows (`source`). A change of the first pa
 field that is set on the new page stops following. `sourceScale` says how many times as large the letters, lines,
 corners and gaps are.
 
-The arrangement is found in steps: what touches the whole width or height goes along with it; what lies together
-moves together; each block keeps its margin at the edge it was nearest to; blocks are put below each other, or
-beside each other on a page that is much wider. `needsReview` in the answer says that the shape is so different
-that a person or an agent should look.
+The arrangement is found in steps. What fills the page fills the new one, and what goes across it goes across.
+A picture or an area of color that goes across with nothing on it gets thicker or thinner, so that the rest has
+to change less. What lies together moves together; each block keeps its margin at the edge it was nearest to, and
+what an edge cut off is cut off again. Blocks that would lie on each other are pushed apart, and get smaller when
+there is no room. Layers that `ids` does not name are hidden on the new page, and their room is closed.
+`needsReview` in the answer says that the shape is so different that a person or an agent should look.
 
 ## Commands
 

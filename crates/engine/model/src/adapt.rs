@@ -6,16 +6,20 @@
 //! 1. A page of the same proportions is scaled as a whole.
 //! 2. What fills the page, or goes across it, goes across the new one: a background, a band, a rule.
 //!    So does a picture, a shape or a card from margin to margin, between margins as much larger as it is.
-//! 3. The rest is put together in blocks: layers that overlap or nearly touch, and lines of words below
-//!    each other. A block is scaled as one, with the area of the page. One that was at an edge keeps its
-//!    distance to it, as much larger as it is, so what was in line there still is; another keeps its share
-//!    of the room on either side of it.
-//! 4. A block with words that could be read on a phone is as large as they have to be to be read there still.
-//! 5. Blocks that come to lie on each other, or nearly, are pushed apart, in the order they were in. When
+//! 3. A picture or a plain area that goes across the page with nothing else on it takes up some of the
+//!    difference: it gets higher on a page that is higher, and lower on one that is lower.
+//! 4. All that does not fill the page is put together in blocks: layers that overlap or nearly touch, and
+//!    lines of words below each other. A block is scaled as one, with the area of the page. One that was at an
+//!    edge keeps its distance to it, as much larger as it is, so what was in line there still is; another keeps
+//!    its share of the room on either side of it. What was cut off by an edge is cut off by it again.
+//! 5. A block with words that could be read on a phone is as large as they have to be to be read there still.
+//! 6. Blocks that come to lie on each other, or nearly, are pushed apart, in the order they were in. When
 //!    there is no room for that they get smaller, small words too in the end; when even that does not help,
 //!    all of them together are scaled as they were, and the answer says that somebody should look at it.
+//!
+//! Layers may be left out: they are on the new page, hidden, and the room they had on the page is closed.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use kition_kit::kdm::ObjectId;
 use kition_visual_kdm::validate::larger;
@@ -25,7 +29,7 @@ use serde_json::{Map, Value, json};
 
 use crate::Edit;
 use crate::pages::{first_of, size};
-use crate::params::{Params, Result, invalid, typed};
+use crate::params::{Params, Result, invalid, named, typed};
 
 /// The numbers the arrangement goes by, all in one place.
 mod by {
@@ -57,6 +61,15 @@ mod by {
     pub const LARGER: f64 = 1.35;
     /// How much of the room between two blocks stays, at least.
     pub const APART: f64 = 0.5;
+    /// A plain area is at least this part of the page's side, or it is a rule and stays as thick as it is.
+    pub const AREA: f64 = 0.15;
+    /// How much thinner and thicker an area gets for a page of other proportions: a picture, and one of color.
+    pub const PICTURE_GIVES: [f64; 2] = [0.5, 2.0];
+    pub const COLOR_GIVES: [f64; 2] = [0.75, 1.5];
+    /// How much of what was cut off by an edge is cut off again, at least.
+    pub const CUT: f64 = 0.25;
+    /// How often blocks are pushed from each other, and back from the edge.
+    pub const PASSES: usize = 4;
 }
 
 /// Where a layer lies on the new page, and how much larger it is.
@@ -95,11 +108,33 @@ fn holds(outer: Bounds, inner: Bounds) -> bool {
 /// A layer that lies directly on the page.
 struct Item<'a, 'b> {
     placed: &'b Placed<'a>,
+    /// Where it lies, and what its words or its box take up: as it was, or where that went when the page gave.
+    position: Point,
     bounds: Bounds,
     /// It goes from side to side, and from top to bottom.
     across: [bool; 2],
     /// From side to side with a margin, not from edge to edge.
     between: bool,
+}
+
+impl Item<'_, '_> {
+    fn is_whole(&self) -> bool {
+        self.across == [true; 2]
+    }
+
+    /// It goes from edge to edge, in one direction.
+    fn is_band(&self) -> bool {
+        !self.between && self.across[0] != self.across[1]
+    }
+
+    /// How much thinner and thicker it may get along `axis`, when it is an area that goes across the page there.
+    fn gives_along(&self, axis: Axis, side: f64) -> Option<[f64; 2]> {
+        let (start, end) = axis.span(self.bounds);
+        let level = self.placed.layer.rotation.rem_euclid(180.0) == 0.0;
+        let area = self.is_band() && axis.other().of(self.across) && level && gives(self.placed.layer) && !has_words(self.placed);
+        let given = if self.placed.layer.kind == Kind::Image { by::PICTURE_GIVES } else { by::COLOR_GIVES };
+        (area && end - start >= side * by::AREA).then_some(given)
+    }
 }
 
 /// Where the words of an upright text start and end from side to side: its box may be much wider.
@@ -141,7 +176,7 @@ fn items<'a, 'b>(layers: &'b [Placed<'a>], from: Size) -> Vec<Item<'a, 'b>> {
                 && (margins[0] - margins[1]).abs() <= from.width * by::SAME_MARGIN
                 && wide(bounds) >= from.width * by::BETWEEN_MARGINS;
             let across = [across[0] || between, across[1]];
-            Item { placed, bounds: worded(placed, bounds), across, between }
+            Item { placed, position: placed.position, bounds: worded(placed, bounds), across, between }
         })
         .collect()
 }
@@ -155,53 +190,142 @@ fn scaled(plan: &mut Plan, placed: &Placed<'_>, position: Point, scale: f64) {
     }
 }
 
+/// Moves everything along `axis`, each coordinate where `to` says: what fills the page and what `stretches` with
+/// both its ends, the rest as it is.
+fn moved(items: &mut [Item<'_, '_>], axis: Axis, stretches: &dyn Fn(usize) -> bool, to: &dyn Fn(f64) -> f64) {
+    for (at, item) in items.iter_mut().enumerate() {
+        let (start, end) = axis.span(item.bounds);
+        if item.is_whole() || stretches(at) {
+            item.bounds = axis.with(item.bounds, (to(start), to(end)));
+            continue;
+        }
+        let middle = (start + end) / 2.0;
+        let by = to(middle) - middle;
+        item.bounds = axis.with(item.bounds, (start + by, end + by));
+        match axis {
+            Axis::Across => item.position.x += by,
+            Axis::Down => item.position.y += by,
+        }
+    }
+}
+
+/// Closes the room that layers left out had from top to bottom; answers how large the page is then.
+fn closed(items: &mut [Item<'_, '_>], layers: &[Placed<'_>], left_out: &BTreeSet<ObjectId>, from: Size) -> Size {
+    let middle = |placed: &Placed<'_>| placed.position.y + placed.size.height / 2.0;
+    let gone: Vec<f64> = layers.iter().filter(|placed| left_out.contains(&placed.layer.id)).map(middle).collect();
+    let mut taken: Vec<(f64, f64)> = items.iter().filter(|item| !item.is_whole()).map(|item| Axis::Down.span(item.bounds)).collect();
+    if gone.is_empty() || taken.is_empty() {
+        return from;
+    }
+    taken.sort_by(|one, other| one.0.total_cmp(&other.0));
+    // Where nothing lies, from the top of the page to its foot.
+    let (mut runs, mut end) = (Vec::new(), 0.0);
+    for (start, last) in taken {
+        if start > end {
+            runs.push((end, start));
+        }
+        end = last.max(end);
+    }
+    if end < from.height {
+        runs.push((end, from.height));
+    }
+    let was_there = |(start, end): (f64, f64)| gone.iter().any(|middle| (start..=end).contains(middle));
+    // No more room stays there than is between the others, and at the foot no more than at the top.
+    let long = |run: &(f64, f64)| run.1 - run.0;
+    let others = || runs.iter().filter(|run| !was_there(**run));
+    let top = others().find(|run| run.0 <= 0.0).map(long);
+    let most = others().filter(|run| run.0 > 0.0 && run.1 < from.height).map(long).reduce(f64::max).or(top).unwrap_or(from.height * by::MARGIN);
+    let kept = |run: &(f64, f64)| if run.0 <= 0.0 || run.1 >= from.height { top.unwrap_or(most) } else { most };
+    let closing: Vec<((f64, f64), f64)> = runs.iter().filter(|run| was_there(**run)).map(|run| (*run, (long(run) - kept(run)).max(0.0))).collect();
+    let to = |at: f64| closing.iter().fold(at, |now, ((start, end), by)| now - by * ((at - start) / (end - start)).clamp(0.0, 1.0));
+    moved(items, Axis::Down, &|_| false, &to);
+    Size { width: from.width, height: to(from.height) }
+}
+
+/// Makes areas that go across the page thicker or thinner, so that its proportions are nearer to those of `to`;
+/// answers how large it is then.
+fn given_way(items: &mut [Item<'_, '_>], from: Size, to: Size) -> Size {
+    let touch = from.width.min(from.height) * by::TOUCH;
+    let mut from = from;
+    for axis in [Axis::Down, Axis::Across] {
+        let side = axis.of([from.width, from.height]);
+        let wanted = axis.of([from.height * to.width / to.height, from.width * to.height / to.width]) - side;
+        let clear = |at: usize, item: &Item<'_, '_>| {
+            let (start, end) = axis.span(item.bounds);
+            let beside = |other: &Item<'_, '_>| {
+                let (first, last) = axis.span(other.bounds);
+                other.is_whole() || first >= end - touch || last <= start + touch
+            };
+            start >= -0.5 && end <= side + 0.5 && items.iter().enumerate().all(|(own, other)| own == at || beside(other))
+        };
+        let areas: Vec<(usize, (f64, f64), [f64; 2])> = items
+            .iter()
+            .enumerate()
+            .filter_map(|(at, item)| Some((at, axis.span(item.bounds), item.gives_along(axis, side).filter(|_| clear(at, item))?)))
+            .collect();
+        let thick: f64 = areas.iter().map(|(_, (start, end), _)| end - start).sum();
+        if thick <= 0.0 {
+            continue;
+        }
+        let grows = 1.0 + wanted / thick;
+        let to = |at: f64| {
+            areas.iter().fold(at, |now, (_, (start, end), [least, most])| {
+                let long = end - start;
+                now + long * (grows.clamp(*least, *most) - 1.0) * ((at - start) / long).clamp(0.0, 1.0)
+            })
+        };
+        moved(items, axis, &|own| areas.iter().any(|(at, ..)| *at == own), &to);
+        match axis {
+            Axis::Across => from.width = to(side),
+            Axis::Down => from.height = to(side),
+        }
+    }
+    from
+}
+
 /// Arranges layers that lay in `from` in `to`; answers whether somebody should look at it.
-fn arrange(plan: &mut Plan, layers: &[Placed<'_>], from: Size, to: Size) -> bool {
-    let even = (to.width / from.width).min(to.height / from.height);
-    if ((to.width / to.height) / (from.width / from.height) - 1.0).abs() <= by::SAME {
+fn arrange(plan: &mut Plan, layers: &[Placed<'_>], left_out: &BTreeSet<ObjectId>, from: Size, to: Size) -> bool {
+    let mut all = items(layers, from);
+    let page = closed(&mut all, layers, left_out, from);
+    let even = (to.width / page.width).min(to.height / page.height);
+    let same = ((to.width / to.height) / (page.width / page.height) - 1.0).abs() <= by::SAME;
+    if same && page == from {
         for placed in layers {
             scaled(plan, placed, Point { x: placed.position.x * even, y: placed.position.y * even }, even);
         }
         return false;
     }
-    let area = ((to.width * to.height) / (from.width * from.height)).sqrt();
-    let all = items(layers, from);
     // Hidden layers go along, so that showing one puts it about where it was.
+    let area = |from: Size| ((to.width * to.height) / (from.width * from.height)).sqrt();
     for placed in layers.iter().filter(|placed| placed.layer.hidden) {
-        scaled(plan, placed, Point { x: placed.position.x * to.width / from.width, y: placed.position.y * to.height / from.height }, area);
+        let position = Point { x: placed.position.x * to.width / from.width, y: placed.position.y * to.height / from.height };
+        scaled(plan, placed, position, area(from));
     }
+    let from = if same { page } else { given_way(&mut all, page, to) };
+    let area = area(from);
+    let (whole, free): (Vec<_>, Vec<_>) = all.into_iter().partition(Item::is_whole);
     let mut review = false;
-    let mut free: Vec<Item<'_, '_>> = Vec::new();
-    let words: Vec<Bounds> = all.iter().filter(|item| has_words(item.placed)).map(|item| item.bounds).collect();
-    for item in all {
-        let whole = item.across == [true; 2];
-        // A panel under words belongs to them, unless it is the whole page.
-        let under_words = !whole && item.across != [false; 2] && words.iter().any(|words| holds(item.bounds, *words));
-        if whole {
-            review |= stretch(plan, item.placed, item.bounds, from, to, area);
-        } else if item.across == [false; 2] || item.between || under_words || has_words(item.placed) {
-            free.push(item);
-        } else {
-            band(plan, &item, from, to, area);
-        }
+    for item in &whole {
+        review |= stretch(plan, item, left_out, from, to, area);
     }
-    review | blocks(plan, &free, from, to, area, even)
+    review | blocks(plan, &free, from, to, area)
 }
 
 /// A layer that is as large as the page is as large as the new one.
-fn stretch(plan: &mut Plan, placed: &Placed<'_>, bounds: Bounds, from: Size, to: Size, area: f64) -> bool {
+fn stretch(plan: &mut Plan, item: &Item<'_, '_>, left_out: &BTreeSet<ObjectId>, from: Size, to: Size, area: f64) -> bool {
+    let (placed, bounds) = (item.placed, item.bounds);
     // As far over the edge, or within it, as it was.
     let position = Point { x: bounds[0] * area, y: bounds[1] * area };
     let size = Size { width: to.width - (from.width - wide(bounds)) * area, height: to.height - (from.height - high(bounds)) * area };
     let layer = placed.layer;
     if layer.layout.is_none() {
         plan.insert(layer.id.clone(), To { position, size, scale: area });
-        return if placed.layers.is_empty() { false } else { arrange(plan, &placed.layers, placed.size, size) };
+        return if placed.layers.is_empty() { false } else { arrange(plan, &placed.layers, left_out, placed.size, size) };
     }
     // Its rows and columns find their places themselves, as large as there is room for.
     let mut scale = area;
     for _ in 0..by::TRIES {
-        if fits(layer, size, scale) {
+        if fits(placed, size, scale) {
             break;
         }
         scale *= by::STEP;
@@ -229,62 +353,42 @@ fn enlarged(layer: &Layer, scale: f64) -> Layer {
     copy
 }
 
-/// Whether everything in a frame that lays out its layers stays in it at this size.
-fn fits(layer: &Layer, size: Size, scale: f64) -> bool {
+/// How far what is in a frame that lays out its layers goes beyond it at this size.
+fn beyond(layer: &Layer, size: Size, scale: f64) -> f64 {
     let mut frame = enlarged(layer, scale);
     frame.position = Point::default();
     frame.size = size;
     frame.sizing = Default::default();
-    let layout = frame.layout.as_ref().map(|layout| layout.padding).unwrap_or_default();
     let page = Page { id: layer.id.clone(), name: String::new(), size, fill: None, source: None, own: Map::new(), layers: vec![frame] };
-    let sheet = sheet(&page);
-    let [left, top, right, bottom] = layout;
-    let Some(frame) = sheet.layers.first() else { return true };
-    let inside = |placed: &Placed<'_>, room: Size, [left, top, right, bottom]: [f64; 4]| {
-        placed.position.x >= left - 0.5
-            && placed.position.y >= top - 0.5
-            && placed.position.x + placed.size.width <= room.width - right + 0.5
-            && placed.position.y + placed.size.height <= room.height - bottom + 0.5
-    };
-    fn deep(placed: &Placed<'_>, inside: &dyn Fn(&Placed<'_>, Size, [f64; 4]) -> bool) -> bool {
-        let words = placed.words.as_ref().is_none_or(|words| words.height <= placed.size.height + 0.5 && !words.cut);
+    fn deep(placed: &Placed<'_>) -> f64 {
+        let words = placed.words.as_ref().map_or(0.0, |words| if words.cut { f64::INFINITY } else { words.height - placed.size.height });
         let padding = placed.layer.layout.as_ref().map(|layout| layout.padding);
-        let held = || placed.layers.iter().filter(|inner| !inner.layer.hidden);
-        words && padding.is_none_or(|padding| held().all(|inner| inside(inner, placed.size, padding))) && held().all(|inner| deep(inner, inside))
+        let over = |inner: &Placed<'_>| {
+            let Some([left, top, right, bottom]) = padding else { return 0.0 };
+            let (at, size, room) = (inner.position, inner.size, placed.size);
+            let ends = (at.x + size.width - (room.width - right)).max(at.y + size.height - (room.height - bottom));
+            ends.max(left - at.x).max(top - at.y)
+        };
+        placed.layers.iter().filter(|inner| !inner.layer.hidden).fold(words, |most, inner| most.max(over(inner)).max(deep(inner)))
     }
-    let shown = || frame.layers.iter().filter(|placed| !placed.layer.hidden);
-    shown().all(|placed| inside(placed, size, [left, top, right, bottom])) && shown().all(|placed| deep(placed, &inside))
+    sheet(&page).layers.first().map_or(0.0, deep)
 }
 
-/// Something without words that goes across the page: from edge to edge again, as thick as the page is large.
-fn band(plan: &mut Plan, item: &Item<'_, '_>, from: Size, to: Size, area: f64) {
-    let [left, top, right, bottom] = item.bounds;
-    let side = |across: bool, start: f64, end: f64, from: f64, to: f64| {
-        if across {
-            (start * area, to - (from - (end - start)) * area)
-        } else {
-            let long = ((end - start) * area).min(to);
-            (share(start, end, from) * (to - long), long)
-        }
-    };
-    let (x, width) = side(item.across[0], left, right, from.width, to.width);
-    let (y, height) = side(item.across[1], top, bottom, from.height, to.height);
-    // A turned one lies about the same middle with its sides changed over.
-    let turned = item.placed.layer.rotation.rem_euclid(180.0) == 90.0;
-    let size = if turned { Size { width: height, height: width } } else { Size { width, height } };
-    let position = Point { x: x + (width - size.width) / 2.0, y: y + (height - size.height) / 2.0 };
-    for inner in &item.placed.layers {
-        scaled(plan, inner, Point { x: inner.position.x * area, y: inner.position.y * area }, area);
-    }
-    plan.insert(item.placed.layer.id.clone(), To { position, size, scale: area });
+/// Whether everything in a frame that lays out its layers stays in it at this size, as far as it did before.
+fn fits(placed: &Placed<'_>, size: Size, scale: f64) -> bool {
+    let before = beyond(placed.layer, placed.size, 1.0).max(0.0);
+    beyond(placed.layer, size, scale) <= before * scale + 0.5
 }
 
 /// Where something `long` starts on a side of the new page that is `room` long. It went from `start` to `end`
-/// on one that was `side` long, and what was beside it is `scale` times as wide now.
-fn start_of((start, end): (f64, f64), side: f64, long: f64, room: f64, scale: f64) -> f64 {
+/// on one that was `side` long, and what was beside it is `scale` times as wide now. `leads`: its words start
+/// at its start, so it belongs there when it is near to both ends.
+fn start_of((start, end): (f64, f64), side: f64, long: f64, room: f64, scale: f64, leads: bool) -> f64 {
     let (before, after) = (start, side - end);
     let near = |distance: f64| distance >= 0.0 && distance <= side * by::AT_EDGE;
-    if (before - after).abs() <= side * by::SAME_MARGIN {
+    if leads && near(before) {
+        before * scale
+    } else if (before - after).abs() <= side * by::SAME_MARGIN {
         (room - long) / 2.0
     } else if near(before) && before <= after {
         before * scale
@@ -301,11 +405,36 @@ fn share(start: f64, end: f64, side: f64) -> f64 {
     if before + after < 1e-6 { 0.5 } else { before / (before + after) }
 }
 
+/// Where something starts that an edge cuts off: it went from `start` to beyond the end of a side that was
+/// `side` long, and is `scale` times as large on one that is `room` long. It is cut off again, by no more than
+/// it was.
+fn cut_off((start, end): (f64, f64), side: f64, room: f64, scale: f64) -> f64 {
+    let (long, over) = ((end - start) * scale, (end - side) * scale);
+    (start / side * room).max(room - long + over * by::CUT).min(room - long + over)
+}
+
 struct Block {
     items: Vec<usize>,
     bounds: Bounds,
-    /// All of it goes from side to side, and is as wide as there is room.
-    is_across: bool,
+    /// All of it goes from side to side, or from top to bottom, and is as long as there is room.
+    across: [bool; 2],
+    /// Its words start at its left side.
+    leads: bool,
+    /// It is one picture between the margins, which is whole when it keeps its proportions.
+    is_picture: bool,
+}
+
+impl Block {
+    /// Which of two blocks that do not lie on each other comes first, and along what: whether this one does.
+    fn before(&self, other: &Self) -> (Axis, bool) {
+        if self.bounds[3] <= other.bounds[1] + 0.5 {
+            (Axis::Down, true)
+        } else if other.bounds[3] <= self.bounds[1] + 0.5 {
+            (Axis::Down, false)
+        } else {
+            (Axis::Across, self.bounds[0] < other.bounds[0])
+        }
+    }
 }
 
 /// From side to side, or up and down.
@@ -317,6 +446,13 @@ enum Axis {
 
 impl Axis {
     const BOTH: [Self; 2] = [Self::Across, Self::Down];
+
+    fn other(self) -> Self {
+        match self {
+            Self::Across => Self::Down,
+            Self::Down => Self::Across,
+        }
+    }
 
     /// The one of two values that is of this axis.
     fn of<T>(self, [across, down]: [T; 2]) -> T {
@@ -342,7 +478,10 @@ fn together(items: &[Item<'_, '_>], from: Size) -> Vec<Block> {
     let touch = from.width.min(from.height) * by::TOUCH;
     let letters = |item: &Item<'_, '_>| item.placed.layer.words.as_ref().map(|words| words.look.size);
     let belongs = |one: &Item<'_, '_>, other: &Item<'_, '_>| {
-        if overlap(one.bounds, other.bounds, touch) {
+        // Beside a band is not on it; two that go the same way lie on each other like lines.
+        let bands = one.is_band() || other.is_band();
+        let same_way = one.is_band() && other.is_band() && one.across == other.across;
+        if overlap(one.bounds, other.bounds, if bands && !same_way { -touch } else { touch }) {
             return true;
         }
         let (Some(size), Some(next)) = (letters(one), letters(other)) else { return false };
@@ -370,8 +509,14 @@ fn together(items: &[Item<'_, '_>], from: Size) -> Vec<Block> {
                 bounds = axis.with(bounds, axis.span(narrow));
             }
         }
-        let is_across = members().all(|item| item.across[0]);
-        Some(Block { items: own, bounds, is_across })
+        let across = Axis::BOTH.map(|axis| members().all(|item| axis.of(item.across)));
+        let starts = |item: &Item<'_, '_>| {
+            let words = item.placed.layer.words.as_ref().filter(|_| item.placed.layer.kind == Kind::Text);
+            words.is_some_and(|words| !matches!(words.align.as_str(), "center" | "right")) && item.bounds[0] <= bounds[0] + touch
+        };
+        let leads = members().any(starts);
+        let is_picture = own.len() == 1 && members().all(|item| item.between && item.placed.layer.kind == Kind::Image);
+        Some(Block { items: own, bounds, across, leads, is_picture })
     };
     let mut blocks: Vec<Block> = blocks.into_iter().filter_map(block).collect();
     blocks.sort_by(|one, other| one.bounds[1].total_cmp(&other.bounds[1]).then(one.bounds[0].total_cmp(&other.bounds[0])));
@@ -379,16 +524,19 @@ fn together(items: &[Item<'_, '_>], from: Size) -> Vec<Block> {
 }
 
 /// Arranges the layers that do not fill the page.
-fn blocks(plan: &mut Plan, items: &[Item<'_, '_>], from: Size, to: Size, area: f64, even: f64) -> bool {
+fn blocks(plan: &mut Plan, items: &[Item<'_, '_>], from: Size, to: Size, area: f64) -> bool {
     let blocks = together(items, from);
     if blocks.is_empty() {
         return false;
     }
     let readable: Vec<f64> = blocks.iter().map(|block| read_at(block, items, from, to).min(area * by::LARGER)).collect();
+    // Pictures are whole where there is room for that, and lose something above and below where there is not.
+    let ways: &[bool] = if blocks.iter().any(|block| block.is_picture) { &[true, false] } else { &[false] };
     for least in [readable, vec![0.0; blocks.len()]] {
         let mut most = area;
         for _ in 0..by::TRIES {
-            if let Some(places) = placed(&blocks, items, from, to, most, &least) {
+            let sizes = Sizes { scale: most, area, readable: &least };
+            if let Some(places) = ways.iter().find_map(|whole| placed(&blocks, items, from, to, &sizes, *whole)) {
                 for (block, (bounds, scale)) in blocks.iter().zip(places) {
                     for item in block.items.iter().filter_map(|at| items.get(*at)) {
                         put(plan, item, (block.bounds, bounds), scale, most, (from, to));
@@ -400,10 +548,10 @@ fn blocks(plan: &mut Plan, items: &[Item<'_, '_>], from: Size, to: Size, area: f
         }
     }
     // As it was, as large as it can be, in the middle.
+    let even = (to.width / from.width).min(to.height / from.height);
     let (x, y) = ((to.width - from.width * even) / 2.0, (to.height - from.height * even) / 2.0);
     for item in items {
-        let position = item.placed.position;
-        scaled(plan, item.placed, Point { x: x + position.x * even, y: y + position.y * even }, even);
+        put(plan, item, ([0.0, 0.0, from.width, from.height], [x, y, to.width - x, to.height - y]), even, even, (from, to));
     }
     true
 }
@@ -418,19 +566,32 @@ fn read_at(block: &Block, items: &[Item<'_, '_>], from: Size, to: Size) -> f64 {
 
 /// Puts one layer of a block where the block went. The margins of the page are `margins` times as wide.
 fn put(plan: &mut Plan, item: &Item<'_, '_>, (was, is): (Bounds, Bounds), scale: f64, margins: f64, (from, to): (Size, Size)) {
-    let at = item.placed.position;
+    let (at, layer) = (item.position, item.placed.layer);
     let position = Point { x: is[0] + (at.x - was[0]) * scale, y: is[1] + (at.y - was[1]) * scale };
     scaled(plan, item.placed, position, scale);
-    let level = item.placed.layer.rotation.rem_euclid(180.0) == 0.0;
-    if let Some(own) = plan.get_mut(&item.placed.layer.id).filter(|_| level) {
-        if item.across[0] {
-            own.position.x = item.bounds[0] * margins;
-            own.size.width = to.width - (from.width - wide(item.bounds)) * margins;
+    if let Some(own) = plan.get_mut(&layer.id).filter(|_| item.across != [false; 2]) {
+        let mut bounds = item.bounds;
+        for axis in Axis::BOTH {
+            let (start, end) = axis.span(item.bounds);
+            let (side, room) = (axis.of([from.width, from.height]), axis.of([to.width, to.height]));
+            let edges = (start * margins, room - (side - end) * margins);
+            let first = axis.span(is).0 - axis.span(was).0 * scale;
+            let (mut start_at, mut end_at) = (first + start * scale, first + end * scale);
+            // An area that reached the edge reaches it still.
+            let reaches = item.is_band() && matches!(layer.kind, Kind::Image | Kind::Shape) && gives(layer);
+            if axis.of(item.across) || (reaches && start <= 0.5) {
+                start_at = edges.0;
+            }
+            if axis.of(item.across) || (reaches && end >= side - 0.5) {
+                end_at = edges.1;
+            }
+            bounds = axis.with(bounds, (start_at, end_at));
         }
-        if item.across[1] {
-            own.position.y = item.bounds[1] * scale;
-            own.size.height = to.height - (from.height - high(item.bounds)) * scale;
-        }
+        // A turned one lies about the same middle with its sides changed over.
+        let turned = layer.rotation.rem_euclid(180.0) == 90.0;
+        let size = if turned { Size { width: high(bounds), height: wide(bounds) } } else { Size { width: wide(bounds), height: high(bounds) } };
+        own.position = Point { x: (bounds[0] + bounds[2] - size.width) / 2.0, y: (bounds[1] + bounds[3] - size.height) / 2.0 };
+        own.size = size;
     }
     let words = item.placed.layer.words.as_ref().filter(|_| item.placed.layer.rotation == 0.0);
     if let (Some(words), Some(own)) = (words, plan.get_mut(&item.placed.layer.id)) {
@@ -455,68 +616,109 @@ fn narrowed(align: &str, (start, end): (f64, f64), needed: (f64, f64), room: (f6
     }
 }
 
-/// Where each block goes when it is `scale` times as large and no smaller than `readable` says, or smaller when
-/// it would not fit alone; none when they do not all find room.
-fn placed(blocks: &[Block], items: &[Item<'_, '_>], from: Size, to: Size, scale: f64, readable: &[f64]) -> Option<Vec<(Bounds, f64)>> {
+/// How large blocks are to be: `scale` times as large, or as `readable` says when that is more. `area`: how much
+/// larger the page is.
+struct Sizes<'a> {
+    scale: f64,
+    area: f64,
+    readable: &'a [f64],
+}
+
+/// Where each block goes, smaller than it is to be when it would not fit alone; none when they do not all find
+/// room. `whole`: pictures between the margins keep their proportions.
+fn placed(blocks: &[Block], items: &[Item<'_, '_>], from: Size, to: Size, sizes: &Sizes<'_>, whole: bool) -> Option<Vec<(Bounds, f64)>> {
+    let scale = sizes.scale;
     let margin = to.width.min(to.height) * by::MARGIN;
     // One that had room to the edge keeps some; one that lay over it does not have to.
     let edge = |room: f64| if room > 0.5 { margin.min(room * scale) } else { 0.0 };
     let mut places: Vec<(Bounds, f64)> = Vec::with_capacity(blocks.len());
-    for (block, readable) in blocks.iter().zip(readable) {
+    for (block, readable) in blocks.iter().zip(sizes.readable) {
         let was = block.bounds;
         let least = [edge(was[0]), edge(was[1])];
         let most = [to.width - edge(from.width - was[2]), to.height - edge(from.height - was[3])];
-        let own = scale.max(*readable).min((most[1] - least[1]) / high(was).max(1e-6));
-        let own = if block.is_across { own } else { own.min((most[0] - least[0]) / wide(was).max(1e-6)) };
-        let own = block.items.iter().filter_map(|at| items.get(*at)).fold(own, |own, item| roomy(item, from, to, own, scale));
-        let (width, height) = (if block.is_across { to.width - (from.width - wide(was)) * scale } else { wide(was) * own }, high(was) * own);
-        let start = |axis: Axis, long: f64, side: f64, room: f64| {
-            let (first, last) = axis.span(was);
-            let (least, most) = (axis.of(least), axis.of(most));
-            let at = start_of((first, last), side, long, room, scale);
-            if first < -0.5 || last > side + 0.5 { first * own } else { at.clamp(least, (most - long).max(least)) }
+        let across = |axis: Axis| {
+            let (start, end) = axis.span(was);
+            axis.of([to.width, to.height]) - (axis.of([from.width, from.height]) - (end - start)) * scale
         };
-        let (x, y) = (start(Axis::Across, width, from.width, to.width), start(Axis::Down, height, from.height, to.height));
-        places.push(([x, y, x + width, y + height], own));
-    }
-    // In their order from the top, each below or beside those before it, and not much nearer than it was.
-    let beside = |own: &Block, first: &Block| if own.bounds[1] >= first.bounds[3] - 0.5 { Axis::Down } else { Axis::Across };
-    let gap = |own: &Block, first: &Block| {
-        let axis = beside(own, first);
-        (axis.span(own.bounds).0 - axis.span(first.bounds).1).max(0.0) * scale * by::APART
-    };
-    // `bounds` with the room after it that the next one leaves.
-    let with_room = |bounds: Bounds, axis: Axis, room: f64| {
-        let (start, end) = axis.span(bounds);
-        axis.with(bounds, (start, end + room))
-    };
-    for at in 1..blocks.len() {
-        for before in 0..at {
-            let (Some(own), Some(first)) = (blocks.get(at), blocks.get(before)) else { continue };
-            let (Some((bounds, size)), Some((other, _))) = (places.get(at).copied(), places.get(before).copied()) else { continue };
-            let (axis, room) = (beside(own, first), gap(own, first));
-            if overlap(own.bounds, first.bounds, 0.0) || !overlap(bounds, with_room(other, axis, room), 0.0) {
-                continue;
+        let own = if block.is_picture && whole { across(Axis::Across) / wide(was) * scale / sizes.area } else { scale.max(*readable) };
+        let is_cut = was[3] > from.height + 0.5;
+        let own = if block.across[1] || (is_cut && block.is_picture) { own } else { own.min((most[1] - least[1]) / high(was).max(1e-6)) };
+        let own = if block.across[0] { own } else { own.min((most[0] - least[0]) / wide(was).max(1e-6)) };
+        let own = block.items.iter().filter_map(|at| items.get(*at)).fold(own, |own, item| roomy(item, from, to, own, scale));
+        let long = |axis: Axis| if axis.of(block.across) { across(axis) } else { axis.of([wide(was), high(was)]) * own };
+        let start = |axis: Axis| {
+            let (first, last) = axis.span(was);
+            let (side, room) = (axis.of([from.width, from.height]), axis.of([to.width, to.height]));
+            let (least, most, long) = (axis.of(least), axis.of(most), long(axis));
+            match (first < -0.5, last > side + 0.5) {
+                _ if axis.of(block.across) => first * scale,
+                (true, true) => first * own,
+                (false, true) => cut_off((first, last), side, room, own),
+                (true, false) => room - long - cut_off((side - last, side - first), side, room, own),
+                (false, false) => {
+                    let leads = block.leads && matches!(axis, Axis::Across);
+                    start_of((first, last), side, long, room, scale, leads).clamp(least, (most - long).max(least))
+                }
             }
-            let (start, end) = axis.span(bounds);
-            let by = axis.span(other).1 + room - start;
-            *places.get_mut(at)? = (axis.with(bounds, (start + by, end + by)), size);
+        };
+        let (x, y) = (start(Axis::Across), start(Axis::Down));
+        places.push(([x, y, x + long(Axis::Across), y + long(Axis::Down)], own));
+    }
+    // Two that did not lie on each other: which comes first, along what, and how much room stays between them.
+    let mut pairs: Vec<(usize, usize, Axis, f64)> = Vec::new();
+    for (at, own) in blocks.iter().enumerate() {
+        for (other_at, other) in blocks.iter().enumerate().take(at).filter(|(_, other)| !overlap(own.bounds, other.bounds, 0.0)) {
+            let (axis, is_first) = other.before(own);
+            let (first, second) = if is_first { (other, own) } else { (own, other) };
+            let room = (axis.span(second.bounds).0 - axis.span(first.bounds).1).max(0.0) * scale * by::APART;
+            pairs.push(if is_first { (other_at, at, axis, room) } else { (at, other_at, axis, room) });
         }
     }
-    // What was pushed over the edge pulls those before it back with it.
+    // How far the second one lies in the first, or in the room after it.
+    let lies_in = |places: &[(Bounds, f64)], (first, second, axis, room): (usize, usize, Axis, f64), slack: f64| {
+        let (first, second) = (places.get(first)?.0, places.get(second)?.0);
+        let (start, end) = axis.span(first);
+        overlap(second, axis.with(first, (start, end + room)), slack).then_some(end + room - axis.span(second).0)
+    };
+    let shift = |places: &mut [(Bounds, f64)], at: usize, axis: Axis, by: f64| {
+        if let Some((bounds, _)) = places.get_mut(at) {
+            let (start, end) = axis.span(*bounds);
+            *bounds = axis.with(*bounds, (start + by, end + by));
+        }
+    };
+    for _ in 0..by::PASSES {
+        for pair in &pairs {
+            if let Some(by) = lies_in(&places, *pair, 0.0) {
+                shift(&mut places, pair.1, pair.2, by);
+            }
+        }
+    }
+    // What was pushed over the edge goes back: across the page with all the others, which stay in line; down the
+    // page alone, and those above it as far as they have to.
     for axis in Axis::BOTH {
         let (was_side, side) = (axis.of([from.width, from.height]), axis.of([to.width, to.height]));
         let over = |(place, block): (&(Bounds, f64), &Block)| {
             let after = was_side - axis.span(block.bounds).1;
             // One at the edge keeps its distance to it.
             let keeps = if after <= was_side * by::AT_EDGE { after.max(0.0) * scale } else { margin };
-            if after < -0.5 { 0.0 } else { axis.span(place.0).1 - (side - keeps) }
+            if after < -0.5 { 0.0 } else { (axis.span(place.0).1 - (side - keeps)).max(0.0) }
         };
-        let most = places.iter().zip(blocks).map(over).fold(0.0, f64::max);
-        if most > 0.5 {
-            for (bounds, _) in &mut places {
-                let (start, end) = axis.span(*bounds);
-                *bounds = axis.with(*bounds, (start - most, end - most));
+        let mut back: Vec<f64> = places.iter().zip(blocks).map(over).collect();
+        let most = back.iter().copied().fold(0.0, f64::max);
+        if most <= 0.5 {
+            continue;
+        }
+        if matches!(axis, Axis::Across) {
+            back.fill(most);
+        }
+        for (at, by) in back.into_iter().enumerate() {
+            shift(&mut places, at, axis, -by);
+        }
+        for _ in 0..by::PASSES {
+            for pair in pairs.iter().rev().filter(|_| matches!(axis, Axis::Down)) {
+                if let Some(by) = lies_in(&places, *pair, 0.0).filter(|_| matches!(pair.2, Axis::Down)) {
+                    shift(&mut places, pair.0, axis, -by);
+                }
             }
         }
     }
@@ -528,13 +730,7 @@ fn placed(blocks: &[Block], items: &[Item<'_, '_>], from: Size, to: Size, scale:
             && (was[2] > from.width || is[2] <= to.width + 0.5)
             && (was[3] > from.height || is[3] <= to.height + 0.5)
     };
-    let apart = |at: usize| {
-        let (Some((own, _)), Some(was)) = (places.get(at), blocks.get(at)) else { return true };
-        places.iter().zip(blocks).take(at).all(|((other, _), first)| {
-            overlap(was.bounds, first.bounds, 0.0) || !overlap(*own, with_room(*other, beside(was, first), gap(was, first)), -0.5)
-        })
-    };
-    (places.iter().zip(blocks).all(inside) && (0..places.len()).all(apart)).then_some(places)
+    (places.iter().zip(blocks).all(inside) && pairs.iter().all(|pair| lies_in(&places, *pair, -0.5).is_none())).then_some(places)
 }
 
 /// How large what is in a card that goes across the page may be, at most `scale`, to stay in it.
@@ -546,7 +742,7 @@ fn roomy(item: &Item<'_, '_>, from: Size, to: Size, scale: f64, margins: f64) ->
     let mut own = scale;
     for _ in 0..by::TRIES {
         let size = Size { width: to.width - (from.width - wide(item.bounds)) * margins, height: high(item.bounds) * own };
-        if fits(layer, size, own) {
+        if fits(item.placed, size, own) {
             break;
         }
         own *= by::STEP;
@@ -569,7 +765,10 @@ fn follow(edit: &mut Edit<'_, '_>, layers: &[Placed<'_>], holder: &ObjectId, pla
             if to.scale != 1.0 {
                 fields.insert("sourceScale".into(), json!((to.scale * 1e6).round() / 1e6));
             }
-            for field in ["hidden", "locked", "ignoredChecks"] {
+            if layer.hidden {
+                fields.insert("hidden".into(), json!(true));
+            }
+            for field in ["locked", "ignoredChecks"] {
                 if let Some(own) = layer.own.get(field) {
                     fields.insert(field.to_owned(), own.clone());
                 }
@@ -595,20 +794,51 @@ fn letters(placed: &Placed<'_>, plan: &Plan) -> f64 {
 
 /// The smallest letters of the page as they are seen on a phone, in its points.
 fn smallest(layers: &[Placed<'_>], plan: &Plan, to: Size) -> f64 {
-    layers.iter().map(|placed| letters(placed, plan)).fold(f64::INFINITY, f64::min) * by::PHONE / to.width
+    layers.iter().filter(|placed| !placed.layer.hidden).map(|placed| letters(placed, plan)).fold(f64::INFINITY, f64::min) * by::PHONE / to.width
+}
+
+/// Hides the layers that `ids` does not name: a layer goes along with what holds it and with what it holds.
+/// Answers those that are hidden now, and takes the ids it finds out of `missing`.
+fn leave_out(layers: &mut [Layer], ids: &[ObjectId], missing: &mut BTreeSet<ObjectId>, left_out: &mut BTreeSet<ObjectId>) {
+    fn names(layer: &Layer, ids: &[ObjectId]) -> bool {
+        ids.contains(&layer.id) || layer.layers.iter().any(|inner| names(inner, ids))
+    }
+    fn found(layer: &Layer, missing: &mut BTreeSet<ObjectId>) {
+        missing.remove(&layer.id);
+        layer.layers.iter().for_each(|inner| found(inner, missing));
+    }
+    for layer in layers {
+        if ids.contains(&layer.id) {
+            found(layer, missing);
+        } else if names(layer, ids) {
+            leave_out(&mut layer.layers, ids, missing, left_out);
+        } else if !layer.hidden {
+            layer.hidden = true;
+            left_out.insert(layer.id.clone());
+        }
+    }
 }
 
 pub fn adapt(edit: &mut Edit<'_, '_>, given: Params<'_>) -> Result<Value> {
     let page = edit.page(&given.id("id")?)?;
-    let source = edit.page(&first_of(page).clone())?.clone();
+    let mut source = edit.page(&first_of(page).clone())?.clone();
     let (width, height) = size(&given)?.ok_or_else(|| invalid("`width` and `height` are required"))?;
     let to = Size { width, height };
     edit.room_for_a_page()?;
+    let mut left_out = BTreeSet::new();
+    if given.given("ids").is_some() {
+        let ids = given.ids("ids")?;
+        let mut missing: BTreeSet<ObjectId> = ids.iter().cloned().collect();
+        leave_out(&mut source.layers, &ids, &mut missing, &mut left_out);
+        if let Some(id) = missing.first() {
+            return Err(invalid(format!("`ids`: {} is not on {}, whose layers go along", named(types::LAYER, id), named(types::PAGE, &source.id))));
+        }
+    }
     let sheet = sheet(&source);
     edit.room(sheet.every().len())?;
     let mut plan = Plan::new();
     let proportions = (width / height) / (source.size.width / source.size.height);
-    let mut review = arrange(&mut plan, &sheet.layers, source.size, to);
+    let mut review = arrange(&mut plan, &sheet.layers, &left_out, source.size, to);
     review |= !(1.0 / by::FAR..=by::FAR).contains(&proportions);
     review |= smallest(&sheet.layers, &plan, to) < by::LEAST_TEXT && smallest(&sheet.layers, &Plan::new(), source.size) >= by::LEAST_TEXT;
     let name = match given.given("name") {

@@ -18,7 +18,7 @@ Every known shortfall of Kition Visual. The order of work is in [roadmap.md](roa
 - **A pattern as a fill is drawn as its background color**, and a picture as a fill is refused: use a picture
   with the outline of the shape.
 - **Another size is an arrangement, not a new design:** `page.adapt` places and scales what is there. It does not
-  shorten words or leave anything out, and a very different shape needs a look.
+  shorten words, leaves out only what it is told to (`ids`), and a very different shape needs a look.
 - **What was set on another size stays its own:** the editor cannot make a field follow the first page again
   except by undo.
 - **Layers are copied and not cut.** Copied layers can be pasted in the same design; in another design their

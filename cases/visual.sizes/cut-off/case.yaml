@@ -1,0 +1,17 @@
+format: 1
+id: visual.sizes/cut-off
+feature: visual.sizes
+intent: >-
+  A screenshot the foot of the page cuts off is cut off again and keeps its proportions.
+layer: gate
+dimension: function
+source:
+  kind: synthetic
+  from: "designs built with the kit's own commands"
+  license: owned
+input: []
+steps:
+  - cargo-test: { package: kition-visual-kit, test: commands, filter: what_an_edge_cuts_off_is_cut_off_again }
+expected:
+  - { actual: "out:cargo-test", compare: exit, value: 0 }
+since: "2026-12-28"
