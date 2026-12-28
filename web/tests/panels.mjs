@@ -20,8 +20,8 @@ await withEditor(async ({ page, kit, canvas, agent, inspect, press, says, step, 
   await says('the list has the front first', rows, [text.id, square.id])
   await kit.locator(`[data-layer="${square.id}"][data-testid="visual-layer"]`).click()
   const field = async (name, value) => {
-    const input = kit.getByTestId(name).locator('input').first()
-    const box = (await input.count()) ? input : kit.locator(`input[data-testid="${name}"]`)
+    // The test id is on the field, or on the box around it.
+    const box = kit.locator(`[data-testid="${name}"] input, input[data-testid="${name}"]`).first()
     await box.fill(String(value))
     await box.press('Enter')
   }
@@ -35,8 +35,8 @@ await withEditor(async ({ page, kit, canvas, agent, inspect, press, says, step, 
   await says('a shadow', async () => (await read(square.id)).effects?.shadow?.blur, 24)
 
   await kit.getByTestId('visual-fill').click()
-  await kit.getByTestId('visual-fill-hex').fill('#00FF00')
-  await kit.getByTestId('visual-fill-hex').press('Enter')
+  await kit.getByTestId('visual-fill-picker-hex').fill('#00FF00')
+  await kit.getByTestId('visual-fill-picker-hex').press('Enter')
   await says('a color by its number', async () => (await read(square.id)).fill?.color?.rgb?.toUpperCase(), '#00FF00')
   await kit.getByTestId('visual-fill-brand').locator('button').first().click()
   const { swatches } = await inspect()

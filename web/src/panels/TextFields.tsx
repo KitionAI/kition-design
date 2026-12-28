@@ -98,19 +98,17 @@ export function TextFields({ details }: { details: readonly Detail[] }) {
         />
       </Row>
       <Choose label={t('text.weight')} value={weight === undefined ? null : String(weight)} mixed={weight === undefined} choices={weights} onChange={(value) => give({ fontWeight: Number(value) }, true)} testId="visual-weight" />
-      <div className="visual-pair">
-        <NumberOf label={t('text.size')} details={details} of={seen('fontSize')} min={1} max={5000} onSet={(fontSize, final) => give({ fontSize }, final)} testId="visual-font-size" />
-        <NumberOf
-          label={t('text.lineSpacing')}
-          details={details}
-          of={({ drawn }) => drawn.lineSpacing}
-          min={0.5}
-          max={5}
-          step={0.05}
-          onSet={(lineSpacing, final) => hand.change(details.map(({ id }) => ({ command: 'text.set', params: { id, lineSpacing } })), final)}
-          testId="visual-line-spacing"
-        />
-      </div>
+      <NumberOf label={t('text.size')} details={details} of={seen('fontSize')} min={1} max={5000} onSet={(fontSize, final) => give({ fontSize }, final)} testId="visual-font-size" />
+      <NumberOf
+        label={t('text.lineSpacing')}
+        details={details}
+        of={({ drawn }) => drawn.lineSpacing}
+        min={0.5}
+        max={5}
+        step={0.05}
+        onSet={(lineSpacing, final) => hand.change(details.map(({ id }) => ({ command: 'text.set', params: { id, lineSpacing } })), final)}
+        testId="visual-line-spacing"
+      />
       <NumberOf label={t('text.letterSpacing')} details={details} of={(detail) => Math.round((seen('letterSpacing')(detail) ?? 0) * 1000) / 10} min={-50} max={200} unit="%" onSet={(value, final) => give({ letterSpacing: value / 100 }, final)} testId="visual-letter-spacing" />
       <PaintField label={t('text.color')} paint={color ? { color } : null} {...(swatch ? { swatch } : {})} mixed={differ(details, seen('color'))} onPick={pick} testId="visual-text-color" />
       <Row label={t('text.align')}>

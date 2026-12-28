@@ -1,6 +1,6 @@
 /** The brand: its colors and its text styles, and what uses them changes with them. */
 import { useState } from 'react'
-import { ColorPicker, IconButton, MenuButton, MenuItem, NumberField, PanelSection, Popover, PopoverContent, PopoverTrigger, RenameField, TextInput, parseHex, rgbToHex, type RGB } from '@kition/sdk/editor'
+import { ColorPicker, IconButton, MenuButton, MenuItem, NumberField, PanelSection, Popover, PopoverContent, PopoverTrigger, RenameField, parseHex, rgbToHex, type RGB } from '@kition/sdk/editor'
 import { SwatchButton } from '@kition/tessera/ui'
 import { EllipsisIcon, PlusIcon } from '@kition/tessera/icons/react'
 import type { Swatch, TextStyle } from '../design/model'
@@ -77,7 +77,6 @@ function Named({ id, name, of }: { id: string; name: string; of: 'swatch' | 'sty
 }
 
 function SwatchRow({ swatch: { id, name, color } }: { swatch: Swatch }) {
-  const { t } = useVisual()
   const hand = useHand()
   const [draft, setDraft] = useState<RGB | null>(null)
   const give = (rgb: RGB, final: boolean) => {
@@ -92,16 +91,6 @@ function SwatchRow({ swatch: { id, name, color } }: { swatch: Swatch }) {
         </PopoverTrigger>
         <PopoverContent className="visual-paint" align="start">
           <ColorPicker value={draft ?? parseHex(color.rgb) ?? [0, 0, 0]} onChange={give} testId="visual-brand-picker" />
-          <TextInput
-            size="sm"
-            aria-label={t('hex')}
-            value={color.rgb.toUpperCase()}
-            onCommit={(typed) => {
-              const rgb = parseHex(typed)
-              if (rgb) give(rgb, true)
-            }}
-            data-testid="visual-brand-hex"
-          />
         </PopoverContent>
       </Popover>
       <Named id={id} name={name} of="swatch" />

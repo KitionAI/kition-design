@@ -1,6 +1,6 @@
 /** A color, a gradient or nothing: the button that shows it, and what it opens to choose another. */
 import { useEffect, useState } from 'react'
-import { ColorGrid, ColorPicker, NumberField, Popover, PopoverContent, PopoverTrigger, Segmented, TextInput, parseHex, rgbToHex, type RGB } from '@kition/sdk/editor'
+import { ColorGrid, ColorPicker, NumberField, Popover, PopoverContent, PopoverTrigger, Segmented, parseHex, rgbToHex, type RGB } from '@kition/sdk/editor'
 import { GradientStops, SwatchButton, gradientCss } from '@kition/tessera/ui'
 import type { Color, GradientStop, Paint } from '../design/model'
 import { useVisual } from '../visual'
@@ -120,19 +120,7 @@ export function PaintField({ label, paint, swatch, mixed = false, gradient = fal
           {kind === 'none' && kinds.length > 1 ? null : (
             <>
               <ColorPicker value={rgbOf(color)} onChange={(rgb, final) => giveColor(withRgb(color, rgb), final)} testId={`${testId}-picker`} />
-              <div className="visual-pair">
-                <TextInput
-                  size="sm"
-                  aria-label={t('hex')}
-                  value={hex}
-                  onCommit={(typed) => {
-                    const rgb = parseHex(typed)
-                    if (rgb) giveColor(withRgb(color, rgb), true)
-                  }}
-                  data-testid={`${testId}-hex`}
-                />
-                <NumberField label={t('opacity')} value={Math.round((color?.alpha ?? 1) * 100)} min={0} max={100} unit="%" onChange={(share, final) => giveColor({ rgb: color?.rgb ?? '#000000', alpha: share / 100 }, final)} testId={`${testId}-alpha`} />
-              </div>
+              <NumberField label={t('opacity')} value={Math.round((color?.alpha ?? 1) * 100)} min={0} max={100} unit="%" onChange={(share, final) => giveColor({ rgb: color?.rgb ?? '#000000', alpha: share / 100 }, final)} testId={`${testId}-alpha`} />
             </>
           )}
         </PopoverContent>

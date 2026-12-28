@@ -47,7 +47,7 @@ export function Properties({ assets }: { assets: PictureAssets | null }) {
   const page = activePage(useVisual())
   useView((now) => now.page)
   return (
-    <Panel side="right" width={272} testId="visual-properties" aria-label={t('panel.properties')}>
+    <Panel side="right" width={296} testId="visual-properties" aria-label={t('panel.properties')}>
       <fieldset className="visual-fields" disabled={readOnly}>
         {selected.length && details?.length ? <LayerFields key={selected.join(' ')} details={details} assets={assets} /> : null}
         {!selected.length && page ? <PageFields key={page.id} page={page} /> : null}
