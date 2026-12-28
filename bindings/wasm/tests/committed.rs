@@ -42,7 +42,7 @@ fn committed_designs_are_as_the_engine_writes_them() {
 #[test]
 fn the_conformance_design_looks_as_expected() {
     let (_, mut design) = open("conformance/basic.kvisual");
-    let drawn = design.execute("file.render", json!({ "scale": 0.5 })).unwrap();
+    let drawn = design.execute("file.render", json!({ "scale": 1 })).unwrap();
     let pixels = |png: &[u8]| {
         let pixmap = resvg::tiny_skia::Pixmap::decode_png(png).unwrap();
         (pixmap.width(), pixmap.data().to_vec())
