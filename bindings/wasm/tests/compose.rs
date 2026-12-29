@@ -584,7 +584,7 @@ fn a_page_of_any_size_is_done() {
         "action": said, "figure": "5\n0", "brand": said,
     });
     for side in 1..=40 {
-        for (width, height) in [(side, side), (side, 40), (40, side)] {
+        for (width, height) in [(side, side), (side, 40), (40, side), (side, 20_000), (20_000, side)] {
             for arrangement in list["arrangements"].as_array().unwrap() {
                 let mut doc = new(width, height);
                 let mut params = json!({ "id": page(&doc), "arrangement": arrangement["id"], "look": "harvest", "words": words, "mark": "leaf" });

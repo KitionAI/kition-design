@@ -135,12 +135,19 @@ impl Chance {
     }
 }
 
+/// The most rows of tiles: a field that is much higher than it is wide has larger ones.
+const MOST_ROWS: f64 = 24.0;
+
 /// A field of plain figures. The same `seed` gives the same one.
 pub fn tiles(board: &mut Board<'_>, place: Rect, paints: [Paint; 3], columns: usize, seed: u64) {
     let place = rect(round(place.x), round(place.y), round(place.width), round(place.height));
+    // A field without room has no tiles.
+    if place.width < 1.0 || place.height < 1.0 {
+        return;
+    }
     let across = columns as f64;
     let rows = place.height * across / place.width;
-    let down = (rows - 0.02).ceil();
+    let down = (rows - 0.02).ceil().min(MOST_ROWS);
     // The field goes a little beyond what is seen of it, and each tile over the next: no edge lies on another.
     let over = (place.width / across / 60.0).ceil();
     let high = if rows > down - 0.05 { (place.height + 2.0 * over) / down } else { 0.0 };
