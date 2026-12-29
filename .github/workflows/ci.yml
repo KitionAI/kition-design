@@ -9,7 +9,7 @@ on:
     branches: ['ci/**']
   pull_request:
   schedule:
-    - cron: '48 18 * * *'
+    - cron: '18 18 * * *'
   workflow_dispatch:
 
 permissions:
