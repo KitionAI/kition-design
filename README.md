@@ -84,7 +84,7 @@ gets the `design_*` tools on a folder of designs; its guide, with examples to ru
 
 ## Maturity
 
-Version 0.2.2026122913 · KHP 202612, aimed at conformance level `agent-ready`. It is new: every change is
+Version 0.2.2026122914 · KHP 202612, aimed at conformance level `agent-ready`. It is new: every change is
 tested in Chromium and WebKit, and nothing is published yet.
 
 | Works today | Partly there | Not yet |

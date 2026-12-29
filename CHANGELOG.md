@@ -4,6 +4,8 @@ Changes to Kition Design, newest first. A version is the `version` in `kit.json`
 
 ## Unreleased
 
+## 0.2.2026122914
+
 - `page.compose` makes a finished page of words, for an agent and in the editor alike: it takes an arrangement and a look
   by name and sets sizes, places, letters and colors, on a page of any size. `arrangement.list` says what each is good
   for and how many facts it has room for, and `page.recolor` changes the colors of a page and keeps its words.
