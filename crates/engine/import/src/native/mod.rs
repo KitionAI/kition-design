@@ -19,7 +19,7 @@ use kition_kit::session::BlobSource;
 use kition_office_core::kurbo::Affine;
 
 use crate::native::source::{MARK, Source};
-use crate::{Of, of, svg, text_of};
+use crate::{MOST_SVG, Of, of, svg, text_of};
 
 pub mod source;
 pub mod take;
@@ -111,10 +111,18 @@ impl SvgFile {
     ///
     /// # Errors
     ///
-    /// When the design has more than the one page an SVG has.
+    /// When the design has more than the one page an SVG has, or the file would be too large to be opened again.
     pub fn save(&self, design: &Design, blobs: &dyn BlobSource) -> Result<Vec<u8>, String> {
         let text = write::write(self, design, blobs)?;
-        Ok(if self.has_mark { format!("\u{FEFF}{text}") } else { text }.into_bytes())
+        let bytes = if self.has_mark { format!("\u{FEFF}{text}") } else { text }.into_bytes();
+        if bytes.len() > MOST_SVG {
+            return Err(format!(
+                "too-large: the SVG would have {} MB, and {} MB is the most that is opened: an SVG holds a picture again wherever it is shown. Save it as a .kdesign file, which holds each picture once",
+                bytes.len().div_ceil(1 << 20),
+                MOST_SVG >> 20
+            ));
+        }
+        Ok(bytes)
     }
 }
 

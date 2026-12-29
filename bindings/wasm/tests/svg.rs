@@ -325,3 +325,25 @@ fn a_damaged_svg_is_refused_without_a_panic_or_a_hang() {
         panic!("{problems:#?}");
     }
 }
+
+/// A file that could not be opened again is not written: the one that is there stays, and the design is saved as its own kind.
+#[test]
+fn an_svg_that_is_too_large_to_be_opened_again_is_not_saved() {
+    let mut doc = open(DRAWING);
+    let page = page(&doc);
+    // A small picture in a large file, as cameras write them.
+    let mut file = bytes(&json!(picture(40, 30)));
+    file.resize(6 << 20, 0);
+    let data = base64::Engine::encode(&base64::engine::general_purpose::STANDARD, &file);
+    let photo = id(&run(&mut doc, "image.add", json!({ "parent": page, "data": data, "frame": { "x": 20, "y": 20, "width": 40, "height": 30 } })));
+    run(&mut doc, "edit.duplicate", json!({ "ids": [photo], "offset": { "x": 10, "y": 10 } }));
+    DesignDocument::open("Harbour.svg", &doc.save(None).unwrap()).unwrap();
+    for _ in 0..7 {
+        run(&mut doc, "edit.duplicate", json!({ "ids": [photo], "offset": { "x": 10, "y": 10 } }));
+    }
+    let error = doc.save(None).unwrap_err();
+    assert!(error.contains("64 MB is the most") && error.contains(".kdesign"), "{error}");
+    let design = doc.save(Some("Harbour.kdesign")).unwrap();
+    assert!(design.len() < 8 << 20);
+    DesignDocument::open("Harbour.kdesign", &design).unwrap();
+}
