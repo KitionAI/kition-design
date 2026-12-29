@@ -150,7 +150,7 @@ tool id `page:` + `$id`.
 | `fillSwatch` | ref | `Swatch` | optional, The brand color it is filled with, in place of `fill`. |
 | `layers` | list | `Layer` | The layers from back to front. |
 | `name` | string |  | What the page is called. |
-| `size` | json | members `width`, `height` | Its width and height; on a screen a point is a pixel. |
+| `size` | json | members `width`, `height` | Its width and height. |
 | `source` | ref | `Page` | optional, read-only, The page this one is another size of. What is left out here is as it is there. |
 
 `Page.size` members:

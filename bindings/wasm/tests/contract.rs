@@ -1,4 +1,4 @@
-//! kition-sdk's checks of an engine, on this one.
+//! Kition Base's checks of an engine, on this one.
 #![allow(clippy::unwrap_used, clippy::panic, clippy::indexing_slicing)]
 
 mod common;

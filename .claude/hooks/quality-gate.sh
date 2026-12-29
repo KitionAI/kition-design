@@ -31,6 +31,25 @@ if [[ "${KITION_SKIP_QUALITY_HOOK:-0}" == "1" ]]; then
   exit 0
 fi
 
+# A kit's check also runs kition-base's vocabulary check on this kit alone (Node only, no cargo):
+# it fails on a stored field, command parameter or read output that breaks the kits' one
+# vocabulary and is not in kition-base's tools/vocabulary-known.json. The kit's CI run checks the
+# same. Without a kition-base checkout beside this one (../kition-base) it is skipped, with a note.
+if [[ -f "$REPO_DIR/../kition-base/tools/vocabulary-known.json" ]]; then
+  CHECK_COMMAND="$CHECK_COMMAND && node ../kition-base/tools/vocabulary.mjs --root .. --kits design --check >/dev/null"
+else
+  echo "[quality-gate] no ../kition-base/tools/vocabulary-known.json beside this checkout: vocabulary check skipped" >&2
+fi
+
+# And the layers under a kit: of Kition it takes kition-base and what that stands on, never another
+# kit and never the SDK, in its manifests, its locks, its tools and its tests. The kit's CI run and
+# Kition's kit-ci.sh check the same.
+if [[ -f "$REPO_DIR/../kition-base/tools/check-kit-deps.mjs" ]]; then
+  CHECK_COMMAND="$CHECK_COMMAND && node ../kition-base/tools/check-kit-deps.mjs --repo ."
+else
+  echo "[quality-gate] no ../kition-base/tools/check-kit-deps.mjs beside this checkout: dependency check skipped" >&2
+fi
+
 cd "$REPO_DIR"
 echo "[quality-gate] running: $CHECK_COMMAND" >&2
 

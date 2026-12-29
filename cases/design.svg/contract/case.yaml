@@ -2,7 +2,7 @@ format: 1
 id: design.svg/contract
 feature: design.svg
 intent: >-
-  An SVG passes kition-sdk's checks of a document.
+  An SVG passes Kition Base's checks of a document.
 layer: gate
 dimension: conversion
 source:

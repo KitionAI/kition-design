@@ -19,7 +19,7 @@
       "label": "name",
       "fields": {
         "name": { "kind": "string", "description": "What the page is called." },
-        "size": { "kind": "json", "members": { "width": { "kind": "number", "unit": "pt" }, "height": { "kind": "number", "unit": "pt" } }, "description": "Its width and height; on a screen a point is a pixel." },
+        "size": { "kind": "json", "members": { "width": { "kind": "number", "unit": "pt" }, "height": { "kind": "number", "unit": "pt" } }, "description": "Its width and height." },
         "fill": { "kind": "json", "type": "office.Fill", "optional": true, "description": "What is behind the layers; left out, nothing." },
         "fillSwatch": { "kind": "ref", "of": "Swatch", "optional": true, "description": "The brand color it is filled with, in place of `fill`." },
         "source": { "kind": "ref", "of": "Page", "optional": true, "readOnly": true, "description": "The page this one is another size of. What is left out here is as it is there." },

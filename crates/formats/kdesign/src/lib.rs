@@ -1,5 +1,5 @@
 //! The `.kdesign` file: the Kition document file of `KitModel` M25 to M27, read and written by
-//! kition-sdk's `kition-container` for this kit's format ([`DESIGN`]). A ZIP whose entries are, in
+//! Kition Base's `kition-container` for this kit's format ([`DESIGN`]). A ZIP whose entries are, in
 //! this order,
 //!
 //! | Entry | Compression | Content |

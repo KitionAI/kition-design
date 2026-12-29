@@ -1,4 +1,4 @@
-//! The KHP Agent-ready phases (KHP `spec/conformance.md`) through kition-sdk's shared check, against
+//! The KHP Agent-ready phases (KHP `spec/conformance.md`) through Kition Base's shared check, against
 //! the backend `kition-design` serves, on the designs in `conformance/`.
 #![allow(clippy::unwrap_used, clippy::panic)]
 
