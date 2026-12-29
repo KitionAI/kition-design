@@ -84,6 +84,23 @@ fn opens_only_its_own_files_and_names_new_designs_after_their_file() {
     assert_eq!(DesignDocument::create("posters/Rain.kdesign", 100, 100).unwrap().inspect().unwrap()["name"], "Rain");
 }
 
+/// A file that got another name keeps the design's own; what is exported is called after the file.
+#[test]
+fn what_is_exported_is_called_after_the_file() {
+    let mut made = DesignDocument::create("Untitled design.kdesign", 100, 100).unwrap();
+    let bytes = made.save(None).unwrap();
+    let export = |doc: &mut DesignDocument, params: Value| run(doc, "file.export", params);
+    assert_eq!(export(&mut made, json!({ "format": "png" }))["name"], "Untitled design.png");
+    let mut doc = DesignDocument::open("posters/Autumn market.kdesign", &bytes).unwrap();
+    for format in ["png", "pdf"] {
+        assert_eq!(export(&mut doc, json!({ "format": format }))["name"], format!("Autumn market.{format}"));
+    }
+    run(&mut doc, "page.add", json!({ "name": "Square" }));
+    let answer = export(&mut doc, json!({ "format": "png", "pages": "2" }));
+    assert_eq!(answer["name"], "Autumn market Square.png");
+    assert!(!doc.save(None).unwrap().is_empty());
+}
+
 #[test]
 fn a_design_saves_to_the_same_bytes_until_it_changes() {
     let bytes = fixture();

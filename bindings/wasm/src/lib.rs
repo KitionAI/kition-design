@@ -84,6 +84,9 @@ struct Shown {
 /// One open design.
 pub struct DesignDocument {
     session: KitSession<DesignModel>,
+    /// What its file is called, without the extension: the files it is exported as are called after it. The name in
+    /// the design is the one it was made with, and stays when the file gets another.
+    file_name: String,
     /// The files of its pictures, as far as they are here.
     shelf: pictures::Shelf,
     base: Base,
@@ -111,7 +114,7 @@ struct Searched {
     start: usize,
 }
 
-/// A new design's name: the file's, without its folder and extension.
+/// What a file is called, without its folder and extension: a new design's name.
 fn name_of(file: &str) -> String {
     let stem = std::path::Path::new(file).file_stem().map(|stem| stem.to_string_lossy().chars().take(200).collect::<String>()).unwrap_or_default();
     if stem.trim().is_empty() { "Design".to_owned() } else { stem }
@@ -122,11 +125,12 @@ pub(crate) fn invalid(message: impl std::fmt::Display) -> String {
 }
 
 impl DesignDocument {
-    fn attach(kdm_state: KdmState, base: Base, shelf: pictures::Shelf) -> Result<Self, String> {
+    fn attach(name: &str, kdm_state: KdmState, base: Base, shelf: pictures::Shelf) -> Result<Self, String> {
         let session = KitSession::from_kdm_state(kdm_state, Box::new(MemoryBlobs::default()))?;
         let saved = SavedState::opened(session.kdm_state());
         Ok(Self {
             session,
+            file_name: name_of(name),
             shelf,
             base,
             saving: Mutex::new(None),
@@ -165,7 +169,7 @@ impl DesignDocument {
             }
             None => read(bytes, &mut shelf)?,
         };
-        Self::attach(state, Base::Svg(Box::new(file)), shelf)
+        Self::attach(name, state, Base::Svg(Box::new(file)), shelf)
     }
 
     fn is_svg(&self) -> bool {
@@ -616,7 +620,7 @@ impl KitDocument for DesignDocument {
             return Self::open_svg(name, bytes, None);
         }
         let opened = file::open_file(bytes, ActorId::random())?;
-        Self::attach(opened.kdm_state, Base::Design(Some(opened.base)), pictures::Shelf::of(opened.assets))
+        Self::attach(name, opened.kdm_state, Base::Design(Some(opened.base)), pictures::Shelf::of(opened.assets))
     }
 
     /// A new design named after its file, with one white page of this size.
@@ -627,7 +631,7 @@ impl KitDocument for DesignDocument {
         }
         let origin = Origin::system("create");
         let state = kition_design_kdm::create_kdm_state(&name_of(name), f64::from(width), f64::from(height), ActorId::random(), &origin)?;
-        Self::attach(state, Base::Design(None), pictures::Shelf::default())
+        Self::attach(name, state, Base::Design(None), pictures::Shelf::default())
     }
 
     fn fork_file(bytes: &[u8], _format: &str) -> Result<Vec<u8>, String> {

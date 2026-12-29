@@ -294,7 +294,7 @@ impl DesignDocument {
         let given = |key: &str| params.get(key).filter(|value| !value.is_null());
         let model = self.model();
         let several = model.pages.len() > 1;
-        let whole = |page: &'_ Page| if several { format!("{} {}", model.name, page.name) } else { model.name.clone() };
+        let whole = |page: &'_ Page| if several { format!("{} {}", self.file_name, page.name) } else { self.file_name.clone() };
         let per_object = given("perObject").map(|value| value.as_bool().ok_or_else(|| invalid("`perObject` must be true or false"))).transpose()?;
         if let Some(ids) = given("ids") {
             if given("pages").is_some() {
@@ -377,7 +377,7 @@ impl DesignDocument {
         if settings.format == "pdf" && params.get("perObject") != Some(&Value::Bool(true)) {
             let name = match parts.as_slice() {
                 [one] => one.name.clone(),
-                _ => self.model().name.clone(),
+                _ => self.file_name.clone(),
             };
             let drawings = parts.iter().map(|part| self.drawing(part, behind(part))).collect::<Result<Vec<_>, _>>()?;
             return Ok(vec![(file_name(&name), pdf(&drawings)?)]);

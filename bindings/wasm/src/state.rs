@@ -53,7 +53,7 @@ impl DesignDocument {
         };
         file::repair_once(&mut kdm_state)?;
         kdm_state.take_changed();
-        Self::attach(kdm_state, Base::Design(base), Shelf::of(assets))
+        Self::attach(name, kdm_state, Base::Design(base), Shelf::of(assets))
     }
 
     pub fn add_blobs(&mut self, bundle: &[u8]) -> Result<bool, String> {
