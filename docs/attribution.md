@@ -20,7 +20,7 @@ both.
 | serde_json, base64 | MIT OR Apache-2.0 | Commands and their answers |
 
 hayro brings the Foxit standard-14 fonts, for PDFs that do not hold their own, and the Adobe CMap resources, both
-BSD-3-Clause; [NOTICE](../NOTICE) has their licenses. What else these bring with them is in `Cargo.lock`. The tests also use the SDK's `kition-kit-host` and
+BSD-3-Clause; [NOTICE](../NOTICE) has their licenses. What else these bring with them is in `Cargo.lock`. The tests also use Kition Base's `kition-kit-host` and
 `kition-kits`, which are in no build of the kit.
 
 ## Fonts
