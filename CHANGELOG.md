@@ -13,7 +13,8 @@ Changes to Kition Design, newest first. A version is the `version` in `kit.json`
   PDF, or of an AI file saved with its PDF, a picture on a page of its size. In the editor: File ▸ Import…, or drop the
   file on a page.
 - An `.svg` file is opened itself and saved as an SVG: only the elements that changed are written, nothing of the kit
-  goes into the file, and one nobody changed is the same bytes.
+  goes into the file, and one nobody changed is the same bytes. One with a picture is opened as layers too, and a QR
+  code in it stays one: what it says can be changed.
 - `edit.find` and `edit.replace` find words on every page and put others there, in one step for all.
 - A new design begins with one question. Say in a sentence what you are making and pick one of four finished designs, or
   take a ready poster, logo, post, cover, invitation or business card and change its words. AI needs a host with a

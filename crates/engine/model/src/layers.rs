@@ -351,9 +351,6 @@ pub fn rename(edit: &mut Edit<'_, '_>, given: Params<'_>) -> Result<Value> {
 pub fn move_layer(edit: &mut Edit<'_, '_>, given: Params<'_>) -> Result<Value> {
     let ids = given.ids("ids")?;
     let parent = given.opt_id("parent")?;
-    if parent.is_none() && given.given("index").is_none() {
-        return Err(invalid("nothing to move: give `parent`, `index` or both"));
-    }
     let to = match (&parent, ids.first()) {
         (Some(parent), _) => parent.clone(),
         (None, Some(first)) => {

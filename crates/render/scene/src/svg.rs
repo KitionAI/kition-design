@@ -563,7 +563,7 @@ fn image(out: &mut String, layer: &Layer, size: Size, options: &Options<'_>) {
 }
 
 /// The dark squares of a QR code in the middle of `size`, with four squares of white around it; none for more than a code holds.
-fn code(content: &str, size: Size) -> Option<String> {
+pub fn code(content: &str, size: Size) -> Option<String> {
     let code = qrcodegen::QrCode::encode_text(content, qrcodegen::QrCodeEcc::Medium).ok()?;
     let count = code.size();
     let side = size.width.min(size.height) / f64::from(count + 8);

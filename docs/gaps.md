@@ -32,7 +32,8 @@ Every known shortfall of Kition Design. The order of work is in [roadmap.md](roa
   on a path, and words with an outline or a line under them, become shapes. Over 5,000 layers the whole drawing is
   one picture. A picture the SVG only names is left out.
 - **An `.svg` file holds what an SVG can say.** Its layers have no brand color, text style, layout or lock in another
-  program, and on another computer they have none here either: save the design as `.kdesign` to pass those on.
+  program, and on another computer they have none here either: save the design as `.kdesign` to pass those on. Another
+  program sees a QR code as the shapes it is drawn with, and so does Design one that is filled with a gradient.
 - **Only `.kdesign` and `.svg` files are opened themselves.** A PDF, a PSD, a presentation or a photo would lose
   something when it is written back, so it is brought into a design and the file stays as it is.
 - **Layers are copied and not cut.** Copied layers can be pasted in the same design; in another design their

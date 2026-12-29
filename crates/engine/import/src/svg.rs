@@ -36,6 +36,8 @@ struct Marks<'a> {
     loose: Vec<usize>,
     /// The element that what is read now is one with, wherever in the file it is written.
     within: Option<usize>,
+    /// The innermost element that is read now. A picture's own name is on the group the parser puts around it.
+    inner: Option<usize>,
 }
 
 /// What a file that is opened itself holds.
@@ -113,7 +115,7 @@ pub fn read_native(name: &str, source: &Source) -> Result<Read, String> {
     let (tree, _) = parsed(&css::plain(&text))?;
     let size = size_of(&tree);
     let page = Rect::new(0.0, 0.0, size.width, size.height);
-    let marks = Marks { source, names, places: HashMap::from([(ROOT, Affine::IDENTITY)]), loose: Vec::new(), within: None };
+    let marks = Marks { source, names, places: HashMap::from([(ROOT, Affine::IDENTITY)]), loose: Vec::new(), within: None, inner: None };
     let most = kition_design_kdm::MAX_LAYERS * 3 / 4;
     let mut reader = Reader { page, count: 0, most, drawn: 0.0, too_much: false, marks: Some(marks) };
     let mut layers = reader.children(tree.root(), 0);
@@ -253,10 +255,21 @@ impl Reader<'_> {
         self.marked(id).and_then(|at| self.said_name(at)).or_else(|| given_name(id).filter(|_| !id.starts_with(MARK)))
     }
 
+    /// The name of a node, or of the one thing in it: what is drawn with a filter is in a group without a name.
+    fn name_of(&self, node: &Node) -> Option<String> {
+        self.name(node.id()).or_else(|| match node {
+            Node::Group(group) => match group.children() {
+                [only] => self.name_of(only),
+                _ => None,
+            },
+            _ => None,
+        })
+    }
+
     fn said_name(&self, at: usize) -> Option<String> {
         let tag = self.marks.as_ref()?.source.tag(at);
         let said = source::attribute(tag, "data-name").or_else(|| source::attribute(tag, "inkscape:label"))?;
-        let name = said.replace("&quot;", "\"").replace("&apos;", "'").replace("&lt;", "<").replace("&gt;", ">").replace("&amp;", "&");
+        let name = source::unescaped(said);
         (!name.trim().is_empty()).then_some(name)
     }
 
@@ -266,7 +279,11 @@ impl Reader<'_> {
         if let Some(at) = self.marked(node.id()) {
             return Some(at);
         }
-        let Node::Group(group) = node else { return None };
+        let group = match node {
+            Node::Group(group) => group,
+            Node::Image(_) => return self.marks.as_ref()?.inner,
+            _ => return None,
+        };
         let around = |one: usize, other: usize| {
             if source.holds(one, other) { one } else { source.above(one).find(|at| source.holds(*at, other)).unwrap_or(ROOT) }
         };
@@ -346,7 +363,7 @@ impl Reader<'_> {
         if resvg::render_node(node, turn, &mut pixels.as_mut()).is_none() {
             return Vec::new();
         }
-        let name = self.name(node.id()).unwrap_or_else(|| "Picture".to_owned());
+        let name = self.name_of(node).unwrap_or_else(|| "Picture".to_owned());
         let rect = Rect::from_origin_size(seen.origin(), (width / fine, height / fine));
         let layers: Vec<NewLayer> = png(&name, rect, &pixels).map(|layer| self.add(layer)).into_iter().collect();
         let opacity = if let Node::Group(group) = node { f64::from(group.opacity().get()) } else { 1.0 };
@@ -357,6 +374,10 @@ impl Reader<'_> {
         let own = self.marked(group.id());
         // What is written elsewhere and used here is one with the element that uses it.
         let mut enters = false;
+        let around = self.marks.as_ref().and_then(|marks| marks.inner);
+        if let (Some(marks), Some(at)) = (&mut self.marks, own) {
+            marks.inner = Some(at);
+        }
         if let (Some(marks), Some(at)) = (&mut self.marks, own)
             && marks.within.is_none()
         {
@@ -366,8 +387,11 @@ impl Reader<'_> {
             }
         }
         let layers = self.group_within(node, group, held, depth);
-        if let Some(marks) = self.marks.as_mut().filter(|_| enters) {
-            marks.within = None;
+        if let Some(marks) = &mut self.marks {
+            marks.inner = around;
+            if enters {
+                marks.within = None;
+            }
         }
         layers
     }
@@ -383,6 +407,9 @@ impl Reader<'_> {
         // Every group of a file that is opened itself is here, and most of them only put things together.
         let is_layer = self.marks.is_none() || name.is_some() || is_seen_through || is_mixed || group.clip_path().is_some();
         let mut layers = self.children(group, depth + usize::from(is_layer));
+        if let Some(code) = own.and_then(|at| self.code(at, group, &layers)) {
+            layers = self.credit(vec![code], own, 1.0);
+        }
         if layers.is_empty() {
             return layers;
         }
@@ -458,6 +485,25 @@ impl Reader<'_> {
             origin.hidden.extend(own.filter(|at| is_hidden && !origin.hidden.contains(at)));
         }
         vec![self.add(one)]
+    }
+
+    /// The QR code that the element `at`, read as `layers`, says it is. None when what it draws is another one, or it
+    /// is filled with more than a color: it is the shapes it is drawn with then.
+    fn code(&self, at: usize, group: &Group, layers: &[NewLayer]) -> Option<NewLayer> {
+        let source = self.marks.as_ref()?.source;
+        let content = source::unescaped(source::attribute(source.tag(at), source::CODE)?);
+        let ([Node::Path(behind), Node::Path(_)], [back, front]) = (group.children(), layers) else { return None };
+        let has_only =
+            |layer: &NewLayer, fields: &[&str]| layer.kind == Kind::Shape && layer.fields.keys().all(|field| fields.contains(&field.as_str()));
+        let is_plain = has_only(back, &["fill", "corners", "rotation"]) && has_only(front, &["fill", "geometry", "rotation"]);
+        let ink = front.fields.get("fill").filter(|fill| is_plain && fill.get("color").is_some())?;
+        let own = behind.data().bounds();
+        let drawn = kition_design_scene::svg::code(&content, Size { width: f64::from(own.width()), height: f64::from(own.height()) })?;
+        let text = source.cut(source.element(at)?.range.clone());
+        text.contains(&format!("\"{drawn}\"")).then(|| {
+            let code = NewLayer { kind: Kind::Code, name: "QR code".to_owned(), ..back.clone() };
+            code.with("text", json!(content)).with("fill", ink.clone())
+        })
     }
 
     /// Layers that an outline cuts: a picture has the outline itself, others go in a frame. The inner none when it cuts
@@ -536,7 +582,7 @@ impl Reader<'_> {
         match picture(image, affine(image.abs_transform())) {
             Some(layer) => {
                 let layer = self.add(layer);
-                self.credit(vec![layer], self.marked(image.id()), 1.0)
+                self.credit(vec![layer], self.element_of(node), 1.0)
             }
             None => self.drawn(node, held),
         }

@@ -118,6 +118,14 @@ pub fn escaped(text: &str) -> String {
     text.replace('&', "&amp;").replace('<', "&lt;").replace('"', "&quot;")
 }
 
+/// What [`escaped`] text says, and what other programs escape besides.
+pub fn unescaped(text: &str) -> String {
+    text.replace("&quot;", "\"").replace("&apos;", "'").replace("&lt;", "<").replace("&gt;", ">").replace("&amp;", "&")
+}
+
+/// The attribute of a group that is a QR code: what the code says.
+pub const CODE: &str = "data-code";
+
 /// The start tag with `value`, which is escaped, as its attribute `name`; without that attribute for none.
 pub fn with_attribute(tag: &str, name: &str, value: Option<&str>) -> String {
     let held = attributes(tag).into_iter().find(|own| own.name == name).map(|own| own.range);

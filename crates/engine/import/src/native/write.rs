@@ -23,7 +23,7 @@ use kition_office_core::stored::Fill;
 use serde_json::{Value, json};
 
 use super::SvgFile;
-use super::source::{ROOT, Source, attribute, attributes, declarations, escaped, with_attribute, with_style};
+use super::source::{CODE, ROOT, Source, attribute, attributes, declarations, escaped, with_attribute, with_style};
 
 const SVG: &str = "http://www.w3.org/2000/svg";
 
@@ -858,6 +858,9 @@ impl<'a> Writer<'a> {
         let mut more = if says_nothing { String::new() } else { format!(r#" data-name="{}""#, escaped(&layer.name)) };
         if let Some(id) = self.ids.get(&layer.id) {
             let _ = write!(more, r#" id="{id}""#);
+        }
+        if layer.kind == Kind::Code {
+            let _ = write!(more, r#" {CODE}="{}""#, escaped(&layer.content));
         }
         if layer.asset.as_ref().is_some_and(|asset| asset.hash().and_then(|hash| self.options.blobs.get(hash)).is_none()) {
             self.lacks = Some(layer.name.clone());

@@ -195,6 +195,55 @@ fn a_new_svg_holds_what_a_design_has() {
     same_again(&mut doc);
 }
 
+/// A QR code stays one: what it says can be changed after the file was closed. One another program drew over is shapes.
+#[test]
+fn a_qr_code_in_an_svg_is_still_one_when_it_is_opened() {
+    let mut doc = open(DRAWING);
+    let page = page(&doc);
+    let says = "https://example.com/?a=1&b=\"two\"";
+    let code = json!({ "parent": page, "name": "Menu", "text": says, "fill": red(), "frame": { "x": 250, "y": 20, "width": 120 }, "rotation": 15 });
+    run(&mut doc, "code.add", code);
+    let mut again = same_again(&mut doc);
+    let menu = named(&again, "Menu");
+    let layer = get(&mut again, &menu);
+    assert_eq!((&layer["kind"], &layer["text"], &layer["rotation"]), (&json!("code"), &json!(says), &json!(15)), "{layer}");
+    assert_eq!(layer["fill"]["color"]["rgb"], "#C8102E");
+
+    run(&mut again, "layer.set", json!({ "ids": [menu], "frame": { "x": 200, "y": 30, "width": 150, "height": 150 } }));
+    let mut larger = same_again(&mut again);
+    let menu = named(&larger, "Menu");
+    assert_eq!(get(&mut larger, &menu)["kind"], "code");
+    assert_eq!(frame(&mut larger, &menu).map(f64::round), [200.0, 30.0, 150.0, 150.0]);
+    run(&mut larger, "code.set", json!({ "id": menu, "text": "https://example.com/new" }));
+    let text = saved(&larger);
+    assert!(text.contains("data-code=\"https://example.com/new\"") && !text.contains("two"), "{text}");
+    same_again(&mut larger);
+
+    let other = open(&text.replace("data-code=\"https://example.com/new\"", "data-code=\"https://example.com/old\""));
+    let menu = named(&other, "Menu");
+    let mut other = other;
+    assert_eq!(get(&mut other, &menu)["kind"], "group");
+}
+
+/// A picture in the file is one layer of several: what lies beside it stays what it is, and so does the file.
+#[test]
+fn an_svg_with_a_picture_is_taken_apart_as_any_other() {
+    let image =
+        |more: &str| format!(r#"<image id="Photo" x="20" y="20" width="120" height="90" {more} href="data:image/png;base64,{}"/>"#, picture(40, 30));
+    for more in ["", r#"transform="translate(10 0)""#, r#"preserveAspectRatio="xMidYMid slice""#] {
+        let file = DRAWING.replace("  <circle ", &format!("  {}\n  <circle ", image(more)));
+        let mut doc = open(&file);
+        assert_eq!(saved(&doc), file);
+        assert_eq!(names(&doc), ["Sky", "Sea", "Boat", "Photo", "Sun", "Harbour"], "{more}");
+        let photo = named(&doc, "Photo");
+        assert_eq!(get(&mut doc, &photo)["kind"], "image");
+        let sea = named(&doc, "Sea");
+        run(&mut doc, "layer.set", json!({ "ids": [sea], "fill": red() }));
+        assert!(saved(&doc).contains(&image(more)), "{more}");
+        same_again(&mut doc);
+    }
+}
+
 /// What an SVG does not say of a layer is in the state the host keeps; what it says is as the file has it.
 #[test]
 fn a_design_kept_of_an_svg_knows_more_than_the_file() {
