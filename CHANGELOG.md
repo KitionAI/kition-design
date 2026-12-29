@@ -4,6 +4,8 @@ Changes to Kition Design, newest first. A version is the `version` in `kit.json`
 
 ## Unreleased
 
+## 0.2.2026122913
+
 - The kit: designs (`.kdesign`) of pages with texts, shapes, pictures, QR codes, frames that lay out their
   layers, and groups; brand colors and text styles; `design_check`; pictures of a page or a layer; PNG, JPEG,
   SVG and PDF; the headless executable.
