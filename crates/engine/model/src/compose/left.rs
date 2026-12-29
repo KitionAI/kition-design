@@ -76,7 +76,7 @@ fn laid(page: &Page) -> u64 {
 }
 
 fn ids_of(layers: &[Layer], all: &mut BTreeSet<ObjectId>) {
-    layers.iter().for_each(|layer| layer.each(&mut |layer| drop(all.insert(layer.id.clone()))));
+    layers.iter().for_each(|layer| layer.each(&mut |layer| all.extend([layer.id.clone()])));
 }
 
 fn keep_last<T>(all: &mut Vec<T>, most: usize) {

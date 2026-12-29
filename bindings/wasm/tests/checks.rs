@@ -128,7 +128,7 @@ fn the_words_of_a_sample_are_told() {
 
 #[test]
 fn a_code_without_an_address_is_told() {
-    let mut doc = new(1080, 1080);
+    let mut doc = new(460, 460);
     let page = page(&doc);
     let code = id(&run(&mut doc, "code.add", json!({ "parent": page, "text": "https://", "frame": { "x": 80, "y": 80, "width": 300 } })));
     assert_eq!(codes(&doc.check()), BTreeSet::from(["design.placeholder-text"]));
@@ -142,6 +142,12 @@ fn letters_no_font_has_are_told() {
     let boxes = ["Sale \u{1F389}", "\u{1F600}", "مرحبا", "שלום", "สวัสดี", "नमस्ते", "বাংলা", "தமிழ்", "ქართული", "Հայերեն"];
     let passed: Vec<&str> = boxes.into_iter().filter(|text| !said(text).contains("design.missing-font")).collect();
     assert!(passed.is_empty(), "{passed:?}");
+    // It says what is seen, and what to do.
+    let mut doc = new(460, 460);
+    let page = page(&doc);
+    run(&mut doc, "text.add", json!({ "parent": page, "text": "مرحبا", "fontSize": 48, "frame": { "x": 40, "y": 200, "width": 380 } }));
+    let told = doc.check().into_iter().find(|found| found.code == "design.missing-font").unwrap().message;
+    assert!(told.contains("an empty box is drawn") && told.contains("Take them out"), "{told}");
     for text in ["Déjà vu, Việt Nam", "Привет", "Γειά σου", "你好", "こんにちは", "안녕하세요"] {
         assert!(!said(text).contains("design.missing-font"), "{text}");
     }

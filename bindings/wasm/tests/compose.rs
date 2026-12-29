@@ -497,7 +497,8 @@ fn what_is_hidden_stays_hidden() {
     run(&mut doc, "layer.set", json!({ "ids": [frame], "hidden": true }));
     run(&mut doc, "text.add", json!({ "parent": page, "text": "Autumn market", "fontSize": 90 }));
     run(&mut doc, "page.compose", json!({ "id": page, "arrangement": "bands", "look": "harvest" }));
-    let new = pages(&doc)[1].to_string();
+    // Its title is set in two lines.
+    let new = pages(&doc)[1].to_string().replace("\\n", " ");
     assert!(new.contains("Autumn market") && !new.contains("Closing down"), "{new}");
 }
 
@@ -547,7 +548,8 @@ fn a_design_that_was_opened_is_still_told_from_what_was_added_to_it() {
             let (width, height, other) = if is_logo { (1000, 1000, "logoWord") } else { (1080, 1440, "bands") };
             let mut doc = new(width, height);
             let page = page(&doc);
-            let mut params = json!({ "id": page, "arrangement": arrangement["id"], "look": "harvest", "words": words(language), "language": language, "mark": "leaf" });
+            let mut params =
+                json!({ "id": page, "arrangement": arrangement["id"], "look": "harvest", "words": words, "language": language, "mark": "leaf" });
             if arrangement["pictured"] == true {
                 params["data"] = json!(picture(400, 400));
             }
@@ -612,7 +614,7 @@ fn a_page_of_any_size_is_done() {
 fn a_price_stays_a_price() {
     let mut doc = new(1080, 1440);
     let page = page(&doc);
-    let words = json!({ "title": "$0", "subtitle": "$3", "details": ["$1", "$20", "$5"], "figure": "$2" });
+    let words = json!({ "title": "$0", "kicker": "$5", "subtitle": "$3", "details": ["$1", "$20"], "figure": "$2" });
     run(&mut doc, "page.compose", json!({ "id": page, "arrangement": "figure", "look": "harvest", "words": words }));
     let there = texts(&doc);
     for price in ["$0", "$3", "$1", "$20", "$5", "$2"] {
@@ -675,6 +677,12 @@ fn another_size_of_a_composed_page_is_composed_as_well() {
             }
             assert_eq!(pages(&doc)[at]["source"].as_str(), (at > 0).then_some(first.as_str()), "{name}");
         }
+        // Words that are said on one size alone are told.
+        let title = pages(&doc)[1]["layers"].as_array().unwrap().iter().find_map(titled).unwrap();
+        run(&mut doc, "text.set", json!({ "id": title, "text": "Here alone" }));
+        if doc.check().iter().filter(|one| is_detached(one) && one.message.contains("text")).count() != 1 {
+            said.push(format!("{name}: words of one size are not told"));
+        }
     }
     assert!(said.is_empty(), "{}", said.join("\n"));
 }
@@ -687,12 +695,6 @@ fn titled(layer: &Value) -> Option<String> {
     layer["layers"].as_array()?.iter().find_map(titled)
 }
 
-        // Words that are said on one size alone are told.
-        let title = pages(&doc)[1]["layers"].as_array().unwrap().iter().find_map(titled).unwrap();
-        run(&mut doc, "text.set", json!({ "id": title, "text": "Here alone" }));
-        if doc.check().iter().filter(|one| is_detached(one) && one.message.contains("text")).count() != 1 {
-            said.push(format!("{name}: words of one size are not told"));
-        }
 /// What a person put on the page has to come along, which an arrangement knows nothing of.
 #[test]
 fn another_size_of_a_page_with_layers_of_its_own_has_them_too() {

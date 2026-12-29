@@ -436,7 +436,9 @@ impl DesignDocument {
             design.left.remember(design.session.model(), &page, &composed);
             for size in &composed.sizes {
                 let mut size = size.clone();
-                size["id"] = json!(typed(types::PAGE, &page));
+                if let Some(size) = size.as_object_mut() {
+                    size.insert("id".into(), json!(typed(types::PAGE, &page)));
+                }
                 design.run("page.adapt", size, origin)?;
             }
             on = Some(page);

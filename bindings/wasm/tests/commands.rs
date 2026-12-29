@@ -681,7 +681,7 @@ fn a_layer_that_fills_a_column_keeps_its_size() {
     let column = json!({ "parent": page, "frame": { "x": 50, "y": 50, "width": 600 }, "layout": { "direction": "vertical", "gap": 20 } });
     let column = id(&run(&mut doc, "frame.add", column));
     let mut bar = || {
-        let bar = json!({ "parent": column, "shape": "rect", "frame": { "height": 40 }, "fill": red(), "sizing": { "horizontal": "fill", "vertical": "fixed" } });
+        let bar = json!({ "parent": column, "frame": { "height": 40 }, "fill": red(), "sizing": { "horizontal": "fill", "vertical": "fixed" } });
         id(&run(&mut doc, "shape.add", bar))
     };
     let [first, second, third] = [bar(), bar(), bar()];
@@ -699,7 +699,7 @@ fn a_layer_that_fills_a_column_keeps_its_size() {
     run(&mut doc, "layer.resize", json!({ "id": third, "width": 300 }));
     assert_eq!(frame(&mut doc, &third)[2..], [300.0, 20.0]);
     // A copy on the page is as large as what it is a copy of.
-    let fourth = json!({ "parent": column, "shape": "rect", "frame": { "height": 40 }, "fill": red(), "sizing": { "horizontal": "fill", "vertical": "fixed" } });
+    let fourth = json!({ "parent": column, "frame": { "height": 40 }, "fill": red(), "sizing": { "horizontal": "fill", "vertical": "fixed" } });
     let fourth = id(&run(&mut doc, "shape.add", fourth));
     let copy = run(&mut doc, "edit.duplicate", json!({ "ids": [fourth], "parent": page }))["ids"][0].as_str().unwrap().to_owned();
     assert_eq!(frame(&mut doc, &copy)[2..], [600.0, 40.0]);
@@ -722,11 +722,7 @@ fn a_group_does_not_put_layers_deeper_than_they_lie() {
 fn a_picture_that_would_be_cut_off_is_refused() {
     let mut doc = new(10_000, 100);
     let page = page(&doc);
-    run(
-        &mut doc,
-        "shape.add",
-        json!({ "parent": page, "shape": "rect", "frame": { "x": 9_990, "y": 0, "width": 10, "height": 100 }, "fill": red() }),
-    );
+    run(&mut doc, "shape.add", json!({ "parent": page, "frame": { "x": 9_990, "y": 0, "width": 10, "height": 100 }, "fill": red() }));
     for format in ["png", "jpg"] {
         let error = refused(&mut doc, "file.export", json!({ "format": format, "scale": 8 }));
         assert!(error.contains("80000 × 800") && error.contains("`scale`"), "{error}");

@@ -95,7 +95,7 @@ fn what_is_exported_is_called_after_the_file() {
     for format in ["png", "pdf"] {
         assert_eq!(export(&mut doc, json!({ "format": format }))["name"], format!("Autumn market.{format}"));
     }
-    run(&mut doc, "page.add", json!({ "name": "Square" }));
+    run(&mut doc, "page.insert", json!({ "width": 100, "height": 100, "name": "Square" }));
     let answer = export(&mut doc, json!({ "format": "png", "pages": "2" }));
     assert_eq!(answer["name"], "Autumn market Square.png");
     assert!(!doc.save(None).unwrap().is_empty());
