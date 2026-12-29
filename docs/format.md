@@ -18,6 +18,8 @@ No entry carries a time, so the same design is the same bytes. The file holds no
 is computed from the layers. Any other entry with a safe name is kept byte for byte and written back.
 
 A reader refuses a file, opening nothing, with one of three codes: `not-design`, `newer-version` and `damaged`.
+A `.kdesign` file of the earlier Kition Design, which is Kition Mockup now, is `not-design`: its state has objects of
+type `Node` and no pages. Kition Mockup opens it.
 
 ## The kit's own value types
 

@@ -1,0 +1,18 @@
+format: 1
+id: design.layers/keeps-size
+feature: design.layers
+intent: >-
+  A layer that filled its row or column keeps the size it is seen in when it leaves, or when the frame
+  is taken apart.
+layer: gate
+dimension: function
+source:
+  kind: synthetic
+  from: "designs built with the kit's own commands"
+  license: owned
+input: []
+steps:
+  - cargo-test: { package: kition-design-kit, test: commands, filter: a_layer_that_filled_its_column_keeps_its_size_when_it_leaves }
+expected:
+  - { actual: "out:cargo-test", compare: exit, value: 0 }
+since: "2026-12-28"

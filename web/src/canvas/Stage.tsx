@@ -290,14 +290,25 @@ export function Stage({ canvas, assets, onZoom, menu }: { canvas: RefObject<KitC
   )
 }
 
-/** The scrollbars, each while there is more than the view shows. */
+/** The scrollbars, each while a part of the pages is out of sight, and as long as it is held. */
 function Bars({ port, spots }: { port: Store<Port>; spots: readonly Spot[] }) {
   const { t } = useDesign()
   const now = useStore(port, (value) => value)
   const reach = reachOf(now, spots)
-  const bars = (['x', 'y'] as const).filter((axis) => (reach[axis].most - reach[axis].least) * now.zoom > 1)
+  const [held, setHeld] = useState<'x' | 'y' | null>(null)
+  const [across, down] = [(spots.at(-1)?.x ?? 0) + (spots.at(-1)?.size.width ?? 0), Math.max(0, ...spots.map(({ size }) => size.height))]
+  // It is let go wherever the pointer is by then.
+  const hold = (axis: 'x' | 'y') => {
+    setHeld(axis)
+    const over = new AbortController()
+    for (const end of ['pointerup', 'pointercancel']) {
+      window.addEventListener(end, () => { setHeld(null); over.abort() }, { signal: over.signal })
+    }
+  }
+  const isCut = { x: now.x > 0 || now.x + now.width / now.zoom < across, y: now.y > 0 || now.y + now.height / now.zoom < down }
+  const bars = (['x', 'y'] as const).filter((axis) => (held === axis || isCut[axis]) && (reach[axis].most - reach[axis].least) * now.zoom > 1)
   return bars.length && now.width ? (
-    <div className="design-scrollbars" data-both={bars.length > 1 || undefined}>
+    <div className="design-scrollbars" data-both={bars.length > 1 || undefined} onPointerDownCapture={({ target }) => hold(target instanceof Element && target.closest('[aria-orientation="horizontal"]') ? 'x' : 'y')}>
       {bars.map((axis) => (
         <Scrollbar
           key={axis}

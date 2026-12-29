@@ -85,7 +85,7 @@ export const MAKE = words({
     'rewrite.stronger': 'Livelier',
     'rewrite.translated': 'Translate',
     'rewrite.busy': 'Writing…',
-    'export.cutout': 'This page without its background',
+    'export.cutout': 'No background',
   },
   zh: {
     'side.label': '制作',
@@ -170,6 +170,6 @@ export const MAKE = words({
     'rewrite.stronger': '更有吸引力',
     'rewrite.translated': '翻译',
     'rewrite.busy': '正在写…',
-    'export.cutout': '当前页，透明背景',
+    'export.cutout': '透明背景',
   },
 })

@@ -124,6 +124,10 @@ await withEditor(
     const down = Math.min(low.y, middle.y + middle.height) - Math.max(top.y, middle.y)
     step('the pages stay in sight', across > 100 && down > 100, `${Math.round(across)} × ${Math.round(down)}`)
     step('a scrollbar shows where it is', (await kit.locator('.design-scrollbars [role="scrollbar"]').count()) > 0)
+    await page.keyboard.down('Control')
+    for (let turn = 0; turn < 12; turn += 1) await page.mouse.wheel(0, 120)
+    await page.keyboard.up('Control')
+    await says('and none does while every page is seen', () => kit.locator('.design-scrollbars [role="scrollbar"]').count(), 0)
   },
   { design: await newDesign(), generate: true },
 )

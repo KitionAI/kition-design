@@ -1,0 +1,18 @@
+format: 1
+id: design.file/earlier-design
+feature: design.file
+intent: >-
+  A .kdesign file of the earlier Kition Design, which is Kition Mockup now, is refused and says where it
+  opens, so nobody sees it empty and saves over it.
+layer: gate
+dimension: data-safety
+source:
+  kind: synthetic
+  from: "designs built with the kit's own commands"
+  license: owned
+input: []
+steps:
+  - cargo-test: { package: kition-design-kdm, test: file, filter: a_file_of_the_kit_that_had_this_name_is_refused }
+expected:
+  - { actual: "out:cargo-test", compare: exit, value: 0 }
+since: "2026-12-28"

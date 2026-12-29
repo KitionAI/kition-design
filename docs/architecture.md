@@ -41,7 +41,8 @@ person sees, what an agent looks at and what is exported have the same line brea
 no font of the machine changes them.
 
 Each layer's SVG has a print. The editor sends the prints it has and is given only the layers that look
-different (`pageView`), so a drag redraws what it moves.
+different (`pageView`), so a drag redraws what it moves. The same answer names the rows and columns of which
+nothing is seen (`plain`): a press goes through those to the words in them.
 
 Words are laid out by the kit: bidirectional order, line breaks by Unicode's rules with those of Chinese and
 Japanese, shaping, and one letter after another from the font book. `textLines` tells the editor where each
@@ -52,7 +53,8 @@ letter came to lie, for its caret and selection.
 A frame without a `layout` leaves its layers where their boxes say. One with a layout puts them in a row or a
 column: each side of a layer is fixed, as large as what is in it (`hug`), or takes the room that is left
 (`fill`). Sizes are found from the inside out, then room is given from the outside in. A width that changes
-breaks a text anew and so changes its height, which is why widths are settled first.
+breaks a text anew and so changes its height, which is why widths are settled first. A layer that filled its
+row or column keeps the size it is seen in when it leaves.
 
 ## Other sizes
 
@@ -87,7 +89,8 @@ for what is chosen.
 |---|---|
 | `design/` | The design as it is read, its pages as they are drawn, parts of a text |
 | `canvas/` | The pages, what the hand does on them, words written in place |
-| `panels/` | Layers, looks, the brand, pages and sizes |
+| `make/` | From words to a finished page: arrangements, looks, marks, and what a model is asked |
+| `panels/` | The start, the side panel (AI, designs, style, text, elements, pictures, layers), looks, the brand, pages and sizes |
 | `pictures/` | The files of pictures, between the engine and the host |
 | `view/` | What is shown and chosen, and what is done with it |
 
@@ -97,10 +100,33 @@ for what is chosen.
 - **A drag is worked out from where it began**, never from its last value, so what rounding does never adds up.
 - **Words are written on the page.** The engine draws them. A field that is not seen takes the keys and what an
   input method composes, and lies at the caret so that its window opens there.
+- **A press means the words.** In a row or column that is not seen it chooses the text itself, and a drag moves
+  only that. In one that is seen a drag changes the order, and out of it the layer lies free on the page.
+- **The pages stay in sight.** Scrolling stops at them, and scrollbars show when there is more than the view.
+
+### From words to a page
+
+What a design says, how it is arranged and how it looks are kept apart (`web/src/make`). A plan names an
+arrangement and a look and holds the words by their part: heading, line under it, date, place, button. `build`
+makes the commands of a page of any size from it, and they run in one `edit.steps`, so a design is one step to
+undo and made of layers like any other.
+
+- **Every card is a real page.** A second engine that nobody sees draws each plan, so what is picked is what
+  comes. A card drawn before its font was there is drawn again.
+- **A model writes words and picks names.** It is asked for the words of four designs and an arrangement and a look
+  for each out of those that exist. It places nothing, so what it answers has margins, sizes and contrast that
+  hold; an answer that does not fit is left out. A picture is asked for only when the person wants one, and goes into an
+  arrangement that shows it. The model is asked through the host's `generate`, and without one the AI
+  tab is not shown.
+- **Nobody's work is written over.** A design takes the place of the page only while the page is empty or as it was
+  put there. Otherwise it goes on a new page.
+- **Other colors keep the words readable:** the five brand colors change, and each is made darker or lighter until
+  what stands on it has contrast.
 
 ## Files
 
-A `.kdesign` file is kition-base's container with the KDM state and the pictures. PNG, JPEG, WebP and GIF files can
+A `.kdesign` file is kition-base's container with the KDM state and the pictures. One of the earlier Kition Design,
+which is Kition Mockup now, is refused and named as such, so it is never seen empty and saved over. PNG, JPEG, WebP and GIF files can
 be put on a page. A picture is read once when it is added, with limits on its size, and one that is damaged is
 refused. Exports are PNG, JPEG, SVG and PDF, with a page of the design for each page of a PDF.
 

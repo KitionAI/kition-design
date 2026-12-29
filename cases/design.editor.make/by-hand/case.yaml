@@ -1,0 +1,25 @@
+format: 1
+id: design.editor.make/by-hand
+feature: design.editor.make
+intent: >-
+  A sentence becomes four finished designs to pick from, a ready design goes on the page, a name
+  becomes a logo, and arrangement and colors change without the words; each is one step to undo,
+  and a page with a person's own work is not written over.
+layer: gate
+dimension: function
+source:
+  kind: synthetic
+  from: "designs built with the kit's own commands"
+  license: owned
+input: []
+steps:
+  - exec:
+      cmd: [node, web/tests/make.mjs, chromium]
+  - exec:
+      cmd: [node, web/tests/make.mjs, webkit]
+expected:
+  - { actual: "out:exec", compare: exit, value: 0 }
+since: "2026-12-28"
+timeout_s: 120
+requires: [chromium, webkit]
+tags: [browser]

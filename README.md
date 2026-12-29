@@ -4,7 +4,7 @@
 
 **Kition Design: make posters, covers and social posts, for people and AI agents**
 
-Texts · Shapes · Pictures · QR codes · Layouts · Brand colors · Other sizes · PNG, JPEG, SVG and PDF · MCP tools for agents
+Posters · Logos · Posts · Covers · Invitations · Cards · AI · Other sizes · PNG, JPEG, SVG and PDF · MCP tools for agents
 
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-5645d4)](LICENSE)
 [![KHP 202612](https://img.shields.io/badge/KHP-202612-5645d4)](https://github.com/kitharness/kitharness)
@@ -24,12 +24,16 @@ through the same engine, and what it makes you can go on editing by hand.
 For websites and apps, see [Kition Mockup](https://github.com/KitionAI/kition-mockup), which had this name
 before.
 
-<img src="assets/readme/hero.png" alt="The Design editor on a market poster in three sizes: the layers at the left, the headline chosen on the page, its place and letters at the right, and the pages below." width="100%" />
+<img src="assets/readme/hero.png" alt="The Design editor: at the left a sentence about an autumn market and four posters made from it, beside them the one that was picked, as a poster, a square post and an article cover." width="100%" />
 
 ## What it does
 
 ### Why Design
 
+- **Begin with a sentence.** Say what you are making and pick one of four finished designs. In Kition the words,
+  and a picture if you want one, come from the AI model you have connected.
+- **Or with a ready design.** Take a poster, logo, post, cover, invitation or business card and change its words.
+  Another arrangement or other colors are one press away and keep what you wrote.
 - **One design, many sizes.** Make a page in more sizes at once. Each follows the first until you
   change something there, and then only that is its own.
 - **Words that stay words.** Write on the page where the text lies. Chinese, Latin and right-to-left
@@ -47,8 +51,11 @@ before.
 
 <table>
 <tr>
-<td width="50%"><img src="assets/readme/sizes.png" alt="The Another size dialog, with sizes for posts, covers, print and screens; Link picture is chosen." /><br /><b>Other sizes</b>: choose as many as you need, and each is made from the page you are on.</td>
-<td width="50%"><img src="assets/readme/one-design.png" alt="A flask advertisement with a headline, two lines of facts and a price, as a square, in portrait and as a wide picture for a link: the same words, colors and bottle, placed anew for each." /><br /><b>One design</b>: the first page, and the sizes made from it.</td>
+<td width="50%"><img src="assets/readme/start.png" alt="The start of a new design: the question What are you making? with a box for a sentence, and ready posters below it." /><br /><b>The start</b>: one sentence, or a design that is ready to change.</td>
+<td width="50%"><img src="assets/readme/sizes.png" alt="The Another size dialog, with sizes for posts, covers, print and screens; Square post and Article cover are chosen." /><br /><b>Other sizes</b>: choose as many as you need, and each is made from the page you are on.</td>
+</tr>
+<tr>
+<td colspan="2"><img src="assets/readme/one-design.png" alt="A flask advertisement with a headline, two lines of facts and a price, as a square, in portrait and as a wide picture for a link: the same words, colors and bottle, placed anew for each." /><br /><b>One design</b>: the first page, and the sizes made from it.</td>
 </tr>
 </table>
 
@@ -82,7 +89,7 @@ tested in Chromium and WebKit, and nothing is published yet.
 
 | Works today | Partly there | Not yet |
 | --- | --- | --- |
-| Texts, shapes, pictures, QR codes, frames and groups, by commands and by hand<br />Layouts in rows and columns<br />Brand colors and text styles<br />Checks of a design<br />PNG, JPEG, SVG and PDF<br />Importing SVG as layers | Other sizes: a very different shape needs a look<br />Importing PDF: each page as a picture<br />Fonts: no Chinese serif | Importing PSD and PPTX as layers<br />Comments and live co-editing<br />Print marks and CMYK<br />Animation |
+| Texts, shapes, pictures, QR codes, frames and groups, by commands and by hand<br />Layouts in rows and columns<br />Ready designs and logos, other arrangements and colors at a press<br />Brand colors and text styles<br />Checks of a design<br />PNG, JPEG, SVG and PDF<br />Importing SVG as layers | Designs from a sentence: how good they are with each AI model is not measured yet<br />Other sizes: a very different shape needs a look<br />Importing PDF: each page as a picture<br />Fonts: no Chinese serif | Importing PSD and PPTX as layers<br />Comments and live co-editing<br />Print marks and CMYK<br />Animation |
 
 Known gaps: [docs/gaps.md](docs/gaps.md). What's next: [docs/roadmap.md](docs/roadmap.md).
 

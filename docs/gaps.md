@@ -8,11 +8,17 @@ Every known shortfall of Kition Design. The order of work is in [roadmap.md](roa
 - **Importing PSD and PPTX as layers.** Save them as PDF or PNG: those come in as pictures.
 - **Print.** No bleed, no crop marks, no CMYK. A PDF has the page's own size.
 - **Animation and video.** A design is still.
+- **A library of photos and drawings.** The kit has shapes, icons and marks, takes any picture you have, and asks the
+  host's model for one.
 
 ## Differences on what works
 
+- **AI is tested with set answers.** How good the words and choices of each real model are is not measured yet.
 - **Fonts:** the kit comes with no Chinese serif and no very heavy Chinese sans serif. A weight a font does not
   have is taken from the nearest one.
+- **A logo is a mark and a name in letters of the kit's fonts.** Letters cannot be drawn anew.
+- **A design from the ready ones keeps to its arrangement:** long words get smaller letters, and a part it has no
+  place for is left out.
 - **Emoji are not drawn in color.**
 - **A line has no arrowheads.** The arrow is a shape.
 - **A pattern as a fill is drawn as its background color**, and a picture as a fill is refused: use a picture

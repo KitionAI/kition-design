@@ -44,25 +44,31 @@ export function pill(board: Board, parent: string, ground: Paint, size = board.b
   board.write('action', action, board.plain(action, 700), size, board.on(ground), { in: holder })
 }
 
-/** Outlines of one tile, in 100 × 100. */
-const TILES: readonly string[] = [
-  'M0 0H100A100 100 0 0 1 0 100Z',
-  'M100 0V100A100 100 0 0 1 0 0Z',
-  'M100 100H0A100 100 0 0 1 100 0Z',
-  'M0 100V0A100 100 0 0 1 100 100Z',
-  'M0 50A50 50 0 0 1 100 50V100H0Z',
-  'M50 0A50 50 0 0 1 50 100A50 50 0 0 1 50 0Z',
-  'M0 0H50A50 50 0 0 1 100 50V100H50A50 50 0 0 1 0 50Z',
-  'M100 0H50A50 50 0 0 0 0 50V100H50A50 50 0 0 0 100 50Z',
+/**
+ * A tile, in 100 × 100: its figure, and what is behind it. The back ends under the figure and does not go along with
+ * its straight edges: seen small, a line of its color would show there.
+ */
+const TILES: readonly (readonly [figure: string, back: string])[] = [
+  ['M0 0H100A100 100 0 0 1 0 100Z', 'M100 0V100H0Z'],
+  ['M100 0V100A100 100 0 0 1 0 0Z', 'M0 0V100H100Z'],
+  ['M100 100H0A100 100 0 0 1 100 0Z', 'M0 0H100L0 100Z'],
+  ['M0 100V0A100 100 0 0 1 100 100Z', 'M0 0H100V100Z'],
+  ['M0 50A50 50 0 0 1 100 50V100H0Z', 'M0 0H100V50H0Z'],
+  ['M50 0A50 50 0 0 1 50 100A50 50 0 0 1 50 0Z', 'M0 0H100V100H0Z'],
+  ['M0 0H50A50 50 0 0 1 100 50V100H50A50 50 0 0 1 0 50Z', 'M50 0H100V50H50ZM0 50H50V100H0Z'],
+  ['M100 0H50A50 50 0 0 0 0 50V100H50A50 50 0 0 0 100 50Z', 'M0 0H50V50H0ZM50 50H100V100H50Z'],
 ]
 
 /** A field of plain figures. The same `seed` gives the same one. */
 export function tiles(board: Board, place: Rect, ground: Paint, paints: readonly Paint[], across: number, seed = 1): void {
-  // Whole points: figures that share an edge between two pixels would show a seam.
-  const cell = Math.ceil(place.width / across)
   const rect = { x: Math.round(place.x), y: Math.round(place.y), width: Math.round(place.width), height: Math.round(place.height) }
-  const down = Math.ceil(rect.height / cell - 0.02)
-  const holder = board.add('frame.add', { parent: board.given.page, frame: rect, fillSwatch: board.swatch(ground), clip: true, name: board.given.language === 'zh' ? '图案' : 'Pattern' })
+  const rows = (rect.height * across) / rect.width
+  const down = Math.ceil(rows - 0.02)
+  // The field goes a little beyond what is seen of it, and each tile over the next: no edge lies on another.
+  const over = Math.ceil(rect.width / across / 60)
+  const cell = Math.ceil(Math.max((rect.width + 2 * over) / across, rows > down - 0.05 ? (rect.height + 2 * over) / down : 0))
+  const holder = board.add('frame.add', { parent: board.given.page, frame: rect, clip: true, name: board.given.language === 'zh' ? '图案' : 'Pattern' })
+  board.shape({ x: -over, y: -over, width: rect.width + 2 * over, height: rect.height + 2 * over }, ground, { in: holder })
   let state = seed * 7919 + 13
   const next = (most: number) => {
     state = (state * 48271) % 2147483647
@@ -71,15 +77,16 @@ export function tiles(board: Board, place: Rect, ground: Paint, paints: readonly
   let before = -1
   const figures: (() => void)[] = []
   for (let at = 0; at < across * down; at += 1) {
-    const [x, y] = [(at % across) * cell, Math.floor(at / across) * cell]
+    const [x, y] = [(at % across) * cell - over, Math.floor(at / across) * cell - over]
     let paint = next(paints.length)
     if (paint === before) paint = (paint + 1) % paints.length
     before = paint
     const [back, front] = [paints[(paint + 1 + next(Math.max(1, paints.length - 1))) % paints.length], paints[paint] ?? 'main']
-    if (back && back !== front && next(3) > 0) board.shape({ x, y, width: cell + 1, height: cell + 1 }, back, { in: holder })
-    const d = TILES[next(TILES.length)] ?? 'M0 0H100V100H0Z'
-    // Each reaches a little over its edge: seen small, no line shows between two of one color.
-    figures.push(() => board.shape({ x, y, width: cell + 1, height: cell + 1 }, front, { in: holder, d }))
+    const backed = back && back !== front && next(3) > 0
+    const [figure, behind] = TILES[next(TILES.length)] ?? ['M0 0H100V100H0Z', '']
+    const its = { x, y, width: cell + over, height: cell + over }
+    if (backed && behind) board.shape(its, back, { in: holder, d: behind })
+    figures.push(() => board.shape(its, front, { in: holder, d: figure }))
   }
   for (const draw of figures) draw()
 }

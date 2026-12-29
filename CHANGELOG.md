@@ -15,5 +15,17 @@ Changes to Kition Design, newest first. A version is the `version` in `kit.json`
 - An `.svg` file is opened itself and saved as an SVG: only the elements that changed are written, nothing of the kit
   goes into the file, and one nobody changed is the same bytes.
 - `edit.find` and `edit.replace` find words on every page and put others there, in one step for all.
+- A new design begins with one question. Say in a sentence what you are making and pick one of four finished designs, or
+  take a ready poster, logo, post, cover, invitation or business card and change its words. AI needs a host with a
+  model; without one the ready designs come first.
+- The side panel has what most people come for: AI (another design, a change to this page, a picture drawn for it),
+  designs, style, text, elements, pictures and layers. Style changes the arrangement or the colors at a press and keeps
+  the words. Each is one step to undo, and a page you worked on is never written over.
+- A chosen text can be said in other words: shorter, livelier or translated, with three to pick from.
+- A press chooses the words themselves and a drag moves only them, also inside a layout. What fills a row or column
+  keeps its size when it is taken out.
+- Scrolling stops at the pages, and scrollbars show when there is more than the view.
+- A `.kdesign` file of the earlier Kition Design, which is Kition Mockup now, is refused with a word on where it opens,
+  instead of opening empty.
 - The editor: pages beside each other on a canvas, layers moved, sized and turned by hand, words written on the
   page, panels for layers, looks and the brand, and a page made in several sizes at once.

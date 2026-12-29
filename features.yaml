@@ -1,6 +1,6 @@
 format: 1
 kit: design
-updated: "2026-12-27"
+updated: "2026-12-28"
 gate_budget_s: 600
 protected: ["conformance/expected/**"]
 features:
@@ -70,7 +70,7 @@ features:
     status: has
     commands: [frame.add, frame.set]
     paths: ["crates/render/scene/**"]
-    cases: [design.layout/grows, design.layout/hug, design.layout/fill]
+    cases: [design.layout/grows, design.layout/hug, design.layout/fill, design.layout/not-seen]
     since: "2026-12-27"
   - id: design.layers
     title: "Layers are placed, sized, turned, grouped, copied and put in line"
@@ -79,7 +79,7 @@ features:
     status: has
     commands: [layer.set, layer.move, layer.resize, arrange.align, arrange.distribute, arrange.group, arrange.ungroup, edit.duplicate]
     paths: ["crates/engine/model/src/**"]
-    cases: [design.layers/copies, design.layers/align, design.layers/move-between, design.layers/scale, design.layers/turned]
+    cases: [design.layers/copies, design.layers/align, design.layers/move-between, design.layers/scale, design.layers/turned, design.layers/keeps-size]
     since: "2026-12-27"
   - id: design.brand
     title: "Brand colors and text styles change everywhere at once"
@@ -149,7 +149,7 @@ features:
     priority: P0
     status: has
     paths: ["crates/formats/kdesign/**", "crates/kdm/kdm-model/**"]
-    cases: [design.file/same-bytes, design.file/round-trip, design.file/carries-pictures, design.file/committed, design.file/conformance-edit, design.file/damaged, design.file/not-a-design, design.file/own-files, design.file/schema, design.file/repaired, design.file/healthy]
+    cases: [design.file/same-bytes, design.file/round-trip, design.file/carries-pictures, design.file/committed, design.file/conformance-edit, design.file/damaged, design.file/not-a-design, design.file/earlier-design, design.file/own-files, design.file/schema, design.file/repaired, design.file/healthy]
     since: "2026-12-27"
   - id: design.svg
     title: "An SVG is opened itself and saved as an SVG, with only what changed written into it"
@@ -183,6 +183,14 @@ features:
     paths: ["web/src/**"]
     cases: [design.editor.open/sample, design.editor.open/told-changes]
     since: "2026-12-27"
+  - id: design.editor.make
+    title: "A sentence, a ready design or a name becomes a finished page that can be changed"
+    dimension: [function, ai]
+    priority: P0
+    status: has
+    paths: ["web/src/make/**", "web/src/panels/Make.tsx", "web/src/panels/Ready.tsx", "web/src/panels/Style.tsx", "web/src/panels/Start.tsx"]
+    cases: [design.editor.make/by-hand]
+    since: "2026-12-28"
   - id: design.editor.canvas
     title: "Layers are chosen, moved, sized and turned by hand on the page"
     dimension: [function]
