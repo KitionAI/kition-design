@@ -18,7 +18,7 @@ use crate::values;
 mod board;
 mod cards;
 mod color;
-mod letters;
+pub(crate) mod letters;
 mod logos;
 mod looks;
 mod marks;
@@ -90,6 +90,8 @@ struct Arrangement {
     needs: Option<&'static str>,
     pictured: bool,
     marked: bool,
+    /// How many facts it shows on a page of the usual size of each kind.
+    details: Option<&'static Value>,
 }
 
 static ARRANGEMENTS: LazyLock<Vec<Arrangement>> = LazyLock::new(|| {
@@ -102,6 +104,7 @@ static ARRANGEMENTS: LazyLock<Vec<Arrangement>> = LazyLock::new(|| {
             needs: text_of(held, "needs"),
             pictured: flag("pictured"),
             marked: flag("marked"),
+            details: held.get("details"),
         })
     };
     data("arrangements").iter().filter_map(read).collect()
@@ -143,6 +146,8 @@ pub fn list(given: Params<'_>) -> Result<Value> {
     let told = |one: &Arrangement| {
         let mut told = json!({ "id": one.id, "kinds": one.kinds, "about": one.about });
         if let Some(told) = told.as_object_mut() {
+            let most = kind.and_then(|kind| one.details?.get(kind));
+            told.extend(most.map(|most| ("details".to_owned(), most.clone())));
             told.extend(one.needs.map(|needs| ("needs".to_owned(), json!(needs))));
             told.extend(
                 [("pictured", one.pictured), ("marked", one.marked)].into_iter().filter(|(_, is)| *is).map(|(name, is)| (name.to_owned(), json!(is))),

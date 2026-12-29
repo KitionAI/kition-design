@@ -9,6 +9,7 @@ use kition_kit::kdm::asset::AssetRef;
 use serde_json::{Value, json};
 
 use crate::Edit;
+use crate::fit::{Wish, fitted};
 use crate::params::{Params, Result, invalid, missing, not_found, typed};
 use crate::values::{COMMON, Frame, frame, own, reference, writes};
 
@@ -302,6 +303,10 @@ pub fn set(edit: &mut Edit<'_, '_>, given: Params<'_>, kind: Option<Kind>, asset
         if let Some(asset) = asset {
             fields.push(("asset", serde_json::to_value(asset).map_err(invalid)?));
         }
+        if kind == Some(Kind::Text) && given.flag("fit")?.unwrap_or_default() {
+            let is_laid = edit.model.holder_of(id).and_then(|holder| edit.model.layer(holder)).is_some_and(|(_, holder)| holder.layout.is_some());
+            fit(&mut fields, page, layer, frame.width, is_laid);
+        }
         fields.extend(boxed(edit, page, layer, frame, &fields)?);
         for (field, value) in fields {
             // Only a layer that follows another can say that it has no parts of its own.
@@ -310,6 +315,34 @@ pub fn set(edit: &mut Edit<'_, '_>, given: Params<'_>, kind: Option<Kind>, asset
         }
     }
     Ok(json!({}))
+}
+
+/// Puts the words and their size among `fields` as the layer has room for them.
+fn fit(fields: &mut Vec<(&'static str, Value)>, page: &Page, layer: &Layer, width: Option<f64>, is_laid: bool) {
+    let given = |name: &str| fields.iter().find(|(held, value)| *held == name && !value.is_null()).map(|(_, value)| value);
+    let text = given("text").and_then(Value::as_str).map(str::to_owned);
+    let is_plain = |ranges: &Value| ranges.as_array().is_none_or(Vec::is_empty);
+    let wish = Wish {
+        breaks: given("ranges").is_none_or(is_plain) && (text.is_some() || layer.words.as_ref().is_none_or(|words| words.ranges.is_empty())),
+        text,
+        size: given("fontSize").and_then(Value::as_f64),
+        family: given("fontFamily").and_then(Value::as_str).map(str::to_owned),
+        weight: given("fontWeight").and_then(Value::as_u64).and_then(|weight| u16::try_from(weight).ok()),
+        width,
+        is_laid,
+    };
+    let Some((text, size)) = fitted(page, layer, wish) else { return };
+    let held = layer.words.as_ref();
+    for (name, value, is_new) in [
+        ("text", json!(text), held.is_none_or(|words| words.text != text)),
+        ("fontSize", json!(size), held.is_none_or(|words| (words.look.size - size).abs() > 1e-6)),
+    ] {
+        match fields.iter_mut().find(|(held, _)| *held == name) {
+            Some(field) => field.1 = value,
+            None if is_new => fields.push((name, value)),
+            None => {}
+        }
+    }
 }
 
 /// The fields of the box that `frame` writes: a side that is given is one the layer has of its own from now on.

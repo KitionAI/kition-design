@@ -21,14 +21,34 @@ export type Arrangement = {
   pictured?: boolean
   /** Whether it shows a mark. */
   marked?: boolean
+  /** How many facts it has room for on a page of the usual size of each kind. */
+  details?: Partial<Record<Kind, number>>
 }
 
 export const ARRANGEMENTS = arrangements as readonly Arrangement[]
 
 export const arrangementOf = (id: unknown): Arrangement | undefined => ARRANGEMENTS.find((one) => one.id === id)
 
-/** Those that can arrange these words; with a picture, those that show it. */
-export const arrangementsFor = (kind: Kind, words: Words, picture: boolean): readonly Arrangement[] =>
+/** Whether an arrangement says all of these words: a number and who it is from take the room of a fact where they have no place. */
+function isRoomy({ id, details }: Arrangement, kind: Kind, words: Words): boolean {
+  const most = details?.[kind]
+  if (most === undefined) return true
+  const facts = words.details?.length ?? 0
+  if (kind === 'card') return facts <= most
+  const { figure, kicker, brand } = words
+  const number = figure && id !== 'figure' && ![words.title, kicker, words.subtitle, words.action, brand, ...(words.details ?? [])].some((text) => text?.includes(figure))
+  if (id === 'list') return facts <= most && !number
+  return facts + (number ? 1 : 0) + (kicker && brand ? 1 : 0) <= most
+}
+
+/** Those that can arrange these words; with a picture, those that show it. Those that would leave words out, only when all do. */
+export function arrangementsFor(kind: Kind, words: Words, picture: boolean): readonly Arrangement[] {
+  const able = arrangementsAble(kind, words, picture)
+  const roomy = able.filter((one) => isRoomy(one, kind, words))
+  return roomy.length ? roomy : able
+}
+
+const arrangementsAble = (kind: Kind, words: Words, picture: boolean): readonly Arrangement[] =>
   ARRANGEMENTS.filter(({ kinds: its, needs, pictured }) => its.includes(kind) && (picture ? pictured : needs !== 'picture') && (needs !== 'figure' || words.figure) && (needs !== 'details' || (words.details?.length ?? 0) > 2) && (needs !== 'sentence' || !(words.details?.length || words.action || words.figure || (words.subtitle && words.brand))))
 
 /** What a page of this size most likely is. */

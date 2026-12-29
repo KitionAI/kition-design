@@ -1,0 +1,17 @@
+format: 1
+id: design.text/other-words-fit
+feature: design.text
+intent: >-
+  Other words of a heading get the room the first had, and small words keep their size.
+layer: gate
+dimension: function
+source:
+  kind: synthetic
+  from: "designs built with the kit's own commands"
+  license: owned
+input: []
+steps:
+  - cargo-test: { package: kition-design-kit, test: fit, filter: other_words_get_the_room_the_first_had }
+expected:
+  - { actual: "out:cargo-test", compare: exit, value: 0 }
+since: "2026-12-28"

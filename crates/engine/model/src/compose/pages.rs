@@ -41,7 +41,7 @@ pub fn sunrise(board: &mut Board<'_>) {
     board.picture(rect(x - radius, y - radius, 2.0 * radius, 2.0 * radius), radius, json!({ "ignoredChecks": ["design.outside-page"] }));
     let room = if wide { inside.width.min(width - radius * 1.62 - margin * 1.3) } else { inside.width };
     let top = if wide { margin } else { y + radius + margin * 0.35 };
-    let has_bar = !words.details.is_empty() || words.action.is_some();
+    let has_bar = !board.facts.is_empty() || words.action.is_some();
     let pad = body * 1.05;
     let most = if wide { 2 } else { 4 };
     let bar = if has_bar { facts_height(board, room - 2.0 * pad, most) + 2.0 * pad } else { 0.0 };
@@ -105,14 +105,26 @@ pub fn loud(board: &mut Board<'_>) {
     let paint = board.on(Paint::Main);
     let outer = board.column(page, inside, SPREAD);
     let top = board.row(&outer, across(inside.width), apart("center", 0.0));
+    board.facts.retain(|(role, _)| *role != Role::Brand);
     let ends = [(Role::Kicker, words.kicker.as_ref()), (Role::Brand, words.brand.as_ref())];
     for (role, text) in ends.into_iter().filter_map(|(role, text)| Some((role, text?))) {
         board.write(&top, Line { role, text, face: board.bold(text), size: body, paint }, Value::Null);
     }
-    let said = if words.details.is_empty() { 0.0 } else { facts_height(board, inside.width, if wide { 1 } else { 3 }) };
+    let most = if wide {
+        1
+    } else if height < side * 1.05 {
+        2
+    } else {
+        3
+    };
+    let said = facts_height(board, inside.width - board.button_room(), most);
     let low = said + if words.subtitle.is_some() { body * 2.6 } else { 0.0 } + margin;
     let set = board.title(inside.width, inside.height - low - body * 2.6, 4, f64::INFINITY);
-    board.write(&outer, Line { role: Role::Title, text: &set.text, face: set.face, size: set.size, paint }, json!({ "lineSpacing": 1.08 }));
+    board.write(
+        &outer,
+        Line { role: Role::Title, text: &set.text, face: set.face, size: set.size, paint },
+        json!({ "sizing": fills(), "lineSpacing": 1.08 }),
+    );
     let foot = board.column(&outer, across(inside.width), Flow { gap: body * 0.8, ..Flow::default() });
     let rule = json!({ "sizing": fills(), "name": board.called("Rule", "分隔线") });
     board.shape(&foot, sized(inside.width, round(side * 0.004).max(2.0)), paint, Outline::Plain, rule);
@@ -123,9 +135,7 @@ pub fn loud(board: &mut Board<'_>) {
         let line = Line { role: Role::Subtitle, text, face: board.plain(text), size: board.fits(text, body * 1.15, room, 2), paint };
         board.write(&column, line, json!({ "sizing": fills(), "lineSpacing": 1.4 }));
     }
-    if !words.details.is_empty() {
-        facts(board, &column, paint, room, if wide || height < side * 1.05 { 1 } else { 3 }, false);
-    }
+    facts(board, &column, paint, room, most, false);
     let button = if board.first(Paint::Main, &[Paint::Accent]) == Paint::Accent { Paint::Accent } else { Paint::Paper };
     pill(board, &last, button);
 }
@@ -195,8 +205,8 @@ pub fn label(board: &mut Board<'_>) {
     let top = board.column(&outer, across(inside.width), Flow { gap: set.size * 0.16, ..Flow::default() });
     // On a flat page the title is not large, and nothing over or under it may be larger.
     let (over, under) = (body.min(set.size * 0.5), (body * 1.25).min(set.size * 0.62));
-    if let Some(text) = &words.kicker {
-        board.write(&top, Line { role: Role::Kicker, text, face: board.bold(text), size: over, paint }, Value::Null);
+    if let Some((role, text)) = words.over() {
+        board.write(&top, Line { role, text, face: board.bold(text), size: over, paint }, Value::Null);
     }
     let flow = Flow { pad: [set.size * 0.2, set.size * 0.04, set.size * 0.2, set.size * 0.1], ..Flow::default() };
     let lit = Panel { paint: Some(Paint::Main), radius: set.size * 0.14, name: Some(board.called("Label", "标签")) };
@@ -255,11 +265,16 @@ fn burst() -> String {
 pub fn figure(board: &mut Board<'_>) {
     let Board { page, words, width, height, side, margin, body, inside, wide, .. } = *board;
     let number = words.figure.as_ref().unwrap_or(&words.title);
+    // The number has its place, and who it is from is not said on it.
+    board.facts.retain(|(role, _)| *role == Role::Detail);
+    board.facts.extend(words.brand.as_ref().map(|text| (Role::Brand, text)));
     board.ground(Paint::Accent);
     let paint = board.on(Paint::Accent);
     let said = facts_height(board, inside.width, 2);
     let button = if words.action.is_some() { body * 2.6 } else { 0.0 };
-    let (across_title, down_title) = if wide { (inside.width * 0.52, inside.height * 0.55) } else { (inside.width, height * 0.17) };
+    // On a flat page the star has the right side, and the title ends before it.
+    let (across_title, down_title) =
+        if wide { (width - 2.2 * margin - height * 0.98 * 0.96, inside.height * 0.55) } else { (inside.width, height * 0.17) };
     let set = board.title(across_title, down_title, 2, side * 0.16);
     let title_lines = set.text.split('\n').count() as f64;
     let above = margin + set.size * 1.1 * title_lines + if words.subtitle.is_some() { body * 2.3 } else { 0.0 } + body * 0.6;
@@ -287,7 +302,7 @@ pub fn figure(board: &mut Board<'_>) {
     };
     let top = board.column(page, rect(margin, margin, room, if wide { inside.height } else { place.y - margin }), flow);
     let title = Line { role: Role::Title, text: &set.text, face: set.face, size: set.size, paint };
-    board.write(&top, title, middled(json!({ "lineSpacing": 1.1 }), !wide));
+    board.write(&top, title, middled(json!({ "sizing": fills(), "lineSpacing": 1.1 }), !wide));
     if let Some(text) = &words.subtitle {
         let line = Line { role: Role::Subtitle, text, face: board.plain(text), size: board.fits(text, body * 1.15, room, 2), paint };
         board.write(&top, line, middled(json!({ "sizing": fills(), "lineSpacing": 1.4 }), !wide));
@@ -320,7 +335,9 @@ pub fn list(board: &mut Board<'_>) {
         pill(board, &upper, Paint::Accent);
     }
     let start = if wide { margin } else { margin * 1.1 + above + body * 0.4 };
-    let end = height - margin - if words.action.is_some() && !wide { body * 2.8 } else { 0.0 };
+    let brand = words.brand.as_ref().filter(|_| words.kicker.is_some());
+    let has_foot = !wide && (words.action.is_some() || brand.is_some());
+    let end = height - margin - if has_foot { body * 2.8 } else { 0.0 };
     let row = ((end - start) / points.len().max(1) as f64).min(side * if wide { 0.19 } else { 0.17 });
     let size = (body * 1.15).min(row * 0.36);
     let place = rect(if wide { width - margin - right } else { margin }, start, right, end - start);
@@ -350,11 +367,11 @@ pub fn list(board: &mut Board<'_>) {
         let point = Line { role: Role::Detail, text: point, face: board.plain(point), size: letters, paint: Paint::Ink };
         board.write(&line, point, json!({ "sizing": fills(), "lineSpacing": 1.35 }));
     }
-    if !wide && words.action.is_some() {
+    if has_foot {
         let place = Sides { height: None, ..rect(margin, height - margin - body * 1.9, inside.width, 0.0).into() };
         let foot = board.row(page, place, apart("center", 0.0));
         pill(board, &foot, Paint::Main);
-        if let Some(text) = &words.brand {
+        if let Some(text) = brand {
             board.write(&foot, Line { role: Role::Brand, text, face: board.bold(text), size: body, paint: Paint::Ink }, Value::Null);
         }
     }
@@ -374,7 +391,11 @@ pub fn quote(board: &mut Board<'_>) {
     let top = margin + size * 0.8 + margin * 0.5;
     let set = board.title(inside.width, height - margin - top - body * 3.4, 5, side * 0.13);
     let outer = board.column(page, rect(margin, top, inside.width, height - margin - top), SPREAD);
-    board.write(&outer, Line { role: Role::Title, text: &set.text, face: set.face, size: set.size, paint }, json!({ "lineSpacing": 1.28 }));
+    board.write(
+        &outer,
+        Line { role: Role::Title, text: &set.text, face: set.face, size: set.size, paint },
+        json!({ "sizing": fills(), "lineSpacing": 1.28 }),
+    );
     let foot = board.row(&outer, across(inside.width), Flow { gap: body * 0.8, align: Some("center"), ..Flow::default() });
     let rule = named(board.called("Short rule", "短线"));
     board.shape(&foot, sized(side * 0.07, (side * 0.004).max(2.0)), Paint::Main, Outline::Plain, rule);
@@ -430,7 +451,7 @@ pub fn blocks(board: &mut Board<'_>) {
     let Board { page, width, height, margin, body, wide, .. } = *board;
     board.ground(Paint::Main);
     let paint = board.on(Paint::Main);
-    let cell = if wide { height / 2.0 } else { width / 3.0 };
+    let cell = if wide { (height / 2.0).min(width * 0.265) } else { width / 3.0 };
     let rows = if height / width > 1.2 { 2.0 } else { 1.0 };
     let place = if wide { rect(0.0, 0.0, 2.0 * cell, height) } else { rect(0.0, 0.0, width, rows * cell) };
     if !board.picture(place, 0.0, Value::Null) {
@@ -514,7 +535,8 @@ pub fn gallery(board: &mut Board<'_>) {
     let outer = board.column(page, room, SPREAD);
     // Facts that would break beside the button lie over it.
     let beside = room.width - board.button_room();
-    let stacked = board.words.action.is_some() && board.words.details.iter().take(most).any(|one| lines_at(one, body, beside, "") > 1.0);
+    let stacked =
+        board.words.action.is_some() && board.facts.iter().take(most).any(|(role, one)| lines_at(one, board.fact_size(*role), beside, "") > 1.0);
     let (long, button) = if stacked { (room.width, body * 3.0) } else { (beside, 0.0) };
     let low = facts_height(board, long, most) + button + body;
     head(board, &outer, Head::on(Paint::Paper, room.width, room.height - low).title(board.large(Paint::Paper)).most(side * 0.15));

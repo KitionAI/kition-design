@@ -105,6 +105,91 @@ fn every_arrangement_makes_a_page_that_can_be_read() {
 }
 
 #[test]
+fn every_arrangement_can_be_put_on_a_page_of_any_size() {
+    let list = listed(&mut new(100, 100), None);
+    let mut failed = Vec::new();
+    // The shapes of screens and papers, and those no arrangement was drawn for.
+    let sizes = [(1080, 1440), (1440, 1080), (1050, 600), (1920, 1080), (1584, 396), (2560, 200), (200, 2560), (600, 1800), (40, 40), (8000, 6000)];
+    for (width, height) in sizes {
+        for arrangement in list["arrangements"].as_array().unwrap() {
+            let flag = |name: &str| arrangement[name] == true;
+            for pictured in [false, true].into_iter().filter(|with| if *with { flag("pictured") } else { arrangement["needs"] != "picture" }) {
+                let mut doc = new(width, height);
+                let mut params = json!({ "id": page(&doc), "arrangement": arrangement["id"], "words": words("en") });
+                if pictured {
+                    params["data"] = json!(picture(40, 30));
+                }
+                if flag("marked") {
+                    params["mark"] = json!("leaf");
+                }
+                if arrangement["needs"] == "sentence" {
+                    params["words"] = json!({ "title": "One sentence that says it all" });
+                }
+                if let Err(error) = doc.execute("page.compose", params) {
+                    failed.push(format!("{} {width}x{height} {pictured}: {error}", arrangement["id"]));
+                }
+            }
+        }
+    }
+    assert!(failed.is_empty(), "{}", failed.join("\n"));
+}
+
+#[test]
+fn an_arrangement_says_how_many_details_it_shows() {
+    let sizes: Vec<Value> = serde_json::from_str(include_str!("../../../crates/engine/model/data/kinds.json")).unwrap();
+    for size in sizes.iter().filter(|size| size["id"] != "logo") {
+        let side = |name: &str| u32::try_from(size[name].as_u64().unwrap()).unwrap();
+        let mut doc = new(side("width"), side("height"));
+        let page = page(&doc);
+        for arrangement in listed(&mut doc, size["id"].as_str())["arrangements"].as_array().unwrap() {
+            let Some(most) = arrangement["details"].as_u64().and_then(|most| usize::try_from(most).ok()) else {
+                assert_eq!(arrangement["needs"], "sentence");
+                continue;
+            };
+            let mut composed = |count: usize| {
+                let details: Vec<String> = (1..=count).map(|at| format!("Fact {at}")).collect();
+                let mut params =
+                    json!({ "id": page, "arrangement": arrangement["id"], "words": { "title": "One title", "figure": "50%", "details": details } });
+                if arrangement["needs"] == "picture" {
+                    params["data"] = json!(picture(400, 400));
+                }
+                run(&mut doc, "page.compose", params)
+            };
+            // The number has a place of its own or none on these, and that of a fact elsewhere.
+            let own = usize::from(size["id"] != "card" && !["figure", "list"].contains(&arrangement["id"].as_str().unwrap()));
+            let is_whole = |answer: &Value| !answer["leftOut"].as_array().into_iter().flatten().any(|name| name == "details");
+            let all = composed(most - own);
+            assert!(is_whole(&all), "{} on a {}: {all}", arrangement["id"], size["id"]);
+            // A command takes no more than six.
+            assert!(most == 6 || !is_whole(&composed(most - own + 1)), "{} on a {} has room for more than {most}", arrangement["id"], size["id"]);
+        }
+    }
+}
+
+#[test]
+fn a_number_and_a_sender_are_said_wherever_the_words_go() {
+    let mut doc = new(1080, 1440);
+    let page = page(&doc);
+    for (id, figure) in [("sunrise", "Half price"), ("loud", "Half price"), ("label", "Half price"), ("figure", "50%")] {
+        let words = json!({ "title": "New here", "figure": figure, "brand": "Corner Tea", "details": ["All week"] });
+        let made = run(&mut doc, "page.compose", json!({ "id": page, "arrangement": id, "look": "berry", "words": words }));
+        assert!(made.get("leftOut").is_none(), "{id}: {made}");
+        // Arranged another way the number is a number again.
+        run(&mut doc, "page.compose", json!({ "id": page, "arrangement": "figure" }));
+        assert!(texts(&doc).contains(&figure.to_owned()), "{id}");
+    }
+    let words = json!({ "title": "Ada Lind", "subtitle": "Architect", "brand": "Northbank Studio", "details": ["+46 555 0100"] });
+    for id in ["cardPlain", "cardCenter", "cardPattern"] {
+        let made = run(&mut doc, "page.compose", json!({ "id": page, "arrangement": id, "words": words }));
+        assert!(made.get("leftOut").is_none(), "{id}: {made}");
+    }
+    // One that other words say is not said twice.
+    let words = json!({ "title": "Flea market", "figure": "free", "details": ["Stands are free"] });
+    let made = run(&mut doc, "page.compose", json!({ "id": page, "arrangement": "sunrise", "words": words }));
+    assert_eq!((texts(&doc), made.get("leftOut")), (vec!["Flea market".to_owned(), "Stands are free".to_owned()], None));
+}
+
+#[test]
 fn a_composed_page_says_its_words_and_is_one_step() {
     let mut doc = new(1080, 1440);
     let page = page(&doc);

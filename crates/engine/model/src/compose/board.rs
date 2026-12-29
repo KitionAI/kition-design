@@ -154,6 +154,8 @@ pub struct Board<'a> {
     pub tall: bool,
     /// The room inside the margins.
     pub inside: Rect,
+    /// What goes below each other. An arrangement takes out what it has another place for.
+    pub facts: Vec<(Role, &'a String)>,
     details: usize,
 }
 
@@ -176,6 +178,7 @@ impl<'a> Board<'a> {
             wide,
             tall: height / width > 1.2,
             inside: rect(margin, margin, width - 2.0 * margin, height - 2.0 * margin),
+            facts: given.words.facts(),
             details: 0,
             given,
         };
@@ -191,8 +194,8 @@ impl<'a> Board<'a> {
         while self.body > self.side * 0.03 {
             let body = self.body;
             let lines = |text: &str, size: f64| lines_at(text, size, width, self.plain(text).family).min(2.0) * size * 1.45;
-            let details: f64 = words.details.iter().take(2).map(|one| lines(one, body) + body * 0.3).sum();
-            let high = if words.kicker.is_some() { body * 1.9 } else { 0.0 }
+            let details: f64 = self.facts.iter().take(2).map(|(_, one)| lines(one, body) + body * 0.3).sum();
+            let high = if words.over().is_some() { body * 1.9 } else { 0.0 }
                 + body * 3.4
                 + words.subtitle.as_ref().map_or(0.0, |text| lines(text, body * 1.22) + body * 0.6)
                 + details
@@ -365,6 +368,16 @@ impl<'a> Board<'a> {
     }
 
     /// The letters of everything else.
+    /// How large a fact is written: a number that is the message is seen before the others.
+    pub fn fact_size(&self, role: Role) -> f64 {
+        self.body
+            * match role {
+                Role::Figure if self.wide => 1.35,
+                Role::Figure => 1.9,
+                _ => 1.0,
+            }
+    }
+
     pub fn plain(&self, text: &str) -> Face {
         self.given.look.faces.text(text)
     }

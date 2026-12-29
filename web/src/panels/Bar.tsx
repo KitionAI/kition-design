@@ -213,7 +213,7 @@ function Rewriting({ detail }: { detail: Detail }) {
             onClick={() => {
               setOpen(false)
               setOptions([])
-              void run('text.set', { id: detail.id, text: option, ...(detail.ranges?.length ? { ranges: null } : {}) })
+              void run('text.set', { id: detail.id, text: option, fit: true, ...(detail.ranges?.length ? { ranges: null } : {}) })
             }}
             data-testid="design-rewrite-option"
           >

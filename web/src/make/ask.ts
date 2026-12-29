@@ -5,7 +5,7 @@
  */
 import { hostRequestErrorReason, type KitGenerateParams, type KitGenerateResult } from '@kition/base/protocol'
 import type { HostConnection } from '@kition/base/editor'
-import { ARRANGEMENTS, arrangementOf, arrangementsFor, KINDS, type Kind } from './kinds'
+import { ARRANGEMENTS, arrangementOf, arrangementsFor, KINDS, type Arrangement, type Kind } from './kinds'
 import { lookOf, lookWith, LOOKS, type Look } from './looks'
 import { MARKS, markOf } from './marks'
 import { isKind } from './vary'
@@ -61,24 +61,33 @@ async function askForObject(host: HostConnection, purpose: KitGenerateParams['pu
 const strings = (told: unknown): string[] => (Array.isArray(told) ? told.filter((one): one is string => typeof one === 'string') : [])
 const lines = (all: readonly { id: string; about: string }[]): string => all.map(({ id, about }) => `- ${id}: ${about}`).join('\n')
 
-const WORDS = `"words" holds the text of the design: "title" (required, short: at most 12 Chinese characters or 5 words, "\\n" only where a break reads well), and only where they help "kicker" (a small line above the title), "subtitle" (one short sentence), "details" (up to 4 short facts such as a date or a place; for a list 3 to 6 points), "action" (2 to 5 words on a button), "figure" (a price, a discount or a number that is the message, such as "5折" or "$29"), "brand" (who it is from).
+/** Arrangements as a model is told of them: what for, and how many facts each has room for there. */
+const ways = (all: readonly Arrangement[], kind: Kind | null): string =>
+  all
+    .map(({ id, kinds, details, about }) => {
+      const room = kind ? details?.[kind] : kinds.map((its) => [its, details?.[its]].join(' ').trim()).join(', ')
+      return `- ${id}${room === undefined ? '' : ` [${room}]`}: ${about}`
+    })
+    .join('\n')
+
+const WORDS = `"words" holds the text of the design: "title" (required, short: at most 12 Chinese characters or 5 words, "\\n" only where a break reads well), and only where they help "kicker" (a small line above the title), "subtitle" (one short sentence), "details" (up to 4 short facts such as a date or a place; for a list 3 to 6 points), "action" (2 to 5 words on a button), "figure" (a price, a discount or a number, such as "5折" or "$29": only when it is the message itself and the title does not say it), "brand" (who it is from). Say each thing once.
 Write in the language of the request. Never make up a fact: for a date, a place, a price or a contact that was not given, leave it out, or write what belongs there, such as "时间：待定" or "Date to come".`
+
+const offered = (kind: Kind | null): readonly Arrangement[] => ARRANGEMENTS.filter(({ needs, kinds }) => needs !== 'picture' && (!kind || kinds.includes(kind)))
 
 const MAKE = (kind: Kind | null): string => `You are a graphic designer. From one sentence you write the words of a design and choose how it is arranged and which colors it wears. Another program draws it.
 Answer with one JSON object and nothing else:
 {"kind":"poster","words":{"title":"","kicker":"","subtitle":"","details":[],"action":"","figure":"","brand":""},"picks":[{"arrangement":"","look":""}],"marks":[],"picture":""}
-"kind" is one of ${KINDS.join(', ')}${kind ? `; here it is ${kind}` : ''}. For a logo, "title" is the name alone, "subtitle" a tagline of at most 8 Chinese characters or 4 words, and nothing else.
+"kind" is one of ${KINDS.join(', ')}${kind ? `; here it is ${kind}` : ': what the person names, such as card for 名片, invitation for 请柬 or cover for 封面, and poster only when they name none'}. A cover says little: a title, a subtitle, at most 2 details. For a card, "title" is the name of the person, "subtitle" what they do, "brand" where they work, "details" how to reach them. For a logo, "title" is the name alone, "subtitle" a tagline of at most 8 Chinese characters or 4 words, and nothing else.
 ${WORDS}
-"picks" are 4 choices that differ from each other and fit the subject, best first.
-Arrangements for posters, posts, covers, invitations and cards:
-${lines(ARRANGEMENTS.filter(({ needs, kinds }) => needs !== 'picture' && !kinds.includes('logo')))}
-Arrangements for logos:
-${lines(ARRANGEMENTS.filter(({ kinds }) => kinds.includes('logo')))}
+"picks" are 4 choices that fit the subject, best first: each another look, and another arrangement as long as there are more that fit.
+Arrangements, ${kind ? 'each with how many "details" it has room for' : 'each with the kinds it is for and how many "details" it has room for there: take only those for your kind'}. A "figure" takes the room of one more. Never pick one with less room than your words need.
+${ways(offered(kind), kind)}
 Looks:
 ${lines(LOOKS)}
-"marks", only for a logo: up to 4 that fit, best first:
+${kind && kind !== 'logo' ? '' : `"marks", only for a logo: up to 4 that fit, best first:
 ${lines(MARKS.map(({ id, about }) => ({ id, about: about.en })))}
-"picture": in English, one sentence describing a photograph or an illustration that would suit the design, without any words in it.`
+`}"picture": in English, one sentence describing a photograph or an illustration that would suit the design, without any words in it.`
 
 export type Made = { kind: Kind; words: Words; picks: { arrangement: string; look: Look }[]; marks: string[]; picture: string }
 
@@ -123,13 +132,13 @@ Looks:
 export async function askToEdit(host: HostConnection, wish: string, texts: readonly Told[], kind: Kind, words: Words, picture: boolean, colors: Look['colors'], now: Look): Promise<Asked<Edits>> {
   // Short names, so that no id is written wrong.
   const named = new Map(texts.map((text, at) => [`t${at + 1}`, text]))
-  const ways = arrangementsFor(kind, words, picture)
+  const fitting = arrangementsFor(kind, words, picture)
   const user = [
     `The texts:\n${[...named].map(([id, { name, text, size }]) => `${id} (${name}, ${Math.round(size)} high): ${JSON.stringify(text.slice(0, 400))}`).join('\n')}`,
     `The colors now: ${JSON.stringify(colors)}`,
     `What the person asks: ${wish.slice(0, 2000)}`,
   ].join('\n\n')
-  const answer = await askForObject(host, 'design.edit', `${EDIT}${lines(LOOKS)}\nArrangements:\n${lines(ways)}`, user, 0.3)
+  const answer = await askForObject(host, 'design.edit', `${EDIT}${lines(LOOKS)}\nArrangements:\n${lines(fitting)}`, user, 0.3)
   if (!answer.ok) return answer
   const { value } = answer
   const list = (told: unknown): Record<string, unknown>[] => (Array.isArray(told) ? told.filter((one): one is Record<string, unknown> => typeof one === 'object' && one !== null) : [])
@@ -145,7 +154,7 @@ export async function askToEdit(host: HostConnection, wish: string, texts: reado
       return its && typeof by === 'number' && by >= 0.1 && by <= 10 && by !== 1 ? [{ id: its, by: Math.min(2.5, Math.max(0.4, by)) }] : []
     }),
     look: lookOf(value.look) ?? lookWith(now, value.colors),
-    arrangement: ways.some(({ id }) => id === value.arrangement) ? String(value.arrangement) : null,
+    arrangement: fitting.some(({ id }) => id === value.arrangement) ? String(value.arrangement) : null,
   }
   return { ok: true, value: edits }
 }

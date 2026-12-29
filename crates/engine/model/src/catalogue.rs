@@ -410,10 +410,16 @@ fn set(kind: Kind) -> KitCommand {
     if kind == Kind::Image {
         own = joined(picture(), own);
     }
-    let mine = json!({
+    let mut mine = json!({
         "id": need(text(&format!("The layer, of the kind {word} (`layer:…`)"))),
         "frame": frame("Its box: any of the four, the others stay. A side that is given is `fixed` from then on"),
     });
+    if kind == Kind::Text {
+        let fit = flag(
+            "Whether a heading is kept in the room it has, with other words or larger letters: lines end between words, and the letters get smaller where the longest line would be too wide",
+        );
+        mine = joined(mine, json!({ "fit": fit }));
+    }
     let command = change(
         &format!("{word}.set"),
         &format!("{title} settings"),
@@ -469,7 +475,7 @@ fn objects() -> Vec<KitCommand> {
     let delete = change(
         "edit.delete",
         "Delete",
-        "Deletes pages, layers, brand colors or text styles, with what is in them. Layers that followed a deleted one on pages of other sizes stay and keep their look. A color or a style that is still used is refused, and what uses it is named.",
+        "Deletes pages, layers, brand colors or text styles, with what is in them. A frame that is as large as its layers, such as a button around its words, goes with the last of them. Layers that followed a deleted one on pages of other sizes stay and keep their look. A color or a style that is still used is refused, and what uses it is named.",
         json!({ "ids": need(ids("What to delete, of any kind")) }),
     );
     let duplicate = change(
@@ -685,6 +691,7 @@ fn composing() -> Vec<KitCommand> {
             "id": need(text("Its name, for `arrangement`")),
             "kinds": need(ids("What it is made for")),
             "about": about(),
+            "details": whole(0, 6, "With `kind`: how many `details` it has room for on a page of the usual size. The `figure` and the `brand` take one each where they have no place of their own"),
             "needs": text("What it cannot do without: a `picture`, a `figure`, `details`; or one `sentence` as the title"),
             "pictured": flag("Whether it shows a picture when it is given one"),
             "marked": flag("Whether it shows a mark, which it then needs"),

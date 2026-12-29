@@ -315,6 +315,7 @@ fn calls(ids: &BTreeMap<&'static str, Value>) -> Vec<(&'static str, Value)> {
         ("text.set", on("title", &and(&all, words))),
         ("text.set", on("title", &json!({ "fillSwatch": id("blue"), "colorSwatch": id("red") }))),
         ("text.set", on("copy", &json!({ "sourceScale": 0.6 }))),
+        ("text.set", on("first", &json!({ "text": "Another line", "fit": true }))),
     ]
 }
 
@@ -609,6 +610,7 @@ fn against(ids: &BTreeMap<&'static str, Value>) -> BTreeMap<&'static str, Vec<Ve
                 vec![("text.set", json!({ "id": id("title"), "text": "Theirs" })), gone("body")],
                 vec![paint("title"), gone("blue")],
                 vec![("text.set", json!({ "id": id("source"), "text": "Theirs" })), gone("copy")],
+                vec![("layer.set", json!({ "ids": [id("card")], "frame": { "width": 500 } }))],
             ],
         ),
     ])

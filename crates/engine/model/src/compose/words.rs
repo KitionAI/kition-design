@@ -134,6 +134,20 @@ impl Words {
         [("title", self.title.as_str())].into_iter().chain(single).chain(self.details.iter().map(|one| ("details", one.as_str())))
     }
 
+    /// What goes over the title: the small line, or who it is from where there is none.
+    pub fn over(&self) -> Option<(Role, &String)> {
+        self.kicker.as_ref().map(|text| (Role::Kicker, text)).or_else(|| self.brand.as_ref().map(|text| (Role::Brand, text)))
+    }
+
+    /// What goes below each other, the most important first: the number, unless other words say it, the details, and
+    /// who it is from where that is not over the title.
+    pub fn facts(&self) -> Vec<(Role, &String)> {
+        let says = |text: &str| self.members().any(|(name, other)| name != "figure" && other.contains(text));
+        let number = self.figure.as_ref().filter(|text| !says(text)).map(|text| (Role::Figure, text));
+        let brand = self.brand.as_ref().filter(|_| self.kicker.is_some()).map(|text| (Role::Brand, text));
+        number.into_iter().chain(self.details.iter().map(|text| (Role::Detail, text))).chain(brand).collect()
+    }
+
     /// The names of the members that `texts` do not say: an arrangement has no room for them.
     pub fn left_out(&self, texts: &[Said]) -> Vec<&'static str> {
         let bare = |text: &str| text.chars().filter(|letter| !letter.is_whitespace()).collect::<String>();

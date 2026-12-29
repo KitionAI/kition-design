@@ -116,7 +116,7 @@ export async function changePage(openDesign: OpenDesign, latest: () => OpenDesig
       ...(edits.look ? [wearing(there, edits.look, language)] : []),
       ...read.texts.filter(({ id }) => has(id) && (changed.has(id) || edits.sizes.some((one) => one.id === id))).map(({ id, ranges, drawn }) => {
         const by = edits.sizes.find((one) => one.id === id)?.by
-        return { command: 'text.set', params: { id, ...(changed.has(id) ? { text: changed.get(id), ...(ranges?.length ? { ranges: null } : {}) } : {}), ...(by && drawn.fontSize ? { fontSize: Math.max(8, Math.round(drawn.fontSize * by)) } : {}) } }
+        return { command: 'text.set', params: { id, fit: true, ...(changed.has(id) ? { text: changed.get(id), ...(ranges?.length ? { ranges: null } : {}) } : {}), ...(by && drawn.fontSize ? { fontSize: Math.max(8, Math.round(drawn.fontSize * by)) } : {}) } }
       }),
       ...([...gone].some((id) => now.design.layers.has(id)) ? [{ command: 'edit.delete', params: { ids: [...gone].filter((id) => now.design.layers.has(id)) } }] : []),
     ]

@@ -46,12 +46,10 @@ pub fn is_wide(text: &str) -> bool {
 /// How wide the letters of a font are, against a font of usual width.
 fn width_in(font: &str) -> f64 {
     match font {
-        "Smiley Sans" => 0.84,
-        "Ma Shan Zheng" => 0.94,
+        "Smiley Sans" => 0.82,
         "Bricolage Grotesque" => 0.97,
-        "Lora" => 0.98,
         "Source Serif 4" => 0.95,
-        "Inter" => 1.02,
+        "Inter" => 1.03,
         "JetBrains Mono" => 1.1,
         _ => 1.0,
     }
@@ -60,7 +58,6 @@ fn width_in(font: &str) -> f64 {
 /// How wide a line is, in parts of its font size, with `spacing` after each letter.
 pub fn width_of(line: &str, font: &str, spacing: f64) -> f64 {
     let letter = |letter: char| match letter {
-        letter if is_wide_letter(letter) => 1.0,
         ' ' | '.' | ',' | ':' | ';' | '\'' | '|' | '!' | 'i' | 'I' | 'j' | 'l' | '(' | ')' | '[' | ']' | '·' => 0.31,
         'm' | 'w' | 'M' | 'W' | '@' | '%' => 0.9,
         'A'..='Z' | '&' | '¥' | '$' | '€' | '£' => 0.68,
@@ -68,7 +65,10 @@ pub fn width_of(line: &str, font: &str, spacing: f64) -> f64 {
         'f' | 't' | 'r' | '-' | '–' | '"' => 0.42,
         _ => 0.56,
     };
-    line.chars().fold(0.0, |width, one| width + letter(one) + spacing) * width_in(font)
+    // Its Latin letters are wide beside its Chinese ones.
+    let latin = if font == "Screen Sans SC" { 1.07 } else { 1.0 };
+    let its = |one: char| if is_wide_letter(one) { 1.0 } else { letter(one) * latin };
+    line.chars().fold(0.0, |width, one| width + its(one) + spacing) * width_in(font)
 }
 
 /// A mark that opens something: the word after it goes with it.
@@ -96,6 +96,15 @@ fn is_particle(letter: char) -> bool {
 fn is_kind(word: &str) -> bool {
     let mut letters = word.chars();
     letters.next().is_some_and(|letter| "班会展节店馆日课周季赛营社街城园院厅吧屋坊堂所站团队奖".contains(letter)) && letters.next().is_none()
+}
+
+/// What happens to the thing the words before it name: 冬季新品上市, 儿童绘画班招生.
+fn is_news(word: &str) -> bool {
+    [
+        "上市", "上新", "上线", "回归", "活动", "招生", "招聘", "招募", "报名", "开业", "开张", "开放", "开幕", "开课", "开售", "开抢", "启动",
+        "来袭", "登场", "体验", "课堂", "通知", "预告", "现场",
+    ]
+    .contains(&word)
 }
 
 /// Two letters beside each other that the dictionary takes for a word each are one it does not know (夜跑): they
@@ -150,7 +159,7 @@ pub fn unbroken(text: &str) -> String {
 }
 
 /// The ways to set a title in up to `most` lines, broken between words. One with breaks of its own keeps them.
-fn ways(text: &str, most: usize) -> Vec<Vec<String>> {
+pub fn ways(text: &str, most: usize) -> Vec<Vec<String>> {
     let own: Vec<String> = text.lines().map(|line| line.trim().to_owned()).filter(|line| !line.is_empty()).collect();
     let wide = is_wide(text);
     let glue = if wide { "" } else { " " };
@@ -169,7 +178,10 @@ fn ways(text: &str, most: usize) -> Vec<Vec<String>> {
         let mut now = String::new();
         for (at, piece) in pieces.iter().enumerate() {
             let longer = if now.is_empty() { piece.clone() } else { format!("{now}{glue}{piece}") };
-            let enough = (width(&longer) - each).abs() > (width(&now) - each).abs();
+            let further = (width(&longer) - each).abs() - (width(&now) - each).abs();
+            // Of two ways as even, the shorter line comes first (新品/芋泥波波), unless the last word is told of all before it.
+            let is_told = matches!(pieces.get(at + 1..), Some([last]) if is_news(last));
+            let enough = if further.abs() < 1e-6 { !is_told } else { further > 0.0 };
             let left = count - 1 - lines.len();
             if !now.is_empty() && left > 0 && (enough || pieces.len() - at <= left) {
                 lines.push(now.trim().to_owned());
@@ -213,9 +225,26 @@ pub fn set_in(text: &str, room: &Room<'_>) -> (String, f64) {
     (best.0, round(best.1).max(8.0))
 }
 
-/// How many lines words take at a size in a width.
+/// How many lines words take at a size in a width. Chinese breaks anywhere, others between words.
 pub fn lines_at(text: &str, size: f64, width: f64, font: &str) -> f64 {
-    text.split('\n').map(|line| (width_of(line, font, 0.0) * size / width).ceil().max(1.0)).sum()
+    let lines_of = |line: &str| {
+        let room = width / size;
+        if is_wide(line) {
+            return (width_of(line, font, 0.0) / room).ceil().max(1.0);
+        }
+        let space = width_of(" ", font, 0.0);
+        let (mut lines, mut used) = (1.0, 0.0);
+        for word in line.split_whitespace().map(|word| width_of(word, font, 0.0)) {
+            if used > 0.0 && used + space + word > room {
+                lines += 1.0;
+                used = word;
+            } else {
+                used += if used > 0.0 { space + word } else { word };
+            }
+        }
+        lines
+    };
+    text.split('\n').map(lines_of).sum()
 }
 
 #[cfg(test)]
@@ -232,6 +261,9 @@ mod tests {
         for (text, lines, set) in [
             ("城市夜跑活动", 2, "城市夜跑/活动"),
             ("冬季新品上市", 2, "冬季新品/上市"),
+            ("新品芋泥波波", 2, "新品/芋泥波波"),
+            ("桂花拿铁回归", 2, "桂花拿铁/回归"),
+            ("社区二手市集", 2, "社区/二手市集"),
             ("图书馆开放日", 2, "图书馆/开放日"),
             ("儿童绘画班招生", 2, "儿童绘画班/招生"),
             ("只要¥199", 2, "只要/¥199"),
@@ -256,5 +288,7 @@ mod tests {
         assert_eq!(set_in("秋日市集", &room), ("秋日\n市集".to_owned(), 300.0));
         assert_eq!(set_in("秋日市集", &Room { most: 90.0, ..room }), ("秋日市集".to_owned(), 90.0));
         assert_eq!(lines_at("秋日市集", 300.0, 900.0, ""), 2.0);
+        // Two lines would hold the letters, not the words.
+        assert_eq!(lines_at("wonderful wonderful wonderful", 100.0, 800.0, ""), 3.0);
     }
 }

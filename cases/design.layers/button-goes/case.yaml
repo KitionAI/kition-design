@@ -1,0 +1,17 @@
+format: 1
+id: design.layers/button-goes
+feature: design.layers
+intent: >-
+  A button goes with its words when they are deleted, and comes back with them.
+layer: gate
+dimension: function
+source:
+  kind: synthetic
+  from: "designs built with the kit's own commands"
+  license: owned
+input: []
+steps:
+  - cargo-test: { package: kition-design-kit, test: fit, filter: a_button_goes_with_its_words }
+expected:
+  - { actual: "out:cargo-test", compare: exit, value: 0 }
+since: "2026-12-28"

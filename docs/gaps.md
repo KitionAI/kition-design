@@ -13,7 +13,8 @@ Every known shortfall of Kition Design. The order of work is in [roadmap.md](roa
 
 ## Differences on what works
 
-- **AI is tested with set answers.** How good the words and choices of each real model are is not measured yet.
+- **AI is tested with set answers.** The questions were tried by hand with one small model, for twelve wishes and five
+  changes. How good the words and choices of other models are, and the pictures they draw, is not measured.
 - **Fonts:** the kit comes with no Chinese serif and no very heavy Chinese sans serif. A weight a font does not
   have is taken from the nearest one.
 - **A logo is a mark and a name in letters of the kit's fonts.** Letters cannot be drawn anew.

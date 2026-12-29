@@ -132,6 +132,7 @@ No schema states a default; the parameter descriptions name the defaults that ex
   - `effects` object or null, `{shadow: {color, blur, distance, angle}}`, `innerShadow`, `glow: {color, size}` or `softEdge`
   - `fill` object or null, What it is filled with: `{color}`, `{gradient: {angle, stops: [{position, color}]}}` or `{none: true}`
   - `fillSwatch` string or null, The brand color it is filled with (`swatch:…`), instead of `fill`: it changes with that color
+  - `fit` boolean, Whether a heading is kept in the room it has, with other words or larger letters: lines end between words, and the letters get smaller where the longest line would be too wide
   - `fontFamily` string or null, The font, by a name of font.list
   - `fontSize` number or null, How large the letters are
   - `fontWeight` integer or null, How heavy the letters are: 400 regular, 700 bold
@@ -280,7 +281,7 @@ No schema states a default; the parameter descriptions name the defaults that ex
   - `replacement` string, required, What to put there; empty takes the words away
   - `text` string, required, What to look for
   - `wholeWord` boolean, Only where no letter comes directly before or after it
-- `edit.delete` (writes): Deletes pages, layers, brand colors or text styles, with what is in them. Layers that followed a deleted one on pages of other sizes stay and keep their look. A color or a style that is still used is refused, and what uses it is named.
+- `edit.delete` (writes): Deletes pages, layers, brand colors or text styles, with what is in them. A frame that is as large as its layers, such as a button around its words, goes with the last of them. Layers that followed a deleted one on pages of other sizes stay and keep their look. A color or a style that is still used is refused, and what uses it is named.
   - `ids` string[], required, What to delete, of any kind
 - `edit.duplicate` (writes): Copies layers, each in front of its original, or pages, each behind its original. `parent` puts the copies of layers in another page, frame or group.
   - `ids` string[], required, The layers or the pages to copy

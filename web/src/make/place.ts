@@ -6,7 +6,7 @@ import { activePage } from '../view/add'
 import { sizeOfPlan } from './drafts'
 import { arrangementOf, kindOf, type Kind } from './kinds'
 import { LOOKS, PAINTS, paintsOf, type Look } from './looks'
-import { composing, type Brand, type Picture, type Plan } from './plan'
+import { composing, ownColors, type Brand, type Picture, type Plan } from './plan'
 import { wordsOnPage, type Words } from './words'
 
 export type Language = 'en' | 'zh'
@@ -128,7 +128,7 @@ export function lookNow({ design }: OpenDesign, texts: readonly Detail[]): Look 
 }
 
 /** What gives a page the colors of a look, and with it every page that has the brand colors. */
-export const wearing = ({ id }: Page, look: Look, language: Language): Step => ({ command: 'page.recolor', params: { id, ...(look.own ? { colors: look.colors } : { look: look.id }), language } })
+export const wearing = ({ id }: Page, look: Look, language: Language): Step => ({ command: 'page.recolor', params: { id, ...(look.own ? { colors: ownColors(look) } : { look: look.id }), language } })
 
 /** The size a design of `plan` has here: the page's own where its arrangement is made for such pages. */
 export function sizedFor(plan: Plan, page: Page | null | undefined): Plan {

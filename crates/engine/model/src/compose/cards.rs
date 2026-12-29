@@ -12,11 +12,20 @@ fn does<'a>(board: &Board<'a>) -> Option<&'a String> {
     board.words.subtitle.as_ref().or(board.words.kicker.as_ref())
 }
 
+/// Where they are from, and how to reach them.
+fn lines<'a>(board: &Board<'a>) -> Vec<(Role, &'a String)> {
+    let from = board.words.brand.iter().map(|text| (Role::Brand, text));
+    from.chain(board.words.details.iter().take(4).map(|text| (Role::Detail, text))).collect()
+}
+
 fn reach(board: &mut Board<'_>, parent: &str, width: f64, size: f64) {
-    let words = board.words;
+    let all = lines(board);
+    if all.is_empty() {
+        return;
+    }
     let holder = board.column(parent, across(width), Flow { gap: size * 0.35, ..Flow::default() });
-    for text in words.details.iter().take(4) {
-        let line = Line { role: Role::Detail, text, face: board.plain(text), size: board.fits(text, size, width, 1), paint: Paint::Ink };
+    for (role, text) in all {
+        let line = Line { role, text, face: board.plain(text), size: board.fits(text, size, width, 1), paint: Paint::Ink };
         board.write(&holder, line, printed());
     }
 }
@@ -37,7 +46,7 @@ pub fn plain(board: &mut Board<'_>) {
     let top = board.column(&outer, across(inside.width), Flow { gap: side * 0.02, ..Flow::default() });
     let set = board.title(inside.width * 0.72, side * 0.22, 1, side * 0.15);
     let title = Line { role: Role::Title, text: &set.text, face: set.face, size: set.size, paint: board.large(Paint::Paper) };
-    board.write(&top, title, json!({ "lineSpacing": 1.2 }));
+    board.write(&top, title, json!({ "sizing": fills(), "lineSpacing": 1.2 }));
     if let Some(text) = does(board) {
         let size = board.fits(text, side * 0.052, inside.width, 1);
         board.write(&top, Line { role: Role::Subtitle, text, face: board.plain(text), size, paint: Paint::Ink }, printed());
@@ -47,18 +56,22 @@ pub fn plain(board: &mut Board<'_>) {
 
 /// Everything in the middle on the main color.
 pub fn center(board: &mut Board<'_>) {
-    let (page, side, inside, words) = (board.page, board.side, board.inside, board.words);
+    let (page, side, inside) = (board.page, board.side, board.inside);
     board.ground(Paint::Main);
     let paint = board.on(Paint::Main);
     let outer = board.column(page, inside, Flow { align: Some("center"), distribute: Some("center"), gap: side * 0.045, ..Flow::default() });
     let set = board.title(inside.width * 0.8, side * 0.26, 1, side * 0.17);
-    board.write(&outer, Line { role: Role::Title, text: &set.text, face: set.face, size: set.size, paint }, json!({ "lineSpacing": 1.2 }));
+    board.write(
+        &outer,
+        Line { role: Role::Title, text: &set.text, face: set.face, size: set.size, paint },
+        json!({ "sizing": fills(), "align": "center", "lineSpacing": 1.2 }),
+    );
     if let Some(text) = does(board) {
         let size = board.fits(text, side * 0.052, inside.width, 1);
         board.write(&outer, Line { role: Role::Subtitle, text, face: board.plain(text), size, paint }, printed());
     }
     board.shape(&outer, sized(side * 0.12, (side * 0.006).max(2.0)), Paint::Accent, Outline::Plain, Value::Null);
-    let last = words.details.iter().take(4).map(String::as_str).collect::<Vec<_>>().join("  ·  ");
+    let last = lines(board).into_iter().map(|(_, text)| text.as_str()).collect::<Vec<_>>().join("  ·  ");
     if !last.is_empty() {
         let size = board.fits(&last, side * 0.044, inside.width, 1);
         board.write(&outer, Line { role: Role::Detail, text: &last, face: board.plain(&last), size, paint }, printed());
@@ -69,14 +82,14 @@ pub fn center(board: &mut Board<'_>) {
 pub fn pattern(board: &mut Board<'_>) {
     let (page, side, margin, width, height) = (board.page, board.side, board.margin, board.width, board.height);
     board.ground(Paint::Paper);
-    let cell = height / 3.0;
+    let cell = (height / 3.0).min(width * 0.2);
     tiles(board, rect(width - 2.0 * cell, 0.0, 2.0 * cell, height), [Paint::Accent, Paint::Soft, Paint::Main], 2, 4);
     let room = width - 2.0 * cell - 2.0 * margin;
     let outer = board.column(page, rect(margin, margin, room, board.inside.height), SPREAD);
     let top = board.column(&outer, across(room), Flow { gap: side * 0.02, ..Flow::default() });
     let set = board.title(room, side * 0.3, 2, side * 0.13);
     let title = Line { role: Role::Title, text: &set.text, face: set.face, size: set.size, paint: board.large(Paint::Paper) };
-    board.write(&top, title, json!({ "lineSpacing": 1.15 }));
+    board.write(&top, title, json!({ "sizing": fills(), "lineSpacing": 1.15 }));
     if let Some(text) = does(board) {
         let line = Line { role: Role::Subtitle, text, face: board.plain(text), size: board.fits(text, side * 0.05, room, 2), paint: Paint::Ink };
         board.write(&top, line, also(printed(), true, "sizing", fills()));

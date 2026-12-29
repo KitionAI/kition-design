@@ -61,16 +61,16 @@ pub fn head(board: &mut Board<'_>, parent: &str, its: Head) {
     let paint = board.on(its.ground);
     let small = words.subtitle.as_ref().map_or(0.0, |text| board.fits(text, body * 1.22, width, 2));
     let gap = body * 0.62;
-    let above = if words.kicker.is_some() { body * 1.3 + gap } else { 0.0 };
+    let above = if words.over().is_some() { body * 1.3 + gap } else { 0.0 };
     let below = words.subtitle.as_ref().map_or(0.0, |text| lines_at(text, small, width, board.plain(text).family) * small * 1.45 + gap);
     let set = board.title(width, (its.height - above - below).max(body * 2.0), 3, its.most);
     let holder = board.column(parent, across(width), Flow { gap, align: Some(side(its.centered)), ..Flow::default() });
-    if let Some(text) = &words.kicker {
+    if let Some((role, text)) = words.over() {
         let paint = its.kicker.unwrap_or_else(|| board.first(its.ground, &[Paint::Accent, Paint::Main]));
-        board.write(&holder, Line { role: Role::Kicker, text, face: board.bold(text), size: body, paint }, json!({ "letterSpacing": 0.04 }));
+        board.write(&holder, Line { role, text, face: board.bold(text), size: body, paint }, json!({ "letterSpacing": 0.04 }));
     }
     let title = Line { role: Role::Title, text: &set.text, face: set.face, size: set.size, paint: its.title.unwrap_or(paint) };
-    board.write(&holder, title, middled(json!({ "lineSpacing": TITLE_SPACING }), its.centered));
+    board.write(&holder, title, middled(json!({ "sizing": fills(), "lineSpacing": TITLE_SPACING }), its.centered));
     if let Some(text) = &words.subtitle {
         let line = Line { role: Role::Subtitle, text, face: board.plain(text), size: small, paint };
         board.write(&holder, line, middled(json!({ "sizing": fills(), "lineSpacing": 1.45 }), its.centered));
@@ -79,27 +79,28 @@ pub fn head(board: &mut Board<'_>, parent: &str, its: Head) {
 
 /// The facts below each other; the first is the most important, a date or a place.
 pub fn facts(board: &mut Board<'_>, parent: &str, paint: Paint, width: f64, most: usize, centered: bool) {
-    let (words, size) = (board.words, board.body);
-    let brand = words.brand.as_ref().filter(|_| words.details.is_empty());
-    if words.details.is_empty() && brand.is_none() {
+    let gap = board.body * 0.28;
+    let lines: Vec<_> = board.facts.iter().copied().take(most).collect();
+    if lines.is_empty() {
         return;
     }
-    let holder = board.column(parent, across(width), Flow { gap: size * 0.28, align: Some(side(centered)), ..Flow::default() });
-    for (at, text) in words.details.iter().take(most).enumerate() {
-        let face = if at == 0 { board.bold(text) } else { board.plain(text) };
-        let line = Line { role: Role::Detail, text, face, size: board.fits(text, size, width, 2), paint };
+    let holder = board.column(parent, across(width), Flow { gap, align: Some(side(centered)), ..Flow::default() });
+    let first = lines.iter().position(|(role, _)| *role == Role::Detail);
+    for (at, (role, text)) in lines.into_iter().enumerate() {
+        let face = if Some(at) == first || role != Role::Detail { board.bold(text) } else { board.plain(text) };
+        let size = board.fact_size(role);
+        let line = Line { role, text, face, size: board.fits(text, size, width, 2), paint };
         board.write(&holder, line, middled(json!({ "sizing": fills(), "lineSpacing": 1.4 }), centered));
-    }
-    if let Some(text) = brand {
-        board.write(&holder, Line { role: Role::Brand, text, face: board.bold(text), size, paint }, middled(json!({}), centered));
     }
 }
 
 /// How high `facts` comes out.
 pub fn facts_height(board: &Board<'_>, width: f64, most: usize) -> f64 {
-    let size = board.body;
-    let details: f64 = board.words.details.iter().take(most).map(|one| lines_at(one, size, width, "") * size * 1.4 + size * 0.28).sum();
-    if details == 0.0 && board.words.brand.is_some() { size * 1.4 } else { details }
+    let high = |(role, one): &(Role, &String)| {
+        let size = board.fact_size(*role);
+        lines_at(one, size, width, "") * size * 1.4 + board.body * 0.28
+    };
+    board.facts.iter().take(most).map(high).sum()
 }
 
 /// What to do, as a button that is only seen.

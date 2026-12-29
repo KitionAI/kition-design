@@ -101,7 +101,8 @@ pub fn under(model: &DesignModel, command: &str, params: &Value) -> Under {
         _ => {}
     }
     // Where a layer lies on the page follows from what it lies in, and what it leaves out from its source.
-    if command.starts_with("arrange.") || matches!(command, "layer.move" | "layer.resize") {
+    let fits = command == "text.set" && given("fit") == Some(&Value::Bool(true));
+    if fits || command.starts_with("arrange.") || matches!(command, "layer.move" | "layer.resize") {
         let mut around: BTreeSet<ObjectId> = BTreeSet::new();
         for id in &ids {
             let mut at = id;

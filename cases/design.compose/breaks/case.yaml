@@ -1,0 +1,17 @@
+format: 1
+id: design.compose/breaks
+feature: design.compose
+intent: >-
+  A title is drawn with the line breaks the arrangement gave it, whatever its letters.
+layer: gate
+dimension: function
+source:
+  kind: synthetic
+  from: "designs built with the kit's own commands"
+  license: owned
+input: []
+steps:
+  - cargo-test: { package: kition-design-kit, test: fit, filter: a_title_is_drawn_with_the_breaks_it_was_given }
+expected:
+  - { actual: "out:cargo-test", compare: exit, value: 0 }
+since: "2026-12-28"

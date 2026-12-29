@@ -3,8 +3,8 @@
 use std::collections::BTreeMap;
 
 use kition_design_kdm::validate::layers_in;
-use kition_design_kdm::view::LAYER_FIELDS;
-use kition_design_kdm::{MAX_DISTANCE, root_id, types};
+use kition_design_kdm::view::{LAYER_FIELDS, Sizing};
+use kition_design_kdm::{Layer, MAX_DISTANCE, root_id, types};
 use kition_kit::kdm::ObjectId;
 use serde_json::{Map, Value, json};
 
@@ -12,8 +12,24 @@ use crate::Edit;
 use crate::pages::users;
 use crate::params::{Params, Result, bare, invalid, named, not_found, typed};
 
+/// `ids` with the frames that go with the last layer in them: one that is as large as what is in it would be an empty
+/// spot of its color.
+fn with_emptied(edit: &Edit<'_, '_>, mut ids: Vec<ObjectId>) -> Vec<ObjectId> {
+    let mut at = 0;
+    while let Some(id) = ids.get(at) {
+        let holder = edit.model.holder_of(id).filter(|holder| !ids.contains(holder)).and_then(|holder| edit.model.layer(holder));
+        let is_empty =
+            |frame: &Layer| frame.layout.is_some() && frame.sizing.contains(&Sizing::Hug) && frame.layers.iter().all(|layer| ids.contains(&layer.id));
+        if let Some((_, frame)) = holder.filter(|(_, frame)| is_empty(frame)) {
+            ids.push(frame.id.clone());
+        }
+        at += 1;
+    }
+    ids
+}
+
 pub fn delete(edit: &mut Edit<'_, '_>, given: Params<'_>) -> Result<Value> {
-    let ids = given.ids("ids")?;
+    let ids = with_emptied(edit, given.ids("ids")?);
     let is_page = |id: &ObjectId| edit.model.page(id).is_some();
     if edit.model.pages.iter().all(|page| ids.contains(&page.id)) {
         return Err(invalid("a design has at least one page: insert another before the last one is deleted"));

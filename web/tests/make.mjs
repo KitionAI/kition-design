@@ -37,7 +37,7 @@ await withEditor(
 
     // The page is changed by a sentence, as one step.
     const [before, wore] = [await texts(), await colors()]
-    await answers({ text: JSON.stringify({ texts: [{ id: 't2', text: 'Read On' }], look: 'night' }) }, { refuse: 'quota' }, { text: 'I would rather talk about books.' }, { text: '{"options":["Bring a book","Bring what you read","Come and read"]}' })
+    await answers({ text: JSON.stringify({ texts: [{ id: 't2', text: 'Read On' }], look: 'night' }) })
     await kit.getByText('Change this page').click()
     const change = async (wish) => {
       await kit.getByTestId('design-ai-text').fill(wish)
@@ -48,6 +48,28 @@ await withEditor(
     await canvas.focus()
     await undo()
     await says('in one step', async () => [await texts(), await colors()], [before, wore])
+    // Colors no look has, with the words as they are, and arranged another way too.
+    const blue = { paper: '#EAF3FB', ink: '#0E2A47', main: '#1565C0', accent: '#4FA3E0', soft: '#CFE3F5' }
+    await answers({ text: JSON.stringify({ colors: blue }) }, { text: JSON.stringify({ colors: blue, arrangement: 'bands' }) })
+    for (const wish of ['All in blue', 'In blue, and laid out another way']) {
+      await change(wish)
+      await says(`${wish}: its colors`, async () => [(await colors())[0], (await colors())[2]], [blue.paper, blue.main])
+      await canvas.focus()
+      await undo()
+      await says(`${wish}: one step`, async () => [await texts(), await colors()], [before, wore])
+    }
+    // Larger letters stay on the page.
+    const heading = async () => every((await inspect()).pages[0].layers).filter(({ name }) => name === 'Title')[0]
+    const size = (await heading()).fontSize
+    await answers({ text: JSON.stringify({ sizes: [{ id: 't2', by: 1.8 }] }) })
+    await change('A much larger title')
+    await says('the title is larger', async () => (await heading()).fontSize > size, true)
+    step('and on the page', (await heading()).frame.width <= 1080 && !(await inspect()).pages[0].layers.some(({ frame }) => frame.x + frame.width > 1081 && frame.x > 0))
+    await canvas.focus()
+    await undo()
+    await says('it is as before', async () => [await texts(), (await heading()).fontSize], [before, size])
+    // The answers that no design can be made of.
+    await answers({ refuse: 'quota' }, { text: 'I would rather talk about books.' }, { text: '{"options":["Bring a book","Bring what you read","Come and read"]}' })
     await change('Again')
     await says('without credits it says so', () => kit.getByTestId('design-ai-refusal').innerText(), 'There are no AI credits left')
     await change('And again')

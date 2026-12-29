@@ -2,7 +2,7 @@
 
 use serde_json::{Value, json};
 
-use super::board::{Board, Flow, HUGS, Line, Outline, Panel, rect, sized};
+use super::board::{Board, Flow, HUGS, Line, Outline, Panel, also, rect, sized};
 use super::letters::{is_wide, round, width_of};
 use super::looks::Paint;
 use super::marks::Mark;
@@ -166,10 +166,16 @@ pub fn word(board: &mut Board<'_>) {
     board.ground(Paint::Paper);
     let outer = board.column(page, board.inside, middle(side * 0.03));
     let set = board.title(side * 0.74, side * 0.4, 2, side * 0.26);
-    let row = board.row(&outer, HUGS, Flow { align: Some("end"), gap: set.size * 0.06, ..Flow::default() });
-    let spacing = if is_wide(&words.title) { 0.02 } else { -0.03 };
-    let line = Line { role: Role::Title, text: &set.text, face: set.face, size: set.size, paint: board.large(Paint::Paper) };
-    board.write(&row, line, json!({ "lineSpacing": 1.06, "letterSpacing": spacing }));
+    // The dot goes with the last line, which may be the shorter one.
+    let (over, last) = set.text.rsplit_once('\n').map_or((None, set.text.as_str()), |(over, last)| (Some(over), last));
+    let name = board.column(&outer, HUGS, Flow::default());
+    let its = json!({ "lineSpacing": 1.06, "letterSpacing": if is_wide(&words.title) { 0.02 } else { -0.03 } });
+    let line = Line { role: Role::Title, text: last, face: set.face, size: set.size, paint: board.large(Paint::Paper) };
+    if let Some(text) = over {
+        board.write(&name, Line { text, ..line }, its.clone());
+    }
+    let row = board.row(&name, HUGS, Flow { align: Some("end"), gap: set.size * 0.06, ..Flow::default() });
+    board.write(&row, line, also(its, over.is_some(), "name", board.called("Title 2", "标题 2")));
     let dot = set.size * 0.2;
     let low = board.column(&row, HUGS, Flow { pad: [0.0, 0.0, 0.0, dot], ..Flow::default() });
     let name = json!({ "name": board.called("Dot", "圆点") });
@@ -188,10 +194,16 @@ pub fn stamp(board: &mut Board<'_>, mark: &Mark) {
     }
     let across = side * 0.62;
     let outer = board.column(page, rect(x - across / 2.0, y - side * 0.32, across, side * 0.64), middle(side * 0.026));
+    // The ring is narrower where the last line stands, the more so the higher all of it is.
+    let one = board.title(across * 0.96, side * 0.314, 2, side * 0.14);
+    let most = if one.text.contains('\n') { side * 0.105 } else { side * 0.14 };
+    let set = board.title(across * 0.96, most * 2.24, 2, most);
+    let high = side * 0.356 + set.size * 1.1 * set.text.split('\n').count() as f64;
+    let ring = 2.0 * ((side * 0.365).powi(2) - (high / 2.0).powi(2)).max(0.0).sqrt();
     draw(board, &outer, mark, side * 0.19, grounds(board, false));
     let rule = sized(side * 0.42, side * 0.005);
     board.shape(&outer, rule, Paint::Main, Outline::Plain, Value::Null);
-    name(board, &outer, board.large(Paint::Paper), across * 0.96, side * 0.14);
+    name(board, &outer, board.large(Paint::Paper), across * 0.96, most);
     board.shape(&outer, rule, Paint::Main, Outline::Plain, Value::Null);
-    tagline(board, &outer, Paint::Ink, across * 0.8, side * 0.036);
+    tagline(board, &outer, Paint::Ink, (ring * 0.94).min(across * 0.8), side * 0.036);
 }

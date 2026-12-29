@@ -20,6 +20,7 @@ pub mod catalogue;
 pub mod compose;
 pub mod edit;
 pub mod find;
+mod fit;
 pub mod layers;
 pub mod pages;
 pub mod params;

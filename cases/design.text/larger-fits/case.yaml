@@ -1,0 +1,17 @@
+format: 1
+id: design.text/larger-fits
+feature: design.text
+intent: >-
+  A heading that is made larger stays on the page, in lines that end between words.
+layer: gate
+dimension: function
+source:
+  kind: synthetic
+  from: "designs built with the kit's own commands"
+  license: owned
+input: []
+steps:
+  - cargo-test: { package: kition-design-kit, test: fit, filter: a_larger_heading_stays_on_the_page }
+expected:
+  - { actual: "out:cargo-test", compare: exit, value: 0 }
+since: "2026-12-28"

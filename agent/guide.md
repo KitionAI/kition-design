@@ -45,7 +45,7 @@ design_export {"path": "Market.kdesign", "to": "Market.png"}
 | You see | Do |
 |---|---|
 | `leftOut` in the answer of page.compose | those words have no room: take another arrangement, or say it shorter |
-| words cut off or over the edge | leave out `height`, or take a smaller `fontSize` |
+| words cut off or over the edge | `text.set` with `"fit": true` keeps a heading in its room; or leave out `height` |
 | words hard to read on a picture | a half-clear shape between them, or a plain part of the picture |
 | a layer in a layout does not move | it has no `x`, `y` there: change `layout`, or its place with `layer.move` |
 | a word changed on the first page stays old on another | it was set there too, and is its own since: set it there again |
@@ -110,6 +110,8 @@ large. Shapes and words of an SVG can be changed like any others; a page of a PD
 again. Its `words` have a `title`, and where they help a `kicker` over it, a `subtitle`, `details` (facts, or
 the points of a list), an `action`, a `figure` (a price, `50%`) and the `brand` it is from.
 
+- `arrangement.list` with a `kind` tells how many `details` each has room for on a page of the usual size; a `figure`
+  takes the room of one more. A cover has room for one or two.
 - A picture (`path`) goes with an arrangement that is `pictured`; one that `needs` something is refused without it.
 - A logo is a page of 1000 × 1000: `title` is the name, `subtitle` a few words, `mark` a figure where the arrangement
   is `marked`.

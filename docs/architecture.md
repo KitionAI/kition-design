@@ -113,7 +113,8 @@ any size of them. The panel and an agent call the same command, so both get the 
 `crates/engine/model/src/compose` works out the commands that draw the page, and the document runs them as one step
 to undo: what comes is layers and brand colors like any others. `crates/engine/model/data` lists the arrangements,
 looks and marks with what each is good for; `arrangement.list` tells an agent, and the editor reads the same files.
-A title is as large as its room lets it be. It breaks between words, which Chinese has a dictionary for.
+A title is as large as its room lets it be. It breaks between words, which Chinese has a dictionary for. Typed longer,
+it goes on in the next line; `text.set` with `fit` sets other words, or larger letters, in the room the text has.
 
 - **Every card is a real page.** A second engine that nobody sees composes each one, so what is picked is what
   comes. A card drawn before its font was there is drawn again.
