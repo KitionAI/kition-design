@@ -602,3 +602,24 @@ fn words_stay_above_a_band_that_something_stands_on() {
     }
 }
 
+/// `$1` names what a step made only where an object is named; in words it is a price.
+#[test]
+fn a_price_in_the_steps_stays_one() {
+    let mut doc = new(400, 300);
+    let page = page(&doc);
+    let steps = json!([
+        { "command": "swatch.add", "params": { "name": "$0", "color": { "rgb": "#C8102E" } } },
+        { "command": "frame.add", "params": { "parent": page, "name": "$1", "frame": { "x": 0, "y": 0, "width": 200, "height": 100 }, "fillSwatch": "$0" } },
+        { "command": "text.add", "params": { "parent": "$1", "text": "$1", "ranges": [{ "start": 0, "end": 1, "colorSwatch": "$0" }] } },
+        { "command": "code.add", "params": { "parent": page, "text": "$2", "frame": { "x": 220, "y": 0, "width": 100 } } },
+        { "command": "layer.set", "params": { "ids": ["$1", "$3"], "opacity": 0.5 } },
+    ]);
+    let made = run(&mut doc, "edit.steps", json!({ "steps": steps }));
+    let ids: Vec<String> = made["results"].as_array().unwrap().iter().take(4).map(id).collect();
+    let [frame, text, code] = [1, 2, 3].map(|at: usize| get(&mut doc, &ids[at]));
+    assert_eq!((&frame["name"], &frame["fillSwatch"], &frame["opacity"]), (&json!("$1"), &json!(ids[0]), &json!(0.5)));
+    assert_eq!((&text["text"], &text["parent"], &text["ranges"][0]["colorSwatch"]), (&json!("$1"), &json!(ids[1]), &json!(ids[0])));
+    assert_eq!((&code["text"], &code["opacity"]), (&json!("$2"), &json!(0.5)));
+    assert_eq!(doc.inspect().unwrap()["swatches"][0]["name"], "$0");
+}
+

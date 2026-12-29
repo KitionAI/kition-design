@@ -566,17 +566,29 @@ fn at_step(at: usize, command: &str, error: &str) -> String {
     }
 }
 
-/// `value` with the id the step number `n` answered in place of every `$n`.
-fn filled(value: &Value, results: &[Value]) -> Value {
-    match value {
-        Value::String(text) => {
-            let answered = text.strip_prefix('$').and_then(|at| at.parse().ok()).and_then(|at: usize| results.get(at)?.get("id"));
-            answered.unwrap_or(value).clone()
-        }
-        Value::Array(items) => items.iter().map(|item| filled(item, results)).collect(),
-        Value::Object(members) => members.iter().map(|(name, value)| (name.clone(), filled(value, results))).collect(),
-        _ => value.clone(),
-    }
+/// The parameters that name objects. Only there `$n` stands for what a step answered: anywhere else it is a price.
+const NAMES_OBJECTS: [&str; 7] = ["id", "ids", "parent", "fillSwatch", "strokeSwatch", "colorSwatch", "textStyle"];
+
+/// `params` with the id the step number `n` answered in place of `$n`, where an object is named.
+fn filled(params: &Value, results: &[Value]) -> Value {
+    let answered = |value: &Value| {
+        let at = value.as_str().and_then(|text| text.strip_prefix('$')?.parse::<usize>().ok());
+        at.and_then(|at| results.get(at)?.get("id")).unwrap_or(value).clone()
+    };
+    let within = |members: &serde_json::Map<String, Value>| -> Value {
+        let member = |(name, value): (&String, &Value)| {
+            let value = match value {
+                Value::Array(items) if NAMES_OBJECTS.contains(&name.as_str()) => items.iter().map(answered).collect(),
+                // The parts of a text name brand colors.
+                Value::Array(items) if name == "ranges" => items.iter().map(|item| filled(item, results)).collect(),
+                value if NAMES_OBJECTS.contains(&name.as_str()) => answered(value),
+                value => value.clone(),
+            };
+            (name.clone(), value)
+        };
+        Value::Object(members.iter().map(member).collect())
+    };
+    params.as_object().map_or_else(|| params.clone(), within)
 }
 
 impl KitDocument for DesignDocument {

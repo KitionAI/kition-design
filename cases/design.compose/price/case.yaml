@@ -1,0 +1,17 @@
+format: 1
+id: design.compose/price
+feature: design.compose
+intent: >-
+  A price such as $1 in the words stays one.
+layer: gate
+dimension: function
+source:
+  kind: synthetic
+  from: "designs built with the kit's own commands"
+  license: owned
+input: []
+steps:
+  - cargo-test: { package: kition-design-kit, test: compose, filter: a_price_stays_a_price }
+expected:
+  - { actual: "out:cargo-test", compare: exit, value: 0 }
+since: "2026-12-28"

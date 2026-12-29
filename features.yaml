@@ -106,7 +106,7 @@ features:
     status: has
     commands: [arrangement.list, page.compose, page.recolor]
     paths: ["crates/engine/model/src/compose/**", "crates/engine/model/data/**"]
-    cases: [design.compose/readable, design.compose/one-step, design.compose/left-out, design.compose/again, design.compose/brand, design.compose/other-sizes, design.compose/own-colors, design.compose/recolor, design.compose/needs, design.compose/list, design.compose/any-size, design.compose/room, design.compose/all-said, design.compose/typed-longer, design.compose/breaks, design.compose/worked-on, design.compose/own-layers, design.compose/in-a-frame, design.compose/by-hand, design.compose/hidden, design.compose/sizes-worked-on, design.compose/opened, design.compose/svg, design.compose/one-page-recolored]
+    cases: [design.compose/readable, design.compose/one-step, design.compose/left-out, design.compose/again, design.compose/brand, design.compose/other-sizes, design.compose/own-colors, design.compose/recolor, design.compose/needs, design.compose/list, design.compose/any-size, design.compose/room, design.compose/all-said, design.compose/typed-longer, design.compose/breaks, design.compose/worked-on, design.compose/own-layers, design.compose/in-a-frame, design.compose/by-hand, design.compose/hidden, design.compose/sizes-worked-on, design.compose/opened, design.compose/svg, design.compose/price, design.compose/one-page-recolored]
     since: "2026-12-28"
   - id: design.picture
     title: "A design is drawn as it is exported"
@@ -150,7 +150,7 @@ features:
     status: has
     commands: [edit.undo, edit.redo, edit.steps]
     paths: ["bindings/wasm/src/state.rs"]
-    cases: [design.history/scopes, design.history/steps, design.history/under-the-hand, design.history/batch]
+    cases: [design.history/scopes, design.history/steps, design.history/under-the-hand, design.history/batch, design.history/price]
     since: "2026-12-27"
   - id: design.file
     title: "A design saves to the same bytes until it changes, and a damaged file is repaired or refused"

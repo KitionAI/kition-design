@@ -456,7 +456,7 @@ fn history(can_undo: bool, can_redo: bool) -> Vec<KitCommand> {
                 "Runs several commands as one step to undo: all of them, or none when one is refused.",
                 json!({
                     "steps": need(list(
-                        "The commands in their order, at most 1000; `$n` in a parameter stands for the `id` that step n answered, counted from 0",
+                        "The commands in their order, at most 1000; `$n` where a parameter names an object stands for the `id` that step n answered, counted from 0",
                         json!({
                             "command": need(text("A command that changes the design")),
                             "params": json!({ "type": "object", "description": "Its parameters", "additionalProperties": true }),

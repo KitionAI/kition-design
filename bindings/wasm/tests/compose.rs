@@ -576,6 +576,18 @@ fn an_svg_with_work_on_it_is_not_replaced() {
 }
 
 #[test]
+fn a_price_stays_a_price() {
+    let mut doc = new(1080, 1440);
+    let page = page(&doc);
+    let words = json!({ "title": "$0", "subtitle": "$3", "details": ["$1", "$20", "$5"], "figure": "$2" });
+    run(&mut doc, "page.compose", json!({ "id": page, "arrangement": "figure", "look": "harvest", "words": words }));
+    let there = texts(&doc);
+    for price in ["$0", "$3", "$1", "$20", "$5", "$2"] {
+        assert!(there.contains(&price.to_owned()), "{price}: {there:?}");
+    }
+}
+
+#[test]
 fn a_page_without_the_brand_colors_takes_others_alone() {
     let mut doc = new(1080, 1440);
     let first = page(&doc);
