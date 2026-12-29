@@ -2,7 +2,7 @@
 import { useState } from 'react'
 import { Button, KitElement, PanelSection, Textarea } from '@kition/base/editor'
 import { FileInputIcon, ImagePlusIcon, SparklesIcon } from '@kition/tessera/icons/react'
-import { askForPicture, canAsk, type Refusal } from '../make/ask'
+import { askForPicture, canAsk, UNKEPT, type Refusal } from '../make/ask'
 import { MARKS } from '../make/marks'
 import { useDesign } from '../openDesign'
 import { railTools } from '../tools'
@@ -80,6 +80,7 @@ export function AddPictures() {
   const draw = async () => {
     const page = activePage(openDesign)
     if (!page || !wish.trim() || busy) return
+    if (!assets?.keeps) return setRefusal(UNKEPT)
     setBusy(true)
     setRefusal(null)
     const drawn = await askForPicture(host, wish.trim(), page.size)

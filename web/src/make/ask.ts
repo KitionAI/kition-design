@@ -17,6 +17,8 @@ export const canAsk = (host: HostConnection): boolean => host.init.capabilities.
 export const MOST_ASKED = 4000
 
 export type Refusal = { reason: string; message: string }
+/** The host keeps no pictures, so none is drawn for a design. */
+export const UNKEPT: Refusal = { reason: 'unkept', message: '' }
 export type Asked<R> = { ok: true; value: R } | ({ ok: false } & Refusal)
 
 async function ask(host: HostConnection, params: KitGenerateParams): Promise<Asked<KitGenerateResult>> {

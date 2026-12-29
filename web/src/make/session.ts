@@ -2,10 +2,9 @@
 import type { OpenDesign, Step } from '../openDesign'
 import { activePage } from '../view/add'
 import { createStore, type Store } from '../view/store'
-import { askForPicture, askToEdit, askToMake, isEmpty, type Refusal } from './ask'
+import { askForPicture, askToEdit, askToMake, isEmpty, UNKEPT, type Refusal } from './ask'
 import { KIND_SIZES, kindOf, type Kind } from './kinds'
 import { arrange, brandOf, keeping, leading, lookNow, madeOf, putPlan, readPage, wearing, type Placed } from './place'
-import type { Picture } from './plan'
 import type { Wish } from './vary'
 import type { Words } from './words'
 import type { Size } from '../design/model'
@@ -31,11 +30,6 @@ export const AT_ONCE = 4
 
 export const createMaking = (): Store<Making> => createStore<Making>({ text: '', mode: 'new', kind: null, pictured: false, busy: null, refusal: null, wish: null, shown: AT_ONCE, request: 0 })
 
-export const bytesAsPicture = async ({ assets }: OpenDesign, name: string, mime: string, bytes: Uint8Array, inText: (bytes: Uint8Array) => string): Promise<Picture> => {
-  const asset = await assets?.take(name, mime, bytes).catch(() => null)
-  return asset ? { asset } : { data: inText(bytes), mimeType: mime }
-}
-
 /** The size of a design of a kind here: that of the page, where the person has chosen one that suits it. */
 function sizeFor({ design }: OpenDesign, page: { size: Size } | undefined, kind: Kind): Size {
   const usual = KIND_SIZES[kind]
@@ -45,8 +39,8 @@ function sizeFor({ design }: OpenDesign, page: { size: Size } | undefined, kind:
 }
 
 /** Has designs made from what the person said. The page is not touched: they pick one. */
-export async function makeNew(openDesign: OpenDesign, inText: (bytes: Uint8Array) => string): Promise<void> {
-  const { host, making, t } = openDesign
+export async function makeNew(openDesign: OpenDesign): Promise<void> {
+  const { assets, host, making, t } = openDesign
   const { text, kind, pictured, request: before } = making.get()
   const said = text.trim()
   if (!said) return
@@ -60,13 +54,15 @@ export async function makeNew(openDesign: OpenDesign, inText: (bytes: Uint8Array
   const size = sizeFor(openDesign, activePage(openDesign), value.kind)
   const wish: Wish = { kind: value.kind, words: value.words, picks: value.picks, marks: value.marks, about: said, size }
   if (!pictured || value.kind === 'logo' || value.kind === 'card') return making.set({ busy: null, wish })
+  // Where no picture can be kept, none is drawn.
+  if (!assets?.keeps) return making.set({ busy: null, wish, refusal: UNKEPT })
   making.set({ busy: 'drawing' })
   const drawn = await askForPicture(host, value.picture || said, size)
   if (late()) return
   // Without the picture the words are still good.
   if (!drawn.ok) return making.set({ busy: null, wish, refusal: drawn })
-  const picture = await bytesAsPicture(openDesign, t('panel.picture'), drawn.value.mime, drawn.value.bytes, inText)
-  if (!late()) making.set({ busy: null, wish: { ...wish, picks: [], picture } })
+  const asset = await assets.take(t('panel.picture'), drawn.value.mime, drawn.value.bytes).catch(() => null)
+  if (!late()) making.set(asset ? { busy: null, wish: { ...wish, picks: [], picture: { asset } } } : { busy: null, wish, refusal: UNKEPT })
 }
 
 const plain = (text: string): string => text.split(/\s+/).join(' ').trim()

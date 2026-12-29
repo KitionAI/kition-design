@@ -20,6 +20,11 @@ export class PictureAssets {
     private readonly doc: KitEngine,
   ) {}
 
+  /** Whether the host keeps pictures: where it does not, none can be added. */
+  get keeps(): boolean {
+    return hostKeepsAssets(this.host)
+  }
+
   /** Has the host keep a picture and the engine read it. Its reference; `null` when the host keeps none. */
   async take(name: string, mime: string, bytes: Uint8Array): Promise<object | null> {
     if (!hostKeepsAssets(this.host)) return null

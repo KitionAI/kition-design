@@ -1,6 +1,6 @@
 /** The model's box: a sentence becomes four designs to pick from, or changes the page. */
 import { useMemo, useRef, type KeyboardEvent } from 'react'
-import { Button, Segmented, Switch, Textarea, base64, toast } from '@kition/base/editor'
+import { Button, Segmented, Switch, Textarea, toast } from '@kition/base/editor'
 import { SparklesIcon } from '@kition/tessera/icons/react'
 import { MOST_ASKED, type Refusal } from '../make/ask'
 import type { Plan } from '../make/plan'
@@ -52,7 +52,7 @@ export function MakeBox({ large = false }: { large?: boolean }) {
   const changes = !large && mode === 'change' && (activePage(openDesign)?.layers.length ?? 0) > 0
   const go = () => {
     if (!text.trim() || busy) return
-    if (!changes) void makeNew(openDesign, base64)
+    if (!changes) void makeNew(openDesign)
     else
       void changePage(openDesign, () => latest.current, giveUp).then((placed) => {
         if (!placed) return
