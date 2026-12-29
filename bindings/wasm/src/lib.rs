@@ -522,7 +522,7 @@ impl DesignDocument {
         }
         let page = self.model().pages.first().ok_or("the design has no page")?;
         let drawing = Drawing::of(&sheet(page), &self.shelf, Behind::Page)?;
-        let (width, height) = drawing.pixel_size(1.0);
+        let (width, height) = drawing.pixel_size(1.0)?;
         let drawn = Arc::new(Shown { revision: self.revision, fonts, rgba: drawing.rgba(0.0, 0.0, 1.0, width, height)?, width, height });
         *shown = Some(drawn.clone());
         Ok(drawn)

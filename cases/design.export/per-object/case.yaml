@@ -1,0 +1,17 @@
+format: 1
+id: design.export/per-object
+feature: design.export
+intent: >-
+  Each object is a PDF of its own where that is asked for.
+layer: gate
+dimension: conversion
+source:
+  kind: synthetic
+  from: "designs built with the kit's own commands"
+  license: owned
+input: []
+steps:
+  - cargo-test: { package: kition-design-kit, test: commands, filter: each_object_is_a_pdf_of_its_own_where_that_is_asked_for }
+expected:
+  - { actual: "out:cargo-test", compare: exit, value: 0 }
+since: "2026-12-28"

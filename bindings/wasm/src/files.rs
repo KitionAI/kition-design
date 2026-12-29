@@ -373,7 +373,8 @@ impl DesignDocument {
         // Layers alone have nothing behind them, unless a color is given.
         let behind =
             |part: &Part<'_>| if part.layers.is_empty() || matches!(settings.behind, Behind::Color(_)) { settings.behind } else { Behind::Nothing };
-        if settings.format == "pdf" {
+        // A PDF has them all as its pages, unless each is to be a file.
+        if settings.format == "pdf" && params.get("perObject") != Some(&Value::Bool(true)) {
             let name = match parts.as_slice() {
                 [one] => one.name.clone(),
                 _ => self.model().name.clone(),
@@ -395,6 +396,7 @@ impl DesignDocument {
                     };
                     svg.into_bytes()
                 }
+                "pdf" => pdf(&[self.drawing(part, behind)?])?,
                 "jpg" => self.drawing(part, behind)?.jpeg(settings.scale, settings.quality)?,
                 _ => self.drawing(part, behind)?.png(settings.scale)?,
             };

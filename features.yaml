@@ -119,12 +119,12 @@ features:
     since: "2026-12-27"
   - id: design.export
     title: "A design is written as PNG, JPEG, SVG and PDF"
-    dimension: [conversion]
+    dimension: [conversion, data-safety]
     priority: P0
     status: has
     commands: [file.export]
     paths: ["bindings/wasm/src/files.rs"]
-    cases: [design.export/each-kind, design.export/pages, design.export/names, design.export/declared]
+    cases: [design.export/each-kind, design.export/pages, design.export/names, design.export/declared, design.export/too-large, design.export/per-object]
     since: "2026-12-27"
   - id: design.import
     title: "Other files come in: SVG as layers that can be changed, PDF pages and pictures as pictures"

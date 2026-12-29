@@ -550,8 +550,8 @@ fn files() -> Vec<KitCommand> {
                 "format": need(choice(&["png", "jpg", "svg", "pdf"], "The kind of file")),
                 "pages": text("Which pages, counted from 1: `1-3,5`. Without it a PDF has all of them, and another format is of the first"),
                 "ids": ids("Pages or layers to export, instead of `pages`; layers of one page come as one picture, as they lie together"),
-                "perObject": flag("One file for each of `ids`"),
-                "scale": with(number(0.1, 8.0, "Pixels for each point: 2 is twice as fine (1). Formats: png, jpg."), &[("default", json!(1))]),
+                "perObject": flag("One file for each of `ids`; without it a PDF has them as its pages"),
+                "scale": with(number(0.1, 8.0, "Pixels for each point: 2 is twice as fine (1). A picture has at most 65,535 on a side. Formats: png, jpg."), &[("default", json!(1))]),
                 "quality": with(whole(1, 100, "How little is lost: 100 is best and largest (90). Formats: jpg."), &[("default", json!(90))]),
                 "background": json!({
                     "description": "What is behind the layers instead of what fills the page: a color, or `transparent` for nothing. Formats: png, jpg, svg.",

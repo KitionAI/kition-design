@@ -243,7 +243,7 @@ impl Backdrop {
         let size = seen.sheet.page.size;
         let scale = (640.0 / size.width.max(size.height)).min(1.0);
         let drawing = Drawing::without_words(seen.sheet, blobs).ok()?;
-        let (width, height) = drawing.pixel_size(scale);
+        let (width, height) = drawing.pixel_size(scale).ok()?;
         let pixels = drawing.rgba(0.0, 0.0, scale, width, height).ok()?;
         Some(Self { pixels, width, height, scale })
     }

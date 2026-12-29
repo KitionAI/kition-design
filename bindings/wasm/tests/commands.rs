@@ -702,3 +702,35 @@ fn a_group_does_not_put_layers_deeper_than_they_lie() {
     assert_eq!(again.inspect().unwrap()["pages"], layers);
 }
 
+#[test]
+fn a_picture_that_would_be_cut_off_is_refused() {
+    let mut doc = new(10_000, 100);
+    let page = page(&doc);
+    run(
+        &mut doc,
+        "shape.add",
+        json!({ "parent": page, "shape": "rect", "frame": { "x": 9_990, "y": 0, "width": 10, "height": 100 }, "fill": red() }),
+    );
+    for format in ["png", "jpg"] {
+        let error = refused(&mut doc, "file.export", json!({ "format": format, "scale": 8 }));
+        assert!(error.contains("80000 × 800") && error.contains("`scale`"), "{error}");
+    }
+    let png = bytes(&run(&mut doc, "file.export", json!({ "format": "png", "scale": 2 }))["base64"]);
+    let drawn = resvg::tiny_skia::Pixmap::decode_png(&png).unwrap();
+    let last = drawn.pixel(19_999, 100).unwrap();
+    assert_eq!((drawn.width(), [last.red(), last.green(), last.blue()]), (20_000, [0xC8, 0x10, 0x2E]));
+}
+
+#[test]
+fn each_object_is_a_pdf_of_its_own_where_that_is_asked_for() {
+    let (mut doc, made) = poster();
+    let ids = json!([made.title, made.card]);
+    let each = run(&mut doc, "file.export", json!({ "format": "pdf", "ids": ids, "perObject": true }));
+    let outputs = each["outputs"].as_array().unwrap().clone();
+    assert_eq!(outputs.len(), 2);
+    for output in &outputs {
+        assert!(output["suggestedName"].as_str().unwrap().ends_with(".pdf"), "{output}");
+        assert!(doc.take_output(output["id"].as_str().unwrap(), None).unwrap().starts_with(b"%PDF"));
+    }
+    assert!(run(&mut doc, "file.export", json!({ "format": "pdf", "ids": ids }))["base64"].is_string());
+}
