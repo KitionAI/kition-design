@@ -576,6 +576,29 @@ fn an_svg_with_work_on_it_is_not_replaced() {
 }
 
 #[test]
+fn a_page_of_any_size_is_done() {
+    let list = listed(&mut new(100, 100), None);
+    let said = "a\nb\nc";
+    let words = json!({
+        "title": "One\ntwo\nthree", "kicker": said, "subtitle": said, "details": [said, "Second line of it", "三行\n文字\n在此"],
+        "action": said, "figure": "5\n0", "brand": said,
+    });
+    for side in 1..=40 {
+        for (width, height) in [(side, side), (side, 40), (40, side)] {
+            for arrangement in list["arrangements"].as_array().unwrap() {
+                let mut doc = new(width, height);
+                let mut params = json!({ "id": page(&doc), "arrangement": arrangement["id"], "look": "harvest", "words": words, "mark": "leaf" });
+                if arrangement["needs"] == "picture" {
+                    params["data"] = json!(picture(4, 4));
+                }
+                // That it ends is what is asked here.
+                let _ = doc.execute("page.compose", params);
+            }
+        }
+    }
+}
+
+#[test]
 fn a_price_stays_a_price() {
     let mut doc = new(1080, 1440);
     let page = page(&doc);
