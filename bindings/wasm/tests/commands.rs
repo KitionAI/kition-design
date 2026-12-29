@@ -578,6 +578,22 @@ fn a_price_is_replaced_everywhere_in_one_step() {
     assert_eq!(get(&mut doc, &made.first)["text"], "Now ¥99 or ¥129");
 }
 
+/// A short word all over a long text, in place of which a long one would make a text no design can hold.
+#[test]
+fn a_replacement_that_makes_a_text_too_long_is_refused() {
+    let mut doc = new(400, 400);
+    let page = page(&doc);
+    let text = "a".repeat(20_000);
+    let long = id(&run(&mut doc, "text.add", json!({ "parent": page, "text": text, "frame": { "x": 0, "y": 0, "width": 400 } })));
+    let revision = doc.revision();
+    let said = refused(&mut doc, "edit.replace", json!({ "text": "a", "replacement": "b".repeat(20_000), "all": true }));
+    assert!(said.contains("400000000 characters") && said.contains("at most 20000"), "{said}");
+    assert_eq!((doc.revision(), get(&mut doc, &long)["text"].as_str().unwrap().len()), (revision, 20_000));
+    // As long as before is as good.
+    run(&mut doc, "edit.replace", json!({ "text": "a", "replacement": "b", "all": true }));
+    assert!(get(&mut doc, &long)["text"].as_str().unwrap().starts_with("bbb"));
+}
+
 /// A bottle that stands on a band across the foot of the page: the price beside it stays above the band.
 #[test]
 fn words_stay_above_a_band_that_something_stands_on() {

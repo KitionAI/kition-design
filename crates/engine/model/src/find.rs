@@ -7,7 +7,8 @@ use serde_json::{Value, json};
 
 use crate::Edit;
 use crate::layers;
-use crate::params::{Params, Result, typed};
+use crate::params::{Params, Result, invalid, typed};
+use crate::values::MAX_TEXT;
 
 /// What is looked for, and how it matches.
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -103,6 +104,11 @@ fn put(edit: &mut Edit<'_, '_>, id: &ObjectId, spans: &[(usize, usize)], replace
     let (_, layer) = edit.layer(id)?;
     let Some(words) = own_words(layer) else { return Ok(()) };
     let long = replacement.chars().count();
+    let taken: usize = spans.iter().map(|(start, end)| end - start).sum();
+    let becomes = (words.chars().count() - taken).saturating_add(spans.len().saturating_mul(long));
+    if becomes > MAX_TEXT {
+        return Err(invalid(format!("the words of {:?} become {becomes} characters long, and a text has at most {MAX_TEXT}", layer.name)));
+    }
     let mut text = String::new();
     for (at, letter) in words.chars().enumerate() {
         match spans.iter().find(|(start, end)| (*start..*end).contains(&at)) {

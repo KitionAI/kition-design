@@ -47,12 +47,12 @@ features:
     since: "2026-12-27"
   - id: design.find
     title: "Words are found on every page, and others put in their place without changing anything else"
-    dimension: [function, ai]
+    dimension: [function, ai, data-safety]
     priority: P0
     status: has
     commands: [edit.find, edit.replace]
     paths: ["crates/engine/model/src/find.rs"]
-    cases: [design.find/next, design.find/everywhere]
+    cases: [design.find/next, design.find/everywhere, design.find/too-long]
     since: "2026-12-28"
   - id: design.pictures
     title: "A picture keeps its file and its proportions, and is cut and seen through"

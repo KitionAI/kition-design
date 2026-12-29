@@ -1,0 +1,17 @@
+format: 1
+id: design.find/too-long
+feature: design.find
+intent: >-
+  A replacement that makes a text too long is refused before it is made.
+layer: gate
+dimension: data-safety
+source:
+  kind: synthetic
+  from: "designs built with the kit's own commands"
+  license: owned
+input: []
+steps:
+  - cargo-test: { package: kition-design-kit, test: commands, filter: a_replacement_that_makes_a_text_too_long_is_refused }
+expected:
+  - { actual: "out:cargo-test", compare: exit, value: 0 }
+since: "2026-12-28"
