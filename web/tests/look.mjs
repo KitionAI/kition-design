@@ -12,7 +12,7 @@ for (const { path, sha256 } of JSON.parse(readFileSync(new URL('public/resources
   if (ending !== '.txt') DesignDocument.addPackageResource(path, readFileSync(new URL(`public/resources/fonts/${sha256}${ending}`, web)))
 }
 const server = await createServer({ configFile: new URL('vite.config.ts', web).pathname, server: { middlewareMode: true, hmr: false, ws: false }, appType: 'custom', logLevel: 'error' })
-const { stepsFor } = await server.ssrLoadModule('/src/make/build.ts')
+const { composing } = await server.ssrLoadModule('/src/make/plan.ts')
 const { ready } = await server.ssrLoadModule('/src/make/ready.ts')
 const { KIND_SIZES } = await server.ssrLoadModule('/src/make/kinds.ts')
 mkdirSync(out, { recursive: true })
@@ -21,11 +21,14 @@ const drawn = (doc) => {
   const answer = JSON.parse(doc.execute('file.render', JSON.stringify({ target: { objectId: 'page:page' } })))
   return answer.data ?? answer.base64 ?? answer.png
 }
+const compose = (doc, plan, language) => {
+  const { command, params } = composing(plan, 'page:page', language)
+  doc.execute(command, JSON.stringify(params))
+}
 /** A picture to put under words: a design of the kit itself. */
 const PICTURE = (() => {
   const doc = DesignDocument.create('Picture.kdesign', 1200, 1200)
-  const plan = { ...ready('en').find(({ arrangement }) => arrangement === 'hills'), words: { title: ' ' } }
-  doc.execute('edit.steps', JSON.stringify({ steps: stepsFor(plan, { page: 'page:page', size: { width: 1200, height: 1200 }, language: 'en', paints: null }) }))
+  compose(doc, { ...ready('en').find(({ arrangement }) => arrangement === 'hills'), words: { title: '.' } }, 'en')
   return drawn(doc)
 })()
 /** Every arrangement of pages on sizes far from its own. */
@@ -39,7 +42,7 @@ for (const language of spoken ? [spoken] : ['zh', 'en']) {
     const name = `${language}-${plan.kind}-${String(at).padStart(2, '0')}-${plan.arrangement}-${plan.look.id}`
     const doc = DesignDocument.create('Look.kdesign', size.width, size.height)
     try {
-      doc.execute('edit.steps', JSON.stringify({ steps: stepsFor(plan, { page: 'page:page', size, language, paints: null }) }))
+      compose(doc, plan, language)
       writeFileSync(join(out, `${name}.png`), Buffer.from(drawn(doc), 'base64'))
       const found = JSON.parse(doc.agentCheck?.() ?? doc.check())
       for (const one of Array.isArray(found) ? found : (found.diagnostics ?? [])) if (one.severity !== 'info') said.push(`${name}: ${one.severity} ${one.code} ${one.message}`)

@@ -1,4 +1,5 @@
 /** What a design says, apart from how it looks: every arrangement takes the same words. */
+import names from '../../../crates/engine/model/data/names.json'
 
 export type Words = {
   title: string
@@ -18,14 +19,10 @@ export type Words = {
 export type Role = 'title' | 'kicker' | 'subtitle' | 'detail' | 'action' | 'figure' | 'brand'
 
 /** What a layer with these words is called; the words are found again by it, in either language. */
-export const ROLE_NAMES: Readonly<Record<'en' | 'zh', Readonly<Record<Role, string>>>> = {
-  en: { title: 'Title', kicker: 'Small heading', subtitle: 'Subtitle', detail: 'Detail', action: 'Action', figure: 'Number', brand: 'From' },
-  zh: { title: '标题', kicker: '小标题', subtitle: '副标题', detail: '要点', action: '行动', figure: '数字', brand: '署名' },
-}
+export const ROLE_NAMES: Readonly<Record<'en' | 'zh', Readonly<Record<Role, string>>>> = names.roles
 
 /** The count before a point: words of the arrangement, not of the person. */
-export const COUNT_NAMES = { en: 'Count number', zh: '序号字' } as const
-const COUNTS: ReadonlySet<string> = new Set(Object.values(COUNT_NAMES))
+const COUNTS: ReadonlySet<string> = new Set(Object.values(names.count))
 
 const ROLES = new Map(Object.values(ROLE_NAMES).flatMap((names) => Object.entries(names).map(([role, name]) => [name, role as Role])))
 

@@ -6,8 +6,9 @@ import { KitEngine, base64 } from '@kition/base/editor'
 import type { Size } from '../design/model'
 import { engineManifest } from '../engine'
 import { typeOf } from '../pictures/pictures'
-import { stepsFor, type Plan } from './build'
 import { KIND_SIZES } from './kinds'
+import { PAINT_NAMES, PAINTS } from './looks'
+import { composing, type Plan } from './plan'
 
 type Told = { size: Size; background: string; order: string[]; layers: Record<string, { print: string; svg: string }> }
 type Wanted = { key: string; plan: Plan; language: 'en' | 'zh' }
@@ -27,7 +28,7 @@ export const sizeOfPlan = ({ size, kind }: Plan): Size => size ?? KIND_SIZES[kin
 export function keyOf(plan: Plan, language: 'en' | 'zh'): string {
   const { width, height } = sizeOfPlan(plan)
   const { data, asset } = (plan.picture ?? {}) as { data?: string; asset?: unknown }
-  return JSON.stringify([plan.arrangement, plan.look.colors, plan.look.faces.display, plan.words, plan.mark, width, height, language, asset ?? (data ? [data.length, data.slice(-64)] : null)])
+  return JSON.stringify([plan.arrangement, plan.keeps ?? plan.look.colors, plan.look.faces.display, plan.words, plan.mark, width, height, language, asset ?? (data ? [data.length, data.slice(-64)] : null)])
 }
 
 export class Drafts {
@@ -151,7 +152,10 @@ export class Drafts {
       if (bytes?.byteLength) await engine.invoke('giveAsset', asset, new Uint8Array(bytes))
       this.lent.add(asset)
     }
-    const steps = [{ command: 'page.set', params: { id: PAGE, ...size } }, ...stepsFor(plan, { page: PAGE, size, language, paints: null, before: 1 })]
+    // The colors of the open design are there before the plan, which leaves them as they are.
+    const { keeps } = plan
+    const brand = keeps ? PAINTS.map((paint) => ({ command: 'swatch.add', params: { name: PAINT_NAMES[language][paint], color: { rgb: keeps[paint] } } })) : []
+    const steps = [{ command: 'page.set', params: { id: PAGE, ...size } }, ...brand, composing(plan, PAGE, language)]
     await engine.execute('edit.steps', { steps })
     try {
       const look = async (known: Told['layers'] = {}) => {

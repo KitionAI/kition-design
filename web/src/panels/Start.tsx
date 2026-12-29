@@ -1,7 +1,7 @@
 /** What an empty design shows: say what it is to be, begin with a ready one, or take an empty page. */
 import { Button } from '@kition/base/editor'
 import { canAsk } from '../make/ask'
-import type { Plan } from '../make/build'
+import type { Plan } from '../make/plan'
 import { putPlan } from '../make/place'
 import { PRESETS } from '../design/sizes'
 import { useDesign } from '../openDesign'

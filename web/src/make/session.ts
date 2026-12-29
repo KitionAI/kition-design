@@ -4,9 +4,8 @@ import { activePage } from '../view/add'
 import { createStore, type Store } from '../view/store'
 import { askForPicture, askToEdit, askToMake, isEmpty, type Refusal } from './ask'
 import { KIND_SIZES, kindOf, type Kind } from './kinds'
-import { colorsOf, leading, lookNow, putPlan, readPage, wearSteps } from './place'
-import { paintsOf } from './looks'
-import type { Picture } from './board'
+import { brandOf, keeping, leading, lookNow, putPlan, readPage, wearing } from './place'
+import type { Picture } from './plan'
 import type { Wish } from './vary'
 import type { Size } from '../design/model'
 
@@ -84,10 +83,9 @@ export async function changePage(openDesign: OpenDesign, latest: () => OpenDesig
     done({ reason: 'nothing', message: '' })
     return false
   }
-  const paints = paintsOf(openDesign.design)
   const look = lookNow(openDesign, read.texts)
   const told = read.texts.map(({ id, name, text: words, drawn }) => ({ id, name, text: words ?? drawn.text ?? '', size: drawn.fontSize ?? 0 }))
-  const answer = await askToEdit(host, said, told, read.kind, read.words, read.picture !== undefined, paints ? colorsOf(openDesign.design, paints) : look.colors, look)
+  const answer = await askToEdit(host, said, told, read.kind, read.words, read.picture !== undefined, brandOf(openDesign.design) ?? look.colors, look)
   if (making.get().request !== request) return false
   if (!answer.ok) {
     done(answer)
@@ -110,11 +108,12 @@ export async function changePage(openDesign: OpenDesign, latest: () => OpenDesig
   let made: boolean
   if (edits.arrangement) {
     const words = await readPage(now, there, (texts) => texts.filter(({ id }) => !gone.has(id)).map((one) => (changed.has(one.id) ? { ...one, text: changed.get(one.id) ?? '' } : one)))
-    made = words !== null && (await putPlan(now, { kind: read.kind, arrangement: edits.arrangement, look: edits.look ?? look, words: words.words, size: there.size, ...(read.picture ? { picture: read.picture } : {}) }, there, language, there.name, edits.look !== null)) !== null
+    const base = { kind: read.kind, arrangement: edits.arrangement, size: there.size, ...(read.picture ? { picture: read.picture } : {}) }
+    made = words !== null && (await putPlan(now, edits.look ? { ...base, look: edits.look, words: words.words } : keeping({ ...base, look, words: words.words }, brandOf(now.design)), there, language, there.name, edits.look !== null)) !== null
   } else {
     const has = (id: string) => now.design.layers.has(id) && !gone.has(id)
     const steps: Step[] = [
-      ...(edits.look ? await wearSteps(now, there, edits.look) : []),
+      ...(edits.look ? [wearing(there, edits.look, language)] : []),
       ...read.texts.filter(({ id }) => has(id) && (changed.has(id) || edits.sizes.some((one) => one.id === id))).map(({ id, ranges, drawn }) => {
         const by = edits.sizes.find((one) => one.id === id)?.by
         return { command: 'text.set', params: { id, ...(changed.has(id) ? { text: changed.get(id), ...(ranges?.length ? { ranges: null } : {}) } : {}), ...(by && drawn.fontSize ? { fontSize: Math.max(8, Math.round(drawn.fontSize * by)) } : {}) } }

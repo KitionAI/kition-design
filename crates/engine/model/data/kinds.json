@@ -1,0 +1,8 @@
+[
+  {"id":"poster","width":1080,"height":1440},
+  {"id":"logo","width":1000,"height":1000},
+  {"id":"post","width":1080,"height":1080},
+  {"id":"cover","width":1200,"height":630},
+  {"id":"invitation","width":1080,"height":1440},
+  {"id":"card","width":1050,"height":600}
+]

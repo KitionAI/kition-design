@@ -30,9 +30,14 @@ Themes, layouts and every other parameter that takes one of a fixed list of valu
 
 | Parameter | Values | Commands |
 |---|---|---|
+| `arrangement` | `sunrise`, `bands`, `loud`, `label`, `figure`, `list`, `blocks`, `hills`, `quote`, `invitation`, `arch`, `photo`, `gallery`, `cardPlain`, `cardCenter`, `cardPattern`, `logoAbove`, `logoBeside`, `logoTile`, `logoLetter`, `logoDark`, `logoWord`, `logoStamp`, `logoArch`, `logoDarkBeside`, `logoDiamond` | `page.compose` |
 | `axis` | `horizontal`, `vertical` | `arrange.distribute` |
 | `blendMode` | `normal`, `darken`, `multiply`, `colorBurn`, `lighten`, `screen`, `colorDodge`, `overlay`, `softLight`, `hardLight`, `difference`, `exclusion`, `hue`, `saturation`, `color`, `luminosity` | `frame.add`, `frame.set`, `shape.add`, `shape.set`, `text.add`, `text.set`, `image.add`, `image.set`, `code.add`, `code.set`, `layer.set` |
 | `horizontal` | `left`, `center`, `right` | `arrange.align` |
+| `kind` | `poster`, `logo`, `post`, `cover`, `invitation`, `card` | `arrangement.list` |
+| `language` | `en`, `zh` | `page.compose`, `page.recolor` |
+| `look` | `harvest`, `signal`, `espresso`, `night`, `lagoon`, `berry`, `meadow`, `ivory`, `pop`, `festival`, `slate`, `plum` | `page.compose`, `page.recolor` |
+| `mark` | `sprout`, `leaf`, `sunrise`, `peak`, `wave`, `cup`, `spark`, `orbit`, `petals`, `bloom`, `stack`, `cube`, `talk`, `bolt`, `home`, `heart`, `paw`, `fish`, `bowl`, `book`, `lens`, `play`, `knot`, `arrows`, `bars`, `grid`, `halves`, `moon`, `drop`, `flame`, `shield`, `ribbon` | `page.compose` |
 | `vertical` | `top`, `center`, `bottom` | `arrange.align` |
 
 ## Defaults
@@ -41,7 +46,7 @@ No schema states a default; the parameter descriptions name the defaults that ex
 
 ## Commands
 
-36 commands, by menu.
+42 commands, by menu.
 
 ### (no menu)
 
@@ -61,6 +66,26 @@ No schema states a default; the parameter descriptions name the defaults that ex
 - `page.move` (writes): Puts a page in another place among the pages.
   - `id` string, required, The page (`page:…`)
   - `index` integer, required, Its new place, counted from 0
+- `arrangement.list` (reads): Answers how page.compose can arrange words, the looks it can give them and the marks a logo can have, each with what it is good for.
+  - `kind` string, one of `poster` | `logo` | `post` | `cover` | `invitation` | `card`, Only the arrangements for this
+- `page.compose` (writes): Makes a finished page of words: the arrangement sizes and places them, the look gives colors and letters. It takes the place of all that is on the page, and pages of other sizes that follow it are made again. What it makes are layers and brand colors like any others.
+  - `arrangement` string, required, one of `sunrise` | `bands` | `loud` | `label` | `figure` | `list` | `blocks` | `hills` | `quote` | `invitation` | `arch` | `photo` | `gallery` | `cardPlain` | `cardCenter` | `cardPattern` | `logoAbove` | `logoBeside` | `logoTile` | `logoLetter` | `logoDark` | `logoWord` | `logoStamp` | `logoArch` | `logoDarkBeside` | `logoDiamond`, How the words are put; arrangement.list says what each is good for
+  - `asset` object, A picture the host keeps, as it named it, instead of `path`
+  - `colors` object, Colors of your own in place of the look's; they are made readable on each other
+  - `data` string, The file's bytes, base64, instead of `path`
+  - `id` string, required, The page (`page:…`), of any size: page.set changes that first
+  - `language` string, one of `en` | `zh`, The language layers and brand colors are named in (that of the title)
+  - `look` string, one of `harvest` | `signal` | `espresso` | `night` | `lagoon` | `berry` | `meadow` | `ivory` | `pop` | `festival` | `slate` | `plum`, Its colors and letters; those of the design without it
+  - `mark` string, one of `sprout` | `leaf` | `sunrise` | `peak` | `wave` | `cup` | `spark` | `orbit` | `petals` | `bloom` | `stack` | `cube` | `talk` | `bolt` | `home` | `heart` | `paw` | `fish` | `bowl` | `book` | `lens` | `play` | `knot` | `arrows` | `bars` | `grid` | `halves` | `moon` | `drop` | `flame` | `shield` | `ribbon`, The figure of a logo; an arrangement that is `marked` needs one
+  - `mimeType` string, The media type of `data`, such as `image/png`
+  - `path` file, The picture file to read: PNG, JPEG, WebP or GIF
+  - `recolor` boolean, Whether the brand colors change to those given, on every page. Without it they stay when another page has them
+  - `words` object, What the page says. Without it the page's own words, and its picture, are arranged another way
+- `page.recolor` (writes): Gives a page the colors of a look, readable on each other; its words and layers stay. Where the design has the brand colors of page.compose, every page that uses them changes. Give `look` or `colors`.
+  - `colors` object, Colors of your own
+  - `id` string, required, The page (`page:…`)
+  - `language` string, one of `en` | `zh`, The language layers and brand colors are named in (that of the title)
+  - `look` string, one of `harvest` | `signal` | `espresso` | `night` | `lagoon` | `berry` | `meadow` | `ivory` | `pop` | `festival` | `slate` | `plum`, The look whose colors it takes; the letters stay
 - `frame.set` (writes): Changes a frame: its look, its box, or how it lays out its layers. What is left out stays as it is; `null` takes it away.
   - `blendMode` string, one of `normal` | `darken` | `multiply` | `colorBurn` | `lighten` | `screen` | `colorDodge` | `overlay` | `softLight` | `hardLight` | `difference` | `exclusion` | `hue` | `saturation` | `color` | `luminosity`, How its colors mix with those behind it (normal)
   - `clip` boolean, Whether what goes over its edge is cut off
@@ -231,11 +256,30 @@ No schema states a default; the parameter descriptions name the defaults that ex
 
 - `file.properties` (reads, writes with `set`): Answers facts about the design (its pages and their sizes, how many layers, pictures and fonts) and its name; with `set` gives it another name.
   - `set` object, What to change
+- `file.import` (writes): Brings in what another file holds. Shapes, words and pictures of an SVG become layers that can be changed; what a design has nothing like, such as a mask or a filter, becomes a picture of it. Each page of a PDF, or of an AI file saved with its PDF, becomes a picture, as a picture file does. The file becomes pages of its own; with `parent` it goes in there as one layer.
+  - `base64` string, The file's bytes instead of `path`
+  - `frame` object, With `parent`: where it goes and how large it is, in its own proportions. As large as it is without a size, but no larger than what it goes in
+  - `index` integer, Its place among the pages, or with `parent` in the order from back to front, counted from 0; the last without it
+  - `name` string, What the new pages, or the layer, are called; the file's name without it
+  - `pages` string, Which pages of a PDF, counted from 1: `1-3,5`. All of them without it
+  - `parent` string, Where it goes instead of pages of its own: a page, a frame or a group (`page:…`, `layer:…`). A file, or one page of it
+  - `path` file, The file to read: SVG, PDF, AI, PNG, JPEG, WebP or GIF
 
 ### Edit
 
 - `edit.undo` (writes): Takes back the last step of one scope, the person's or the agent's: the caller's own unless `scope` says. Later steps of the other stay. No parameters.
 - `edit.redo` (writes): Makes the step again that was last taken back in one scope, the caller's own unless `scope` says. No parameters.
+- `edit.find` (reads): Finds words in the texts of all pages: the next match with each call. A text that follows one of another page is not counted, since it changes with that.
+  - `backward` boolean, The match before instead of the next
+  - `matchCase` boolean, Capital and small letters are not the same
+  - `text` string, required, What to look for
+  - `wholeWord` boolean, Only where no letter comes directly before or after it
+- `edit.replace` (writes): Puts other words where some are found, and goes on to the next match; with `all` on every page in one step. The new words look like those they replace.
+  - `all` boolean, Every match on all pages
+  - `matchCase` boolean, Capital and small letters are not the same
+  - `replacement` string, required, What to put there; empty takes the words away
+  - `text` string, required, What to look for
+  - `wholeWord` boolean, Only where no letter comes directly before or after it
 - `edit.delete` (writes): Deletes pages, layers, brand colors or text styles, with what is in them. Layers that followed a deleted one on pages of other sizes stay and keep their look. A color or a style that is still used is refused, and what uses it is named.
   - `ids` string[], required, What to delete, of any kind
 - `edit.duplicate` (writes): Copies layers, each in front of its original, or pages, each behind its original. `parent` puts the copies of layers in another page, frame or group.
@@ -371,6 +415,7 @@ No schema states a default; the parameter descriptions name the defaults that ex
 - `page.adapt` (writes): Makes the same design on a new page of another size, its layers put where they go there. The new page follows the first: a word or a color changed there changes here too, except what was set here. `needsReview` says that it should be looked at: draw it and move what is not right.
   - `height` number, required, How high the new one is
   - `id` string, required, The page it is made of (`page:…`)
+  - `ids` string[], The layers of the first page that go along (`layer:…`), with what is in them; the others are hidden there and leave no room. All when left out
   - `name` string, What the new page is called
   - `width` number, required, How wide the new one is
 

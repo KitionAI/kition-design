@@ -84,7 +84,7 @@ pnpm test:sizes              # tests/sizes.mjs: from an empty design to three si
 The `test:*` scripts need the browsers once: `pnpm exec playwright install chromium webkit`. With
 `DESIGN_SHOTS` set to a folder they save pictures of the editor there.
 
-After a change in `web/src/make`, look at what it makes: `node tests/look.mjs <folder>` draws every ready design
+After a change in `crates/engine/model/src/compose` or its `data`, build the engine and look at what it makes: `node tests/look.mjs <folder>` draws every ready design
 into a folder, `node tests/look.mjs <folder> far` each arrangement in sizes far from its own, and both print what
 `design_check` finds. The development host answers for a model with `dev.html?generate=1`.
 

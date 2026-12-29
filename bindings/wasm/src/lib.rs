@@ -8,10 +8,11 @@
 use std::sync::{Arc, Mutex, PoisonError};
 
 use kition_design_import::native::{self, SvgFile};
-use kition_design_kdm::DesignModel;
 use kition_design_kdm::file::{self, FileBase};
+use kition_design_kdm::{DesignModel, types};
+use kition_design_model::compose::{self, Composed};
 use kition_design_model::find::{self, Query};
-use kition_design_model::params::{Params, bare};
+use kition_design_model::params::{Params, bare, typed};
 use kition_design_model::{Edit, catalogue, layers, premises, read};
 use kition_design_scene::{Behind, Drawing, sheet};
 use kition_kit::kdm::{ActorId, KdmState, ObjectId, Origin, UndoScope, Version};
@@ -317,6 +318,7 @@ impl DesignDocument {
             "file.render" => self.render_view(&params),
             "file.export" => self.export_files(&params),
             "file.inspect" => self.structure(),
+            "page.compose" | "page.recolor" => self.composed(command, &params, origin),
             _ if *mutates => self.edit(command, &params, origin),
             _ => Ok(kition_design_model::read(self.model(), command, &params)?),
         }
@@ -343,28 +345,59 @@ impl DesignDocument {
             )));
         }
         let commands: Vec<&str> = steps.iter().map(|step| step.get("command").and_then(Value::as_str).unwrap_or_default()).collect();
-        let is_step = |command: &str| {
-            let own = command == "image.add" || !catalogue::OF_THE_DOCUMENT.contains(&command);
-            own && Self::known(command).is_some_and(|(_, mutates)| *mutates)
-        };
+        let is_step = |command: &str| !catalogue::OF_THE_DOCUMENT.contains(&command) && Self::known(command).is_some_and(|(_, mutates)| *mutates);
         if let Some((at, command)) = commands.iter().enumerate().find(|(_, command)| !is_step(command)) {
             return Err(invalid(format!("`steps[{at}].command` is {command:?}, which is no step")));
+        }
+        let mut results: Vec<Value> = Vec::new();
+        self.together(origin, |design| {
+            commands.iter().zip(steps).enumerate().try_for_each(|(at, (command, step))| {
+                let params = filled(step.get("params").unwrap_or(&Value::Null), &results);
+                results.push(design.run(command, params, origin).map_err(|error| at_step(at, command, &error))?);
+                Ok(())
+            })
+        })?;
+        Ok(json!({ "results": results }))
+    }
+
+    /// `page.compose` and `page.recolor`: the commands an arrangement or a look comes to, as one step to undo.
+    fn composed(&mut self, command: &str, params: &Value, origin: &Origin) -> Result<Value, String> {
+        let given = Params::new(params)?;
+        let is_composed = command == "page.compose";
+        let Composed { steps, left_out } = if is_composed {
+            compose::compose(self.model(), given)?
+        } else {
+            Composed { steps: compose::recolor(self.model(), given)?, left_out: Vec::new() }
+        };
+        self.together(origin, |design| {
+            let mut results: Vec<Value> = Vec::new();
+            for step in &steps {
+                results.push(design.run(step.command, filled(&step.params, &results), origin)?);
+            }
+            Ok(())
+        })?;
+        if !is_composed {
+            return Ok(json!({}));
+        }
+        let page = self.model().page(&given.id("id")?);
+        let ids: Vec<Value> = page.into_iter().flat_map(|page| &page.layers).map(|layer| typed(types::LAYER, &layer.id)).collect();
+        Ok(if left_out.is_empty() { json!({ "ids": ids }) } else { json!({ "ids": ids, "leftOut": left_out }) })
+    }
+
+    /// Runs `work`, which is several commands, as one step to undo: all or none. Within other steps it is one with them.
+    fn together(&mut self, origin: &Origin, work: impl FnOnce(&mut Self) -> Result<(), String>) -> Result<(), String> {
+        if self.session.in_undo_group() {
+            return work(self);
         }
         let scope = history_scope(&Value::Null, origin)?;
         let before = Before { revision: self.revision, depth: self.session.undo_depth(scope), shelf: self.shelf.clone(), brought: self.brought };
         self.session.begin_undo_group()?;
-        let mut results: Vec<Value> = Vec::new();
-        let done = commands.iter().zip(steps).enumerate().try_for_each(|(at, (command, step))| {
-            let params = filled(step.get("params").unwrap_or(&Value::Null), &results);
-            results.push(self.run(command, params, origin).map_err(|error| at_step(at, command, &error))?);
-            Ok(())
-        });
-        if let Err(refused) = done {
+        if let Err(refused) = work(self) {
             self.take_back(before, scope).map_err(|error| format!("{refused}; {error}"))?;
             return Err(refused);
         }
         self.session.end_undo_group();
-        Ok(json!({ "results": results }))
+        Ok(())
     }
 
     /// Ends the open group of steps and leaves nothing of it in the design.
@@ -664,6 +697,13 @@ impl KitDocument for DesignDocument {
                 .iter()
                 .flat_map(|family| [400, 700].map(|weight| fonts::font_use(family, Some(weight))))
                 .collect();
+        }
+        if command == "page.compose" {
+            let composed = Params::new(params).and_then(|given| compose::compose(self.model(), given));
+            return composed.map_or_else(
+                |_| Vec::new(),
+                |composed| composed.steps.iter().flat_map(|step| fonts::command_fonts(self.model(), &step.params)).collect(),
+            );
         }
         fonts::command_fonts(self.model(), params)
     }

@@ -12,10 +12,11 @@ use crate::values::{ALIGNS, BLEND_MODES, DIRECTIONS, DISTRIBUTES, LAYOUT_ALIGNS,
 pub const MAX_STEPS: usize = 1_000;
 
 /// The commands the open document runs itself, not [`crate::run`] or [`crate::read`]: its undo, what it makes files
-/// and pictures of, what it reads of other files, and where a search stands. It also reads the picture of `image.add`,
-/// and of an `image.set` that names one, which [`crate::layers`] then puts in the design.
-pub const OF_THE_DOCUMENT: [&str; 9] =
-    ["edit.undo", "edit.redo", "edit.steps", "edit.find", "file.properties", "file.render", "file.import", "file.export", "image.add"];
+/// and pictures of, what it reads of other files, and where a search stands. None of them is one of `edit.steps`. It
+/// also reads the picture of `image.add`, and of an `image.set` that names one, which [`crate::layers`] then puts in
+/// the design, and runs what [`crate::compose`] answers for `page.compose` and `page.recolor`.
+pub const OF_THE_DOCUMENT: [&str; 8] =
+    ["edit.undo", "edit.redo", "edit.steps", "edit.find", "file.properties", "file.render", "file.import", "file.export"];
 
 fn node(ty: &str, description: &str) -> Value {
     json!({ "type": ty, "description": description })
@@ -675,6 +676,92 @@ fn pages() -> Vec<KitCommand> {
     ]
 }
 
+/// Whole pages from words, an arrangement and a look.
+fn composing() -> Vec<KitCommand> {
+    use crate::compose::{LANGUAGES, arrangements, kinds, looks, marks};
+    let about = || need(text("What it is good for"));
+    let list_of = json!({
+        "arrangements": need(list("The arrangements", json!({
+            "id": need(text("Its name, for `arrangement`")),
+            "kinds": need(ids("What it is made for")),
+            "about": about(),
+            "needs": text("What it cannot do without: a `picture`, a `figure`, `details`; or one `sentence` as the title"),
+            "pictured": flag("Whether it shows a picture when it is given one"),
+            "marked": flag("Whether it shows a mark, which it then needs"),
+        }))),
+        "looks": need(list("The looks", json!({ "id": need(text("Its name, for `look`")), "about": need(text("Its colors and letters, and what they suit")) }))),
+        "marks": list("The marks, for logos", json!({ "id": need(text("Its name, for `mark`")), "about": about() })),
+    });
+    let colors = |description: &str| {
+        let members = json!({
+            "paper": need(color("Behind everything")),
+            "ink": need(color("Small words")),
+            "main": need(color("The title and large areas")),
+            "accent": need(color("Small things that catch the eye")),
+            "soft": color("Quiet areas; one between `paper` and `main` without it"),
+        });
+        described(object(members), description)
+    };
+    let words = described(
+        object(json!({
+            "title": need(text("What is read first: at most 12 Chinese characters or 5 words. `\\n` only where a break reads well")),
+            "kicker": text("A small line over the title: what it is, or for whom"),
+            "subtitle": text("One short sentence"),
+            "details": ids("Up to 6 facts, each a line: a date, a place, a point"),
+            "action": text("What to do, 2 to 5 words, as a button"),
+            "figure": text("A price or a number that is the message, such as `50%`"),
+            "brand": text("Who it is from"),
+        })),
+        "What the page says. Without it the page's own words, and its picture, are arranged another way",
+    );
+    let language = || choice(&LANGUAGES, "The language layers and brand colors are named in (that of the title)");
+    let page = |description: &str| need(text(description));
+    let compose = change(
+        "page.compose",
+        "Compose page",
+        "Makes a finished page of words: the arrangement sizes and places them, the look gives colors and letters. It takes the place of all that is on the page, and pages of other sizes that follow it are made again. What it makes are layers and brand colors like any others.",
+        joined(
+            json!({
+                "id": page("The page (`page:…`), of any size: page.set changes that first"),
+                "arrangement": need(choice(&arrangements(), "How the words are put; arrangement.list says what each is good for")),
+                "look": choice(&looks(), "Its colors and letters; those of the design without it"),
+                "colors": colors("Colors of your own in place of the look's; they are made readable on each other"),
+                "words": words,
+                "mark": choice(&marks(), "The figure of a logo; an arrangement that is `marked` needs one"),
+                "recolor": flag("Whether the brand colors change to those given, on every page. Without it they stay when another page has them"),
+                "language": language(),
+            }),
+            picture(),
+        ),
+    );
+    let made = json!({
+        "ids": need(ids("The new layers that lie on the page, from back to front")),
+        "leftOut": ids("The members of `words` the arrangement has no room for: take another, or say it shorter"),
+    });
+    let recolor = change(
+        "page.recolor",
+        "Recolor page",
+        "Gives a page the colors of a look, readable on each other; its words and layers stay. Where the design has the brand colors of page.compose, every page that uses them changes. Give `look` or `colors`.",
+        json!({
+            "id": page("The page (`page:…`)"),
+            "look": choice(&looks(), "The look whose colors it takes; the letters stay"),
+            "colors": colors("Colors of your own"),
+            "language": language(),
+        }),
+    );
+    vec![
+        read(
+            "arrangement.list",
+            "Arrangements and looks",
+            "Answers how page.compose can arrange words, the looks it can give them and the marks a logo can have, each with what it is good for.",
+            json!({ "kind": choice(&kinds(), "Only the arrangements for this") }),
+            list_of,
+        ),
+        on(answers(compose, made), "id", PAGE),
+        on(recolor, "id", PAGE),
+    ]
+}
+
 fn layers() -> Vec<KitCommand> {
     const MOVED: Types = &[("ids", &[types::LAYER]), ("parent", HOLDER)];
     let kinds = [Kind::Frame, Kind::Shape, Kind::Text, Kind::Image, Kind::Code];
@@ -956,5 +1043,5 @@ fn finding() -> Vec<KitCommand> {
 
 /// Every command, in the order menus and lists have them.
 pub fn commands(can_undo: bool, can_redo: bool) -> Vec<KitCommand> {
-    [reads(), files(), history(can_undo, can_redo), finding(), objects(), pages(), layers(), arranging(), brand()].concat()
+    [reads(), files(), history(can_undo, can_redo), finding(), objects(), pages(), composing(), layers(), arranging(), brand()].concat()
 }

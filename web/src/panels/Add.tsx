@@ -3,8 +3,7 @@ import { useState } from 'react'
 import { Button, KitElement, PanelSection, Textarea } from '@kition/base/editor'
 import { FileInputIcon, ImagePlusIcon, SparklesIcon } from '@kition/tessera/icons/react'
 import { askForPicture, canAsk, type Refusal } from '../make/ask'
-import { MARKS, markName } from '../make/marks'
-import { outline } from '../make/outline'
+import { MARKS } from '../make/marks'
 import { useDesign } from '../openDesign'
 import { railTools } from '../tools'
 import { activePage, addMark, addPictures, addSample, drawThere, importPages, type Sample } from '../view/add'
@@ -54,10 +53,10 @@ export function AddThings() {
       <PanelSection id="panel:marks" title={t('things.marks')}>
         <div className="design-things" data-testid="design-marks">
           {MARKS.map((mark) => (
-            <button key={mark.id} type="button" className="design-thing" title={markName(mark, language)} aria-label={markName(mark, language)} onClick={() => void addMark(openDesign, mark, markName(mark, language))} data-testid="design-mark">
+            <button key={mark.id} type="button" className="design-thing" title={mark.name[language]} aria-label={mark.name[language]} onClick={() => void addMark(openDesign, mark, mark.name[language])} data-testid="design-mark">
               <svg viewBox="0 0 100 100" width={28} height={28} aria-hidden>
                 {mark.parts.map(({ d, paint, turn }, at) => (
-                  <path key={at} d={outline(d)} className={`design-mark-${paint}`} {...(turn ? { transform: `rotate(${turn} 50 50)` } : {})} />
+                  <path key={at} d={d} className={`design-mark-${paint}`} {...(turn ? { transform: `rotate(${turn} 50 50)` } : {})} />
                 ))}
               </svg>
             </button>

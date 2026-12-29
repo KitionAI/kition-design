@@ -1,0 +1,17 @@
+format: 1
+id: design.compose/own-colors
+feature: design.compose
+intent: >-
+  Colors of the caller's own are made readable on each other.
+layer: gate
+dimension: function
+source:
+  kind: synthetic
+  from: "designs built with the kit's own commands"
+  license: owned
+input: []
+steps:
+  - cargo-test: { package: kition-design-kit, test: compose, filter: colors_of_your_own_are_made_readable }
+expected:
+  - { actual: "out:cargo-test", compare: exit, value: 0 }
+since: "2026-12-28"

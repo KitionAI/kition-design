@@ -1,0 +1,17 @@
+format: 1
+id: design.compose/needs
+feature: design.compose
+intent: >-
+  What an arrangement cannot do without is asked for by name.
+layer: gate
+dimension: ai
+source:
+  kind: synthetic
+  from: "designs built with the kit's own commands"
+  license: owned
+input: []
+steps:
+  - cargo-test: { package: kition-design-kit, test: compose, filter: what_an_arrangement_needs_is_asked_for }
+expected:
+  - { actual: "out:cargo-test", compare: exit, value: 0 }
+since: "2026-12-28"

@@ -1,7 +1,7 @@
 /** A design that is not made yet, drawn small: a press makes it. */
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Spinner } from '@kition/base/editor'
-import type { Plan } from '../make/build'
+import type { Plan } from '../make/plan'
 import { keyOf, sizeOfPlan } from '../make/drafts'
 import { useDesign } from '../openDesign'
 

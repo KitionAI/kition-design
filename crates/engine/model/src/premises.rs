@@ -9,6 +9,7 @@ use kition_kit::kdm::{KdmState, ObjectId, UndoScope};
 use kition_kit::{Premise, Under, Within};
 use serde_json::Value;
 
+use crate::compose::brand;
 use crate::find::{Query, matches};
 use crate::pages::first_of;
 use crate::params::{Params, bare, named, typed};
@@ -66,6 +67,27 @@ pub fn under(model: &DesignModel, command: &str, params: &Value) -> Under {
                 premises.extend(texts.iter().map(|id| on(types::LAYER, id, &["text", "ranges"])));
             }
         }
+        // What the page says is arranged anew, with the pages that follow it, where also the places go that were set
+        // there; and its colors may be those of others.
+        "page.compose" => {
+            for page in ids.iter().filter_map(|id| model.page(id)) {
+                let others: Vec<_> = model.sizes_of(&page.id).collect();
+                premises.extend(others.iter().map(|other| on(types::PAGE, &other.id, &["name", "size", "layers"])));
+                for layer in others.iter().chain([&page]).flat_map(|page| &page.layers) {
+                    layer.each(&mut |layer| premises.push(Premise::on(typed(types::LAYER, &layer.id))));
+                }
+            }
+            premises.extend(brand(model).iter().map(|id| on(types::SWATCH, id, &["name", "color"])));
+        }
+        // New colors are read where those before them were; without brand colors each layer takes its own.
+        "page.recolor" => match brand(model).as_slice() {
+            [] => {
+                for page in ids.iter().filter_map(|id| model.page(id)).filter_map(|page| model.page(first_of(page))) {
+                    page.layers.iter().for_each(|layer| all_of(layer, &mut premises));
+                }
+            }
+            colors => premises.extend(colors.iter().map(|id| on(types::SWATCH, id, &["name", "color"]))),
+        },
         // What is in them goes, comes along or gets larger with them.
         "edit.delete" | "edit.duplicate" | "layer.resize" | "arrange.ungroup" => {
             for id in &ids {

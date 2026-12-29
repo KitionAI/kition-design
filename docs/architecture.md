@@ -89,7 +89,7 @@ for what is chosen.
 |---|---|
 | `design/` | The design as it is read, its pages as they are drawn, parts of a text |
 | `canvas/` | The pages, what the hand does on them, words written in place |
-| `make/` | From words to a finished page: arrangements, looks, marks, and what a model is asked |
+| `make/` | From words to a finished page: which designs are offered, and what a model is asked |
 | `panels/` | The start, the side panel (AI, designs, style, text, elements, pictures, layers), looks, the brand, pages and sizes |
 | `pictures/` | The files of pictures, between the engine and the host |
 | `view/` | What is shown and chosen, and what is done with it |
@@ -106,12 +106,16 @@ for what is chosen.
 
 ### From words to a page
 
-What a design says, how it is arranged and how it looks are kept apart (`web/src/make`). A plan names an
-arrangement and a look and holds the words by their part: heading, line under it, date, place, button. `build`
-makes the commands of a page of any size from it, and they run in one `edit.steps`, so a design is one step to
-undo and made of layers like any other.
+What a design says, how it is arranged and how it looks are kept apart. `page.compose` takes the words by their part
+(heading, line under it, date, place, button), the name of an arrangement and that of a look, and makes a page of
+any size of them. The panel and an agent call the same command, so both get the same page.
 
-- **Every card is a real page.** A second engine that nobody sees draws each plan, so what is picked is what
+`crates/engine/model/src/compose` works out the commands that draw the page, and the document runs them as one step
+to undo: what comes is layers and brand colors like any others. `crates/engine/model/data` lists the arrangements,
+looks and marks with what each is good for; `arrangement.list` tells an agent, and the editor reads the same files.
+A title is as large as its room lets it be. It breaks between words, which Chinese has a dictionary for.
+
+- **Every card is a real page.** A second engine that nobody sees composes each one, so what is picked is what
   comes. A card drawn before its font was there is drawn again.
 - **A model writes words and picks names.** It is asked for the words of four designs and an arrangement and a look
   for each out of those that exist. It places nothing, so what it answers has margins, sizes and contrast that

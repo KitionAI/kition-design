@@ -5,7 +5,6 @@ import { pageOf, type Box, type Page } from '../design/model'
 import { typeOf } from '../pictures/pictures'
 import type { PictureAssets } from '../pictures/assets'
 import type { Step, OpenDesign } from '../openDesign'
-import { outline } from '../make/outline'
 import type { Mark } from '../make/marks'
 import { displayFor, LOOKS, paintsOf, textFor, type Look, type Paint } from '../make/looks'
 import { ROLE_NAMES } from '../make/words'
@@ -143,7 +142,7 @@ export async function addMark(openDesign: OpenDesign, { parts }: Mark, name: str
   const color: Readonly<Record<'main' | 'accent' | 'hole', [Paint, string]>> = { main: ['main', '#1F2937'], accent: ['accent', '#F59E0B'], hole: ['paper', '#FFFFFF'] }
   const steps: Step[] = parts.map(({ d, paint, turn }) => {
     const [brand, plain] = color[paint]
-    return { command: 'shape.add', params: { parent: page.id, name, frame, geometry: { paths: [{ width: 100, height: 100, d: outline(d), filled: true }] }, ...(paints ? { fillSwatch: paints[brand] } : { fill: { color: { rgb: plain } } }), ...(turn ? { rotation: turn } : {}) } }
+    return { command: 'shape.add', params: { parent: page.id, name, frame, geometry: { paths: [{ width: 100, height: 100, d, filled: true }] }, ...(paints ? { fillSwatch: paints[brand] } : { fill: { color: { rgb: plain } } }), ...(turn ? { rotation: turn } : {}) } }
   })
   if (steps.length > 1) steps.push({ command: 'arrange.group', params: { ids: parts.map((_, at) => `$${at}`), name } })
   const id = (await openDesign.steps(steps))?.at(-1)?.id

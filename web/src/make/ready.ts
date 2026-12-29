@@ -1,5 +1,5 @@
 /** Ready designs to begin with: an arrangement and a look with words that show what it is for. Names and places are made up. */
-import type { Plan } from './build'
+import type { Plan } from './plan'
 import type { Kind } from './kinds'
 import { lookOf, LOOKS } from './looks'
 import type { Words } from './words'
@@ -120,15 +120,15 @@ const ENTRIES: readonly Entry[] = [
     zh: { title: '周明远', subtitle: '产品经理，北岸工作室', details: ['ming@example.com', '+86 000 0000 0000'] },
     en: { title: 'Ming Zhou', subtitle: 'Product manager, Northbank', details: ['ming@example.com', '+00 000 000 000'] },
   }],
-  ['logo', 'logo.above', 'espresso', { zh: { title: '拾光咖啡', subtitle: '好好喝一杯' }, en: { title: 'Daylight', subtitle: 'COFFEE ROASTERS' } }, 'cup'],
-  ['logo', 'logo.beside', 'lagoon', { zh: { title: '北岸', subtitle: '海鲜小馆' }, en: { title: 'Northbank', subtitle: 'SEAFOOD' } }, 'wave'],
-  ['logo', 'logo.tile', 'night', { zh: { title: '闪念', subtitle: '记下每个想法' }, en: { title: 'Sparknote', subtitle: 'KEEP EVERY IDEA' } }, 'spark'],
-  ['logo', 'logo.letter', 'berry', { zh: { title: '小满烘焙', subtitle: '每天早上现做' }, en: { title: 'Little Oven', subtitle: 'BAKED DAILY' } }],
-  ['logo', 'logo.dark', 'harvest', { zh: { title: '青石岭', subtitle: '户外俱乐部' }, en: { title: 'Greystone', subtitle: 'OUTDOOR CLUB' } }, 'peak'],
-  ['logo', 'logo.word', 'signal', { zh: { title: '转角', subtitle: '独立书店' }, en: { title: 'corner', subtitle: 'INDEPENDENT BOOKS' } }],
-  ['logo', 'logo.stamp', 'meadow', { zh: { title: '半亩田', subtitle: '自己种，自己卖' }, en: { title: 'Halfacre', subtitle: 'GROWN HERE' } }, 'sprout'],
-  ['logo', 'logo.arch', 'plum', { zh: { title: '暮色酒馆', subtitle: '七点以后见' }, en: { title: 'Dusk', subtitle: 'WINE BAR' } }],
-  ['logo', 'logo.darkBeside', 'slate', { zh: { title: '稳进', subtitle: '数据顾问' }, en: { title: 'Steadily', subtitle: 'DATA ADVISERS' } }, 'bars'],
+  ['logo', 'logoAbove', 'espresso', { zh: { title: '拾光咖啡', subtitle: '好好喝一杯' }, en: { title: 'Daylight', subtitle: 'COFFEE ROASTERS' } }, 'cup'],
+  ['logo', 'logoBeside', 'lagoon', { zh: { title: '北岸', subtitle: '海鲜小馆' }, en: { title: 'Northbank', subtitle: 'SEAFOOD' } }, 'wave'],
+  ['logo', 'logoTile', 'night', { zh: { title: '闪念', subtitle: '记下每个想法' }, en: { title: 'Sparknote', subtitle: 'KEEP EVERY IDEA' } }, 'spark'],
+  ['logo', 'logoLetter', 'berry', { zh: { title: '小满烘焙', subtitle: '每天早上现做' }, en: { title: 'Little Oven', subtitle: 'BAKED DAILY' } }],
+  ['logo', 'logoDark', 'harvest', { zh: { title: '青石岭', subtitle: '户外俱乐部' }, en: { title: 'Greystone', subtitle: 'OUTDOOR CLUB' } }, 'peak'],
+  ['logo', 'logoWord', 'signal', { zh: { title: '转角', subtitle: '独立书店' }, en: { title: 'corner', subtitle: 'INDEPENDENT BOOKS' } }],
+  ['logo', 'logoStamp', 'meadow', { zh: { title: '半亩田', subtitle: '自己种，自己卖' }, en: { title: 'Halfacre', subtitle: 'GROWN HERE' } }, 'sprout'],
+  ['logo', 'logoArch', 'plum', { zh: { title: '暮色酒馆', subtitle: '七点以后见' }, en: { title: 'Dusk', subtitle: 'WINE BAR' } }],
+  ['logo', 'logoDarkBeside', 'slate', { zh: { title: '稳进', subtitle: '数据顾问' }, en: { title: 'Steadily', subtitle: 'DATA ADVISERS' } }, 'bars'],
 ]
 
 /** The ready designs in one language. */

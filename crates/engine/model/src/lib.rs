@@ -17,6 +17,7 @@ pub mod arrange;
 pub mod brand;
 pub mod brought;
 pub mod catalogue;
+pub mod compose;
 pub mod edit;
 pub mod find;
 pub mod layers;
@@ -83,6 +84,7 @@ pub fn read(model: &DesignModel, command: &str, params: &Value) -> Result<Value>
         "file.inspect" => Ok(read::design(model)),
         "layer.get" => read::layer(model, given),
         "font.list" => read::fonts(given),
+        "arrangement.list" => compose::list(given),
         _ => Err(invalid(format!("{command} is not a command that reads a design"))),
     }
 }

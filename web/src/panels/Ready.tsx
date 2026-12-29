@@ -1,9 +1,9 @@
 /** Designs to begin with, by kind; for a logo the person's own name is in all of them at once. */
 import { useEffect, useMemo, useState } from 'react'
 import { Button, TextInput } from '@kition/base/editor'
-import type { Plan } from '../make/build'
+import type { Plan } from '../make/plan'
 import { arrangementOf, type Kind } from '../make/kinds'
-import { boundColors, sizedFor, withColors } from '../make/place'
+import { boundColors, keeping, sizedFor } from '../make/place'
 import { ready } from '../make/ready'
 import { variations } from '../make/vary'
 import { useDesign, useView } from '../openDesign'
@@ -36,7 +36,7 @@ export function LogoMaker({ onPick, fresh }: { onPick: (plan: Plan) => void; fre
   const plans = useMemo(() => {
     const samples = ready(language).filter(({ kind }) => kind === 'logo')
     const mine = title ? variations({ kind: 'logo', words: { title, ...(subtitle ? { subtitle } : {}) }, about: does }, 0, count) : samples
-    return mine.map((plan) => withColors(plan, bound))
+    return mine.map((plan) => keeping(plan, bound))
   }, [bound, count, does, language, subtitle, title])
   return (
     <>
@@ -77,7 +77,7 @@ export function ReadyDesigns({ onPick, onKind, fresh = false }: { onPick: (plan:
   const plans = useMemo(() => {
     const on = activePage(openDesign) ?? null
     const bound = fresh ? null : boundColors(openDesign, on)
-    return ready(language).filter((plan) => plan.kind === kind).map((plan) => (fresh ? plan : withColors(sizedFor(plan, on), bound)))
+    return ready(language).filter((plan) => plan.kind === kind).map((plan) => (fresh ? plan : keeping(sizedFor(plan, on), bound)))
   }, [design, fresh, kind, language, page])
   return (
     <>

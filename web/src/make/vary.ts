@@ -1,9 +1,8 @@
 /** Many designs of the same words: what a person looks through. No model is asked for them. */
-import type { Picture } from './board'
-import type { Plan } from './build'
 import { arrangementsFor, KINDS, type Kind } from './kinds'
 import { LOOKS, type Look } from './looks'
-import { marksFor } from './arrangements/logos'
+import { marksFor } from './marks'
+import type { Picture, Plan } from './plan'
 import type { Words } from './words'
 import type { Size } from '../design/model'
 

@@ -60,8 +60,6 @@ async function askForObject(host: HostConnection, purpose: KitGenerateParams['pu
 
 const strings = (told: unknown): string[] => (Array.isArray(told) ? told.filter((one): one is string => typeof one === 'string') : [])
 const lines = (all: readonly { id: string; about: string }[]): string => all.map(({ id, about }) => `- ${id}: ${about}`).join('\n')
-/** What each look feels like, for a model that cannot see it. */
-const looksTold = (): string => LOOKS.map(({ id, colors: { paper, main, accent } }) => `- ${id}: background ${paper}, main ${main}, accent ${accent}`).join('\n')
 
 const WORDS = `"words" holds the text of the design: "title" (required, short: at most 12 Chinese characters or 5 words, "\\n" only where a break reads well), and only where they help "kicker" (a small line above the title), "subtitle" (one short sentence), "details" (up to 4 short facts such as a date or a place; for a list 3 to 6 points), "action" (2 to 5 words on a button), "figure" (a price, a discount or a number that is the message, such as "5折" or "$29"), "brand" (who it is from).
 Write in the language of the request. Never make up a fact: for a date, a place, a price or a contact that was not given, leave it out, or write what belongs there, such as "时间：待定" or "Date to come".`
@@ -77,9 +75,9 @@ ${lines(ARRANGEMENTS.filter(({ needs, kinds }) => needs !== 'picture' && !kinds.
 Arrangements for logos:
 ${lines(ARRANGEMENTS.filter(({ kinds }) => kinds.includes('logo')))}
 Looks:
-${looksTold()}
+${lines(LOOKS)}
 "marks", only for a logo: up to 4 that fit, best first:
-${lines(MARKS)}
+${lines(MARKS.map(({ id, about }) => ({ id, about: about.en })))}
 "picture": in English, one sentence describing a photograph or an illustration that would suit the design, without any words in it.`
 
 export type Made = { kind: Kind; words: Words; picks: { arrangement: string; look: Look }[]; marks: string[]; picture: string }
@@ -131,7 +129,7 @@ export async function askToEdit(host: HostConnection, wish: string, texts: reado
     `The colors now: ${JSON.stringify(colors)}`,
     `What the person asks: ${wish.slice(0, 2000)}`,
   ].join('\n\n')
-  const answer = await askForObject(host, 'design.edit', `${EDIT}${looksTold()}\nArrangements:\n${lines(ways)}`, user, 0.3)
+  const answer = await askForObject(host, 'design.edit', `${EDIT}${lines(LOOKS)}\nArrangements:\n${lines(ways)}`, user, 0.3)
   if (!answer.ok) return answer
   const { value } = answer
   const list = (told: unknown): Record<string, unknown>[] => (Array.isArray(told) ? told.filter((one): one is Record<string, unknown> => typeof one === 'object' && one !== null) : [])

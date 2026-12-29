@@ -2,10 +2,10 @@
 import { useEffect, useMemo, useState } from 'react'
 import { PanelSection } from '@kition/base/editor'
 import { arrangementOf, arrangementsFor } from '../make/kinds'
-import { boundColors, leading, lookNow, putPlan, readPage, wearSteps, withColors, type Read } from '../make/place'
+import { brandOf, keeping, leading, lookNow, putPlan, readPage, wearing, type Read } from '../make/place'
 import { LOOKS, PAINTS, type Look } from '../make/looks'
 import { variations } from '../make/vary'
-import type { Plan } from '../make/build'
+import type { Plan } from '../make/plan'
 import { useDesign, useView } from '../openDesign'
 import { activePage } from '../view/add'
 import { DraftCard } from './DraftCard'
@@ -31,19 +31,19 @@ function useRead(): { read: Read | null; look: Look } | null {
 
 export function Style() {
   const openDesign = useDesign()
-  const { design, language, steps, t } = openDesign
+  const { design, language, run, t } = openDesign
   const known = useRead()
   const active = activePage(openDesign)
   const page = active ? leading(openDesign, active) : undefined
   const { read, look } = known ?? {}
   // The same words and colors give the same cards, whatever else was changed.
-  const told = JSON.stringify([read?.words, read?.kind, read?.picture, look, page?.size])
+  const colors = brandOf(design)
+  const told = JSON.stringify([read?.words, read?.kind, read?.picture, look, colors, page?.size])
   const plans = useMemo((): Plan[] => {
     if (!read || !look || !page) return []
     const base = { kind: read.kind, words: read.words, look, size: page.size, ...(read.picture ? { picture: read.picture } : {}) }
     const own = read.kind === 'logo' ? variations({ ...base, about: read.words.subtitle ?? '' }, 0, 10) : arrangementsFor(read.kind, read.words, read.picture !== undefined).map(({ id }): Plan => ({ ...base, arrangement: id }))
-    const bound = boundColors(openDesign, page)
-    return own.map((plan) => withColors(plan, bound))
+    return own.map((plan) => keeping(plan, colors))
   }, [told])
   if (!page) return null
   return (
@@ -59,9 +59,10 @@ export function Style() {
       <PanelSection id="panel:palette" title={t('style.colors')} testId="design-looks">
         <div className="design-looks">
           {LOOKS.map((one) => {
-            const worn = design.swatches.length > 0 && look?.id === one.id && JSON.stringify(look.colors) === JSON.stringify(one.colors)
+            const worn = look?.id === one.id && JSON.stringify(colors) === JSON.stringify(one.colors)
+            const { command, params } = wearing(page, one, language)
             return (
-              <button key={one.id} type="button" className="design-look" aria-pressed={worn} onClick={() => void wearSteps(openDesign, page, one).then(steps)} data-testid={`design-look-${one.id}`}>
+              <button key={one.id} type="button" className="design-look" aria-pressed={worn} onClick={() => void run(command, params)} data-testid={`design-look-${one.id}`}>
                 <span className="design-look-colors" aria-hidden>
                   {PAINTS.map((paint) => (
                     <span key={paint} style={{ background: one.colors[paint] }} />

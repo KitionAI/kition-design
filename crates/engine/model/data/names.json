@@ -1,0 +1,42 @@
+{
+  "paints": {
+    "en": {
+      "paper": "Background",
+      "ink": "Words",
+      "main": "Main",
+      "accent": "Accent",
+      "soft": "Quiet"
+    },
+    "zh": {
+      "paper": "底色",
+      "ink": "文字色",
+      "main": "主色",
+      "accent": "点缀色",
+      "soft": "浅色"
+    }
+  },
+  "roles": {
+    "en": {
+      "title": "Title",
+      "kicker": "Small heading",
+      "subtitle": "Subtitle",
+      "detail": "Detail",
+      "action": "Action",
+      "figure": "Number",
+      "brand": "From"
+    },
+    "zh": {
+      "title": "标题",
+      "kicker": "小标题",
+      "subtitle": "副标题",
+      "detail": "要点",
+      "action": "行动",
+      "figure": "数字",
+      "brand": "署名"
+    }
+  },
+  "count": {
+    "en": "Count number",
+    "zh": "序号字"
+  }
+}

@@ -25,7 +25,7 @@ use kition_kits::{KitDefinition, KitManager};
 use serde_json::{Map, Value, json};
 
 /// What an agent writes with.
-const WRITES: [&str; 36] = [
+const WRITES: [&str; 38] = [
     "arrange.align",
     "arrange.distribute",
     "arrange.group",
@@ -48,8 +48,10 @@ const WRITES: [&str; 36] = [
     "layer.resize",
     "layer.set",
     "page.adapt",
+    "page.compose",
     "page.insert",
     "page.move",
+    "page.recolor",
     "page.rename",
     "page.set",
     "shape.add",
@@ -64,7 +66,7 @@ const WRITES: [&str; 36] = [
     "text.set",
 ];
 /// What it reads with.
-const READS: [&str; 3] = ["edit.find", "font.list", "layer.get"];
+const READS: [&str; 4] = ["arrangement.list", "edit.find", "font.list", "layer.get"];
 /// Kition's tools do these for an agent (`design_inspect`, `design_export`).
 const SHARED: [&str; 3] = ["file.inspect", "file.render", "file.export"];
 /// What is kept for the editor, with what an agent uses instead.
@@ -238,11 +240,18 @@ fn calls(ids: &BTreeMap<&'static str, Value>) -> Vec<(&'static str, Value)> {
     let on = |name: &str, more: &Value| and(more, json!({ "id": id(name) }));
     let all = and(&look, json!({ "frame": place(60) }));
     let found = json!({ "text": "line", "matchCase": true, "wholeWord": true });
+    let colors = json!({ "paper": color, "ink": color, "main": { "rgb": "#1F5C45" }, "accent": color, "soft": color });
+    let said = json!({
+        "title": "Read On", "kicker": "Corner Books", "subtitle": "Bring yours", "details": ["Friday", "Second floor", "Free"],
+        "action": "Come by", "figure": "50%", "brand": "Us"
+    });
+    let composed = |name: &str, arrangement: &str| json!({ "id": id(name), "arrangement": arrangement, "words": said });
     vec![
         ("arrange.align", json!({ "ids": [id("shape"), id("third")], "horizontal": "left", "vertical": "bottom" })),
         ("arrange.distribute", json!({ "ids": [id("shape"), id("other"), id("third")], "axis": "horizontal" })),
         ("arrange.group", json!({ "ids": [id("shape"), id("other")], "name": "New" })),
         ("arrange.ungroup", json!({ "ids": [id("group")] })),
+        ("arrangement.list", json!({ "kind": "logo" })),
         ("code.add", new(json!({ "text": "https://example.com/new", "corners": corners }))),
         ("code.add", json!({ "parent": id("page"), "text": "Words", "frame": { "width": 90 }, "fillSwatch": id("blue") })),
         ("code.set", on("code", &and(&all, json!({ "text": "https://example.com/new", "corners": corners })))),
@@ -276,9 +285,16 @@ fn calls(ids: &BTreeMap<&'static str, Value>) -> Vec<(&'static str, Value)> {
         ("layer.set", json!({ "ids": [id("copy")], "sourceScale": 0.6 })),
         ("page.adapt", json!({ "id": id("page"), "width": 500, "height": 800, "name": "New" })),
         ("page.adapt", json!({ "id": id("page"), "width": 500, "height": 800, "ids": [id("title"), id("card")] })),
+        ("page.compose", and(&composed("lone", "sunrise"), json!({ "look": "night", "colors": colors, "recolor": true, "language": "en" }))),
+        ("page.compose", and(&composed("empty", "logoAbove"), json!({ "mark": "leaf" }))),
+        ("page.compose", and(&composed("lone", "photo"), json!({ "path": "Photo.png" }))),
+        ("page.compose", and(&composed("lone", "gallery"), encoded("#444444"))),
+        ("page.compose", and(&composed("lone", "gallery"), kept.clone())),
         ("page.insert", json!({ "width": 500, "height": 800, "name": "New", "index": 0, "fill": { "color": color } })),
         ("page.insert", json!({ "width": 500, "height": 800, "fillSwatch": id("blue") })),
         ("page.move", json!({ "id": id("empty"), "index": 0 })),
+        ("page.recolor", json!({ "id": id("lone"), "look": "night" })),
+        ("page.recolor", json!({ "id": id("lone"), "colors": colors, "language": "en" })),
         ("page.rename", json!({ "id": id("empty"), "name": "Named" })),
         ("page.set", json!({ "id": id("empty"), "width": 500, "height": 800, "fill": { "color": color } })),
         ("page.set", json!({ "id": id("empty"), "fillSwatch": id("blue") })),
@@ -557,9 +573,20 @@ fn against(ids: &BTreeMap<&'static str, Value>) -> BTreeMap<&'static str, Vec<Ve
             "page.adapt",
             vec![vec![placed("shape"), clear("first"), ("page.set", json!({ "id": id("page"), "width": 900, "height": 900 }))], vec![clear("first")]],
         ),
+        (
+            "page.compose",
+            vec![
+                vec![clear("source"), clear("copy"), placed("copy"), ("page.set", json!({ "id": id("small"), "width": 350, "height": 250 }))],
+                vec![("page.set", json!({ "id": id("empty"), "width": 900, "height": 900 }))],
+                vec![gone("source")],
+                vec![placed("source")],
+                vec![gone("copy"), ("text.add", json!({ "parent": id("small"), "text": "Theirs" }))],
+            ],
+        ),
         ("page.insert", vec![vec![], vec![gone("blue")]]),
         ("page.move", vec![vec![gone("empty")]]),
         ("page.rename", vec![vec![("page.rename", json!({ "id": id("empty"), "name": "Theirs" }))]]),
+        ("page.recolor", vec![vec![gone("source")], vec![clear("source")]]),
         (
             "page.set",
             vec![

@@ -17,8 +17,8 @@ Every known shortfall of Kition Design. The order of work is in [roadmap.md](roa
 - **Fonts:** the kit comes with no Chinese serif and no very heavy Chinese sans serif. A weight a font does not
   have is taken from the nearest one.
 - **A logo is a mark and a name in letters of the kit's fonts.** Letters cannot be drawn anew.
-- **A design from the ready ones keeps to its arrangement:** long words get smaller letters, and a part it has no
-  place for is left out.
+- **A composed page keeps to its arrangement:** long words get smaller letters, and a part it has no place for is
+  left out, which the answer names. There are 26 arrangements and 12 looks.
 - **Emoji are not drawn in color.**
 - **A line has no arrowheads.** The arrow is a shape.
 - **A pattern as a fill is drawn as its background color**, and a picture as a fill is refused: use a picture

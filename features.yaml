@@ -99,6 +99,15 @@ features:
     paths: ["crates/engine/model/src/**", "crates/kdm/kdm-model/src/**"]
     cases: [design.sizes/follows, design.sizes/margins, design.sizes/own-values, design.sizes/background, design.sizes/areas, design.sizes/beside, design.sizes/cut-off, design.sizes/on-a-band, design.sizes/some-layers]
     since: "2026-12-27"
+  - id: design.compose
+    title: "Words, an arrangement and a look become a finished page of any size"
+    dimension: [function, ai]
+    priority: P0
+    status: has
+    commands: [arrangement.list, page.compose, page.recolor]
+    paths: ["crates/engine/model/src/compose/**", "crates/engine/model/data/**"]
+    cases: [design.compose/readable, design.compose/one-step, design.compose/left-out, design.compose/again, design.compose/brand, design.compose/other-sizes, design.compose/own-colors, design.compose/recolor, design.compose/needs, design.compose/list]
+    since: "2026-12-28"
   - id: design.picture
     title: "A design is drawn as it is exported"
     dimension: [fidelity, ai]

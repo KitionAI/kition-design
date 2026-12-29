@@ -39,6 +39,9 @@ ttf-parser = "0.25"
 harfrust = "0.13"
 unicode-bidi = "0.3"
 unicode-linebreak = "0.1"
+# Where the words of a Chinese title end, by the same dictionary as in a browser.
+icu_provider = { version = "2.3", features = ["sync"] }
+icu_segmenter = { version = "2.3", default-features = false, features = ["compiled_data"] }
 qrcodegen = "1.8"
 # JPEG and PDF files; the PDF is made of the same SVG as the pixels.
 image = { version = "0.25", default-features = false, features = ["jpeg"] }

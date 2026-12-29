@@ -29,10 +29,11 @@ pub const FILES: &[FileParam] = &[
     FileParam::read("file.import", "path", kition_design_import::FILES),
     FileParam::read("image.add", "path", PICTURE_FILES),
     FileParam::read("image.set", "path", PICTURE_FILES),
+    FileParam::read("page.compose", "path", PICTURE_FILES),
 ];
 
 /// Commands that read their files through what the host lends, so an agent may run them headless.
-pub const SANDBOXED: &[&str] = &["file.import", "image.add", "image.set"];
+pub const SANDBOXED: &[&str] = &["file.import", "image.add", "image.set", "page.compose"];
 
 /// The longest side of a picture `file.render` answers without `maxSize`.
 const MAX_SIDE: u32 = 4_096;
