@@ -1,4 +1,4 @@
-//! `kition-design-kit`: the Design kit's engine (`kit.design`) on the Kition SDK, engine contract 2.
+//! `kition-design-kit`: the Design kit's engine (`kit.design`) on Kition Base, engine contract 2.
 //!
 //! A design is a KDM state (`kition-design-kdm`), its `.kdesign` file the content of that state. An SVG is
 //! opened as a design too, and saved as the SVG it was (`kition_design_import::native`). A command is

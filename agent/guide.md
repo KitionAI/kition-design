@@ -9,8 +9,8 @@ change in it is written.
 <!-- agent-start -->
 ## Start here
 
-Lengths are **pixels** of a picture exported at its own size, counted from the top left corner of what a
-layer lies in. Colors are `{"rgb": "#RRGGBB"}`. Later layers lie in front of earlier ones. Name things by
+Lengths are **points**, a pixel of a picture exported at its own size and 1/72 inch in a PDF, counted from the
+top left corner of what a layer lies in. Colors are `{"rgb": "#RRGGBB"}`. Later layers lie in front of earlier ones. Name things by
 the id you read: `page:…`, `layer:…`, `swatch:…`, `textStyle:…`; a new design's page is `page:page`.
 
 1. `design_create` makes a design with one empty page of `size`, `design_inspect {"path"}` reads one.
