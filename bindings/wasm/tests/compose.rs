@@ -419,7 +419,7 @@ fn what_a_person_added_stays_when_a_page_is_arranged_another_way() {
     let mut own = Vec::new();
     for (command, params) in [
         ("code.add", json!({ "parent": page, "text": "https://market.town", "frame": { "x": 40, "y": 40, "width": 160 } })),
-        ("shape.add", json!({ "parent": page, "shape": "star", "frame": at(300), "fill": red() })),
+        ("shape.add", json!({ "parent": page, "geometry": { "preset": "star5" }, "frame": at(300), "fill": red() })),
         ("image.add", json!({ "parent": page, "data": picture(40, 40), "frame": at(500) })),
         ("text.add", json!({ "parent": page, "text": "Sold out", "frame": { "x": 700, "y": 40, "width": 200 } })),
     ] {
@@ -447,7 +447,8 @@ fn what_lies_in_a_frame_that_goes_stays_where_it_was() {
     run(&mut doc, "page.compose", json!({ "id": page, "arrangement": "cardPattern", "look": "harvest", "words": some() }));
     let is_free = |layer: &&Value| layer["kind"] == "frame" && layer.get("layout").is_none();
     let held = pages(&doc)[0]["layers"].as_array().unwrap().iter().find(is_free).unwrap().clone();
-    let star = json!({ "parent": held["id"], "shape": "star", "frame": { "x": 10, "y": 20, "width": 90, "height": 90 }, "fill": red() });
+    let star =
+        json!({ "parent": held["id"], "geometry": { "preset": "star5" }, "frame": { "x": 10, "y": 20, "width": 90, "height": 90 }, "fill": red() });
     let star = id(&run(&mut doc, "shape.add", star));
     let holder = frame(&mut doc, held["id"].as_str().unwrap());
     let made = run(&mut doc, "page.compose", json!({ "id": page, "arrangement": "cardPlain" }));
@@ -508,7 +509,11 @@ fn a_page_of_another_size_that_was_worked_on_stays() {
     let size = |name: &str, side: u32| json!({ "id": page, "width": side, "height": side, "name": name });
     let square = id(&run(&mut doc, "page.adapt", size("Square", 1080)));
     let small = id(&run(&mut doc, "page.adapt", size("Small", 640)));
-    run(&mut doc, "shape.add", json!({ "parent": square, "shape": "star", "frame": { "x": 40, "y": 40, "width": 90, "height": 90 }, "fill": red() }));
+    run(
+        &mut doc,
+        "shape.add",
+        json!({ "parent": square, "geometry": { "preset": "star5" }, "frame": { "x": 40, "y": 40, "width": 90, "height": 90 }, "fill": red() }),
+    );
     let drawn = |doc: &mut DesignDocument, page: &str| run(doc, "file.render", json!({ "target": { "objectId": page } }))["png"].clone();
     let had = drawn(&mut doc, &square);
     // Other words go on a page of their own: the ones that are there would change this size too.
@@ -532,10 +537,14 @@ fn a_page_of_another_size_that_was_worked_on_stays() {
 fn a_design_that_was_opened_is_still_told_from_what_was_added_to_it() {
     let list = listed(&mut new(100, 100), None);
     let mut failed = Vec::new();
-    for language in ["en", "zh"] {
+    for (language, has_button) in [("en", true), ("zh", true), ("en", false)] {
+        let mut words = words(language);
+        if !has_button {
+            words.as_object_mut().unwrap().remove("action");
+        }
         for arrangement in list["arrangements"].as_array().unwrap() {
             let is_logo = arrangement["kinds"][0] == "logo";
-            let (width, height, other) = if is_logo { (1000, 1000, "logoCircle") } else { (1080, 1440, "bands") };
+            let (width, height, other) = if is_logo { (1000, 1000, "logoWord") } else { (1080, 1440, "bands") };
             let mut doc = new(width, height);
             let page = page(&doc);
             let mut params = json!({ "id": page, "arrangement": arrangement["id"], "look": "harvest", "words": words(language), "language": language, "mark": "leaf" });
@@ -543,7 +552,8 @@ fn a_design_that_was_opened_is_still_told_from_what_was_added_to_it() {
                 params["data"] = json!(picture(400, 400));
             }
             run(&mut doc, "page.compose", params);
-            let star = json!({ "parent": page, "shape": "star", "frame": { "x": 40, "y": 40, "width": 90, "height": 90 }, "fill": red() });
+            let star =
+                json!({ "parent": page, "geometry": { "preset": "star5" }, "frame": { "x": 40, "y": 40, "width": 90, "height": 90 }, "fill": red() });
             let star = id(&run(&mut doc, "shape.add", star));
             let old = ids_on(&doc, 0);
             let mut doc = opened_again(&doc);
@@ -551,7 +561,7 @@ fn a_design_that_was_opened_is_still_told_from_what_was_added_to_it() {
             let made = run(&mut doc, "page.compose", json!({ "id": page, "arrangement": other }));
             let stayed: Vec<Value> = ids_on(&doc, 0).into_iter().filter(|id| old.contains(id)).collect();
             if (&made["id"], &made["kept"], &stayed) != (&json!(page), &json!([star]), &vec![json!(star)]) {
-                failed.push(format!("{} {language}: {made} {stayed:?}", arrangement["id"]));
+                failed.push(format!("{} {language} {has_button}: {made} {stayed:?}", arrangement["id"]));
             }
         }
     }

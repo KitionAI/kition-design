@@ -41,6 +41,13 @@ fn is_called(name: &str) -> bool {
     ["en", "zh"].into_iter().filter_map(made).flatten().any(|one| one.as_str() == Some(name))
 }
 
+/// Whether this darkens a picture below words: the one shape of an arrangement that has none of the brand's colors.
+fn is_shade(layer: &Layer) -> bool {
+    layer.kind == Kind::Shape
+        && ["Shade", "压暗"].contains(&layer.name.as_str())
+        && layer.own.get("fill").is_some_and(|fill| fill.get("gradient").is_some())
+}
+
 /// Whether a layer was made by `page.compose`, by what the file says of it: it has the name such a layer has and one of
 /// the brand colors `paints`. A frame that has another name holds nothing but such layers.
 fn looks_made(layer: &Layer, paints: Option<&Paints<ObjectId>>) -> bool {
@@ -51,7 +58,7 @@ fn looks_made(layer: &Layer, paints: Option<&Paints<ObjectId>>) -> bool {
     let is_plain = !layer.own.contains_key("fill") && !layer.own.contains_key("fillSwatch");
     match layer.kind {
         Kind::Text => is_role(&layer.name) || is_drawn(&layer.name),
-        Kind::Shape => is_called(&layer.name) && (is_paint("fillSwatch") || is_paint("strokeSwatch")),
+        Kind::Shape => is_shade(layer) || is_called(&layer.name) && (is_paint("fillSwatch") || is_paint("strokeSwatch")),
         Kind::Image => is_called(&layer.name),
         Kind::Frame => {
             (is_plain || is_paint("fillSwatch"))
@@ -124,9 +131,9 @@ impl Apart {
         let made = left.made_on(page);
         let is_made = |layer: &Layer| made.as_ref().map_or_else(|| looks_made(layer, paints), |made| made.contains(&layer.id));
         let seen = seen(page);
-        // A page of which nothing is known is one only when it has a title of ours in a brand color.
+        // A page of which nothing is known is one only when it has a title of ours in a brand color, or darkens a picture.
         let is_title = |layer: &&Layer| layer.kind == Kind::Text && is_role(&layer.name) && layer.own.contains_key("colorSwatch");
-        let is_composed = made.is_some() || (paints.is_some() && seen.iter().any(|layer| is_title(layer) && is_made(layer)));
+        let is_composed = made.is_some() || (paints.is_some() && seen.iter().any(|layer| is_shade(layer) || is_title(layer) && is_made(layer)));
         let texts: Vec<&Layer> = seen.iter().copied().filter(|layer| layer.kind == Kind::Text && (!is_composed || is_made(layer))).collect();
         let said: Vec<Said> = texts.iter().copied().filter_map(said_by).collect();
         let (words, used) = words_of(&said).unzip();
