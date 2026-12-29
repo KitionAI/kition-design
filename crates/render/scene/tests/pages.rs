@@ -146,7 +146,7 @@ fn a_picture_covers_its_box_about_its_focus() {
         let rgba = drawing.rgba(50.0, 50.0, 1.0, 1, 1).unwrap();
         (rgba[0], rgba[2])
     };
-    assert!(at(0.0).0 > 200 && at(0.0).1 < 55 && at(1.0).0 < 55 && at(1.0).1 > 200, "{:?} {:?}", at(0.0), at(1.0));
+    assert!(at(0.0) == (255, 0) && at(1.0) == (0, 255), "{:?} {:?}", at(0.0), at(1.0));
 }
 
 fn resvg_png(width: u32, height: u32, pixels: &[[u8; 4]]) -> Vec<u8> {
