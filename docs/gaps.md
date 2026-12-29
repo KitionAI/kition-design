@@ -8,13 +8,11 @@ Every known shortfall of Kition Design. The order of work is in [roadmap.md](roa
 - **Importing PSD and PPTX as layers.** Save them as PDF or PNG: those come in as pictures.
 - **Print.** No bleed, no crop marks, no CMYK. A PDF has the page's own size.
 - **Animation and video.** A design is still.
-- **A library of photos and drawings.** The kit has shapes, icons and marks, takes any picture you have, and asks the
-  host's model for one.
+- **A library of photos and drawings.** The kit has shapes, icons and marks, and takes any picture you have.
 
 ## Differences on what works
 
-- **AI is tested with set answers.** The questions were tried by hand with one small model, for twelve wishes and five
-  changes. How good the words and choices of other models are, and the pictures they draw, is not measured.
+- **How good a design is that an agent makes from a sentence** depends on its model, and is not measured.
 - **Fonts:** the kit comes with no Chinese serif and no very heavy Chinese sans serif. A weight a font does not
   have is taken from the nearest one.
 - **A logo is a mark and a name in letters of the kit's fonts.** Letters cannot be drawn anew.

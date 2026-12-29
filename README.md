@@ -24,14 +24,14 @@ through the same engine, and what it makes you can go on editing by hand.
 For websites and apps, see [Kition Mockup](https://github.com/KitionAI/kition-mockup), which had this name
 before.
 
-<img src="assets/readme/hero.png" alt="The Design editor: at the left a sentence about an autumn market and four posters made from it, beside them the one that was picked, as a poster, a square post and an article cover." width="100%" />
+<img src="assets/readme/hero.png" alt="The Design editor: at the left ready posters to begin with, beside them the one that was picked, for an autumn market, as a poster, a square post and an article cover." width="100%" />
 
 ## What it does
 
 ### Why Design
 
-- **Begin with a sentence.** Say what you are making and pick one of four finished designs. In Kition the words,
-  and a picture if you want one, come from the AI model you have connected.
+- **Begin with a sentence.** Tell the agent what you are making. It writes the words, picks an arrangement and
+  colors, and puts a finished page in the open design, where you can change all of it.
 - **Or with a ready design.** Take a poster, logo, post, cover, invitation or business card and change its words.
   Another arrangement or other colors are one press away and keep what you wrote.
 - **One design, many sizes.** Make a page in more sizes at once. Each follows the first until you
@@ -51,7 +51,7 @@ before.
 
 <table>
 <tr>
-<td width="50%"><img src="assets/readme/start.png" alt="The start of a new design: the question What are you making? with a box for a sentence, and ready posters below it." /><br /><b>The start</b>: one sentence, or a design that is ready to change.</td>
+<td width="50%"><img src="assets/readme/start.png" alt="The start of a new design: the question What are you making? with ready posters below it." /><br /><b>The start</b>: a design that is ready to change, or an empty page.</td>
 <td width="50%"><img src="assets/readme/sizes.png" alt="The Another size dialog, with sizes for posts, covers, print and screens; Square post and Article cover are chosen." /><br /><b>Other sizes</b>: choose as many as you need, and each is made from the page you are on.</td>
 </tr>
 <tr>

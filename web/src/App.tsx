@@ -9,7 +9,6 @@ import { canvasKey } from './keys'
 import { LOOKING, SHORTCUTS, isForPanels, menuRows, type OwnCommand } from './menus'
 import { LayerMenu } from './panels/LayerMenu'
 import { Drafts } from './make/drafts'
-import { createMaking } from './make/session'
 import { Bar } from './panels/Bar'
 import { Pages } from './panels/Pages'
 import { Properties } from './panels/Properties'
@@ -55,7 +54,6 @@ export function App({ host, phrase }: { host: HostConnection; phrase: Phrases })
   const pictures = useMemo(() => (doc ? new Pictures(doc) : null), [doc])
   const drafts = useMemo(() => new Drafts((ref) => (doc ? doc.invoke<Uint8Array>('assetBytes', ref).catch(() => null) : Promise.resolve(null))), [doc])
   useEffect(() => () => drafts.dispose(), [drafts])
-  const making = useMemo(createMaking, [doc])
   const language = host.init.locale.toLowerCase().startsWith('zh') ? 'zh' : 'en'
   useEffect(() => () => pictures?.dispose(), [pictures])
   const assets = useAssets(host, doc, String(useSettled(change, 400)), () => {
@@ -100,7 +98,7 @@ export function App({ host, phrase }: { host: HostConnection; phrase: Phrases })
     } satisfies Partial<OpenDesign>
   }, [])
 
-  const openDesign = useMemo<OpenDesign | null>(() => (design && doc && views && pictures ? { design, doc, change, views, pictures, assets, host, drafts, making, view, ...calls, readOnly, morePages, t, language, phrase } : null), [assets, calls, change, design, doc, drafts, host, language, making, morePages, phrase, pictures, readOnly, t, view, views])
+  const openDesign = useMemo<OpenDesign | null>(() => (design && doc && views && pictures ? { design, doc, change, views, pictures, assets, drafts, view, ...calls, readOnly, morePages, t, language, phrase } : null), [assets, calls, change, design, doc, drafts, language, morePages, phrase, pictures, readOnly, t, view, views])
   const latest = useRef(openDesign)
   latest.current = openDesign
 

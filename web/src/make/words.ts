@@ -26,30 +26,8 @@ const COUNTS: ReadonlySet<string> = new Set(Object.values(names.count))
 
 const ROLES = new Map(Object.values(ROLE_NAMES).flatMap((names) => Object.entries(names).map(([role, name]) => [name, role as Role])))
 
-/** The most of each that is taken: more would not be read, and would not fit. */
-export const MOST = { title: 60, kicker: 40, subtitle: 120, detail: 80, action: 30, figure: 12, brand: 40, details: 6 } as const
-
-const cut = (value: unknown, most: number): string | undefined => {
-  if (typeof value !== 'string' && typeof value !== 'number') return undefined
-  const text = String(value).replace(/\r\n?/g, '\n').replace(/[\u0000-\u0009\u000b-\u001f]/g, ' ').trim()
-  return text ? [...text].slice(0, most).join('') : undefined
-}
-
-/** Words from outside, such as a model's answer: what is no text is left out, what is too long is cut. `null` without a title. */
-export function wordsOf(told: unknown): Words | null {
-  if (typeof told !== 'object' || told === null) return null
-  const from = told as Record<string, unknown>
-  const title = cut(from.title, MOST.title)
-  if (!title) return null
-  const details = (Array.isArray(from.details) ? from.details : []).flatMap((one) => cut(one, MOST.detail)?.replace(/\n/g, ' ') ?? []).slice(0, MOST.details)
-  const words: Words = { title }
-  for (const role of ['kicker', 'subtitle', 'action', 'figure', 'brand'] as const) {
-    const text = cut(from[role], MOST[role])
-    if (text) words[role] = role === 'subtitle' ? text : text.replace(/\n/g, ' ')
-  }
-  if (details.length) words.details = details
-  return words
-}
+/** The most facts that are taken: more would not be read, and would not fit. */
+const MOST_DETAILS = 6
 
 /** The words of a page that was arranged here, by what its texts are called; those of any other page, by how large they are. */
 export function wordsOnPage(texts: readonly { name: string; text: string; fontSize: number }[]): Words | null {
@@ -65,11 +43,11 @@ export function wordsOnPage(texts: readonly { name: string; text: string; fontSi
       if (text) words[role] = text
     }
     const details = [...byRole('detail'), ...said.filter(({ name }) => !ROLES.has(name.replace(/ \d+$/, ''))).map(({ text }) => text)]
-    if (details.length) words.details = details.slice(0, MOST.details)
+    if (details.length) words.details = details.slice(0, MOST_DETAILS)
     return words
   }
   const [largest, next, ...rest] = [...said].sort((one, other) => other.fontSize - one.fontSize)
   if (!largest) return null
   const inOrder = said.filter((one) => rest.includes(one)).map(({ text }) => text)
-  return { title: largest.text, ...(next ? { subtitle: next.text } : {}), ...(inOrder.length ? { details: inOrder.slice(0, MOST.details) } : {}) }
+  return { title: largest.text, ...(next ? { subtitle: next.text } : {}), ...(inOrder.length ? { details: inOrder.slice(0, MOST_DETAILS) } : {}) }
 }

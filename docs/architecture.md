@@ -89,8 +89,8 @@ for what is chosen.
 |---|---|
 | `design/` | The design as it is read, its pages as they are drawn, parts of a text |
 | `canvas/` | The pages, what the hand does on them, words written in place |
-| `make/` | From words to a finished page: which designs are offered, and what a model is asked |
-| `panels/` | The start, the side panel (AI, designs, style, text, elements, pictures, layers), looks, the brand, pages and sizes |
+| `make/` | From words to a finished page: which designs are offered |
+| `panels/` | The start, the side panel (designs, style, text, elements, pictures, layers), looks, the brand, pages and sizes |
 | `pictures/` | The files of pictures, between the engine and the host |
 | `view/` | What is shown and chosen, and what is done with it |
 
@@ -118,11 +118,9 @@ it goes on in the next line; `text.set` with `fit` sets other words, or larger l
 
 - **Every card is a real page.** A second engine that nobody sees composes each one, so what is picked is what
   comes. A card drawn before its font was there is drawn again.
-- **A model writes words and picks names.** It is asked for the words of four designs and an arrangement and a look
-  for each out of those that exist. It places nothing, so what it answers has margins, sizes and contrast that
-  hold; an answer that does not fit is left out. A picture is asked for only when the person wants one, and goes into an
-  arrangement that shows it. The model is asked through the host's `generate`, and without one the AI
-  tab is not shown.
+- **AI is the agent's.** The editor asks no model itself, so there is one place to ask. An agent writes the words and
+  picks an arrangement and a look by name. It places nothing, so what it makes has margins, sizes and contrast that
+  hold, and `arrangement.list` tells it how much each has room for.
 - **Nobody's work is written over.** A design takes the place of the page only while the page is empty or as it was
   put there. Otherwise it goes on a new page.
 - **Other colors keep the words readable:** the five brand colors change, and each is made darker or lighter until

@@ -4,12 +4,10 @@ import marks from '../../../crates/engine/model/data/marks.json'
 /** Each part has a color of the look; `hole` is the color of what is behind the mark. */
 export type MarkPaint = 'main' | 'accent' | 'hole'
 export type MarkPart = { d: string; paint: MarkPaint; turn?: number }
-/** `about`: words a person or a model finds it by. */
+/** `about`: words it is found by. */
 export type Mark = { id: string; name: { en: string; zh: string }; about: { en: string; zh: string }; parts: readonly MarkPart[] }
 
 export const MARKS = marks as readonly Mark[]
-
-export const markOf = (id: unknown): Mark | undefined => MARKS.find((one) => one.id === id)
 
 /** The marks for what a person says a name is about, the fitting ones first. */
 export function marksFor(said: string): readonly Mark[] {

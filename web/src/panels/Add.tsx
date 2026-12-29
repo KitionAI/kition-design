@@ -1,14 +1,11 @@
 /** What can be put on the page: words, elements and pictures. One press puts it in the middle. */
-import { useState } from 'react'
-import { Button, KitElement, PanelSection, Textarea } from '@kition/base/editor'
-import { FileInputIcon, ImagePlusIcon, SparklesIcon } from '@kition/tessera/icons/react'
-import { askForPicture, canAsk, type Refusal } from '../make/ask'
+import { Button, KitElement, PanelSection } from '@kition/base/editor'
+import { FileInputIcon, ImagePlusIcon } from '@kition/tessera/icons/react'
 import { MARKS } from '../make/marks'
 import { useDesign } from '../openDesign'
 import { railTools } from '../tools'
 import { activePage, addMark, addPictures, addSample, drawThere, importPages, type Sample } from '../view/add'
 import type { Tool } from '../view/view'
-import { RefusalNote } from './Make'
 import { useImportFile, usePictureFiles } from './usePictureFiles'
 
 const SAMPLES: readonly Sample[] = ['title', 'subtitle', 'body']
@@ -72,21 +69,8 @@ export function AddThings() {
 
 export function AddPictures() {
   const openDesign = useDesign()
-  const { assets, host, t } = openDesign
+  const { assets, t } = openDesign
   const [ask, askImport] = [usePictureFiles(), useImportFile()]
-  const [wish, setWish] = useState('')
-  const [busy, setBusy] = useState(false)
-  const [refusal, setRefusal] = useState<Refusal | null>(null)
-  const draw = async () => {
-    const page = activePage(openDesign)
-    if (!page || !wish.trim() || busy) return
-    setBusy(true)
-    setRefusal(null)
-    const drawn = await askForPicture(host, wish.trim(), page.size)
-    if (drawn.ok) await addPictures(openDesign, assets, [{ name: wish.trim().slice(0, 40), bytes: drawn.value.bytes }])
-    else setRefusal(drawn)
-    setBusy(false)
-  }
   return (
     <div className="design-pictures">
       <Button variant="secondary" onClick={() => void ask(true).then((files) => (files.length ? addPictures(openDesign, assets, files) : undefined))} data-testid="design-pictures-add">
@@ -96,16 +80,6 @@ export function AddPictures() {
         <FileInputIcon size={16} /> {t('pictures.import')}
       </Button>
       <p className="design-note">{t('pictures.hint')}</p>
-      {canAsk(host) ? (
-        <section className="design-make" aria-label={t('pictures.draw')}>
-          <h3 className="design-heading">{t('pictures.draw')}</h3>
-          <Textarea aria-label={t('pictures.draw')} placeholder={t('pictures.draw.example')} value={wish} rows={3} maxLength={2000} onChange={(event) => setWish(event.target.value)} data-testid="design-draw-text" />
-          <Button variant="primary" size="sm" disabled={!wish.trim()} loading={busy} onClick={() => void draw()} data-testid="design-draw-go">
-            {busy ? null : <SparklesIcon size={14} />} {t(busy ? 'ai.drawing' : 'pictures.draw.go')}
-          </Button>
-          {refusal ? <RefusalNote refusal={refusal} /> : null}
-        </section>
-      ) : null}
     </div>
   )
 }

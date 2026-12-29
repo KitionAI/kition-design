@@ -2,9 +2,9 @@ format: 1
 id: design.editor.make/by-hand
 feature: design.editor.make
 intent: >-
-  A sentence becomes four finished designs to pick from, a ready design goes on the page, a name
-  becomes a logo, and arrangement and colors change without the words; each is one step to undo,
-  and a page with a person's own work is not written over.
+  A ready design goes on the page, a name becomes a logo, and arrangement and colors change without
+  the words, by hand or by an agent; a page with a person's own work is not written over. The editor
+  asks no model itself, also where the host has one: that is the agent's.
 layer: gate
 dimension: function
 source:

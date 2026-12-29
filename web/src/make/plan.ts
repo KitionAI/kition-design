@@ -22,11 +22,8 @@ export type Plan = {
   picture?: Picture
 }
 
-/** Colors of a look's own, as a command takes them. */
-export const ownColors = ({ colors }: Look) => Object.fromEntries(Object.entries(colors).map(([paint, rgb]) => [paint, { rgb }]))
-
 /** What makes `plan` the page `page`, in place of all that is on it. */
 export const composing = ({ arrangement, look, keeps, words, mark, picture }: Plan, page: string, language: 'en' | 'zh'): Step => ({
   command: 'page.compose',
-  params: { id: page, arrangement, look: look.id, ...(look.own ? { colors: ownColors(look) } : {}), words, ...(mark ? { mark } : {}), recolor: !keeps, language, ...picture },
+  params: { id: page, arrangement, look: look.id, words, ...(mark ? { mark } : {}), recolor: !keeps, language, ...picture },
 })

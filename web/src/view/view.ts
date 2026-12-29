@@ -11,7 +11,7 @@ export type Tool = 'select' | 'hand' | 'text' | 'frame' | 'code' | `shape.${Shap
 export type Sizes = { kind: 'adapt'; page: string } | { kind: 'insert' }
 
 /** The panels on the left, one at a time. */
-export const SIDES = ['ai', 'ready', 'style', 'words', 'things', 'pictures', 'layers'] as const
+export const SIDES = ['ready', 'style', 'words', 'things', 'pictures', 'layers'] as const
 export type Side = (typeof SIDES)[number]
 
 export type View = {

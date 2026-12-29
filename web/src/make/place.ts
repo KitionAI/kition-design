@@ -6,7 +6,7 @@ import { activePage } from '../view/add'
 import { sizeOfPlan } from './drafts'
 import { arrangementOf, kindOf, type Kind } from './kinds'
 import { LOOKS, PAINTS, paintsOf, type Look } from './looks'
-import { composing, ownColors, type Brand, type Picture, type Plan } from './plan'
+import { composing, type Brand, type Picture, type Plan } from './plan'
 import { wordsOnPage, type Words } from './words'
 
 export type Language = 'en' | 'zh'
@@ -48,12 +48,12 @@ async function seenOn({ query }: OpenDesign, page: string): Promise<Seen> {
 
 /**
  * Puts `plan` on a page in place of all that is on it, or on a new page. Its page; `null` when the design refused.
- * The other pages keep their colors, and lend them to this one, unless it `recolors` the design.
+ * The other pages keep their colors, and lend them to this one.
  */
-export async function putPlan(openDesign: OpenDesign, given: Plan, on: Page | null, language: Language, name: string, recolors = false): Promise<string | null> {
+export async function putPlan(openDesign: OpenDesign, given: Plan, on: Page | null, language: Language, name: string): Promise<string | null> {
   const { design, view, steps: run } = openDesign
   const own = on !== null && on.layers.length > 0 && !(await isAsPut(openDesign, on))
-  const plan = recolors ? given : keeping(given, boundColors(openDesign, on))
+  const plan = keeping(given, boundColors(openDesign, on))
   const size = sizeOfPlan(plan)
   const steps: Step[] = []
   if (!on) {
@@ -78,9 +78,9 @@ const saidBy = (texts: readonly Detail[]): Words | null => wordsOnPage(texts.map
 
 export type Read = { words: Words; kind: Kind; picture?: Picture; texts: readonly Detail[] }
 
-/** What a page says, to arrange it another way; `null` when it says nothing. `as` may change its texts first. */
-export async function readPage(openDesign: OpenDesign, page: Page, as: (texts: readonly Detail[]) => readonly Detail[] = (texts) => texts): Promise<Read | null> {
-  const texts = as(await textsOf(openDesign.query, page))
+/** What a page says, to arrange it another way; `null` when it says nothing. */
+export async function readPage(openDesign: OpenDesign, page: Page): Promise<Read | null> {
+  const texts = await textsOf(openDesign.query, page)
   const now = saidBy(texts)
   if (!now) return null
   const put = putsOf(openDesign).get(page.id)
@@ -128,7 +128,7 @@ export function lookNow({ design }: OpenDesign, texts: readonly Detail[]): Look 
 }
 
 /** What gives a page the colors of a look, and with it every page that has the brand colors. */
-export const wearing = ({ id }: Page, look: Look, language: Language): Step => ({ command: 'page.recolor', params: { id, ...(look.own ? { colors: ownColors(look) } : { look: look.id }), language } })
+export const wearing = ({ id }: Page, look: Look, language: Language): Step => ({ command: 'page.recolor', params: { id, look: look.id, language } })
 
 /** The size a design of `plan` has here: the page's own where its arrangement is made for such pages. */
 export function sizedFor(plan: Plan, page: Page | null | undefined): Plan {

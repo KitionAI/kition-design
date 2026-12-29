@@ -35,8 +35,7 @@ export const picture = (page, width, height, colour) =>
 
 /**
  * Runs `test` on the open editor in the browser the command line names, and ends the process with what it
- * found. `design` is a file to open in place of the sample; with `generate` the host has a model, which answers
- * what the test scripts (`window.devHost.scriptGenerate`).
+ * found. `design` is a file to open in place of the sample; with `generate` the host has a model.
  */
 export async function withEditor(test, { locale = 'en-US', design, generate = false } = {}) {
   const which = process.argv[2] === 'webkit' ? 'webkit' : 'chromium'

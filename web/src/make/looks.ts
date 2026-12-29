@@ -13,22 +13,11 @@ export type Face = { fontFamily: string; fontWeight: number }
 /** `wide` is for Chinese, the other for Latin letters. */
 export type Faces = { display: { latin: Face; wide: Face }; text: { latin: Face; wide: Face } }
 
-/** `own`: with colors no look has. */
-export type Look = { id: string; name: { en: string; zh: string }; about: string; colors: Colors; faces: Faces; own?: true }
+export type Look = { id: string; name: { en: string; zh: string }; about: string; colors: Colors; faces: Faces }
 
 export const LOOKS: readonly Look[] = looks
 
 export const lookOf = (id: unknown): Look | undefined => LOOKS.find((one) => one.id === id)
-
-const isColor = (value: unknown): value is string => typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value)
-
-/** A look with colors of its own, from a model's answer; `null` when they are no colors. The engine makes them readable. */
-export function lookWith(base: Look, told: unknown): Look | null {
-  if (typeof told !== 'object' || told === null) return null
-  const { paper, ink, main, accent, soft } = told as Record<string, unknown>
-  if (!isColor(paper) || !isColor(ink) || !isColor(main) || !isColor(accent)) return null
-  return { ...base, own: true, colors: { paper, ink, main, accent, ...(isColor(soft) ? { soft } : {}) } }
-}
 
 const isWide = (text: string): boolean => /[\u2e80-\u9fff\uac00-\ud7af\uf900-\ufaff\uff00-\uff60]/.test(text)
 export const displayFor = ({ faces }: Look, text: string): Face => (isWide(text) ? faces.display.wide : faces.display.latin)

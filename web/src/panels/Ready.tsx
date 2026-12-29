@@ -2,14 +2,13 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Button, TextInput } from '@kition/base/editor'
 import type { Plan } from '../make/plan'
-import { arrangementOf, type Kind } from '../make/kinds'
+import { arrangementOf, KINDS, type Kind } from '../make/kinds'
 import { boundColors, keeping, sizedFor } from '../make/place'
 import { ready } from '../make/ready'
 import { variations } from '../make/vary'
 import { useDesign, useView } from '../openDesign'
 import { activePage } from '../view/add'
 import { DraftCard } from './DraftCard'
-import { KindChips } from './Make'
 
 /** A value once the hand rests. */
 function useRested(value: string): string {
@@ -69,9 +68,9 @@ export function LogoMaker({ onPick, fresh }: { onPick: (plan: Plan) => void; fre
 }
 
 /** `fresh`: the design has nothing in it, so each is shown at its own size and in its own colors. */
-export function ReadyDesigns({ onPick, onKind, fresh = false }: { onPick: (plan: Plan) => void; onKind?: (kind: Kind) => void; fresh?: boolean }) {
+export function ReadyDesigns({ onPick, fresh = false }: { onPick: (plan: Plan) => void; fresh?: boolean }) {
   const openDesign = useDesign()
-  const { design, language } = openDesign
+  const { design, language, t } = openDesign
   const [kind, setKind] = useState<Kind>('poster')
   const page = useView((now) => now.page)
   const plans = useMemo(() => {
@@ -81,14 +80,13 @@ export function ReadyDesigns({ onPick, onKind, fresh = false }: { onPick: (plan:
   }, [design, fresh, kind, language, page])
   return (
     <>
-      <KindChips
-        value={kind}
-        onChange={(next) => {
-          setKind(next)
-          onKind?.(next)
-        }}
-        testId="design-ready-kind"
-      />
+      <div className="design-chips" role="group">
+        {KINDS.map((one) => (
+          <button key={one} type="button" className="design-chip" aria-pressed={kind === one} onClick={() => setKind(one)} data-testid={`design-ready-kind-${one}`}>
+            {t(`kind.${one}`)}
+          </button>
+        ))}
+      </div>
       {kind === 'logo' ? (
         <LogoMaker onPick={onPick} fresh={fresh} />
       ) : (

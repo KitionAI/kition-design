@@ -74,7 +74,7 @@ cd web && pnpm install
 pnpm engine                  # the engine as WebAssembly into public/engine, and the fonts
 pnpm dev                     # dev.html opens public/sample/Sample.kdesign
 pnpm test:open               # tests/open.mjs in Chromium and WebKit (proxy variables unset)
-pnpm test:make               # tests/make.mjs: from a sentence, a ready design or a name to a page
+pnpm test:make               # tests/make.mjs: from a ready design or a name to a page
 pnpm test:canvas             # tests/canvas.mjs: layers by hand
 pnpm test:text               # tests/text.mjs: words written on the page
 pnpm test:panels             # tests/panels.mjs: looks, layers, the brand and the page
@@ -86,7 +86,7 @@ The `test:*` scripts need the browsers once: `pnpm exec playwright install chrom
 
 After a change in `crates/engine/model/src/compose` or its `data`, build the engine and look at what it makes: `node tests/look.mjs <folder>` draws every ready design
 into a folder, `node tests/look.mjs <folder> far` each arrangement in sizes far from its own, and both print what
-`design_check` finds. The development host answers for a model with `dev.html?generate=1`.
+`design_check` finds.
 
 `pnpm install` installs the published `@kition/base` and `@kition/tessera`. To work against local
 checkouts instead, run `KITION_LINK=1 pnpm install`: `web/.pnpmfile.cjs` then links both from the

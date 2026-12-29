@@ -193,11 +193,11 @@ features:
     cases: [design.editor.open/sample, design.editor.open/told-changes]
     since: "2026-12-27"
   - id: design.editor.make
-    title: "A sentence, a ready design or a name becomes a finished page that can be changed"
-    dimension: [function, ai]
+    title: "A ready design or a name becomes a finished page that can be changed"
+    dimension: [function]
     priority: P0
     status: has
-    paths: ["web/src/make/**", "web/src/panels/Make.tsx", "web/src/panels/Ready.tsx", "web/src/panels/Style.tsx", "web/src/panels/Start.tsx"]
+    paths: ["web/src/make/**", "web/src/panels/Ready.tsx", "web/src/panels/Style.tsx", "web/src/panels/Start.tsx"]
     cases: [design.editor.make/by-hand]
     since: "2026-12-28"
   - id: design.editor.canvas

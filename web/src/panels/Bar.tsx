@@ -1,18 +1,15 @@
 /** The bar over the page: the few settings people change most, of what is chosen; all others are a press away. */
 import { useState } from 'react'
-import { Button, IconButton, Popover, PopoverContent, PopoverTrigger, Segmented, Spinner } from '@kition/base/editor'
+import { Button, IconButton, Segmented } from '@kition/base/editor'
 import { ComboInput } from '@kition/tessera/ui'
-import { BoldIcon, CopyIcon, MinusIcon, PlusIcon, ReplaceIcon, ScalingIcon, SlidersHorizontalIcon, SparklesIcon, TextAlignCenterIcon, TextAlignEndIcon, TextAlignStartIcon, TrashIcon } from '@kition/tessera/icons/react'
+import { BoldIcon, CopyIcon, MinusIcon, PlusIcon, ReplaceIcon, ScalingIcon, SlidersHorizontalIcon, TextAlignCenterIcon, TextAlignEndIcon, TextAlignStartIcon, TrashIcon } from '@kition/tessera/icons/react'
 import { useDetails, type Detail } from '../design/details'
 import { laidOutBy, sizeName, type Layer, type Page } from '../design/model'
-import { askToRewrite, canAsk, REWRITES, type Refusal, type Rewrite } from '../make/ask'
-import { readPage } from '../make/place'
 import { useDesign, useHand, useView } from '../openDesign'
 import { deleteChosen, duplicateChosen } from '../view/actions'
 import { activePage, replacePicture } from '../view/add'
 import { alike, differ, NumberOf } from './fields'
 import { useLetters } from './letters'
-import { RefusalNote } from './Make'
 import { PaintField, type Picked } from './PaintField'
 import { usePictureFiles } from './usePictureFiles'
 
@@ -119,7 +116,7 @@ function LayerBar({ details }: { details: readonly Detail[] }) {
 }
 
 function TextBar({ details }: { details: readonly Detail[] }) {
-  const { host, t } = useDesign()
+  const { t } = useDesign()
   const hand = useHand()
   const { fonts, seen, give, pick, family, weight, color, swatch } = useLetters(details)
   const size = alike(details, seen('fontSize'))
@@ -127,7 +124,6 @@ function TextBar({ details }: { details: readonly Detail[] }) {
   const heavy = fonts.find(({ fontFamily }) => fontFamily === family)?.weights
   const canBold = !heavy?.length || heavy.some(({ to }) => to >= 600)
   const step = (by: number) => size && give({ fontSize: Math.max(1, Math.round(size * by)) }, true)
-  const [one] = details
   return (
     <>
       <ComboInput
@@ -159,69 +155,6 @@ function TextBar({ details }: { details: readonly Detail[] }) {
         onChange={(align) => hand.change(details.map(({ id }) => ({ command: 'text.set', params: { id, align } })), true)}
         testId="design-bar-align"
       />
-      {one && details.length === 1 && canAsk(host) ? <Rewriting detail={one} /> : null}
     </>
-  )
-}
-
-/** Other words for a text from the person's model: they pick one of three, or none. */
-function Rewriting({ detail }: { detail: Detail }) {
-  const openDesign = useDesign()
-  const { host, run, t } = openDesign
-  const [open, setOpen] = useState(false)
-  const [busy, setBusy] = useState<Rewrite | null>(null)
-  const [options, setOptions] = useState<readonly string[]>([])
-  const [refusal, setRefusal] = useState<Refusal | null>(null)
-  const text = detail.text ?? detail.drawn.text ?? ''
-  const ask = async (how: Rewrite) => {
-    if (busy) return
-    setBusy(how)
-    setOptions([])
-    setRefusal(null)
-    const page = activePage(openDesign)
-    const around = page ? ((await readPage(openDesign, page))?.texts ?? []).filter(({ id }) => id !== detail.id).map(({ text: other, drawn }) => other ?? drawn.text ?? '').join('\n') : ''
-    const answer = await askToRewrite(host, how, text, around)
-    if (answer.ok) setOptions(answer.value)
-    else setRefusal(answer)
-    setBusy(null)
-  }
-  return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        <Button size="sm" variant="ghost" data-testid="design-rewrite">
-          <SparklesIcon size={14} /> {t('bar.rewrite')}
-        </Button>
-      </PopoverTrigger>
-      <PopoverContent className="design-rewrite" align="start" data-testid="design-rewrite-menu">
-        <div className="design-chips">
-          {REWRITES.map((how) => (
-            <button key={how} type="button" className="design-chip" aria-pressed={busy === how} disabled={busy !== null || !text.trim()} onClick={() => void ask(how)} data-testid={`design-rewrite-${how}`}>
-              {t(`rewrite.${how}`)}
-            </button>
-          ))}
-        </div>
-        {busy ? (
-          <p className="design-note">
-            <Spinner size={14} /> {t('rewrite.busy')}
-          </p>
-        ) : null}
-        {options.map((option) => (
-          <button
-            key={option}
-            type="button"
-            className="design-option"
-            onClick={() => {
-              setOpen(false)
-              setOptions([])
-              void run('text.set', { id: detail.id, text: option, fit: true, ...(detail.ranges?.length ? { ranges: null } : {}) })
-            }}
-            data-testid="design-rewrite-option"
-          >
-            {option}
-          </button>
-        ))}
-        {refusal ? <RefusalNote refusal={refusal} /> : null}
-      </PopoverContent>
-    </Popover>
   )
 }

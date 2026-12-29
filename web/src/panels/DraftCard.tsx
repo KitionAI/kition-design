@@ -18,7 +18,7 @@ function useSeen(): [React.RefObject<HTMLButtonElement | null>, boolean] {
   return [element, seen]
 }
 
-export function DraftCard({ plan, name, chosen = false, disabled = false, onPick, testId }: { plan: Plan; name: string; chosen?: boolean; disabled?: boolean; onPick: (plan: Plan) => void; testId: string }) {
+export function DraftCard({ plan, name, disabled = false, onPick, testId }: { plan: Plan; name: string; disabled?: boolean; onPick: (plan: Plan) => void; testId: string }) {
   const { drafts, language } = useDesign()
   const [element, seen] = useSeen()
   const key = useMemo(() => keyOf(plan, language), [language, plan])
@@ -32,7 +32,7 @@ export function DraftCard({ plan, name, chosen = false, disabled = false, onPick
   // One that could not be drawn is not offered.
   if (url === null) return null
   return (
-    <button ref={element} type="button" className="design-draft" aria-label={name} title={name} aria-pressed={chosen} disabled={disabled} data-drawn={url !== undefined} onClick={() => onPick(plan)} data-testid={testId} style={{ aspectRatio: `${width} / ${height}` }}>
+    <button ref={element} type="button" className="design-draft" aria-label={name} title={name} disabled={disabled} data-drawn={url !== undefined} onClick={() => onPick(plan)} data-testid={testId} style={{ aspectRatio: `${width} / ${height}` }}>
       {url ? <img src={url} alt="" draggable={false} /> : <Spinner size={16} />}
     </button>
   )

@@ -13,7 +13,7 @@ export type Arrangement = {
   id: string
   name: { en: string; zh: string }
   kinds: readonly Kind[]
-  /** What it is good for, as a model is told. */
+  /** What it is good for, as an agent is told. */
   about: string
   /** What it cannot do without. */
   needs?: 'picture' | 'figure' | 'details' | 'sentence'

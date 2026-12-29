@@ -1,18 +1,12 @@
-// A finished design without drawing one, by hand: node tests/make.mjs [chromium|webkit]. The model (scripted here)
-// writes the words of a sentence and changes a page; a ready design and a logo are picked; the look and the
-// arrangement change under the same words; and words are taken hold of where they are.
+// A finished design without drawing one, by hand: node tests/make.mjs [chromium|webkit]. A ready design and a logo
+// are picked; an agent makes and changes the page with the commands the panels use; the look and the arrangement
+// change under the same words; and words are taken hold of where they are.
 import { newDesign, withEditor } from './editor.mjs'
 
-const SAID = {
-  kind: 'poster',
-  words: { title: 'Read a\nThick Book', kicker: 'Corner Books', subtitle: 'Bring the one you are in', details: ['Saturday 15:00', 'Second floor'], action: 'Come by' },
-  // One of them is made up: it is passed over, and another takes its place.
-  picks: [{ arrangement: 'arch', look: 'plum' }, { arrangement: 'nonsense', look: 'plum' }, { arrangement: 'loud', look: 'signal' }],
-}
+const WORDS = { title: 'Read a\nThick Book', kicker: 'Corner Books', subtitle: 'Bring the one you are in', details: ['Saturday 15:00', 'Second floor'], action: 'Come by' }
 
 await withEditor(
-  async ({ page, kit, canvas, inspect, every, at, says, step, undo, shot }) => {
-    const answers = (...all) => page.evaluate((list) => window.devHost.scriptGenerate(...list), all)
+  async ({ page, kit, canvas, agent, inspect, every, at, says, step, undo, shot }) => {
     const texts = async (on = 0) => every((await inspect()).pages[on]?.layers ?? []).flatMap(({ text }) => (text ? [text] : []))
     const pages = async () => (await inspect()).pages.length
     const colors = async () => (await inspect()).swatches.map(({ color }) => color.rgb)
@@ -21,61 +15,58 @@ await withEditor(
       if ((await button.getAttribute('aria-pressed')) !== 'true') await button.click()
     }
     const card = (testId, nth) => kit.locator(`[data-testid="${testId}"][data-drawn="true"]`).nth(nth)
+    const ready = (name) => kit.locator(`[data-testid="design-ready"][aria-label="${name}"]`)
+    const flat = (all) => all.map((text) => text.replace(/\s+/g, ' ')).toSorted()
 
-    // A sentence becomes four designs; nothing is on the page before one is picked.
+    // The host has a model, and still the editor has no AI of its own: that is the agent's.
+    const asks = () => kit.locator('[data-testid^="design-ai"], [data-testid="design-tab-ai"], [data-testid^="design-draw-"], [data-testid^="design-rewrite"]').count()
     await kit.getByTestId('design-start').waitFor()
-    await answers({ text: `Here you are:\n\`\`\`json\n${JSON.stringify(SAID)}\n\`\`\`` })
-    await kit.getByTestId('design-ai-text').fill('A poster for our book club, Saturday at 3 pm, Corner Books')
-    await kit.getByTestId('design-ai-go').click()
-    await says('a sentence becomes four designs', () => kit.locator('[data-testid="design-ai-draft"][data-drawn="true"]').count(), 4)
-    step('the page is still empty', !(await inspect()).pages[0].layers?.length)
-    await shot('ai')
-    await card('design-ai-draft', 0).click()
-    await says('the one that is picked is on the page', async () => (await texts()).toSorted(), ['Bring the one you are in', 'Come by', 'Corner Books', 'Read a\nThick Book', 'Saturday 15:00', 'Second floor'])
-    await card('design-ai-draft', 1).click()
-    await says('another one takes its place', async () => [await pages(), (await texts()).includes('Read a\nThick Book')], [1, true])
+    await says('the start asks no model', asks, 0)
 
-    // The page is changed by a sentence, as one step.
+    // A ready design is picked; nothing is on the page before.
+    await card('design-ready', 3).waitFor()
+    step('the page is still empty', !(await inspect()).pages[0].layers?.length)
+    await shot('ready')
+    await ready('Tie a bunch of spring').click()
+    await says('the one that is picked is on the page', async () => flat(await texts()), ['Book a seat', 'Flower class', 'One afternoon, one bouquet of your own', 'Saturday 15 March, 14:00', 'The Glasshouse, 12 seats', 'Tie a bunch of spring'])
+    await tab('ready')
+    await ready('One thick book, slowly').click()
+    await says('another one takes its place', async () => [await pages(), flat(await texts()).includes('One thick book, slowly')], [1, true])
+    await tab('pictures')
+    await says('pictures are added, not asked for', async () => [await kit.getByTestId('design-pictures-add').count(), await asks()], [1, 0])
+
+    // An agent makes the page and changes it, and the editor shows it.
+    const { id } = (await inspect()).pages[0]
+    const compose = (more = {}) => agent([{ command: 'page.compose', params: { id, arrangement: 'loud', look: 'signal', words: WORDS, recolor: true, language: 'en', ...more } }])
+    await compose()
+    await says('an agent makes the page', async () => (await texts()).includes(WORDS.title), true)
     const [before, wore] = [await texts(), await colors()]
-    await answers({ text: JSON.stringify({ texts: [{ id: 't2', text: 'Read On' }], look: 'night' }) })
-    await kit.getByText('Change this page').click()
-    const change = async (wish) => {
-      await kit.getByTestId('design-ai-text').fill(wish)
-      await kit.getByTestId('design-ai-text').press('Enter')
-    }
-    await change('A shorter title, darker colors')
-    await says('a sentence changes the page', async () => [(await texts()).includes('Read On'), (await colors()).join() !== wore.join()], [true, true])
-    await canvas.focus()
-    await undo()
-    await says('in one step', async () => [await texts(), await colors()], [before, wore])
+    const heading = async () => every((await inspect()).pages[0].layers).filter(({ name }) => name === 'Title')[0]
+    await agent([
+      { command: 'text.set', params: { id: (await heading()).id, text: 'Read On', fit: true } },
+      { command: 'page.recolor', params: { id, look: 'night', language: 'en' } },
+    ])
+    await says('other words and colors', async () => [(await texts()).includes('Read On'), (await colors()).join() !== wore.join()], [true, true])
     // Colors no look has, with the words as they are, and arranged another way too.
     const blue = { paper: '#EAF3FB', ink: '#0E2A47', main: '#1565C0', accent: '#4FA3E0', soft: '#CFE3F5' }
-    await answers({ text: JSON.stringify({ colors: blue }) }, { text: JSON.stringify({ colors: blue, arrangement: 'bands' }) })
-    for (const wish of ['All in blue', 'In blue, and laid out another way']) {
-      await change(wish)
-      await says(`${wish}: its colors`, async () => [(await colors())[0], (await colors())[2]], [blue.paper, blue.main])
-      await canvas.focus()
-      await undo()
-      await says(`${wish}: one step`, async () => [await texts(), await colors()], [before, wore])
-    }
+    const own = Object.fromEntries(Object.entries(blue).map(([paint, rgb]) => [paint, { rgb }]))
+    const wears = async () => [(await colors())[0], (await colors())[2]]
+    await compose()
+    await agent([{ command: 'page.recolor', params: { id, colors: own, language: 'en' } }])
+    await says('all in blue: its colors, and the same words', async () => [await wears(), await texts()], [[blue.paper, blue.main], before])
+    await compose({ arrangement: 'bands', colors: own })
+    await says('in blue, and laid out another way: its colors', wears, [blue.paper, blue.main])
     // Larger letters stay on the page.
-    const heading = async () => every((await inspect()).pages[0].layers).filter(({ name }) => name === 'Title')[0]
-    const size = (await heading()).fontSize
-    await answers({ text: JSON.stringify({ sizes: [{ id: 't2', by: 1.8 }] }) })
-    await change('A much larger title')
+    await compose()
+    await says('it is as before', async () => [await texts(), await colors()], [before, wore])
+    const { id: titled, fontSize: size } = await heading()
+    await agent([{ command: 'text.set', params: { id: titled, fontSize: Math.round(size * 1.8), fit: true } }])
     await says('the title is larger', async () => (await heading()).fontSize > size, true)
     step('and on the page', (await heading()).frame.width <= 1080 && !(await inspect()).pages[0].layers.some(({ frame }) => frame.x + frame.width > 1081 && frame.x > 0))
-    await canvas.focus()
-    await undo()
-    await says('it is as before', async () => [await texts(), (await heading()).fontSize], [before, size])
-    // The answers that no design can be made of.
-    await answers({ refuse: 'quota' }, { text: 'I would rather talk about books.' }, { text: '{"options":["Bring a book","Bring what you read","Come and read"]}' })
-    await change('Again')
-    await says('without credits it says so', () => kit.getByTestId('design-ai-refusal').innerText(), 'There are no AI credits left')
-    await change('And again')
-    await says('an answer that is none changes nothing', async () => [await kit.getByTestId('design-ai-refusal').innerText(), await texts()], ['The answer could not be used. Try once more.', before])
+    await compose()
+    await says('and as before again', async () => [await texts(), (await heading()).fontSize], [before, size])
 
-    // A press on words means the words, not the column they are set in; other ones are offered for them.
+    // A press on words means the words, not the column they are set in.
     const where = async (text) => {
       const { id } = every((await inspect()).pages[0].layers).find((one) => one.text === text)
       return canvas.evaluate((stage, name) => {
@@ -92,10 +83,7 @@ await withEditor(
     const marked = () => kit.locator('.design-marks [data-chosen]').evaluateAll((all) => all.map((mark) => mark.dataset.chosen))
     const subtitle = await press('Bring the one you are in')
     await says('a press chooses the words themselves', marked, [subtitle])
-    await kit.getByTestId('design-rewrite').click()
-    await kit.getByTestId('design-rewrite-other').click()
-    await kit.getByTestId('design-rewrite-option').first().click()
-    await says('other words are taken', async () => (await texts()).includes('Bring a book'), true)
+    await says('and the bar over them asks no model', async () => [await kit.getByTestId('design-bar-bold').count(), await asks()], [1, 0])
 
     // Dragged, they alone move, whatever they are set beside.
     const title = 'Read a\nThick Book'
