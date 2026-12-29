@@ -2,7 +2,7 @@
  * Values under the hand: a drag, a slider, a color that is being picked. Each takes the place of the one
  * before it in the design, so the whole of it is one step to undo and the page shows it as it will be.
  */
-import type { KitLiveStep } from '@kition/sdk/editor'
+import type { KitLiveStep } from '@kition/base/editor'
 
 export type Answer = Record<string, unknown>
 type Runs = (command: string, params: Record<string, unknown>, step: KitLiveStep) => Promise<Answer | null>

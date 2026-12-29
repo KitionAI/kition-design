@@ -1,6 +1,6 @@
 /** The layers of the page that is worked on, the one in front first. */
 import { useMemo, useState, type ReactNode } from 'react'
-import { ContextMenu, EyeButton, Panel } from '@kition/sdk/editor'
+import { ContextMenu, EyeButton, Panel } from '@kition/base/editor'
 import { TreeView, type ListRow } from '@kition/tessera/ui'
 import { FrameIcon, GroupIcon, ImageIcon, QrCodeIcon, SquareIcon, TypeIcon, type IconComponent } from '@kition/tessera/icons/react'
 import { besides, outermost, type Layer, type LayerKind } from '../design/model'

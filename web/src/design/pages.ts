@@ -3,7 +3,7 @@
  * the layers that look different, and where every layer lies.
  */
 import { useSyncExternalStore } from 'react'
-import type { KitEngine } from '@kition/sdk/editor'
+import type { KitEngine } from '@kition/base/editor'
 import type { Size } from './model'
 import type { Place } from '../canvas/geometry'
 

@@ -1,5 +1,5 @@
 /** New layers: a text, a shape, a frame, a QR code, a picture or a drawing, put on the page that is worked on; and pages of other files. */
-import { base64, toast } from '@kition/sdk/editor'
+import { base64, toast } from '@kition/base/editor'
 import { boxIn, tidy, type Edges, type Point } from '../canvas/geometry'
 import { pageOf, type Box, type Page } from '../design/model'
 import { typeOf } from '../pictures/pictures'

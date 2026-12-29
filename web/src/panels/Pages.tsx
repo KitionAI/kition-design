@@ -1,6 +1,6 @@
 /** The strip of pages under the canvas: each small as it is drawn, a page of another size beside the one it follows. */
 import { useState } from 'react'
-import { IconButton, MenuButton, MenuItem, MenuSeparator, RenameField } from '@kition/sdk/editor'
+import { IconButton, MenuButton, MenuItem, MenuSeparator, RenameField } from '@kition/base/editor'
 import { EllipsisIcon, LinkIcon, PlusIcon, ScalingIcon, TrashIcon } from '@kition/tessera/icons/react'
 import { PageArt } from '../canvas/PageArt'
 import { pageOf, sizeName, type Page } from '../design/model'

@@ -1,6 +1,6 @@
 /** The canvas: the pages beside each other as the engine draws them, and what the hand does there. */
 import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type PointerEvent, type ReactNode, type RefObject } from 'react'
-import { ContextMenu, isMac, type KitCanvasHandle } from '@kition/sdk/editor'
+import { ContextMenu, isMac, type KitCanvasHandle } from '@kition/base/editor'
 import { sizeName } from '../design/model'
 import type { PictureAssets } from '../pictures/assets'
 import { typeOf } from '../pictures/pictures'

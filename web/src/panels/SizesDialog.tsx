@@ -1,6 +1,6 @@
 /** Asks for sizes: one for a new page, any number for a page to be made in them too. */
 import { useState } from 'react'
-import { Button, Dialog, NumberField, toast } from '@kition/sdk/editor'
+import { Button, Dialog, NumberField, toast } from '@kition/base/editor'
 import { pageOf } from '../design/model'
 import { LEAST_SIDE, MOST_SIDE, PRESETS, type Preset } from '../design/sizes'
 import { useView, useDesign, type Step } from '../openDesign'

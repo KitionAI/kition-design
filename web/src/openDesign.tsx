@@ -1,6 +1,6 @@
 /** What every part of the editor works with: the open design, its pages as drawn, and what is chosen. */
 import { createContext, useContext, useEffect, useMemo, useRef, type ReactNode } from 'react'
-import type { KitEngine, Phrases, Strings } from '@kition/sdk/editor'
+import type { KitEngine, Phrases, Strings } from '@kition/base/editor'
 import type { Design } from './design/model'
 import type { PageViews } from './design/pages'
 import type { Pictures } from './pictures/pictures'

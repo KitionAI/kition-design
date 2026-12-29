@@ -1,6 +1,6 @@
 /** What a key does on the canvas; the engine's shortcuts are the frame's. */
 import type { KeyboardEvent } from 'react'
-import { isMac } from '@kition/sdk/editor'
+import { isMac } from '@kition/base/editor'
 import { chooseNext, chosen, deleteChosen, nudge, selectAll } from './view/actions'
 import { TOOL_KEYS } from './menus'
 import { choose, type Tool } from './view/view'

@@ -1,4 +1,4 @@
-import type { Catalog } from '@kition/sdk/editor'
+import type { Catalog } from '@kition/base/editor'
 import { PANELS } from './strings/panels'
 import { SHELL } from './strings/shell'
 import type { Words } from './strings/words'

@@ -4,7 +4,7 @@
  * of candidates opens there.
  */
 import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type KeyboardEvent, type Ref } from 'react'
-import { isMac } from '@kition/sdk/editor'
+import { isMac } from '@kition/base/editor'
 import { useDetails, type Detail } from '../design/details'
 import { usePageView } from '../design/pages'
 import { carried, charsAt, common, painted, unitsAt, type Range } from '../design/ranges'

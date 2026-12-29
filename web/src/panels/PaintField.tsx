@@ -1,6 +1,6 @@
 /** A color, a gradient or nothing: the button that shows it, and what it opens to choose another. */
 import { useEffect, useState } from 'react'
-import { ColorGrid, ColorPicker, NumberField, Popover, PopoverContent, PopoverTrigger, Segmented, parseHex, rgbToHex, type RGB } from '@kition/sdk/editor'
+import { ColorGrid, ColorPicker, NumberField, Popover, PopoverContent, PopoverTrigger, Segmented, parseHex, rgbToHex, type RGB } from '@kition/base/editor'
 import { GradientStops, SwatchButton, gradientCss } from '@kition/tessera/ui'
 import type { Color, GradientStop, Paint } from '../design/model'
 import { useDesign } from '../openDesign'

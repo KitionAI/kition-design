@@ -1,5 +1,5 @@
 /** The panel on the right: what the chosen layers look like, or the page when none is chosen. */
-import { Button, IconButton, Panel, PanelSection, TextInput } from '@kition/sdk/editor'
+import { Button, IconButton, Panel, PanelSection, TextInput } from '@kition/base/editor'
 import {
   AlignCenterHorizontalIcon,
   AlignCenterVerticalIcon,

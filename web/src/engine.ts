@@ -1,4 +1,4 @@
-import type { KitEngineInfo, KitModuleManifest } from '@kition/sdk/editor'
+import type { KitEngineInfo, KitModuleManifest } from '@kition/base/editor'
 import { designOf, type Design } from './design/model'
 
 /** The engine, from this package's own folder. */

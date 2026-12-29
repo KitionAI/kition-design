@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
-import { EditorFrame, KitEditorProvider, ToolRail, catalogTabs, createKitStrings, fileTab, pasteFromMenu, useKitEditorState, useKitSession, type HostConnection, type KitCanvasHandle, type KitCommand, type Phrases } from '@kition/sdk/editor'
+import { EditorFrame, KitEditorProvider, ToolRail, catalogTabs, createKitStrings, fileTab, pasteFromMenu, useKitEditorState, useKitSession, type HostConnection, type KitCanvasHandle, type KitCommand, type Phrases } from '@kition/base/editor'
 import { Bindings } from './Bindings'
 import { Stage, areaOfChosen } from './canvas/Stage'
 import { PageViews } from './design/pages'

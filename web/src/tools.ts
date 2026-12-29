@@ -1,5 +1,5 @@
 /** The tools of the rail. A picture has none to draw with: it is chosen, and lies in the middle. */
-import type { RailTool, Strings } from '@kition/sdk/editor'
+import type { RailTool, Strings } from '@kition/base/editor'
 import { CircleIcon, FrameIcon, HandIcon, HeartIcon, ImageIcon, MinusIcon, MousePointerIcon, MoveRightIcon, QrCodeIcon, SquareIcon, StarIcon, TriangleIcon, TypeIcon, type IconComponent } from '@kition/tessera/icons/react'
 import { TOOL_KEYS } from './menus'
 import { SHAPES, type Shape, type Tool } from './view/view'

@@ -1,5 +1,5 @@
 /** The menu of the chosen layers, on the canvas and in their list; of the page when none is chosen. */
-import { MenuItem, MenuSeparator, SubMenu } from '@kition/sdk/editor'
+import { MenuItem, MenuSeparator, SubMenu } from '@kition/base/editor'
 import { BringToFrontIcon, ClipboardPasteIcon, CopyIcon, GroupIcon, LockIcon, ScalingIcon, SendToBackIcon, TrashIcon, UngroupIcon } from '@kition/tessera/icons/react'
 import { ALIGNMENTS, ORDERS, alignChosen, chosen, copyChosen, deleteChosen, distributeChosen, duplicateChosen, groupChosen, reorderChosen, selectAll, setChosen, ungroupChosen } from '../view/actions'
 import { activePage } from '../view/add'

@@ -1,5 +1,5 @@
 /** What is done with the chosen layers from a menu, a key or a button. */
-import { toast } from '@kition/sdk/editor'
+import { toast } from '@kition/base/editor'
 import type { Point } from '../canvas/geometry'
 import { movedBy, take, type Taken } from '../canvas/gestures'
 import { besides, laidOutBy, outermost, type Layer } from '../design/model'

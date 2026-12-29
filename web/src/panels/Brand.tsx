@@ -1,6 +1,6 @@
 /** The brand: its colors and its text styles, and what uses them changes with them. */
 import { useState } from 'react'
-import { ColorPicker, IconButton, MenuButton, MenuItem, NumberField, PanelSection, Popover, PopoverContent, PopoverTrigger, RenameField, parseHex, rgbToHex, type RGB } from '@kition/sdk/editor'
+import { ColorPicker, IconButton, MenuButton, MenuItem, NumberField, PanelSection, Popover, PopoverContent, PopoverTrigger, RenameField, parseHex, rgbToHex, type RGB } from '@kition/base/editor'
 import { SwatchButton } from '@kition/tessera/ui'
 import { EllipsisIcon, PlusIcon } from '@kition/tessera/icons/react'
 import type { Swatch, TextStyle } from '../design/model'

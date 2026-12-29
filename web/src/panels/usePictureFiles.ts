@@ -1,6 +1,6 @@
 /** Asks the person for files: through the host, which knows their folders, or with the browser's own dialog. */
 import { useCallback } from 'react'
-import { useHostPick } from '@kition/sdk/editor'
+import { useHostPick } from '@kition/base/editor'
 import { openFileChooser } from '@kition/tessera/ui'
 import { readFiles, type PictureFile } from '../view/add'
 

@@ -2,7 +2,7 @@
 // pages, tells how many there are, offers its menus, and passes kition-sdk's shared editor test
 // (`checkCommonEditor`) without a page error; then an SVG, which has one page. With DESIGN_SHOTS set to a folder it saves a picture there.
 import { readFileSync } from 'node:fs'
-import { checkCommonEditor } from '@kition/sdk/dev-host/common-smoke'
+import { checkCommonEditor } from '@kition/base/dev-host/common-smoke'
 import { withEditor } from './editor.mjs'
 
 const manifest = JSON.parse(readFileSync(new URL('../../kit.json', import.meta.url), 'utf8'))

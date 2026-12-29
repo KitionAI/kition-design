@@ -1,6 +1,6 @@
 /** How the letters of a text look: of the characters that are chosen while it is written in, else of all. */
 import { useEffect, useMemo, useState } from 'react'
-import { PanelSection, Segmented } from '@kition/sdk/editor'
+import { PanelSection, Segmented } from '@kition/base/editor'
 import { ComboInput } from '@kition/tessera/ui'
 import { TextAlignCenterIcon, TextAlignEndIcon, TextAlignJustifyIcon, TextAlignStartIcon } from '@kition/tessera/icons/react'
 import type { Detail } from '../design/details'

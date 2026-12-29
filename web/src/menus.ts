@@ -2,7 +2,7 @@
  * The menus after File: rows of the engine's commands, which act on what is chosen or ask what they need
  * (`Bindings`), and rows the editor runs itself (`kit:`).
  */
-import type { MenuRow } from '@kition/sdk/editor'
+import type { MenuRow } from '@kition/base/editor'
 import { ALIGNMENTS, ORDERS, type Alignment } from './view/actions'
 import { SHAPES, type Tool } from './view/view'
 

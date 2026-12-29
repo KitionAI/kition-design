@@ -1,4 +1,4 @@
-import type { ExportOptions, Strings } from '@kition/sdk/editor'
+import type { ExportOptions, Strings } from '@kition/base/editor'
 import type { Design } from './design/model'
 import type { Store } from './view/store'
 import type { View } from './view/view'

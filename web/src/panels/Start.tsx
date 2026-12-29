@@ -1,6 +1,6 @@
 /** What an empty design shows: what it can be, for its page to have the right size. */
 import { useState } from 'react'
-import { Button } from '@kition/sdk/editor'
+import { Button } from '@kition/base/editor'
 import { PRESETS } from '../design/sizes'
 import { useDesign } from '../openDesign'
 import { SizeCards } from './SizeCards'

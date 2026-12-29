@@ -3,7 +3,7 @@
  * picture's file, the host keeps it, and the engine is handed those it lacks. None of this is an edit.
  */
 import { useEffect, useRef, useState } from 'react'
-import { getAsset, hostKeepsAssets, putAsset, putAssetRef, type HostConnection, type KitEngine } from '@kition/sdk/editor'
+import { getAsset, hostKeepsAssets, putAsset, putAssetRef, type HostConnection, type KitEngine } from '@kition/base/editor'
 
 type Held = { ref: string; mime: string; name?: string }
 

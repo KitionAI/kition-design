@@ -2,22 +2,22 @@
 
 A design is a KDM state; a command is one transaction of it; the page's editor and an agent's
 headless process run the same engine. This page says what is particular to Design. What every kit
-shares is in the [Kition SDK's architecture](https://github.com/KitionAI/kition-sdk/blob/main/docs/architecture/README.md).
+shares is in the [Kition Base's architecture](https://github.com/KitionPkg/kition-base/blob/main/docs/architecture/README.md).
 
 ## Layers
 
 | Crate | Owns | Depends on |
 |---|---|---|
-| `crates/formats/kdesign` | The `.kdesign` container's parameters | kition-sdk |
+| `crates/formats/kdesign` | The `.kdesign` container's parameters | kition-base |
 | `crates/kdm/kdm-model` | The schema, the view of a design, repair, the file as a KDM state | `kdesign` |
-| `crates/render/text` | Words as lines of glyphs: fonts, breaking, spacing, where each letter is | kition-sdk's font book |
+| `crates/render/text` | Words as lines of glyphs: fonts, breaking, spacing, where each letter is | kition-base's font book |
 | `crates/render/scene` | Where every layer lies, and each as SVG | `kdm-model`, `text` |
 | `crates/engine/model` | The commands, other sizes, what is read | `scene` |
 | `crates/engine/check` | `design_check`: what is wrong with a design | `scene` |
 | `crates/engine/import` | Other files as layers: SVG, PDF, pictures | `scene`, `model` |
 | `bindings/wasm` | `DesignDocument`: the engine of the page and of the process, pictures, exports | all of the above |
 | `bindings/headless` | The `kition-design` executable | `bindings/wasm` |
-| `web/` | The editor, on `@kition/sdk/editor` | the engine as WebAssembly |
+| `web/` | The editor, on `@kition/base/editor` | the engine as WebAssembly |
 
 ## The design
 
@@ -100,7 +100,7 @@ for what is chosen.
 
 ## Files
 
-A `.kdesign` file is kition-sdk's container with the KDM state and the pictures. PNG, JPEG, WebP and GIF files can
+A `.kdesign` file is kition-base's container with the KDM state and the pictures. PNG, JPEG, WebP and GIF files can
 be put on a page. A picture is read once when it is added, with limits on its size, and one that is damaged is
 refused. Exports are PNG, JPEG, SVG and PDF, with a page of the design for each page of a PDF.
 

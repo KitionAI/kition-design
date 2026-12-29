@@ -1,5 +1,5 @@
 /** The files of the design's pictures as the page shows them: an address for each, made of the engine's bytes. */
-import type { KitEngine } from '@kition/sdk/editor'
+import type { KitEngine } from '@kition/base/editor'
 
 /** How the engine names a picture in the SVG of a layer. */
 const NAMED = /kition-asset:[0-9a-zA-Z:_-]+/g

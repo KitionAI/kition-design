@@ -1,6 +1,6 @@
 /** Ties the engine's commands to what is chosen: from a menu, a key or the palette they come without parameters. */
 import { useEffect, useRef } from 'react'
-import { useKitEditor } from '@kition/sdk/editor'
+import { useKitEditor } from '@kition/base/editor'
 import type { PictureAssets } from './pictures/assets'
 import { ORDERS, copyChosen, deleteChosen, duplicateChosen, groupChosen, pasteText, reorderChosen, ungroupChosen } from './view/actions'
 import { activePage, addFiles, addPictures, importPages, readFiles } from './view/add'

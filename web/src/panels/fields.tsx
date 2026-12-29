@@ -1,6 +1,6 @@
 /** The fields of the panel of properties, for one layer and for several that differ. */
 import type { ReactNode } from 'react'
-import { NumberField, Switch } from '@kition/sdk/editor'
+import { NumberField, Switch } from '@kition/base/editor'
 import { MenuSelect } from '@kition/tessera/ui'
 import type { Detail } from '../design/details'
 

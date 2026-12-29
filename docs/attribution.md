@@ -6,7 +6,7 @@ both.
 
 | Library | License | What for |
 |---|---|---|
-| Kition SDK: `kition-kit`, `kition-container`, `kition-fontbook`, `kition-office-core`, `kition-headless`, `kition-kit-server` | Apache-2.0 | The kit's document, its file, the fonts, shapes and fills; pinned by commit in `Cargo.toml` |
+| Kition Base: `kition-kit`, `kition-container`, `kition-fontbook`, `kition-office-core`, `kition-headless`, `kition-kit-server` | Apache-2.0 | The kit's document, its file, the fonts, shapes and fills; pinned by commit in `Cargo.toml` |
 | harfrust | MIT | Shaping: which letters of a font stand for the words |
 | ttf-parser | MIT OR Apache-2.0 | The outlines of letters |
 | unicode-bidi | MIT OR Apache-2.0 | The order of right-to-left words |
