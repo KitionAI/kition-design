@@ -1,7 +1,7 @@
 //! A page as pixels: its SVG drawn by resvg. Words are outlines in it, so no font is needed here.
 
+use kition_design_kdm::Size;
 use kition_kit::session::BlobSource;
-use kition_visual_kdm::Size;
 use resvg::{tiny_skia, usvg};
 
 use crate::place::Sheet;

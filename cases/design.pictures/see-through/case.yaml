@@ -1,0 +1,17 @@
+format: 1
+id: design.pictures/see-through
+feature: design.pictures
+intent: >-
+  A picture with clear parts is written with them, or on a color.
+layer: gate
+dimension: function
+source:
+  kind: synthetic
+  from: "designs built with the kit's own commands"
+  license: owned
+input: []
+steps:
+  - cargo-test: { package: kition-design-kit, test: commands, filter: a_picture_is_seen_through_or_on_a_color }
+expected:
+  - { actual: "out:cargo-test", compare: exit, value: 0 }
+since: "2026-12-27"

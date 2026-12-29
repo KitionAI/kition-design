@@ -1,7 +1,7 @@
 # Attribution
 
-The Visual kit is Kition's own code (Apache-2.0, [LICENSE](../LICENSE)). The engine links these libraries,
-unmodified; every one is in the kit's WebAssembly module, in the headless `kition-visual` executable, or in
+The Design kit is Kition's own code (Apache-2.0, [LICENSE](../LICENSE)). The engine links these libraries,
+unmodified; every one is in the kit's WebAssembly module, in the headless `kition-design` executable, or in
 both.
 
 | Library | License | What for |

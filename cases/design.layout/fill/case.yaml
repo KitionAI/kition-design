@@ -1,0 +1,17 @@
+format: 1
+id: design.layout/fill
+feature: design.layout
+intent: >-
+  Layers that fill a row share the room that is left.
+layer: gate
+dimension: fidelity
+source:
+  kind: synthetic
+  from: "designs built with the kit's own commands"
+  license: owned
+input: []
+steps:
+  - cargo-test: { package: kition-design-scene, test: pages, filter: a_row_shares_the_room_that_is_left }
+expected:
+  - { actual: "out:cargo-test", compare: exit, value: 0 }
+since: "2026-12-27"

@@ -7,8 +7,8 @@ mod common;
 use std::path::Path;
 
 use common::{bytes, with_fonts};
+use kition_design_kit::DesignDocument;
 use kition_kit::KitDocument;
-use kition_visual_kit::VisualDocument;
 use serde_json::json;
 
 fn read(path: &str) -> Vec<u8> {
@@ -16,19 +16,19 @@ fn read(path: &str) -> Vec<u8> {
     std::fs::read(&path).unwrap_or_else(|error| panic!("{}: {error}", path.display()))
 }
 
-fn open(path: &str) -> (Vec<u8>, VisualDocument) {
+fn open(path: &str) -> (Vec<u8>, DesignDocument) {
     with_fonts();
     let bytes = read(path);
-    let design = VisualDocument::open("Design.kvisual", &bytes).unwrap();
+    let design = DesignDocument::open("Design.kdesign", &bytes).unwrap();
     (bytes, design)
 }
 
 #[test]
 fn committed_designs_are_as_the_engine_writes_them() {
-    for path in ["web/public/sample/Sample.kvisual", "conformance/basic.kvisual"] {
+    for path in ["web/public/sample/Sample.kdesign", "conformance/basic.kdesign"] {
         let (bytes, design) = open(path);
         // Written anew, not the bytes it was opened from.
-        let mut copy = VisualDocument::open("Design.kvisual", &bytes).unwrap();
+        let mut copy = DesignDocument::open("Design.kdesign", &bytes).unwrap();
         copy.execute("file.properties", json!({ "set": { "name": "Other" } })).unwrap();
         copy.execute("edit.undo", json!({})).unwrap();
         assert!(copy.save(None).unwrap() == bytes, "{path} is not what the engine writes: make it again with the sample example");
@@ -41,7 +41,7 @@ fn committed_designs_are_as_the_engine_writes_them() {
 /// are drawn in floating point, which processors round their own way.
 #[test]
 fn the_conformance_design_looks_as_expected() {
-    let (_, mut design) = open("conformance/basic.kvisual");
+    let (_, mut design) = open("conformance/basic.kdesign");
     let drawn = design.execute("file.render", json!({ "scale": 1 })).unwrap();
     let pixels = |png: &[u8]| {
         let pixmap = resvg::tiny_skia::Pixmap::decode_png(png).unwrap();
@@ -52,13 +52,13 @@ fn the_conformance_design_looks_as_expected() {
     let (delta, most) = (tolerance["maxChannelDelta"].as_u64().unwrap(), tolerance["maxDifferentPixels"].as_u64().unwrap());
     assert_eq!((width, drawn.len()), (expected_width, expected.len()));
     let far = drawn.iter().zip(&expected).filter(|(one, other)| u64::from(one.abs_diff(**other)) > delta).count() as u64;
-    assert!(far <= most, "{far} parts of pixels of conformance/basic.kvisual changed");
+    assert!(far <= most, "{far} parts of pixels of conformance/basic.kdesign changed");
 }
 
 /// `conformance/edit.json` is a change the conformance design takes.
 #[test]
 fn the_conformance_edit_changes_the_design() {
-    let (_, mut design) = open("conformance/basic.kvisual");
+    let (_, mut design) = open("conformance/basic.kdesign");
     let edit: serde_json::Value = serde_json::from_slice(&read("conformance/edit.json")).unwrap();
     let step = &edit["steps"][0];
     let before = design.model().every_layer().len();

@@ -1,11 +1,11 @@
 //! The values a command writes: a look, a box, a layout. What is not one of these is refused with the form that is right.
 
+use kition_design_kdm::view::LAYER_FIELDS;
+use kition_design_kdm::{Kind, MAX_DISTANCE, Size};
 use kition_kit::kdm::color::Color;
 use kition_office_core::display::shown_rgb;
 use kition_office_core::preset;
 use kition_office_core::stored::{Effects, Fill, Geom, Line};
-use kition_visual_kdm::view::LAYER_FIELDS;
-use kition_visual_kdm::{Kind, MAX_DISTANCE, Size};
 use serde_json::{Map, Value, json};
 
 use crate::params::{Params, Result, bare};
@@ -207,7 +207,7 @@ fn geometry(given: &Params<'_>, key: &str) -> Result<Option<Value>> {
     let read: Option<Geom> = serde_json::from_value(value.clone()).ok();
     let known = |geometry: &Geom| match geometry {
         Geom::Preset { preset, .. } => preset::info(preset).is_some(),
-        Geom::Custom { paths, .. } => kition_visual_scene::svg::custom(paths, Size { width: 1.0, height: 1.0 }).is_some(),
+        Geom::Custom { paths, .. } => kition_design_scene::svg::custom(paths, Size { width: 1.0, height: 1.0 }).is_some(),
     };
     let read = read.filter(known).and_then(|geometry| serde_json::to_value(geometry).ok());
     read.map(Some).ok_or_else(|| {
@@ -342,7 +342,7 @@ fn read_one(given: &Params<'_>, key: &'static str, count: usize) -> Result<Optio
         "ignoredChecks" => {
             let codes = given.given(key).map(|value| value.as_array().filter(|codes| codes.iter().all(Value::is_string)));
             codes
-                .map(|codes| codes.map(|codes| json!(codes)).ok_or_else(|| given.wrong(key, "must be a list of the codes of visual_check")))
+                .map(|codes| codes.map(|codes| json!(codes)).ok_or_else(|| given.wrong(key, "must be a list of the codes of design_check")))
                 .transpose()
         }
         _ => Err(given.wrong(key, "is not known here")),

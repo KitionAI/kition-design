@@ -1,7 +1,7 @@
 //! Writes the designs this repository ships: the editor's sample, which is the conformance file too.
 //!
-//! `KITION_REPRODUCIBLE_IDS=1798000000 cargo run -p kition-visual-kit --example sample` writes
-//! `web/public/sample/Sample.kvisual` and `conformance/basic.kvisual`, the same bytes each time. With
+//! `KITION_REPRODUCIBLE_IDS=1798000000 cargo run -p kition-design-kit --example sample` writes
+//! `web/public/sample/Sample.kdesign` and `conformance/basic.kdesign`, the same bytes each time. With
 //! `-- picture` it draws the conformance file instead, as `conformance/expected/basic.png`: an
 //! expected result, which only a maintainer changes. With `-- look` it draws every page of every design
 //! in `conformance/` to `target/look/`, with what the check says of each in `check.txt`, for a person.
@@ -10,12 +10,12 @@
 
 use std::path::Path;
 
+use kition_design_kit::DesignDocument;
+use kition_design_text::fonts;
 use kition_kit::KitDocument;
-use kition_visual_kit::VisualDocument;
-use kition_visual_text::fonts;
 use serde_json::{Value, json};
 
-fn run(doc: &mut VisualDocument, command: &str, params: Value) -> Value {
+fn run(doc: &mut DesignDocument, command: &str, params: Value) -> Value {
     doc.execute(command, params.clone()).unwrap_or_else(|error| panic!("{command} {params}: {error}"))
 }
 
@@ -24,8 +24,8 @@ fn id(answer: &Value) -> Value {
 }
 
 /// A poster for a market, and the same in a square and for a story.
-fn market() -> VisualDocument {
-    let mut doc = VisualDocument::create("秋日市集.kvisual", 1080, 1440).unwrap();
+fn market() -> DesignDocument {
+    let mut doc = DesignDocument::create("秋日市集.kdesign", 1080, 1440).unwrap();
     let page = json!("page:page");
     let mut swatch = |name: &str, rgb: &str| id(&run(&mut doc, "swatch.add", json!({ "name": name, "color": { "rgb": rgb } })));
     let (paper, ink, leaf, sun) = (swatch("Paper", "#F6EFE2"), swatch("Ink", "#23302A"), swatch("Leaf", "#1F5C45"), swatch("Sun", "#E8742A"));
@@ -85,9 +85,9 @@ fn look(root: &Path) {
     let mut said = String::new();
     let mut paths: Vec<_> = std::fs::read_dir(root.join("conformance")).unwrap().map(|entry| entry.unwrap().path()).collect();
     paths.sort();
-    for path in paths.iter().filter(|path| path.extension().is_some_and(|extension| extension == "kvisual")) {
+    for path in paths.iter().filter(|path| path.extension().is_some_and(|extension| extension == "kdesign")) {
         let name = path.file_stem().unwrap().to_str().unwrap();
-        let mut doc = VisualDocument::open(&format!("{name}.kvisual"), &std::fs::read(path).unwrap()).unwrap();
+        let mut doc = DesignDocument::open(&format!("{name}.kdesign"), &std::fs::read(path).unwrap()).unwrap();
         for found in doc.check() {
             said.push_str(&format!("{name}: {} {}\n", found.code, found.message));
         }
@@ -109,8 +109,8 @@ fn main() {
         fonts::book().unpack(font.file, files.read(&format!("fonts/{}", font.file)).unwrap());
     }
     if std::env::args().any(|argument| argument == "picture") {
-        let bytes = std::fs::read(root.join("conformance/basic.kvisual")).unwrap();
-        let png = VisualDocument::open("basic.kvisual", &bytes).unwrap().export("png", &json!({ "scale": 1 })).unwrap();
+        let bytes = std::fs::read(root.join("conformance/basic.kdesign")).unwrap();
+        let png = DesignDocument::open("basic.kdesign", &bytes).unwrap().export("png", &json!({ "scale": 1 })).unwrap();
         std::fs::write(root.join("conformance/expected/basic.png"), png).unwrap();
         return;
     }
@@ -119,7 +119,7 @@ fn main() {
     }
     let bytes = market().save(None).unwrap();
     std::fs::create_dir_all(root.join("web/public/sample")).unwrap();
-    for path in ["web/public/sample/Sample.kvisual", "conformance/basic.kvisual"] {
+    for path in ["web/public/sample/Sample.kdesign", "conformance/basic.kdesign"] {
         std::fs::write(root.join(path), &bytes).unwrap();
     }
 }

@@ -4,10 +4,10 @@ import { designOf, type Design } from './design/model'
 /** The engine, from this package's own folder. */
 export function engineManifest(): KitModuleManifest {
   return {
-    kitId: 'kit.visual',
+    kitId: 'kit.design',
     base: new URL('./engine/', document.baseURI).href,
-    module: 'kition_visual_kit',
-    documentClass: 'VisualDocument',
+    module: 'kition_design_kit',
+    documentClass: 'DesignDocument',
   }
 }
 

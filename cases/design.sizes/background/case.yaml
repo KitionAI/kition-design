@@ -1,0 +1,17 @@
+format: 1
+id: design.sizes/background
+feature: design.sizes
+intent: >-
+  A page of another size has the background of the first.
+layer: gate
+dimension: function
+source:
+  kind: synthetic
+  from: "designs built with the kit's own commands"
+  license: owned
+input: []
+steps:
+  - cargo-test: { package: kition-design-kdm, test: view, filter: a_page_of_another_size_has_the_background_of_its_source }
+expected:
+  - { actual: "out:cargo-test", compare: exit, value: 0 }
+since: "2026-12-27"

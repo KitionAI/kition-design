@@ -5,25 +5,25 @@ import { EllipsisIcon, LinkIcon, PlusIcon, ScalingIcon, TrashIcon } from '@kitio
 import { PageArt } from '../canvas/PageArt'
 import { pageOf, sizeName, type Page } from '../design/model'
 import { activePage } from '../view/add'
-import { useView, useVisual } from '../visual'
+import { useView, useDesign } from '../openDesign'
 
 /** The longest side of a small page, in pixels. */
 const SMALL = 56
 
 export function Pages() {
-  const visual = useVisual()
-  const { design, view, readOnly, t } = visual
+  const openDesign = useDesign()
+  const { design, view, readOnly, t } = openDesign
   useView((now) => now.page)
-  const active = activePage(visual)
+  const active = activePage(openDesign)
   return (
-    <div className="visual-pages" role="group" aria-label={t('panel.pages')} data-testid="visual-pages">
+    <div className="design-pages" role="group" aria-label={t('panel.pages')} data-testid="design-pages">
       {design.pages.map((page, index) => (
         <PageCard key={page.id} page={page} index={index} active={page.id === active?.id} />
       ))}
       {readOnly ? null : (
-        <div className="visual-pages-add">
-          {active ? <IconButton icon={ScalingIcon} label={t('page.anotherSize')} onClick={() => view.set({ sizes: { kind: 'adapt', page: active.source ?? active.id } })} data-testid="visual-pages-adapt" /> : null}
-          <IconButton icon={PlusIcon} label={t('page.new')} onClick={() => view.set({ sizes: { kind: 'insert' } })} data-testid="visual-pages-add" />
+        <div className="design-pages-add">
+          {active ? <IconButton icon={ScalingIcon} label={t('page.anotherSize')} onClick={() => view.set({ sizes: { kind: 'adapt', page: active.source ?? active.id } })} data-testid="design-pages-adapt" /> : null}
+          <IconButton icon={PlusIcon} label={t('page.new')} onClick={() => view.set({ sizes: { kind: 'insert' } })} data-testid="design-pages-add" />
         </div>
       )}
     </div>
@@ -31,7 +31,7 @@ export function Pages() {
 }
 
 function PageCard({ page, index, active }: { page: Page; index: number; active: boolean }) {
-  const { design, view, run, readOnly, t } = useVisual()
+  const { design, view, run, readOnly, t } = useDesign()
   const [text, setText] = useState<string | null>(null)
   const scale = SMALL / Math.max(page.size.width, page.size.height)
   const source = pageOf(design, page.source ?? null)
@@ -41,13 +41,13 @@ function PageCard({ page, index, active }: { page: Page; index: number; active: 
     if (id) view.set({ page: id, selected: [], editing: null })
   }
   return (
-    <div className="visual-page-card" data-active={active} data-page={page.id}>
-      <button type="button" className="visual-page-thumb" aria-pressed={active} aria-label={`${page.name}, ${sizeName(page.size)}`} onClick={() => view.set({ page: page.id, selected: [], editing: null })} onDoubleClick={() => readOnly || setText(page.name)} data-testid="visual-page-thumb">
+    <div className="design-page-card" data-active={active} data-page={page.id}>
+      <button type="button" className="design-page-thumb" aria-pressed={active} aria-label={`${page.name}, ${sizeName(page.size)}`} onClick={() => view.set({ page: page.id, selected: [], editing: null })} onDoubleClick={() => readOnly || setText(page.name)} data-testid="design-page-thumb">
         <PageArt page={page.id} size={page.size} width={Math.max(4, page.size.width * scale)} height={Math.max(4, page.size.height * scale)} />
       </button>
-      <div className="visual-page-words">
+      <div className="design-page-words">
         {text === null ? (
-          <span className="visual-page-title">
+          <span className="design-page-title">
             {source ? <LinkIcon size={12} aria-label={t('page.follows', { name: source.name })} /> : null} {page.name}
           </span>
         ) : (
@@ -60,21 +60,21 @@ function PageCard({ page, index, active }: { page: Page; index: number; active: 
               setText(null)
               if (commit && text.trim() && text.trim() !== page.name) void run('page.rename', { id: page.id, name: text.trim() })
             }}
-            testId="visual-page-rename"
+            testId="design-page-rename"
           />
         )}
-        <span className="visual-page-size">{sizeName(page.size)}</span>
+        <span className="design-page-size">{sizeName(page.size)}</span>
       </div>
       {readOnly ? null : (
-        <MenuButton label={page.name} placement="auto" align="end" menuTestId="visual-page-menu" trigger={({ open, toggle }) => <IconButton icon={EllipsisIcon} label={t('moreOf', { name: page.name })} size="xs" pressed={open} onClick={toggle} data-testid="visual-page-more" />}>
+        <MenuButton label={page.name} placement="auto" align="end" menuTestId="design-page-menu" trigger={({ open, toggle }) => <IconButton icon={EllipsisIcon} label={t('moreOf', { name: page.name })} size="xs" pressed={open} onClick={toggle} data-testid="design-page-more" />}>
           <MenuItem icon={ScalingIcon} label={t('page.anotherSize')} onSelect={() => view.set({ sizes: { kind: 'adapt', page: page.source ?? page.id } })} />
-          <MenuItem label={t('duplicate')} onSelect={() => void duplicate()} testId="visual-page-duplicate" />
-          <MenuItem label={t('rename')} onSelect={() => setText(page.name)} testId="visual-page-rename-row" />
+          <MenuItem label={t('duplicate')} onSelect={() => void duplicate()} testId="design-page-duplicate" />
+          <MenuItem label={t('rename')} onSelect={() => setText(page.name)} testId="design-page-rename-row" />
           <MenuSeparator />
-          <MenuItem label={t('page.before')} disabled={index === 0} onSelect={() => void run('page.move', { id: page.id, index: index - 1 })} testId="visual-page-before" />
-          <MenuItem label={t('page.after')} disabled={index === design.pages.length - 1} onSelect={() => void run('page.move', { id: page.id, index: index + 1 })} testId="visual-page-after" />
+          <MenuItem label={t('page.before')} disabled={index === 0} onSelect={() => void run('page.move', { id: page.id, index: index - 1 })} testId="design-page-before" />
+          <MenuItem label={t('page.after')} disabled={index === design.pages.length - 1} onSelect={() => void run('page.move', { id: page.id, index: index + 1 })} testId="design-page-after" />
           <MenuSeparator />
-          <MenuItem icon={TrashIcon} label={t('delete')} tone="danger" onSelect={() => void run('edit.delete', { ids: [page.id] })} testId="visual-page-delete" />
+          <MenuItem icon={TrashIcon} label={t('delete')} tone="danger" onSelect={() => void run('edit.delete', { ids: [page.id] })} testId="design-page-delete" />
         </MenuButton>
       )}
     </div>

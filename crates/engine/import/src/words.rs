@@ -4,11 +4,11 @@
 use std::collections::BTreeSet;
 use std::sync::Arc;
 
+use kition_design_kdm::Kind;
+use kition_design_kdm::view::{DEFAULT_FAMILY, DEFAULT_LINE_SPACING};
+use kition_design_model::brought::NewLayer;
+use kition_design_text::{ASCENT, Align, Style, Words, fonts, lay_out};
 use kition_office_core::kurbo::{Affine, Point as At};
-use kition_visual_kdm::Kind;
-use kition_visual_kdm::view::{DEFAULT_FAMILY, DEFAULT_LINE_SPACING};
-use kition_visual_model::brought::NewLayer;
-use kition_visual_text::{ASCENT, Align, Style, Words, fonts, lay_out};
 use resvg::usvg::fontdb::{Database, ID, Source};
 use resvg::usvg::{
     self, AlignmentBaseline, BaselineShift, DominantBaseline, Font, FontFamily, FontResolver, Text, TextAnchor, TextFlow, WritingMode,
@@ -312,7 +312,7 @@ fn one(lines: &[Line], spacing: f64, around: Affine, turn: f64) -> Option<NewLay
             count = end;
         }
     }
-    if count > kition_visual_model::values::MAX_TEXT {
+    if count > kition_design_model::values::MAX_TEXT {
         return None;
     }
     let laid = lay_out(&Words { text: &text, spans: &spans, width: None, align: Align::Left, line_spacing: spacing });

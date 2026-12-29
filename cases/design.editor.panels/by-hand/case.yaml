@@ -1,0 +1,23 @@
+format: 1
+id: design.editor.panels/by-hand
+feature: design.editor.panels
+intent: >-
+  The panels change how the chosen layer looks, the layers' order and names, the brand and the page.
+layer: gate
+dimension: function
+source:
+  kind: synthetic
+  from: "designs built with the kit's own commands"
+  license: owned
+input: []
+steps:
+  - exec:
+      cmd: [node, web/tests/panels.mjs, chromium]
+  - exec:
+      cmd: [node, web/tests/panels.mjs, webkit]
+expected:
+  - { actual: "out:exec", compare: exit, value: 0 }
+since: "2026-12-27"
+timeout_s: 120
+requires: [chromium, webkit]
+tags: [browser]

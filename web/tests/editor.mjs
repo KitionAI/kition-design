@@ -15,9 +15,9 @@ const told = (value) => JSON.stringify(value, (_, one) => (one && typeof one ===
 /** A new design's file, as the engine makes it. */
 export async function newDesign() {
   const engine = new URL('../public/engine/', import.meta.url)
-  const { default: init, VisualDocument } = await import(new URL('kition_visual_kit.js', engine).href)
-  await init({ module_or_path: readFileSync(new URL('kition_visual_kit_bg.wasm', engine)) })
-  return VisualDocument.create('Sample.kvisual', 1080, 1440).save()
+  const { default: init, DesignDocument } = await import(new URL('kition_design_kit.js', engine).href)
+  await init({ module_or_path: readFileSync(new URL('kition_design_kit_bg.wasm', engine)) })
+  return DesignDocument.create('Sample.kdesign', 1080, 1440).save()
 }
 
 /** A picture of one colour, as a PNG file: `width` × `height` pixels, made in the page. */
@@ -50,20 +50,20 @@ export async function withEditor(test, { locale = 'en-US', design } = {}) {
   const errors = []
   let page
   const shot = async (name) => {
-    if (!process.env.VISUAL_SHOTS) return
-    mkdirSync(process.env.VISUAL_SHOTS, { recursive: true })
-    await page.locator('#kit').screenshot({ path: join(process.env.VISUAL_SHOTS, `visual-${name}-${which}.png`) })
+    if (!process.env.DESIGN_SHOTS) return
+    mkdirSync(process.env.DESIGN_SHOTS, { recursive: true })
+    await page.locator('#kit').screenshot({ path: join(process.env.DESIGN_SHOTS, `design-${name}-${which}.png`) })
   }
   try {
-    page = await (await browser.newContext({ viewport: { width: 1360, height: 860 }, deviceScaleFactor: process.env.VISUAL_SHOTS ? 2 : 1 })).newPage()
+    page = await (await browser.newContext({ viewport: { width: 1360, height: 860 }, deviceScaleFactor: process.env.DESIGN_SHOTS ? 2 : 1 })).newPage()
     page.setDefaultTimeout(10000)
     page.on('pageerror', (error) => errors.push(error.message))
-    if (design) await page.route('**/sample/Sample.kvisual', (route) => route.fulfill({ body: Buffer.from(design), contentType: 'application/octet-stream' }))
+    if (design) await page.route('**/sample/Sample.kdesign', (route) => route.fulfill({ body: Buffer.from(design), contentType: 'application/octet-stream' }))
     await page.goto(`http://127.0.0.1:${server.httpServer.address().port}/dev.html?locale=${locale}`)
     const kit = await (await page.waitForSelector('#kit')).contentFrame()
     await kit.locator('.kui-app[data-ready]').first().waitFor({ state: 'attached', timeout: 60000 })
-    await kit.locator('.visual-page [data-drawn="true"]').first().waitFor({ state: 'attached', timeout: 60000 })
-    const canvas = kit.getByTestId('visual-canvas')
+    await kit.locator('.design-page [data-drawn="true"]').first().waitFor({ state: 'attached', timeout: 60000 })
+    const canvas = kit.getByTestId('design-canvas')
     // The editor takes Cmd on a Mac by `navigator.platform`, which Playwright's WebKit answers with on any machine;
     // `ControlOrMeta` goes by the machine the test runs on.
     const mod = (await page.evaluate(() => /Mac|iPhone|iPad/i.test(navigator.platform))) ? 'Meta' : 'Control'
@@ -116,7 +116,7 @@ export async function withEditor(test, { locale = 'en-US', design } = {}) {
       step(name, said === right, said === right ? said : `${said}, not ${right}`)
     }
     /** The names of the chosen layers, in the design's order. */
-    const chosen = () => kit.locator('[data-testid="visual-layer"][aria-selected="true"]').evaluateAll((rows) => rows.map((row) => row.dataset.layer))
+    const chosen = () => kit.locator('[data-testid="design-layer"][aria-selected="true"]').evaluateAll((rows) => rows.map((row) => row.dataset.layer))
     const undo = () => page.keyboard.press(`${mod}+z`)
     await test({ page, kit, canvas, agent, inspect, every, layer, at, press, drag, until, says, step, chosen, undo, shot, which, mod })
   } catch (error) {

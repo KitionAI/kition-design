@@ -819,6 +819,126 @@ dependencies = [
 ]
 
 [[package]]
+name = "kition-design"
+version = "0.1.0"
+dependencies = [
+ "base64",
+ "kition-design-kdm",
+ "kition-design-kit",
+ "kition-headless",
+ "kition-kit",
+ "kition-kit-host",
+ "kition-kit-server",
+ "kition-kits",
+ "kition-resources",
+ "serde_json",
+ "tempfile",
+ "tokio",
+]
+
+[[package]]
+name = "kition-design-check"
+version = "0.1.0"
+dependencies = [
+ "kition-design-kdm",
+ "kition-design-model",
+ "kition-design-scene",
+ "kition-kit",
+ "kition-office-core",
+ "serde_json",
+]
+
+[[package]]
+name = "kition-design-import"
+version = "0.1.0"
+dependencies = [
+ "hayro",
+ "kition-design-kdm",
+ "kition-design-model",
+ "kition-design-scene",
+ "kition-design-text",
+ "kition-office-core",
+ "resvg",
+ "serde_json",
+]
+
+[[package]]
+name = "kition-design-kdesign"
+version = "0.1.0"
+dependencies = [
+ "kition-container",
+]
+
+[[package]]
+name = "kition-design-kdm"
+version = "0.1.0"
+dependencies = [
+ "kition-design-kdesign",
+ "kition-kit",
+ "serde_json",
+]
+
+[[package]]
+name = "kition-design-kit"
+version = "0.1.0"
+dependencies = [
+ "base64",
+ "kition-design-check",
+ "kition-design-import",
+ "kition-design-kdesign",
+ "kition-design-kdm",
+ "kition-design-model",
+ "kition-design-scene",
+ "kition-design-text",
+ "kition-fontbook",
+ "kition-kit",
+ "kition-resources",
+ "resvg",
+ "serde_json",
+]
+
+[[package]]
+name = "kition-design-model"
+version = "0.1.0"
+dependencies = [
+ "kition-design-kdm",
+ "kition-design-scene",
+ "kition-design-text",
+ "kition-kit",
+ "kition-office-core",
+ "serde_json",
+]
+
+[[package]]
+name = "kition-design-scene"
+version = "0.1.0"
+dependencies = [
+ "base64",
+ "image",
+ "kition-design-kdm",
+ "kition-design-text",
+ "kition-kit",
+ "kition-office-core",
+ "krilla",
+ "krilla-svg",
+ "qrcodegen",
+ "resvg",
+ "serde_json",
+]
+
+[[package]]
+name = "kition-design-text"
+version = "0.1.0"
+dependencies = [
+ "harfrust",
+ "kition-fontbook",
+ "kition-resources",
+ "ttf-parser",
+ "unicode-bidi",
+ "unicode-linebreak",
+]
+
+[[package]]
 name = "kition-document-store"
 version = "0.2.2026122801"
 source = "git+https://github.com/KitionAI/kition-sdk?rev=3cf6bf6c9d57f91d5e72bd94ab182228fd430903#3cf6bf6c9d57f91d5e72bd94ab182228fd430903"
@@ -987,126 +1107,6 @@ dependencies = [
  "serde",
  "serde_json",
  "sha2",
-]
-
-[[package]]
-name = "kition-visual"
-version = "0.1.0"
-dependencies = [
- "base64",
- "kition-headless",
- "kition-kit",
- "kition-kit-host",
- "kition-kit-server",
- "kition-kits",
- "kition-resources",
- "kition-visual-kdm",
- "kition-visual-kit",
- "serde_json",
- "tempfile",
- "tokio",
-]
-
-[[package]]
-name = "kition-visual-check"
-version = "0.1.0"
-dependencies = [
- "kition-kit",
- "kition-office-core",
- "kition-visual-kdm",
- "kition-visual-model",
- "kition-visual-scene",
- "serde_json",
-]
-
-[[package]]
-name = "kition-visual-import"
-version = "0.1.0"
-dependencies = [
- "hayro",
- "kition-office-core",
- "kition-visual-kdm",
- "kition-visual-model",
- "kition-visual-scene",
- "kition-visual-text",
- "resvg",
- "serde_json",
-]
-
-[[package]]
-name = "kition-visual-kdm"
-version = "0.1.0"
-dependencies = [
- "kition-kit",
- "kition-visual-kvisual",
- "serde_json",
-]
-
-[[package]]
-name = "kition-visual-kit"
-version = "0.1.0"
-dependencies = [
- "base64",
- "kition-fontbook",
- "kition-kit",
- "kition-resources",
- "kition-visual-check",
- "kition-visual-import",
- "kition-visual-kdm",
- "kition-visual-kvisual",
- "kition-visual-model",
- "kition-visual-scene",
- "kition-visual-text",
- "resvg",
- "serde_json",
-]
-
-[[package]]
-name = "kition-visual-kvisual"
-version = "0.1.0"
-dependencies = [
- "kition-container",
-]
-
-[[package]]
-name = "kition-visual-model"
-version = "0.1.0"
-dependencies = [
- "kition-kit",
- "kition-office-core",
- "kition-visual-kdm",
- "kition-visual-scene",
- "kition-visual-text",
- "serde_json",
-]
-
-[[package]]
-name = "kition-visual-scene"
-version = "0.1.0"
-dependencies = [
- "base64",
- "image",
- "kition-kit",
- "kition-office-core",
- "kition-visual-kdm",
- "kition-visual-text",
- "krilla",
- "krilla-svg",
- "qrcodegen",
- "resvg",
- "serde_json",
-]
-
-[[package]]
-name = "kition-visual-text"
-version = "0.1.0"
-dependencies = [
- "harfrust",
- "kition-fontbook",
- "kition-resources",
- "ttf-parser",
- "unicode-bidi",
- "unicode-linebreak",
 ]
 
 [[package]]

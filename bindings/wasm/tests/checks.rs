@@ -1,4 +1,4 @@
-//! `visual_check` against its catalogue (`agent/checks.json`): each code has a design in `conformance/`
+//! `design_check` against its catalogue (`agent/checks.json`): each code has a design in `conformance/`
 //! that gives it, and gives nothing else that was not meant.
 #![allow(clippy::unwrap_used, clippy::panic, clippy::indexing_slicing)]
 
@@ -8,19 +8,19 @@ use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
 use common::*;
+use kition_design_kit::DesignDocument;
 use kition_kit::KitDocument;
 use kition_kit::diagnostics::{Diagnostic, valid_code};
-use kition_visual_kit::VisualDocument;
 use serde_json::{Value, json};
 
 fn repo() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
 }
 
-fn open(name: &str) -> VisualDocument {
+fn open(name: &str) -> DesignDocument {
     with_fonts();
     let path = repo().join("conformance").join(name);
-    VisualDocument::open(name, &std::fs::read(&path).unwrap_or_else(|error| panic!("{}: {error}", path.display()))).unwrap()
+    DesignDocument::open(name, &std::fs::read(&path).unwrap_or_else(|error| panic!("{}: {error}", path.display()))).unwrap()
 }
 
 fn codes(found: &[Diagnostic]) -> BTreeSet<&str> {
@@ -51,7 +51,7 @@ fn a_new_design_and_the_conformance_design_are_clean() {
     let clean = BTreeSet::new();
     let found = new(1080, 1080).check();
     assert_eq!(codes(&found), clean);
-    let found = open("basic.kvisual").check();
+    let found = open("basic.kdesign").check();
     assert_eq!(codes(&found), clean, "{found:#?}");
 }
 
@@ -59,20 +59,20 @@ fn a_new_design_and_the_conformance_design_are_clean() {
 #[test]
 fn a_fix_runs_as_it_is() {
     for code in ["text-overflow", "covered-text", "unscannable-code", "near-alignment", "uneven-spacing"] {
-        let mut doc = open(&format!("check-{code}.kvisual"));
+        let mut doc = open(&format!("check-{code}.kdesign"));
         let found = doc.check();
         let fix = found[0].fix.clone().unwrap_or_else(|| panic!("{code} has no fix"));
         run(&mut doc, &fix.command, fix.params.unwrap());
         let left = doc.check();
-        assert!(!codes(&left).contains(format!("visual.{code}").as_str()), "{code}: {left:#?}");
+        assert!(!codes(&left).contains(format!("design.{code}").as_str()), "{code}: {left:#?}");
     }
 }
 
 #[test]
 fn what_is_meant_to_be_so_is_not_told() {
-    let mut doc = open("check-low-contrast.kvisual");
+    let mut doc = open("check-low-contrast.kdesign");
     let layer = doc.check()[0].target.object_id.as_ref().unwrap().as_str().unwrap().to_owned();
-    run(&mut doc, "layer.set", json!({ "ids": [layer], "ignoredChecks": ["visual.low-contrast"] }));
+    run(&mut doc, "layer.set", json!({ "ids": [layer], "ignoredChecks": ["design.low-contrast"] }));
     assert_eq!(codes(&doc.check()), BTreeSet::new());
 }
 
@@ -85,7 +85,7 @@ fn many_of_a_kind_are_told_shortly() {
         run(&mut doc, "text.add", json!({ "parent": page, "text": "tiny", "fontSize": 10, "frame": { "x": 100, "y": 100 + at * 60 } }));
     }
     let found = doc.check();
-    let small: Vec<&Diagnostic> = found.iter().filter(|found| found.code == "visual.text-too-small").collect();
+    let small: Vec<&Diagnostic> = found.iter().filter(|found| found.code == "design.text-too-small").collect();
     assert_eq!(small.len(), 5);
     assert!(small[4].message.contains("7 more"), "{}", small[4].message);
 }

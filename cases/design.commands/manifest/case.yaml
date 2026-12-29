@@ -1,0 +1,17 @@
+format: 1
+id: design.commands/manifest
+feature: design.commands
+intent: >-
+  The manifest says what the engine does: its formats, exports and commands.
+layer: gate
+dimension: platform
+source:
+  kind: synthetic
+  from: "designs built with the kit's own commands"
+  license: owned
+input: []
+steps:
+  - cargo-test: { package: kition-design-kit, test: contract, filter: the_manifest_says_what_the_engine_does }
+expected:
+  - { actual: "out:cargo-test", compare: exit, value: 0 }
+since: "2026-12-27"

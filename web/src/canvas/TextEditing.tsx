@@ -10,7 +10,7 @@ import { usePageView } from '../design/pages'
 import { carried, charsAt, common, painted, unitsAt, type Range } from '../design/ranges'
 import type { Live } from '../view/live'
 import { useStore, type Store } from '../view/store'
-import { useVisual, useView } from '../visual'
+import { useDesign, useView } from '../openDesign'
 import { pointOf, within, type Point } from './geometry'
 import { boxesOf, caretAt, endOf, lineOf, nearestOn, placeUnder, wordAt, type TextLines } from './textLines'
 import { placed, type Port, type Spot } from './viewport'
@@ -31,10 +31,10 @@ const TOLD = 200
 const sameRanges = (one: readonly Range[], other: readonly Range[]): boolean => JSON.stringify(one) === JSON.stringify(other)
 
 export function TextEditing({ id, port, spot, hand }: { id: string; port: Store<Port>; spot: Spot; hand: Ref<TextHand> }) {
-  const visual = useVisual()
-  const latest = useRef(visual)
-  latest.current = visual
-  const { doc, change, views, view, design, t } = visual
+  const openDesign = useDesign()
+  const latest = useRef(openDesign)
+  latest.current = openDesign
+  const { doc, change, views, view, design, t } = openDesign
   const seen = useStore(port, (now) => now)
   const place = usePageView(views, spot.id)?.frames[id]
   const range = useView((now) => now.range)
@@ -143,7 +143,7 @@ export function TextEditing({ id, port, spot, hand }: { id: string; port: Store<
 
   const finish = () => {
     view.set({ editing: null })
-    document.querySelector<HTMLElement>('.visual-stage')?.focus({ preventScroll: true })
+    document.querySelector<HTMLElement>('.design-stage')?.focus({ preventScroll: true })
   }
 
   const history = async (command: 'edit.undo' | 'edit.redo') => {
@@ -236,18 +236,18 @@ export function TextEditing({ id, port, spot, hand }: { id: string; port: Store<
   const at = box && caret ? pointOf(box, caret.x * seen.zoom, caret.y * seen.zoom) : { x: 0, y: 0 }
   return (
     <>
-      <svg className="visual-writing-marks" width={seen.width} height={seen.height} aria-hidden>
+      <svg className="design-writing-marks" width={seen.width} height={seen.height} aria-hidden>
         {box && lines ? (
           <g transform={`matrix(${box.slice(0, 6).join(' ')}) scale(${seen.zoom})`}>
-            {from < to ? boxesOf(lines, from, to).map((one) => <rect key={one.y} className="visual-words-chosen" {...one} />) : null}
-            {caret && from === to ? <rect key={`${from} ${change}`} className="visual-caret" data-testid="visual-caret" x={caret.x - 0.75 / seen.zoom} y={caret.y} width={1.5 / seen.zoom} height={caret.height} /> : null}
+            {from < to ? boxesOf(lines, from, to).map((one) => <rect key={one.y} className="design-words-chosen" {...one} />) : null}
+            {caret && from === to ? <rect key={`${from} ${change}`} className="design-caret" data-testid="design-caret" x={caret.x - 0.75 / seen.zoom} y={caret.y} width={1.5 / seen.zoom} height={caret.height} /> : null}
           </g>
         ) : null}
       </svg>
       <textarea
         ref={field}
-        className="visual-writing"
-        data-testid="visual-writing"
+        className="design-writing"
+        data-testid="design-writing"
         aria-label={t('text.field')}
         style={{ left: at.x, top: at.y, height: Math.max(16, (caret?.height ?? 16) * seen.zoom) }}
         readOnly={!words.current}

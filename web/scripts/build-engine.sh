@@ -1,5 +1,5 @@
 #!/bin/sh
-# Builds the Visual engine (bindings/wasm, kition-visual-kit) to WebAssembly into public/engine, where the
+# Builds the Design engine (bindings/wasm, kition-design-kit) to WebAssembly into public/engine, where the
 # editor loads it from its own package, and copies the fonts it draws words with. Needs wasm-pack.
 set -eu
 web="$(cd "$(dirname "$0")/.." && pwd)"

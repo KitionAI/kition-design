@@ -2,10 +2,10 @@
 
 use std::collections::BTreeMap;
 
+use kition_design_kdm::validate::layers_in;
+use kition_design_kdm::view::LAYER_FIELDS;
+use kition_design_kdm::{MAX_DISTANCE, root_id, types};
 use kition_kit::kdm::ObjectId;
-use kition_visual_kdm::validate::layers_in;
-use kition_visual_kdm::view::LAYER_FIELDS;
-use kition_visual_kdm::{MAX_DISTANCE, root_id, types};
 use serde_json::{Map, Value, json};
 
 use crate::Edit;
@@ -144,7 +144,7 @@ pub fn duplicate(edit: &mut Edit<'_, '_>, given: Params<'_>) -> Result<Value> {
             // On another page there is nothing for it to follow.
             if there.as_ref() != Some(&page.id) {
                 for copy in came.values() {
-                    kition_visual_kdm::validate::stand_alone(edit.tx, copy)?;
+                    kition_design_kdm::validate::stand_alone(edit.tx, copy)?;
                 }
             }
             if offset != (0.0, 0.0) {

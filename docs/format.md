@@ -1,23 +1,23 @@
-# The visual file format
+# The design file format
 
-What a `.kvisual` file holds. The object types at the end are generated from the kit's schema.
+What a `.kdesign` file holds. The object types at the end are generated from the kit's schema.
 
 ## The file and its entries
 
-A `.kvisual` file is a Kition document file, media type `application/vnd.kition.visual+zip`, read and written by
+A `.kdesign` file is a Kition document file, media type `application/vnd.kition.design+zip`, read and written by
 kition-sdk's `kition-container`. It is a ZIP whose entries are, in this order:
 
 | Entry | Compression | Content |
 | --- | --- | --- |
-| `mimetype` | stored, first, no extra field | `application/vnd.kition.visual+zip` |
-| `meta.json` | DEFLATE | `format` (`kition.visual`), `formatVersion`, `kit` (`kit.visual`), `kdm`, `schemaVersion`, `docId` |
+| `mimetype` | stored, first, no extra field | `application/vnd.kition.design+zip` |
+| `meta.json` | DEFLATE | `format` (`kition.design`), `formatVersion`, `kit` (`kit.design`), `kdm`, `schemaVersion`, `docId` |
 | `content.json` | DEFLATE | the design in the KDM content encoding: the objects below, their state and nothing else |
 | `assets/<sha256>` | | the bytes of a picture of the design, when the file carries them |
 
 No entry carries a time, so the same design is the same bytes. The file holds no history and no picture that
 is computed from the layers. Any other entry with a safe name is kept byte for byte and written back.
 
-A reader refuses a file, opening nothing, with one of three codes: `not-visual`, `newer-version` and `damaged`.
+A reader refuses a file, opening nothing, with one of three codes: `not-design`, `newer-version` and `damaged`.
 
 ## The kit's own value types
 
@@ -52,9 +52,9 @@ not read back.
 
 ## Object types
 
-Generated from the kit's `model/schema.json` (`kit.visual`, schema version 1). The root type is `Visual`. A field left out of an object is empty (KitModel M5); a value's kinds are KitModel's field kinds, and a described value has the shape given here (KitModel M31).
+Generated from the kit's `model/schema.json` (`kit.design`, schema version 1). The root type is `Design`. A field left out of an object is empty (KitModel M5); a value's kinds are KitModel's field kinds, and a described value has the shape given here (KitModel M31).
 
-### `Visual`
+### `Design`
 
 | Field | Kind | Value | Notes |
 | --- | --- | --- | --- |

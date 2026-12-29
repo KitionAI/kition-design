@@ -1,21 +1,21 @@
-//! `kition-visual-kit`: the Visual kit's engine (`kit.visual`) on the Kition SDK, engine contract 2.
+//! `kition-design-kit`: the Design kit's engine (`kit.design`) on the Kition SDK, engine contract 2.
 //!
-//! A design is a KDM state (`kition-visual-kdm`), its `.kvisual` file the content of that state. A
-//! command is one transaction of it (`kition-visual-model`). The same document runs in the page as
-//! WebAssembly under the kit's editor (`web/`) and headless as `kition-visual`.
+//! A design is a KDM state (`kition-design-kdm`), its `.kdesign` file the content of that state. A
+//! command is one transaction of it (`kition-design-model`). The same document runs in the page as
+//! WebAssembly under the kit's editor (`web/`) and headless as `kition-design`.
 
 use std::sync::{Arc, Mutex, PoisonError};
 
+use kition_design_kdm::DesignModel;
+use kition_design_kdm::file::{self, Assets, FileBase};
+use kition_design_model::find::{self, Query};
+use kition_design_model::params::{Params, bare};
+use kition_design_model::{Edit, catalogue, layers, premises, read};
+use kition_design_scene::{Behind, Drawing, sheet};
 use kition_kit::kdm::{ActorId, KdmState, ObjectId, Origin, UndoScope, Version};
 use kition_kit::outputs::Outputs;
 use kition_kit::session::{Damage, KitSession, KitSessionDocument, MemoryBlobs, SavedState, history_scope};
 use kition_kit::{KitCommand, KitDocument};
-use kition_visual_kdm::DesignModel;
-use kition_visual_kdm::file::{self, Assets, FileBase};
-use kition_visual_model::find::{self, Query};
-use kition_visual_model::params::{Params, bare};
-use kition_visual_model::{Edit, catalogue, layers, premises, read};
-use kition_visual_scene::{Behind, Drawing, sheet};
 use serde_json::{Value, json};
 
 mod editor;
@@ -28,7 +28,7 @@ pub use files::{EXPORTS, SANDBOXED};
 pub use fonts::fonts_from_package;
 
 /// The file extension a design opens and saves.
-pub const EXTENSION: &str = "kvisual";
+pub const EXTENSION: &str = "kdesign";
 
 /// What `inspect` says of the editor rather than of the design: nothing. What the editor shows and
 /// has selected is the editor's own.
@@ -44,7 +44,7 @@ struct Shown {
 }
 
 /// One open design.
-pub struct VisualDocument {
+pub struct DesignDocument {
     session: KitSession<DesignModel>,
     /// The files of its pictures, as far as they are here.
     shelf: pictures::Shelf,
@@ -71,10 +71,10 @@ struct Searched {
     start: usize,
 }
 
-/// Bytes are opened as a design only under a `.kvisual` name.
+/// Bytes are opened as a design only under a `.kdesign` name.
 fn check_name(name: &str) -> Result<(), String> {
     let extension = std::path::Path::new(name).extension().map(|extension| extension.to_string_lossy().to_ascii_lowercase());
-    if extension.as_deref() == Some(EXTENSION) { Ok(()) } else { Err(format!("a design is a .kvisual file, not {name:?}")) }
+    if extension.as_deref() == Some(EXTENSION) { Ok(()) } else { Err(format!("a design is a .kdesign file, not {name:?}")) }
 }
 
 /// A new design's name: the file's, without its folder and extension.
@@ -87,7 +87,7 @@ pub(crate) fn invalid(message: impl std::fmt::Display) -> String {
     format!("invalid-params: {message}")
 }
 
-impl VisualDocument {
+impl DesignDocument {
     fn attach(kdm_state: KdmState, base: Option<FileBase>, assets: Assets) -> Result<Self, String> {
         let session = KitSession::from_kdm_state(kdm_state, Box::new(MemoryBlobs::default()))?;
         let saved = SavedState::opened(session.kdm_state());
@@ -165,12 +165,12 @@ impl VisualDocument {
             if replaces.is_some() {
                 return find::replace(&mut Edit { model, tx }, Params::new(params)?, from);
             }
-            let Some(picture) = &picture else { return kition_visual_model::run(model, tx, command, params) };
+            let Some(picture) = &picture else { return kition_design_model::run(model, tx, command, params) };
             let (edit, given) = (&mut Edit { model, tx }, Params::new(params)?);
             if command == "image.add" {
                 layers::add_image(edit, given, &picture.asset, picture.size)
             } else {
-                layers::set(edit, given, Some(kition_visual_kdm::Kind::Image), Some(&picture.asset))
+                layers::set(edit, given, Some(kition_design_kdm::Kind::Image), Some(&picture.asset))
             }
         };
         let done = self.session.execute(origin, run);
@@ -254,13 +254,13 @@ impl VisualDocument {
             "file.export" => self.export_files(&params),
             "file.inspect" => self.structure(),
             _ if *mutates => self.edit(command, &params, origin),
-            _ => Ok(kition_visual_model::read(self.model(), command, &params)?),
+            _ => Ok(kition_design_model::read(self.model(), command, &params)?),
         }
     }
 
     /// `file.inspect`: the design's structure, and which of its pictures are not there.
     fn structure(&self) -> Result<Value, String> {
-        let mut design = kition_visual_model::read(self.model(), "file.inspect", &json!({}))?;
+        let mut design = kition_design_model::read(self.model(), "file.inspect", &json!({}))?;
         let missing = self.missing_assets();
         if let Some(design) = design.as_object_mut().filter(|_| missing != json!([])) {
             design.insert("missingImages".into(), self.layers_without_picture().into());
@@ -332,7 +332,7 @@ impl VisualDocument {
 
     /// The first page as pixels, drawn once for each revision and each font that comes.
     fn shown(&self) -> Result<Arc<Shown>, String> {
-        let fonts = kition_visual_text::fonts::book().faces().len();
+        let fonts = kition_design_text::fonts::book().faces().len();
         let mut shown = self.shown.lock().unwrap_or_else(PoisonError::into_inner);
         if let Some(shown) = shown.as_ref().filter(|shown| shown.revision == self.revision && shown.fonts == fonts) {
             return Ok(shown.clone());
@@ -376,12 +376,12 @@ fn filled(value: &Value, results: &[Value]) -> Value {
     }
 }
 
-impl KitDocument for VisualDocument {
+impl KitDocument for DesignDocument {
     /// An object-model batch leaves a design whose rules hold, as every command does: the repair is
     /// part of the batch's own step.
     fn batch_settler(&self) -> Option<kition_kit::BatchSettler> {
         Some(Box::new(|tx| {
-            kition_visual_kdm::validate::repair(tx)?;
+            kition_design_kdm::validate::repair(tx)?;
             Ok(())
         }))
     }
@@ -390,7 +390,7 @@ impl KitDocument for VisualDocument {
         self.changed(&Damage::Full);
     }
 
-    /// Opens a `.kvisual` file. Refuses other names, and files that are not designs (`not-visual: …`),
+    /// Opens a `.kdesign` file. Refuses other names, and files that are not designs (`not-design: …`),
     /// damaged (`damaged: …`) or newer (`newer-version: …`).
     fn open(name: &str, bytes: &[u8]) -> Result<Self, String> {
         check_name(name)?;
@@ -401,12 +401,12 @@ impl KitDocument for VisualDocument {
     /// A new design named after its file, with one white page of this size.
     fn create(name: &str, width: u32, height: u32) -> Result<Self, String> {
         let origin = Origin::system("create");
-        let state = kition_visual_kdm::create_kdm_state(&name_of(name), f64::from(width), f64::from(height), ActorId::random(), &origin)?;
+        let state = kition_design_kdm::create_kdm_state(&name_of(name), f64::from(width), f64::from(height), ActorId::random(), &origin)?;
         Self::attach(state, None, Assets::new())
     }
 
     fn fork_file(bytes: &[u8], _format: &str) -> Result<Vec<u8>, String> {
-        kition_kit::session::fork_embedded(bytes, kition_visual_kdm::schema(), file::embedded_kdm_state, file::replace_kdm_state)
+        kition_kit::session::fork_embedded(bytes, kition_design_kdm::schema(), file::embedded_kdm_state, file::replace_kdm_state)
     }
 
     fn instantiate_format(
@@ -418,7 +418,7 @@ impl KitDocument for VisualDocument {
             bytes,
             format,
             params,
-            kition_visual_kdm::schema(),
+            kition_design_kdm::schema(),
             file::embedded_kdm_state,
             file::replace_kdm_state,
         )
@@ -490,7 +490,7 @@ impl KitDocument for VisualDocument {
         [("edit.undo", true), ("edit.redo", false)].into_iter().filter(|(_, undo)| !self.can_step(*undo)).map(|(id, _)| id.to_owned()).collect()
     }
 
-    /// The design as a `.kvisual` file: its content, no history, with the pictures no host keeps for it.
+    /// The design as a `.kdesign` file: its content, no history, with the pictures no host keeps for it.
     /// The same design gives the same bytes.
     fn save(&self, name: Option<&str>) -> Result<Vec<u8>, String> {
         name.map_or(Ok(()), check_name)?;
@@ -514,9 +514,9 @@ impl KitDocument for VisualDocument {
         self.saved.dropped();
     }
 
-    /// `visual_check`: what cannot be read, is missing or probably not meant, errors first.
+    /// `design_check`: what cannot be read, is missing or probably not meant, errors first.
     fn check(&self) -> Vec<kition_kit::diagnostics::Diagnostic> {
-        kition_visual_check::check(self.model(), &self.shelf)
+        kition_design_check::check(self.model(), &self.shelf)
     }
 
     fn export(&self, format: &str, options: &Value) -> Result<Vec<u8>, String> {
@@ -570,7 +570,7 @@ impl KitDocument for VisualDocument {
         let before = kition_kit::session::state(self.session.kdm_state())?;
         let after = kition_kit::session::state(fresh.session.kdm_state())?;
         if before != after {
-            let schema = kition_visual_kdm::schema();
+            let schema = kition_design_kdm::schema();
             let ((), damage) =
                 self.session.execute(&Origin::system("import"), |_, tx| kition_kit::session::write_state(tx, &schema, &before, &after))?;
             self.changed(&damage);
@@ -609,7 +609,7 @@ impl Shown {
     }
 }
 
-impl KitSessionDocument for VisualDocument {
+impl KitSessionDocument for DesignDocument {
     type Model = DesignModel;
 
     fn session(&self) -> &KitSession<DesignModel> {
@@ -663,5 +663,5 @@ impl KitSessionDocument for VisualDocument {
     }
 }
 
-kition_kit::export_kit_document!(VisualDocument as "VisualDocument");
-kition_kit::export_kit_session!(VisualDocument as "VisualDocument");
+kition_kit::export_kit_document!(DesignDocument as "DesignDocument");
+kition_kit::export_kit_session!(DesignDocument as "DesignDocument");

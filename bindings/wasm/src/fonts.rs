@@ -3,12 +3,12 @@
 
 use std::collections::BTreeSet;
 
+use kition_design_kdm::view::{DEFAULT_FAMILY, Look};
+use kition_design_kdm::{DesignModel, Layer};
+use kition_design_scene::sheets;
+use kition_design_text::fonts::{book, want};
 use kition_fontbook::Family;
 use kition_kit::fonts::{FontFamilyEntry, FontFile, FontUse};
-use kition_visual_kdm::view::{DEFAULT_FAMILY, Look};
-use kition_visual_kdm::{DesignModel, Layer};
-use kition_visual_scene::sheets;
-use kition_visual_text::fonts::{book, want};
 use serde_json::Value;
 
 /// Headless, the host reads the kit's fonts from beside the program; in a page, the editor fetches them.
@@ -45,7 +45,7 @@ fn needed_by(model: &DesignModel, params: &Value, uses: &mut Vec<FontUse>) {
     match params {
         Value::Object(fields) => {
             let given = |name: &str| fields.get(name).and_then(Value::as_str).filter(|value| !value.is_empty());
-            let style = given("textStyle").map(kition_visual_model::params::bare);
+            let style = given("textStyle").map(kition_design_model::params::bare);
             let style = style.and_then(|id| model.text_styles.iter().find(|style| style.id == id)).map(|style| &style.own);
             let of_style = |name: &str| style.and_then(|style| style.get(name));
             let family = given("fontFamily").or_else(|| of_style("fontFamily")?.as_str());

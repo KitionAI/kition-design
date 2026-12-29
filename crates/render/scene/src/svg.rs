@@ -4,13 +4,13 @@
 use std::fmt::Write as _;
 
 use base64::Engine as _;
+use kition_design_kdm::{Kind, Layer, Point, Size};
 use kition_kit::kdm::ObjectId;
 use kition_kit::kdm::asset::AssetRef;
 use kition_kit::session::BlobSource;
 use kition_office_core::kurbo::{Affine, BezPath, Shape as _};
 use kition_office_core::preset::{self, FillMode, SubPath};
 use kition_office_core::stored::{CustomPath, Effects, Fill, Geom, Line, PenAlign, Shadow};
-use kition_visual_kdm::{Kind, Layer, Point, Size};
 use serde_json::{Value, json};
 
 use crate::paint::{Names, color, num, paint, stored_color, stored_fill, stored_line, stroke};

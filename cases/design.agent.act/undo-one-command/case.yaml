@@ -1,0 +1,17 @@
+format: 1
+id: design.agent.act/undo-one-command
+feature: design.agent.act
+intent: >-
+  Each step of a run is a command that is undone by itself.
+layer: gate
+dimension: ai
+source:
+  kind: synthetic
+  from: "designs built with the kit's own commands"
+  license: owned
+input: []
+steps:
+  - cargo-test: { package: kition-design, test: agent, filter: an_undo_takes_back_one_command_of_a_run }
+expected:
+  - { actual: "out:cargo-test", compare: exit, value: 0 }
+since: "2026-12-27"

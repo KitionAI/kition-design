@@ -1,10 +1,10 @@
 {
   "kdm": 1,
-  "kit": "kit.visual",
+  "kit": "kit.design",
   "schemaVersion": 1,
-  "root": "Visual",
+  "root": "Design",
   "types": {
-    "Visual": {
+    "Design": {
       "batchOps": { "*": { "direct": true } },
       "label": "name",
       "fields": {

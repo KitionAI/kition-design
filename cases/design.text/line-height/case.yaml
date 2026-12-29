@@ -1,0 +1,17 @@
+format: 1
+id: design.text/line-height
+feature: design.text
+intent: >-
+  A line is as high as its spacing says, whatever the font.
+layer: gate
+dimension: fidelity
+source:
+  kind: synthetic
+  from: "designs built with the kit's own commands"
+  license: owned
+input: []
+steps:
+  - cargo-test: { package: kition-design-text, test: lines, filter: lines_are_as_high_as_the_spacing_says }
+expected:
+  - { actual: "out:cargo-test", compare: exit, value: 0 }
+since: "2026-12-27"

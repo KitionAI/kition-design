@@ -1,0 +1,17 @@
+format: 1
+id: design.file/damaged
+feature: design.file
+intent: >-
+  Damaged files are refused without a crash or a hang.
+layer: gate
+dimension: data-safety
+source:
+  kind: synthetic
+  from: "designs built with the kit's own commands"
+  license: owned
+input: []
+steps:
+  - cargo-test: { package: kition-design-kit, test: contract, filter: damaged_files_are_refused_without_a_panic_or_a_hang }
+expected:
+  - { actual: "out:cargo-test", compare: exit, value: 0 }
+since: "2026-12-27"

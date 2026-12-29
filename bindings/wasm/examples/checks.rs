@@ -1,20 +1,20 @@
-//! Writes the conformance designs of `visual_check`, one for each code of `agent/checks.json`:
+//! Writes the conformance designs of `design_check`, one for each code of `agent/checks.json`:
 //!
-//! `KITION_REPRODUCIBLE_IDS=1798000001 cargo run -p kition-visual-kit --example checks` writes
-//! `conformance/check-*.kvisual`, the same bytes each time.
+//! `KITION_REPRODUCIBLE_IDS=1798000001 cargo run -p kition-design-kit --example checks` writes
+//! `conformance/check-*.kdesign`, the same bytes each time.
 
 #![allow(clippy::unwrap_used, clippy::panic, clippy::indexing_slicing)]
 
 use std::path::Path;
 
+use kition_design_kit::DesignDocument;
+use kition_design_text::fonts;
 use kition_kit::KitDocument;
-use kition_visual_kit::VisualDocument;
-use kition_visual_text::fonts;
 use serde_json::{Value, json};
 
 /// A design that nothing is wrong with, and the ids of what is in it.
 struct Design {
-    doc: VisualDocument,
+    doc: DesignDocument,
     page: String,
     title: String,
     date: String,
@@ -33,7 +33,7 @@ fn solid(rgb: &str) -> Value {
 impl Design {
     fn new() -> Self {
         let mut design = Self {
-            doc: VisualDocument::create("Check.kvisual", 1080, 1440).unwrap(),
+            doc: DesignDocument::create("Check.kdesign", 1080, 1440).unwrap(),
             page: "page:page".to_owned(),
             title: String::new(),
             date: String::new(),
@@ -69,7 +69,7 @@ impl Design {
     /// The photo in place of the block, `width` × `height` pixels.
     fn photo(&mut self, width: u32, height: u32) -> String {
         use base64::Engine as _;
-        let mut picture = VisualDocument::create("Photo.kvisual", width, height).unwrap();
+        let mut picture = DesignDocument::create("Photo.kdesign", width, height).unwrap();
         picture.execute("page.set", json!({ "id": "page:page", "fill": solid("#7AA2C4") })).unwrap();
         let data = base64::engine::general_purpose::STANDARD.encode(picture.export("png", &json!({})).unwrap());
         self.run("edit.delete", json!({ "ids": [self.block] }));
@@ -106,9 +106,9 @@ fn designs() -> Vec<(&'static str, Vec<u8>)> {
         let bytes = made(&|design| {
             design.photo(1000, 800);
         });
-        let mut file = kition_visual_kvisual::read(&bytes).unwrap();
+        let mut file = kition_design_kdesign::read(&bytes).unwrap();
         file.extra.clear();
-        kition_visual_kvisual::write(&file).unwrap()
+        kition_design_kdesign::write(&file).unwrap()
     };
     vec![
         ("text-overflow", set(json!({ "frame": { "height": 20 } }))),
@@ -223,6 +223,6 @@ fn main() {
         fonts::book().unpack(font.file, files.read(&format!("fonts/{}", font.file)).unwrap());
     }
     for (code, bytes) in designs() {
-        std::fs::write(repo().join(format!("conformance/check-{code}.kvisual")), bytes).unwrap();
+        std::fs::write(repo().join(format!("conformance/check-{code}.kdesign")), bytes).unwrap();
     }
 }

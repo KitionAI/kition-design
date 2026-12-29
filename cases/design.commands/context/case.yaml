@@ -1,0 +1,17 @@
+format: 1
+id: design.commands/context
+feature: design.commands
+intent: >-
+  A context is refused, and an empty one changes nothing.
+layer: gate
+dimension: platform
+source:
+  kind: synthetic
+  from: "designs built with the kit's own commands"
+  license: owned
+input: []
+steps:
+  - cargo-test: { package: kition-design-kit, test: contract, filter: a_context_is_refused_and_an_empty_one_changes_nothing }
+expected:
+  - { actual: "out:cargo-test", compare: exit, value: 0 }
+since: "2026-12-27"

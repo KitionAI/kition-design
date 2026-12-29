@@ -2,16 +2,16 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use kition_design_kdm::validate::FOLLOWED;
+use kition_design_kdm::{DesignModel, Kind, Layer, types};
+use kition_design_model::params::named;
+use kition_design_scene::Picture;
+use kition_design_scene::paint::{color, num, stored_color, stored_fill};
+use kition_design_scene::svg::covered;
 use kition_kit::diagnostics::Severity;
 use kition_kit::kdm::ObjectId;
 use kition_kit::session::BlobSource;
 use kition_office_core::stored::Fill;
-use kition_visual_kdm::validate::FOLLOWED;
-use kition_visual_kdm::{DesignModel, Kind, Layer, types};
-use kition_visual_model::params::named;
-use kition_visual_scene::Picture;
-use kition_visual_scene::paint::{color, num, stored_color, stored_fill};
-use kition_visual_scene::svg::covered;
 use serde_json::{Value, json};
 
 use crate::seen::{Item, Seen};

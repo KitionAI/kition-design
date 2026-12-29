@@ -1,0 +1,17 @@
+format: 1
+id: design.history/batch
+feature: design.history
+intent: >-
+  An object-model batch leaves a design whose rules hold.
+layer: gate
+dimension: ai
+source:
+  kind: synthetic
+  from: "designs built with the kit's own commands"
+  license: owned
+input: []
+steps:
+  - cargo-test: { package: kition-design-kit, test: contract, filter: a_batch_leaves_a_design_whose_rules_hold }
+expected:
+  - { actual: "out:cargo-test", compare: exit, value: 0 }
+since: "2026-12-27"

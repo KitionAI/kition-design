@@ -1,0 +1,17 @@
+format: 1
+id: design.layout/hug
+feature: design.layout
+intent: >-
+  A frame is as large as the column in it; a hidden layer takes no room.
+layer: gate
+dimension: fidelity
+source:
+  kind: synthetic
+  from: "designs built with the kit's own commands"
+  license: owned
+input: []
+steps:
+  - cargo-test: { package: kition-design-scene, test: pages, filter: a_frame_hugs_a_column_in_a_row_and_hidden_layers_take_no_room }
+expected:
+  - { actual: "out:cargo-test", compare: exit, value: 0 }
+since: "2026-12-27"

@@ -45,13 +45,13 @@ async fn every_example_in_the_guide_runs_as_written() {
     assert_eq!(blocks.len(), 2);
     for calls in blocks {
         let dir = tempfile::tempdir().unwrap();
-        let definition = KitDefinition::from_manifest_text(kition_visual::MANIFEST).unwrap();
-        let program = PathBuf::from(env!("CARGO_BIN_EXE_kition-visual"));
+        let definition = KitDefinition::from_manifest_text(kition_design::MANIFEST).unwrap();
+        let program = PathBuf::from(env!("CARGO_BIN_EXE_kition-design"));
         let kits = KitManager::new(Some(dir.path().to_path_buf()), vec![(definition, Some(program))]);
         for (tool, input) in calls {
             let answer = tools::call_as(&kits, &tool, &input, CallOptions::default(), "guide").await.unwrap_or_else(|| panic!("there is no {tool}"));
             let answer = answer.unwrap_or_else(|error| panic!("{tool}: {}", error.structured())).output;
-            if tool == "visual_check" {
+            if tool == "design_check" {
                 assert_eq!(answer["diagnostics"], serde_json::json!([]), "{input}: {answer}");
             }
             if let Some(steps) = input["steps"].as_array() {

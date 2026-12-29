@@ -7,9 +7,9 @@ use hayro::hayro_interpret::InterpreterSettings;
 use hayro::hayro_syntax::Pdf;
 use hayro::vello_cpu::color::palette::css::WHITE;
 use hayro::{RenderCache, RenderSettings};
-use kition_visual_kdm::{Kind, Point, Size};
-use kition_visual_model::brought::{Brought, NewLayer, NewPage};
-use kition_visual_scene::export::{jpeg_of, png_of};
+use kition_design_kdm::{Kind, Point, Size};
+use kition_design_model::brought::{Brought, NewLayer, NewPage};
+use kition_design_scene::export::{jpeg_of, png_of};
 
 /// How many pixels the longer side of a page has at least, how many a point has at least, and the most of a side.
 const LONG: f32 = 2_400.0;

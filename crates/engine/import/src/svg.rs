@@ -4,10 +4,10 @@
 
 use std::sync::atomic::{AtomicUsize, Ordering};
 
+use kition_design_kdm::{Kind, Size};
+use kition_design_model::brought::{Brought, NewLayer, NewPage, group};
+use kition_design_scene::Picture;
 use kition_office_core::kurbo::{Affine, Point, Rect, Shape as _, Vec2};
-use kition_visual_kdm::{Kind, Size};
-use kition_visual_model::brought::{Brought, NewLayer, NewPage, group};
-use kition_visual_scene::Picture;
 use resvg::tiny_skia::Pixmap;
 use resvg::usvg::{self, BlendMode, FillRule, Group, ImageHrefResolver, ImageKind, Node, PaintOrder, Transform, Tree};
 use serde_json::json;
@@ -41,7 +41,7 @@ struct Reader {
 pub fn read(name: &str, svg: &str) -> Result<Brought, String> {
     let missing = AtomicUsize::new(0);
     let options = usvg::Options {
-        font_family: kition_visual_kdm::view::DEFAULT_FAMILY.to_owned(),
+        font_family: kition_design_kdm::view::DEFAULT_FAMILY.to_owned(),
         font_resolver: words::resolver(),
         image_href_resolver: ImageHrefResolver {
             resolve_data: ImageHrefResolver::default_data_resolver(),

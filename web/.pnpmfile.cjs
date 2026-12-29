@@ -16,7 +16,7 @@ const local = {
 }
 
 function readPackage(pkg) {
-  if (pkg.name !== 'kition-visual-ui' || process.env.KITION_LINK !== '1') return pkg
+  if (pkg.name !== 'kition-design-ui' || process.env.KITION_LINK !== '1') return pkg
   for (const field of ['dependencies', 'devDependencies']) {
     for (const name of Object.keys(pkg[field] ?? {})) {
       const dir = local[name]

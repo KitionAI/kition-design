@@ -5,7 +5,7 @@ import { ComboInput } from '@kition/tessera/ui'
 import { TextAlignCenterIcon, TextAlignEndIcon, TextAlignJustifyIcon, TextAlignStartIcon } from '@kition/tessera/icons/react'
 import type { Detail } from '../design/details'
 import { common, painted, without, type Look } from '../design/ranges'
-import { useHand, useView, useVisual, type Step } from '../visual'
+import { useHand, useView, useDesign, type Step } from '../openDesign'
 import { Choose, NumberOf, Row, alike, differ } from './fields'
 import { PaintField, type Picked } from './PaintField'
 
@@ -13,7 +13,7 @@ type Font = { fontFamily: string; weights?: { from: number; to: number }[]; name
 
 /** The design's fonts, asked for once. */
 function useFonts(): readonly Font[] {
-  const { query } = useVisual()
+  const { query } = useDesign()
   const [fonts, setFonts] = useState<readonly Font[]>([])
   useEffect(() => {
     let gone = false
@@ -29,7 +29,7 @@ function useFonts(): readonly Font[] {
 const WEIGHTS = [100, 200, 300, 400, 500, 600, 700, 800, 900]
 
 export function TextFields({ details }: { details: readonly Detail[] }) {
-  const { design, run, t } = useVisual()
+  const { design, run, t } = useDesign()
   const hand = useHand()
   const fonts = useFonts()
   const editing = useView((now) => now.editing)
@@ -67,7 +67,7 @@ export function TextFields({ details }: { details: readonly Detail[] }) {
   const styleOf = ({ textStyle }: Detail) => textStyle ?? ''
 
   return (
-    <PanelSection id="panel:text" title={t('panel.text')} testId="visual-text">
+    <PanelSection id="panel:text" title={t('panel.text')} testId="design-text">
       {design.textStyles.length ? (
         <Choose
           label={t('text.style')}
@@ -81,7 +81,7 @@ export function TextFields({ details }: { details: readonly Detail[] }) {
               true,
             )
           }
-          testId="visual-text-style"
+          testId="design-text-style"
         />
       ) : null}
       <Row label={t('text.font')}>
@@ -94,11 +94,11 @@ export function TextFields({ details }: { details: readonly Detail[] }) {
           filter
           size="sm"
           width="100%"
-          testId="visual-font"
+          testId="design-font"
         />
       </Row>
-      <Choose label={t('text.weight')} value={weight === undefined ? null : String(weight)} mixed={weight === undefined} choices={weights} onChange={(value) => give({ fontWeight: Number(value) }, true)} testId="visual-weight" />
-      <NumberOf label={t('text.size')} details={details} of={seen('fontSize')} min={1} max={5000} onSet={(fontSize, final) => give({ fontSize }, final)} testId="visual-font-size" />
+      <Choose label={t('text.weight')} value={weight === undefined ? null : String(weight)} mixed={weight === undefined} choices={weights} onChange={(value) => give({ fontWeight: Number(value) }, true)} testId="design-weight" />
+      <NumberOf label={t('text.size')} details={details} of={seen('fontSize')} min={1} max={5000} onSet={(fontSize, final) => give({ fontSize }, final)} testId="design-font-size" />
       <NumberOf
         label={t('text.lineSpacing')}
         details={details}
@@ -107,10 +107,10 @@ export function TextFields({ details }: { details: readonly Detail[] }) {
         max={5}
         step={0.05}
         onSet={(lineSpacing, final) => hand.change(details.map(({ id }) => ({ command: 'text.set', params: { id, lineSpacing } })), final)}
-        testId="visual-line-spacing"
+        testId="design-line-spacing"
       />
-      <NumberOf label={t('text.letterSpacing')} details={details} of={(detail) => Math.round((seen('letterSpacing')(detail) ?? 0) * 1000) / 10} min={-50} max={200} unit="%" onSet={(value, final) => give({ letterSpacing: value / 100 }, final)} testId="visual-letter-spacing" />
-      <PaintField label={t('text.color')} paint={color ? { color } : null} {...(swatch ? { swatch } : {})} mixed={differ(details, seen('color'))} onPick={pick} testId="visual-text-color" />
+      <NumberOf label={t('text.letterSpacing')} details={details} of={(detail) => Math.round((seen('letterSpacing')(detail) ?? 0) * 1000) / 10} min={-50} max={200} unit="%" onSet={(value, final) => give({ letterSpacing: value / 100 }, final)} testId="design-letter-spacing" />
+      <PaintField label={t('text.color')} paint={color ? { color } : null} {...(swatch ? { swatch } : {})} mixed={differ(details, seen('color'))} onPick={pick} testId="design-text-color" />
       <Row label={t('text.align')}>
         <Segmented
           label={t('text.align')}
@@ -122,7 +122,7 @@ export function TextFields({ details }: { details: readonly Detail[] }) {
             { value: 'justify', icon: TextAlignJustifyIcon, label: t('text.justify') },
           ]}
           onChange={(align) => hand.change(details.map(({ id }) => ({ command: 'text.set', params: { id, align } })), true)}
-          testId="visual-align"
+          testId="design-align"
         />
       </Row>
       <Choose
@@ -130,13 +130,13 @@ export function TextFields({ details }: { details: readonly Detail[] }) {
         value={alike(details, ({ drawn }) => drawn.verticalAlign ?? 'top') ?? null}
         choices={[['top', t('text.top')], ['center', t('text.middle')], ['bottom', t('text.bottom')]]}
         onChange={(verticalAlign) => hand.change(details.map(({ id }) => ({ command: 'text.set', params: { id, verticalAlign } })), true)}
-        testId="visual-vertical-align"
+        testId="design-vertical-align"
       />
       {one && details.length === 1 && one.drawn.fontFamily ? (
         <button
           type="button"
-          className="visual-link"
-          data-testid="visual-save-style"
+          className="design-link"
+          data-testid="design-save-style"
           onClick={() => {
             const { fontFamily, fontWeight, fontSize, letterSpacing, lineSpacing, color: ink } = one.drawn
             const looks = Object.entries({ fontFamily, fontWeight, fontSize, letterSpacing, lineSpacing }).filter(([, value]) => value !== undefined)

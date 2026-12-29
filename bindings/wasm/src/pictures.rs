@@ -7,15 +7,15 @@ use std::sync::Arc;
 
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD;
+use kition_design_kdm::file::{Assets, MAX_FILE, MAX_FILES};
+use kition_design_kdm::{Layer, Size, types};
+use kition_design_model::params::named;
+use kition_design_scene::{Drawing, Picture};
 use kition_kit::kdm::asset::{AssetRef, asset_hash_of, asset_ref, sha256_hex};
 use kition_kit::session::BlobSource;
-use kition_visual_kdm::file::{Assets, MAX_FILE, MAX_FILES};
-use kition_visual_kdm::{Layer, Size, types};
-use kition_visual_model::params::named;
-use kition_visual_scene::{Drawing, Picture};
 use serde_json::{Value, json};
 
-use crate::{VisualDocument, invalid};
+use crate::{DesignDocument, invalid};
 
 /// The files a picture is read from.
 pub const PICTURE_FILES: &[&str] = &["png", "jpg", "jpeg", "webp", "gif"];
@@ -113,7 +113,7 @@ fn read(bytes: &[u8]) -> Result<Picture, String> {
     Ok(picture)
 }
 
-impl VisualDocument {
+impl DesignDocument {
     /// The picture that `path`, `data` or `asset` names; none when a command gives none of them.
     pub(crate) fn take_picture(&mut self, params: &Value) -> Result<Option<Taken>, String> {
         let given = |key: &str| params.get(key).filter(|value| !value.is_null());

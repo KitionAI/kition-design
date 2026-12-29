@@ -1,4 +1,4 @@
-//! The `.kvisual` file as a KDM state: the file holds the document's **content**, not its history
+//! The `.kdesign` file as a KDM state: the file holds the document's **content**, not its history
 //! (`KitModel` M16b). [`save_file`] writes the state and nothing else; [`open_file`] loads it as the
 //! same document (the same docId and object ids) and repairs it once; it never writes.
 //!
@@ -12,10 +12,10 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
+use kition_design_kdesign::{self as kdesign, Container, MAX_ENTRY_BYTES, Meta};
 use kition_kit::kdm::asset::{AssetRef, is_asset_hash, sha256_hex};
 use kition_kit::kdm::{ActorId, KDM_VERSION, KdmError, KdmState, ObjectId, Origin, Tx, Version};
 use kition_kit::session::{KitError, Result};
-use kition_visual_kvisual::{self as kvisual, Container, MAX_ENTRY_BYTES, Meta};
 
 use crate::{KIT, root_id, schema};
 
@@ -23,11 +23,11 @@ use crate::{KIT, root_id, schema};
 pub const ASSETS: &str = "assets/";
 
 /// The most bytes a picture has that is added to a design. An entry of a file holds at most
-/// [`MAX_ENTRY_BYTES`](kition_visual_kvisual::MAX_ENTRY_BYTES), packed as well as unpacked, and what cannot be
+/// [`MAX_ENTRY_BYTES`](kition_design_kdesign::MAX_ENTRY_BYTES), packed as well as unpacked, and what cannot be
 /// packed gets a little larger: a tenth more still fits, which is far more than it is.
 pub const MAX_FILE: u64 = 100 << 20;
 /// The most all pictures of a design have together when one is added: as packed they leave the content of
-/// the design its room in [`MAX_TOTAL_BYTES`](kition_visual_kvisual::MAX_TOTAL_BYTES).
+/// the design its room in [`MAX_TOTAL_BYTES`](kition_design_kdesign::MAX_TOTAL_BYTES).
 pub const MAX_FILES: u64 = 400 << 20;
 
 /// Pictures by the SHA-256 of their bytes.
@@ -49,7 +49,7 @@ impl FileBase {
     }
 }
 
-/// A `.kvisual` file, opened.
+/// A `.kdesign` file, opened.
 pub struct OpenedFile {
     /// The KDM state, repaired once when the file needed it.
     pub kdm_state: KdmState,
@@ -72,7 +72,7 @@ fn damaged(error: impl std::fmt::Display) -> KitError {
 
 /// The file's parts with the KDM state its content loads as, checked against `meta.json`.
 fn read(bytes: &[u8], actor: ActorId) -> Result<(Container, KdmState)> {
-    let parts = kvisual::read(bytes).map_err(|error| KitError::new(error.to_string()))?;
+    let parts = kdesign::read(bytes).map_err(|error| KitError::new(error.to_string()))?;
     let kdm_state = load(&parts.content, actor)?;
     let doc_id = kdm_state.doc_id().to_string();
     if parts.meta.doc_id != doc_id {
@@ -85,12 +85,12 @@ fn read(bytes: &[u8], actor: ActorId) -> Result<(Container, KdmState)> {
 fn load(snapshot: &[u8], actor: ActorId) -> Result<KdmState> {
     KdmState::load(schema(), snapshot, actor).map_err(|error| match error {
         KdmError::NewerSchema { .. } => KitError::new(format!("newer-version: {error}")),
-        KdmError::Schema(_) => KitError::new(format!("not-visual: {error}")),
+        KdmError::Schema(_) => KitError::new(format!("not-design: {error}")),
         other => damaged(other),
     })
 }
 
-/// Opens a `.kvisual` file. Answers `not-visual: …`, `damaged: …` or `newer-version: …` for files it
+/// Opens a `.kdesign` file. Answers `not-design: …`, `damaged: …` or `newer-version: …` for files it
 /// does not open.
 pub fn open_file(bytes: &[u8], actor: ActorId) -> Result<OpenedFile> {
     let (parts, mut kdm_state) = read(bytes, actor)?;
@@ -144,14 +144,14 @@ pub fn embedded_kdm_state(bytes: &[u8]) -> Result<Option<Vec<u8>>> {
     Ok(Some(read(bytes, ActorId::random())?.0.content))
 }
 
-/// `bytes` (a `.kvisual` file) holding the document `snapshot` instead of its own (`file.fork`,
+/// `bytes` (a `.kdesign` file) holding the document `snapshot` instead of its own (`file.fork`,
 /// KitModel M7a). Entries this build does not know are kept.
 pub fn replace_kdm_state(bytes: &[u8], snapshot: &[u8]) -> Result<Vec<u8>> {
-    let mut parts = kvisual::read(bytes).map_err(|error| KitError::new(error.to_string()))?;
+    let mut parts = kdesign::read(bytes).map_err(|error| KitError::new(error.to_string()))?;
     let kdm_state = load(snapshot, ActorId::random())?;
     parts.meta.doc_id = kdm_state.doc_id().to_string();
     parts.content = kdm_state.content_snapshot()?;
-    kvisual::write(&parts).map_err(|error| KitError::new(error.to_string()))
+    kdesign::write(&parts).map_err(|error| KitError::new(error.to_string()))
 }
 
 /// Runs the repair in a `system` transaction labelled `repair`, written only when there is something
@@ -194,11 +194,11 @@ pub fn save_package(kdm_state: &KdmState, base: Option<&FileBase>, assets: &Asse
         content: kdm_state.content_snapshot()?,
         extra: carried.chain(extra.iter().cloned()).collect(),
     };
-    let bytes = kvisual::write(&parts).map_err(|error| KitError::new(error.to_string()))?;
+    let bytes = kdesign::write(&parts).map_err(|error| KitError::new(error.to_string()))?;
     // A picture the design came with may be nearly as large as an entry can be, and one that cannot be
     // packed gets a little larger: rather no save than a file that does not open again.
     if bytes.len() as u64 > MAX_ENTRY_BYTES && parts.extra.iter().any(|(_, bytes)| bytes.len() as u64 > MAX_FILE) {
-        kvisual::read(&bytes).map_err(|error| KitError::new(format!("the saved design would not open again: {error}")))?;
+        kdesign::read(&bytes).map_err(|error| KitError::new(format!("the saved design would not open again: {error}")))?;
     }
     Ok(SavedFile { bytes, base: FileBase { version: kdm_state.version(), doc_id, extra } })
 }

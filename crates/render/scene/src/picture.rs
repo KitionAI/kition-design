@@ -1,6 +1,6 @@
 //! What a picture file says of itself: its kind, its size and which way up it is.
 
-use kition_visual_kdm::Size;
+use kition_design_kdm::Size;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Picture {

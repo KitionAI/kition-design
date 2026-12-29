@@ -4,19 +4,19 @@ import { isMac } from '@kition/sdk/editor'
 import { chooseNext, chosen, deleteChosen, nudge, selectAll } from './view/actions'
 import { TOOL_KEYS } from './menus'
 import { choose, type Tool } from './view/view'
-import type { Visual } from './visual'
+import type { OpenDesign } from './openDesign'
 
 const ARROWS: Readonly<Record<string, readonly [number, number]>> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }
 
 /** Whether the key was one of the canvas's. `show`: brings what is chosen into view. */
-export function canvasKey(visual: Visual, event: KeyboardEvent<HTMLElement>, show: () => void): boolean {
+export function canvasKey(openDesign: OpenDesign, event: KeyboardEvent<HTMLElement>, show: () => void): boolean {
   if (event.defaultPrevented) return false
-  const { view, design, readOnly } = visual
+  const { view, design, readOnly } = openDesign
   const main = isMac() ? event.metaKey : event.ctrlKey
   const { key, shiftKey } = event
   if (main) {
     if (key.toLowerCase() !== 'a' || shiftKey || event.altKey) return false
-    selectAll(visual)
+    selectAll(openDesign)
     return true
   }
   if (event.ctrlKey || event.metaKey || event.altKey) return false
@@ -24,8 +24,8 @@ export function canvasKey(visual: Visual, event: KeyboardEvent<HTMLElement>, sho
     show()
     return true
   }
-  const onCanvas = event.target instanceof HTMLElement && event.target.closest('.visual-stage') !== null
-  const [first] = chosen(visual)
+  const onCanvas = event.target instanceof HTMLElement && event.target.closest('.design-stage') !== null
+  const [first] = chosen(openDesign)
   if (key === 'Escape') {
     if (view.get().tool !== 'select') view.set({ tool: 'select' })
     else if (first) choose(view, design, design.layers.has(first.parent) ? [first.parent] : [])
@@ -40,11 +40,11 @@ export function canvasKey(visual: Visual, event: KeyboardEvent<HTMLElement>, sho
     }
   }
   if (!readOnly && (key === 'Delete' || key === 'Backspace') && first) {
-    void deleteChosen(visual)
+    void deleteChosen(openDesign)
     return true
   }
   if (!onCanvas) return false
-  if (key === 'Tab') return first !== undefined && chooseNext(visual, shiftKey ? -1 : 1)
+  if (key === 'Tab') return first !== undefined && chooseNext(openDesign, shiftKey ? -1 : 1)
   if (key === 'Enter' && first) {
     const inner = first.layers.filter(({ hidden, locked }) => !hidden && !locked).at(-1)
     if (first.kind === 'text' && !readOnly && !first.locked) view.set({ editing: first.id, selected: [first.id], range: [0, Number.MAX_SAFE_INTEGER] })
@@ -55,5 +55,5 @@ export function canvasKey(visual: Visual, event: KeyboardEvent<HTMLElement>, sho
   const way = ARROWS[key]
   if (!way || readOnly || !first) return false
   const far = shiftKey ? 10 : 1
-  return nudge(visual, { x: way[0] * far, y: way[1] * far })
+  return nudge(openDesign, { x: way[0] * far, y: way[1] * far })
 }

@@ -8,15 +8,15 @@ await withEditor(async ({ page, kit, canvas, agent, inspect, press, says, step, 
   const ON = 3
   const read = async (id = text.id) => (await agent([{ command: 'layer.get', params: { id } }]))[0]
   const words = async () => (await read()).text
-  await until(() => kit.getByTestId('visual-page-thumb').count(), 4)
-  await kit.getByTestId('visual-page-thumb').nth(ON).click()
+  await until(() => kit.getByTestId('design-page-thumb').count(), 4)
+  await kit.getByTestId('design-page-thumb').nth(ON).click()
   await canvas.focus()
   await page.keyboard.press(`${mod}+0`)
   await page.waitForTimeout(100)
 
   await press(200, 160, { on: ON })
   await press(200, 160, { on: ON, clicks: 2 })
-  const field = kit.getByTestId('visual-writing')
+  const field = kit.getByTestId('design-writing')
   await field.waitFor({ state: 'attached' })
   await says('two presses choose all its words', () => field.evaluate((input) => [input.selectionStart, input.selectionEnd]), [0, 15])
   await page.keyboard.press('End')

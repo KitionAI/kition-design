@@ -1,0 +1,17 @@
+format: 1
+id: design.commands/wrong-values
+feature: design.commands
+intent: >-
+  A wrong value is refused with the form that is right.
+layer: gate
+dimension: ai
+source:
+  kind: synthetic
+  from: "designs built with the kit's own commands"
+  license: owned
+input: []
+steps:
+  - cargo-test: { package: kition-design-kit, test: commands, filter: wrong_values_are_refused_with_the_right_form }
+expected:
+  - { actual: "out:cargo-test", compare: exit, value: 0 }
+since: "2026-12-27"

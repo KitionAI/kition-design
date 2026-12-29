@@ -21,10 +21,10 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use kition_design_kdm::validate::larger;
+use kition_design_kdm::{Kind, Layer, Page, Point, Size, root_id, types};
+use kition_design_scene::{Placed, sheet};
 use kition_kit::kdm::ObjectId;
-use kition_visual_kdm::validate::larger;
-use kition_visual_kdm::{Kind, Layer, Page, Point, Size, root_id, types};
-use kition_visual_scene::{Placed, sheet};
 use serde_json::{Map, Value, json};
 
 use crate::Edit;
@@ -156,7 +156,7 @@ fn has_words(placed: &Placed<'_>) -> bool {
 }
 
 fn items<'a, 'b>(layers: &'b [Placed<'a>], from: Size) -> Vec<Item<'a, 'b>> {
-    let spot = kition_visual_scene::Spot::default();
+    let spot = kition_design_scene::Spot::default();
     let shown = layers.iter().filter(|placed| !placed.layer.hidden);
     shown
         .map(|placed| {
@@ -803,7 +803,7 @@ fn follow(edit: &mut Edit<'_, '_>, layers: &[Placed<'_>], holder: &ObjectId, pla
 /// The smallest letters of a layer and all in it, at the size `plan` gives them.
 fn letters(placed: &Placed<'_>, plan: &Plan) -> f64 {
     let mut least = f64::INFINITY;
-    placed.each(kition_visual_scene::Spot::default(), &mut |placed, _| {
+    placed.each(kition_design_scene::Spot::default(), &mut |placed, _| {
         if let Some(words) = placed.layer.words.as_ref().filter(|words| !words.text.trim().is_empty()) {
             let scale = plan.get(&placed.layer.id).map_or(1.0, |to| to.scale);
             least = least.min(larger("fontSize", json!(words.look.size), scale).as_f64().unwrap_or(0.0));

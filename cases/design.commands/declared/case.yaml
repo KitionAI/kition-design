@@ -1,0 +1,17 @@
+format: 1
+id: design.commands/declared
+feature: design.commands
+intent: >-
+  Every command is declared with its name, its parameters and what it does, as hosts need it.
+layer: gate
+dimension: ai
+source:
+  kind: synthetic
+  from: "designs built with the kit's own commands"
+  license: owned
+input: []
+steps:
+  - cargo-test: { package: kition-design-kit, test: contract, filter: every_command_is_declared_as_hosts_need_it }
+expected:
+  - { actual: "out:cargo-test", compare: exit, value: 0 }
+since: "2026-12-27"

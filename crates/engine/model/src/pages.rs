@@ -1,7 +1,7 @@
 //! `page.*`: the pages of a design.
 
+use kition_design_kdm::{MAX_PAGES, MAX_SIDE, MIN_SIDE, Page, page_fields, root_id, types};
 use kition_kit::kdm::ObjectId;
-use kition_visual_kdm::{MAX_PAGES, MAX_SIDE, MIN_SIDE, Page, page_fields, root_id, types};
 use serde_json::{Value, json};
 
 use crate::Edit;

@@ -1,0 +1,17 @@
+format: 1
+id: design.text/ideographs
+feature: design.text
+intent: >-
+  Ideographs break anywhere, but not before a full stop.
+layer: gate
+dimension: fidelity
+source:
+  kind: synthetic
+  from: "designs built with the kit's own commands"
+  license: owned
+input: []
+steps:
+  - cargo-test: { package: kition-design-text, test: lines, filter: ideographs_break_anywhere_but_not_before_a_full_stop }
+expected:
+  - { actual: "out:cargo-test", compare: exit, value: 0 }
+since: "2026-12-27"

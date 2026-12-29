@@ -1,0 +1,17 @@
+format: 1
+id: design.import/words
+feature: design.import
+intent: >-
+  Lines of words in an SVG are texts that can be written over, on the same baseline; a font that is not here is named.
+layer: gate
+dimension: conversion
+source:
+  kind: synthetic
+  from: "drawings written in the test"
+  license: owned
+input: []
+steps:
+  - cargo-test: { package: kition-design-kit, test: import, filter: words_of_an_svg_can_be_written_over }
+expected:
+  - { actual: "out:cargo-test", compare: exit, value: 0 }
+since: "2026-12-28"

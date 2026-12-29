@@ -2,11 +2,11 @@
 
 use std::collections::BTreeSet;
 
+use kition_design_kdm::view::{Look, Sizing, Words};
+use kition_design_kdm::{DesignModel, Kind, Page, types};
+use kition_design_scene::{Placed, Spot, sheet, svg};
+use kition_design_text::fonts;
 use kition_kit::kdm::ObjectId;
-use kition_visual_kdm::view::{Look, Sizing, Words};
-use kition_visual_kdm::{DesignModel, Kind, Page, types};
-use kition_visual_scene::{Placed, Spot, sheet, svg};
-use kition_visual_text::fonts;
 use serde_json::{Map, Value, json};
 
 use crate::params::{Params, Result, missing, typed};
@@ -67,7 +67,7 @@ fn outline(placed: &Placed<'_>) -> Value {
 }
 
 fn svg_number(value: f64) -> f64 {
-    kition_visual_scene::paint::num(value)
+    kition_design_scene::paint::num(value)
 }
 
 fn page(page: &Page) -> Value {
@@ -86,7 +86,7 @@ fn page(page: &Page) -> Value {
 pub fn design(model: &DesignModel) -> Value {
     let swatches: Vec<Value> =
         model.swatches.iter().map(|swatch| json!({ "id": typed(types::SWATCH, &swatch.id), "name": swatch.name, "color": swatch.color })).collect();
-    let style = |style: &kition_visual_kdm::TextStyle| {
+    let style = |style: &kition_design_kdm::TextStyle| {
         let mut value = Map::from_iter([("id".to_owned(), typed(types::TEXT_STYLE, &style.id)), ("name".to_owned(), json!(style.name))]);
         value.extend(style.own.iter().filter(|(name, _)| *name != "name").map(|(name, value)| (name.clone(), with_ids(name, value))));
         Value::Object(value)
@@ -155,7 +155,7 @@ pub fn layer(model: &DesignModel, given: Params<'_>) -> Result<Value> {
             .1
             .own
             .keys()
-            .filter(|name| kition_visual_kdm::validate::FOLLOWED.contains(&name.as_str()) && !layer.own.contains_key(*name))
+            .filter(|name| kition_design_kdm::validate::FOLLOWED.contains(&name.as_str()) && !layer.own.contains_key(*name))
             .collect();
         value.insert("inherited".into(), json!(inherited));
     }

@@ -4,21 +4,21 @@
 
 use std::sync::Arc;
 
+use kition_design_kdm::file::{self, Assets};
+use kition_design_kdm::schema;
 use kition_kit::kdm::{ActorId, KdmState, Origin, Schema};
 use kition_kit::session::model::KdmStatePort;
 use kition_kit::session::{KitSessionDocument, take_file};
 use kition_kit::{KitCommand, KitDocument};
-use kition_visual_kdm::file::{self, Assets};
-use kition_visual_kdm::schema;
 use serde_json::Value;
 
-use crate::{VisualDocument, check_name};
+use crate::{DesignDocument, check_name};
 
 fn check_no_blobs(blobs: &[u8]) -> Result<(), String> {
     if blobs.is_empty() { Ok(()) } else { Err("a design's changes carry no blobs; the bundle must be empty".into()) }
 }
 
-impl VisualDocument {
+impl DesignDocument {
     pub fn doc_id(&self) -> String {
         self.session.kdm_state().doc_id().to_string()
     }
@@ -52,7 +52,7 @@ impl VisualDocument {
     }
 }
 
-impl KdmStatePort for VisualDocument {
+impl KdmStatePort for DesignDocument {
     fn model_schema(&self) -> Arc<Schema> {
         schema()
     }
@@ -83,13 +83,13 @@ mod web {
     use kition_kit::wasm_bindgen::prelude::*;
 
     use crate::__kition_kit_export::WebDocument;
-    use crate::VisualDocument;
+    use crate::DesignDocument;
 
     fn error(message: String) -> JsError {
         JsError::new(&message)
     }
 
-    #[wasm_bindgen(js_class = "VisualDocument", wasm_bindgen = kition_kit::wasm_bindgen)]
+    #[wasm_bindgen(js_class = "DesignDocument", wasm_bindgen = kition_kit::wasm_bindgen)]
     impl WebDocument {
         /// `fileUnchanged` says that the file is as it was when the KDM state was stored; a design's
         /// state holds nothing its file does not, so it makes no difference.
@@ -102,7 +102,7 @@ mod web {
             file_unchanged: Option<bool>,
         ) -> Result<WebDocument, JsError> {
             let _ = file_unchanged;
-            VisualDocument::open_with_kdm_state(name, bytes, snapshot, blobs).map(WebDocument).map_err(error)
+            DesignDocument::open_with_kdm_state(name, bytes, snapshot, blobs).map(WebDocument).map_err(error)
         }
 
         #[wasm_bindgen(getter, js_name = hasKdmState)]

@@ -1,5 +1,5 @@
 //! One way per thing: what an agent is offered is exactly what the kit takes, through Kition's tools and
-//! the real `kition-visual` process.
+//! the real `kition-design` process.
 //!
 //! - T1 Each member a command lists is taken; one it does not list is refused by its name.
 //! - T2 What is read and written back unchanged changes nothing.
@@ -17,11 +17,11 @@ use std::path::{Path, PathBuf};
 
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD;
+use kition_design_kit::DesignDocument;
 use kition_kit::KitDocument;
 use kition_kit::kdm::asset::AssetRef;
 use kition_kits::tools::{self, CallOptions};
 use kition_kits::{KitDefinition, KitManager};
-use kition_visual_kit::VisualDocument;
 use serde_json::{Map, Value, json};
 
 /// What an agent writes with.
@@ -65,7 +65,7 @@ const WRITES: [&str; 36] = [
 ];
 /// What it reads with.
 const READS: [&str; 3] = ["edit.find", "font.list", "layer.get"];
-/// Kition's tools do these for an agent (`visual_inspect`, `visual_export`).
+/// Kition's tools do these for an agent (`design_inspect`, `design_export`).
 const SHARED: [&str; 3] = ["file.inspect", "file.render", "file.export"];
 /// What is kept for the editor, with what an agent uses instead.
 const EDITOR: [(&str, &str); 5] = [
@@ -73,7 +73,7 @@ const EDITOR: [(&str, &str); 5] = [
     ("arrange.bringToFront", "layer.move"),
     ("arrange.sendBackward", "layer.move"),
     ("arrange.sendToBack", "layer.move"),
-    ("edit.steps", "visual_run"),
+    ("edit.steps", "design_run"),
 ];
 
 /// A drawing another program made.
@@ -88,8 +88,8 @@ struct Folder {
 impl Folder {
     fn new() -> Folder {
         let dir = tempfile::tempdir().unwrap();
-        let definition = KitDefinition::from_manifest_text(kition_visual::MANIFEST).unwrap();
-        let program = PathBuf::from(env!("CARGO_BIN_EXE_kition-visual"));
+        let definition = KitDefinition::from_manifest_text(kition_design::MANIFEST).unwrap();
+        let program = PathBuf::from(env!("CARGO_BIN_EXE_kition-design"));
         let kits = KitManager::new(Some(dir.path().to_path_buf()), vec![(definition, Some(program))]);
         std::fs::write(dir.path().join("Photo.png"), photo("#334455")).unwrap();
         std::fs::write(dir.path().join("Logo.svg"), LOGO).unwrap();
@@ -115,27 +115,27 @@ impl Folder {
     /// The design as a new file of the folder.
     fn put(&self, bytes: &[u8]) -> String {
         self.designs.set(self.designs.get() + 1);
-        let name = format!("Design {}.kvisual", self.designs.get());
+        let name = format!("Design {}.kdesign", self.designs.get());
         std::fs::write(self.at(&name), bytes).unwrap();
         name
     }
 
     async fn step(&self, path: &str, command: &str, params: &Value) -> Result<Value, Value> {
-        self.call("visual_run", json!({ "path": path, "steps": [{ "command": command, "params": params }] })).await
+        self.call("design_run", json!({ "path": path, "steps": [{ "command": command, "params": params }] })).await
     }
 
     async fn revision(&self, path: &str) -> Value {
-        self.ok("visual_inspect", json!({ "path": path })).await["revision"].clone()
+        self.ok("design_inspect", json!({ "path": path })).await["revision"].clone()
     }
 
-    fn open(&self, name: &str) -> VisualDocument {
-        VisualDocument::open(name, &std::fs::read(self.at(name)).unwrap()).unwrap()
+    fn open(&self, name: &str) -> DesignDocument {
+        DesignDocument::open(name, &std::fs::read(self.at(name)).unwrap()).unwrap()
     }
 }
 
 /// A picture file of one color, another for each.
 fn photo(rgb: &str) -> Vec<u8> {
-    let mut doc = VisualDocument::create("Photo.kvisual", 40, 30).unwrap();
+    let mut doc = DesignDocument::create("Photo.kdesign", 40, 30).unwrap();
     doc.execute("page.set", json!({ "id": "page:page", "fill": { "color": { "rgb": rgb } } })).unwrap();
     doc.export("png", &json!({})).unwrap()
 }
@@ -147,7 +147,7 @@ struct Made {
 }
 
 fn made() -> Made {
-    let mut doc = VisualDocument::create("Design.kvisual", 1000, 1000).unwrap();
+    let mut doc = DesignDocument::create("Design.kdesign", 1000, 1000).unwrap();
     let mut ids = BTreeMap::from([("page", json!("page:page"))]);
     let mut add = |name: &'static str, command: &str, params: Value| {
         let id = doc.execute(command, params.clone()).unwrap_or_else(|error| panic!("{command} {params}: {error}"))["id"].clone();
@@ -181,7 +181,7 @@ fn made() -> Made {
     let lone = add("lone", "page.insert", json!({ "width": 600, "height": 400, "name": "Lone" }));
     let source = add("source", "text.add", json!({ "parent": lone, "text": "Followed", "frame": { "x": 20, "y": 20 }, "fontSize": 40 }));
     let small = add("small", "page.adapt", json!({ "id": lone, "width": 300, "height": 200, "name": "Small" }));
-    let copy = |doc: &VisualDocument| {
+    let copy = |doc: &DesignDocument| {
         let design = doc.inspect().unwrap();
         let page = design["pages"].as_array().unwrap().iter().find(|page| page["id"] == small).unwrap().clone();
         page["layers"].as_array().unwrap().iter().find(|layer| layer["source"] == source).unwrap()["id"].clone()
@@ -211,7 +211,7 @@ fn calls(ids: &BTreeMap<&'static str, Value>) -> Vec<(&'static str, Value)> {
         "strokeSwatch": id("red"),
         "effects": { "shadow": { "color": color, "blur": 6, "distance": 3, "angle": 90 } },
         "sizing": { "horizontal": "fixed", "vertical": "fixed" },
-        "ignoredChecks": ["visual.outside-page"]
+        "ignoredChecks": ["design.outside-page"]
     });
     let new = |more: Value| and(&and(&look, json!({ "parent": id("page"), "index": 1, "name": "New", "frame": place(40) })), more);
     let brand = json!({ "fillSwatch": id("blue") });
@@ -365,7 +365,7 @@ fn each_member_listed_is_tried() {
     let offered: BTreeSet<&str> = WRITES.into_iter().chain(READS).collect();
     // A layer of its own page has no `sourceScale`, so a set of each kind is not tried with it.
     let elsewhere = |command: &str, member: &str| member == "sourceScale" && command != "layer.set" && command != "text.set";
-    for command in VisualDocument::create("Design.kvisual", 10, 10).unwrap().commands() {
+    for command in DesignDocument::create("Design.kdesign", 10, 10).unwrap().commands() {
         if !offered.contains(command.id.as_str()) || ["edit.undo", "edit.redo"].contains(&command.id.as_str()) {
             continue;
         }
@@ -419,7 +419,7 @@ async fn what_is_read_and_written_back_changes_nothing() {
     let folder = Folder::new();
     let path = folder.put(&made().bytes);
     let before = std::fs::read(folder.at(&path)).unwrap();
-    let read = folder.ok("visual_inspect", json!({ "path": path })).await["details"].clone();
+    let read = folder.ok("design_inspect", json!({ "path": path })).await["details"].clone();
     let set = |command: &str, params: Map<String, Value>| json!({ "command": command, "params": params });
     let mut steps = Vec::new();
     for swatch in read["swatches"].as_array().unwrap() {
@@ -476,8 +476,8 @@ async fn what_is_read_and_written_back_changes_nothing() {
     for command in ["frame.set", "shape.set", "text.set", "image.set", "code.set", "page.set", "style.set", "swatch.set"] {
         assert!(written.contains(command) || ["shape.set", "image.set"].contains(&command), "the read tells what {command} writes: {read}");
     }
-    folder.ok("visual_run", json!({ "path": path, "steps": steps })).await;
-    let (was, is) = (VisualDocument::open("Was.kvisual", &before).unwrap(), folder.open(&path));
+    folder.ok("design_run", json!({ "path": path, "steps": steps })).await;
+    let (was, is) = (DesignDocument::open("Was.kdesign", &before).unwrap(), folder.open(&path));
     assert_eq!(is.model().pages, was.model().pages);
     assert_eq!((is.model().swatches.clone(), is.model().text_styles.clone()), (was.model().swatches.clone(), was.model().text_styles.clone()));
     folder.kits.shutdown().await;
@@ -487,7 +487,7 @@ fn corpus() -> Vec<(String, Vec<u8>)> {
     let conformance = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../conformance");
     let entries = std::fs::read_dir(conformance).unwrap().map(|entry| entry.unwrap().path());
     let designs: Vec<_> = entries
-        .filter(|path| path.extension().is_some_and(|extension| extension == "kvisual"))
+        .filter(|path| path.extension().is_some_and(|extension| extension == "kdesign"))
         .map(|path| (path.file_name().unwrap().to_str().unwrap().to_owned(), std::fs::read(&path).unwrap()))
         .collect();
     assert!(designs.len() >= 22, "{}", designs.len());
@@ -508,7 +508,7 @@ async fn every_design_takes_runs_with_a_basis_and_is_the_same_file_without_a_cha
                 { "command": "shape.add", "params": { "parent": "page:page", "frame": { "x": 10, "y": 10, "width": 20, "height": 20 } }, "as": "new" },
                 { "command": "layer.set", "params": { "ids": ["$new"], "opacity": 0.5 } }
             ]);
-            let ran = folder.ok("visual_run", json!({ "path": name, "basis": revision, "steps": steps })).await;
+            let ran = folder.ok("design_run", json!({ "path": name, "basis": revision, "steps": steps })).await;
             assert_eq!(ran["completed"].as_array().map(Vec::len), Some(2), "{name}, round {round}: {ran}");
             revision = ran["revision"].clone();
         }
@@ -615,7 +615,7 @@ async fn a_write_with_a_basis_gives_way_to_what_another_changed() {
             let basis = folder.revision(&path).await;
             meanwhile(&folder, &path, theirs);
             let held = std::fs::read(folder.at(&path)).unwrap();
-            match folder.call("visual_run", run(&path, &basis)).await {
+            match folder.call("design_run", run(&path, &basis)).await {
                 Ok(ran) => wrong.push(format!("{command} {params} runs over {theirs:?}: {ran}")),
                 Err(refused) if !refused.to_string().contains("conflict") => wrong.push(format!("{command} {params} against {theirs:?}: {refused}")),
                 Err(_) if std::fs::read(folder.at(&path)).unwrap() != held => wrong.push(format!("{command} {params}: the file changed")),
@@ -626,7 +626,7 @@ async fn a_write_with_a_basis_gives_way_to_what_another_changed() {
         let path = folder.put(&bytes);
         let basis = folder.revision(&path).await;
         meanwhile(&folder, &path, &("layer.rename", json!({ "id": ids["again"], "name": "Theirs" })));
-        match folder.call("visual_run", run(&path, &basis)).await {
+        match folder.call("design_run", run(&path, &basis)).await {
             Ok(_) if folder.open(&path).model().every_layer().iter().any(|(_, layer)| layer.name == "Theirs") => {}
             Ok(ran) => wrong.push(format!("{command} {params} takes their change back: {ran}")),
             Err(refused) => wrong.push(format!("{command} {params} beside their change: {refused}")),
@@ -646,7 +646,7 @@ async fn an_undo_with_a_basis_gives_way_too() {
         folder.step(&path, "layer.set", &json!({ "ids": [ids["shape"]], "opacity": 0.5 })).await.unwrap();
         let basis = folder.revision(&path).await;
         meanwhile(&folder, &path, &("layer.set", json!({ "ids": [ids[name]], "opacity": 0.2 })));
-        let undone = folder.call("visual_run", json!({ "path": path, "basis": basis, "steps": [{ "command": "edit.undo" }] })).await;
+        let undone = folder.call("design_run", json!({ "path": path, "basis": basis, "steps": [{ "command": "edit.undo" }] })).await;
         assert_eq!(undone.is_ok(), taken, "{name}: {undone:?}");
         let doc = folder.open(&path);
         let shape = ids["shape"].as_str().unwrap().trim_start_matches("layer:").to_owned();
@@ -661,12 +661,12 @@ async fn an_undo_with_a_basis_gives_way_too() {
 
 #[test]
 fn each_command_is_offered_or_one_that_is_not() {
-    let doc = VisualDocument::create("Design.kvisual", 10, 10).unwrap();
+    let doc = DesignDocument::create("Design.kdesign", 10, 10).unwrap();
     let has: BTreeSet<String> = doc.commands().into_iter().map(|command| command.id).collect();
     let editor = EDITOR.map(|(command, _)| command);
     let all = WRITES.into_iter().chain(READS).chain(SHARED).chain(editor).map(str::to_owned).collect();
     assert_eq!(has, all, "a new command is put in one of the lists above");
-    let manifest: Value = serde_json::from_str(kition_visual::MANIFEST).unwrap();
+    let manifest: Value = serde_json::from_str(kition_design::MANIFEST).unwrap();
     let kept: BTreeSet<&str> = manifest["agent"]["editorOnly"].as_object().unwrap().keys().map(String::as_str).collect();
     assert_eq!(kept, editor.into(), "what is kept for the editor is tested here (T4)");
 }
@@ -681,7 +681,7 @@ async fn a_command_that_is_not_offered_names_what_an_agent_uses() {
         command if command.starts_with("arrange.") => json!({ "ids": [ids["shape"]] }),
         _ => json!({}),
     };
-    let shared = [("file.inspect", "visual_inspect"), ("file.render", "visual_inspect"), ("file.export", "visual_export")];
+    let shared = [("file.inspect", "design_inspect"), ("file.render", "design_inspect"), ("file.export", "design_export")];
     for (command, instead) in EDITOR.into_iter().chain(shared) {
         let refused = folder.step(&path, command, &params(command)).await.unwrap_err();
         assert!(refused.to_string().contains(instead), "{command}: {refused}");

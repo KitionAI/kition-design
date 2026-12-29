@@ -6,16 +6,16 @@ import { FrameIcon, GroupIcon, ImageIcon, QrCodeIcon, SquareIcon, TypeIcon, type
 import { besides, outermost, type Layer, type LayerKind } from '../design/model'
 import { activePage } from '../view/add'
 import { choose } from '../view/view'
-import { useView, useVisual } from '../visual'
+import { useView, useDesign } from '../openDesign'
 
 const ICONS: Readonly<Record<LayerKind, IconComponent>> = { frame: FrameIcon, group: GroupIcon, shape: SquareIcon, text: TypeIcon, image: ImageIcon, code: QrCodeIcon }
 
 export function Layers({ menu }: { menu: () => ReactNode }) {
-  const visual = useVisual()
-  const { design, view, run, readOnly, t } = visual
+  const openDesign = useDesign()
+  const { design, view, run, readOnly, t } = openDesign
   const selected = useView((now) => now.selected)
   useView((now) => now.page)
-  const page = activePage(visual)
+  const page = activePage(openDesign)
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set())
   const [renaming, setRenaming] = useState<string | null>(null)
   const [asked, setAsked] = useState<{ x: number; y: number } | null>(null)
@@ -45,13 +45,13 @@ export function Layers({ menu }: { menu: () => ReactNode }) {
           depth,
           muted: hidden,
           kind,
-          testId: 'visual-layer',
+          testId: 'design-layer',
           data: { layer: id, hidden, locked },
           ...(inner.length ? { expanded } : {}),
           trailing: readOnly ? undefined : (
             <>
-              <EyeButton kind="lock" visible={locked} label={t(locked ? 'layer.unlock' : 'layer.lock')} onPress={() => set({ locked: !locked })} tabIndex={-1} testId="visual-layer-lock" />
-              <EyeButton visible={!hidden} label={t(hidden ? 'layer.show' : 'layer.hide')} onPress={() => set({ hidden: !hidden })} tabIndex={-1} testId="visual-layer-eye" />
+              <EyeButton kind="lock" visible={locked} label={t(locked ? 'layer.unlock' : 'layer.lock')} onPress={() => set({ locked: !locked })} tabIndex={-1} testId="design-layer-lock" />
+              <EyeButton visible={!hidden} label={t(hidden ? 'layer.show' : 'layer.hide')} onPress={() => set({ hidden: !hidden })} tabIndex={-1} testId="design-layer-eye" />
             </>
           ),
         })
@@ -80,7 +80,7 @@ export function Layers({ menu }: { menu: () => ReactNode }) {
   }
 
   return (
-    <Panel side="left" width={240} title={t('panel.layers')} testId="visual-layers">
+    <Panel side="left" width={240} title={t('panel.layers')} testId="design-layers">
       <TreeView
         label={t('panel.layers')}
         rows={rows}
@@ -97,7 +97,7 @@ export function Layers({ menu }: { menu: () => ReactNode }) {
         }
         renaming={renaming}
         renameLabel={t('name')}
-        renameTestId="visual-layer-rename"
+        renameTestId="design-layer-rename"
         {...(readOnly ? {} : { onRenameRequest: setRenaming })}
         onRename={(id, text) => {
           setRenaming(null)
@@ -122,12 +122,12 @@ export function Layers({ menu }: { menu: () => ReactNode }) {
               },
               dropPositions: 'any' as const,
             })}
-        empty={<p className="visual-note">{t('layers.empty')}</p>}
+        empty={<p className="design-note">{t('layers.empty')}</p>}
         rowHeight={28}
-        testId="visual-layer-list"
+        testId="design-layer-list"
       />
       {asked ? (
-        <ContextMenu at={asked} onClose={() => setAsked(null)} label={t('panel.layers')} testId="visual-layer-menu">
+        <ContextMenu at={asked} onClose={() => setAsked(null)} label={t('panel.layers')} testId="design-layer-menu">
           {menu()}
         </ContextMenu>
       ) : null}

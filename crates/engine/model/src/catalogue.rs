@@ -1,8 +1,8 @@
 //! The command table: what each command does, its parameters and what it answers. Lengths are points of the
 //! page, a point being a pixel of a picture exported at its own size; turns are degrees, clockwise.
 
+use kition_design_kdm::{Kind, MAX_DISTANCE, MAX_SIDE, MIN_SIDE, types};
 use kition_kit::KitCommand;
-use kition_visual_kdm::{Kind, MAX_DISTANCE, MAX_SIDE, MIN_SIDE, types};
 use serde_json::{Map, Value, json};
 
 use crate::arrange::{HORIZONTAL, VERTICAL};
@@ -204,7 +204,7 @@ fn common(new: bool) -> Value {
                 "Whether each side is that of `frame` (`fixed`) or follows from what is in it or around it; a side left out stays as it is"
             },
         ),
-        "ignoredChecks": ids("Codes of the check that are meant to be so on this layer, such as `visual.outside-page`"),
+        "ignoredChecks": ids("Codes of the check that are meant to be so on this layer, such as `design.outside-page`"),
     });
     if !new && let Some(all) = all.as_object_mut() {
         all.insert(

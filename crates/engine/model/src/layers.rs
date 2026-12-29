@@ -1,11 +1,11 @@
 //! `frame.*`, `shape.*`, `text.*`, `image.*`, `code.*` and `layer.*`: what lies on a page.
 
+use kition_design_kdm::validate::{larger, layers_in};
+use kition_design_kdm::view::Sizing;
+use kition_design_kdm::{Kind, Layer, MAX_DEPTH, MAX_LAYERS, Page, Point, Size, types};
+use kition_design_scene::{Placed, Spot, sheet};
 use kition_kit::kdm::ObjectId;
 use kition_kit::kdm::asset::AssetRef;
-use kition_visual_kdm::validate::{larger, layers_in};
-use kition_visual_kdm::view::Sizing;
-use kition_visual_kdm::{Kind, Layer, MAX_DEPTH, MAX_LAYERS, Page, Point, Size, types};
-use kition_visual_scene::{Placed, Spot, sheet};
 use serde_json::{Value, json};
 
 use crate::Edit;
@@ -234,7 +234,7 @@ pub fn add_code(edit: &mut Edit<'_, '_>, given: Params<'_>) -> Result<Value> {
 fn check_code(given: &Params<'_>) -> Result<()> {
     match given.opt_text("text")? {
         Some("") => Err(given.wrong("text", "is empty: a QR code says something")),
-        Some(text) if !kition_visual_scene::svg::fits_code(text) => Err(given.wrong("text", "is more than a QR code holds")),
+        Some(text) if !kition_design_scene::svg::fits_code(text) => Err(given.wrong("text", "is more than a QR code holds")),
         _ => Ok(()),
     }
 }

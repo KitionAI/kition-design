@@ -1,13 +1,13 @@
-/* The Visual editor's own layout. Colours, radii and font sizes come only from the host's theme
+/* The Design editor's own layout. Colours, radii and font sizes come only from the host's theme
    tokens (--kit-*) and Tessera's scales; the pages have the colours of the design. */
 
-.visual-facts {
+.design-facts {
   display: inline-flex;
   gap: 12px;
   font-variant-numeric: tabular-nums;
 }
 
-.visual-body {
+.design-body {
   flex: 1;
   min-width: 0;
   min-height: 0;
@@ -16,7 +16,7 @@
   color: var(--kit-text);
 }
 
-.visual-middle {
+.design-middle {
   position: relative;
   flex: 1;
   min-height: 0;
@@ -25,7 +25,7 @@
 
 /* The canvas */
 
-.visual-stage {
+.design-stage {
   position: relative;
   flex: 1;
   min-width: 0;
@@ -37,27 +37,27 @@
   -webkit-user-select: none;
 }
 
-.visual-stage:focus-visible {
+.design-stage:focus-visible {
   box-shadow: inset 0 0 0 1px var(--kit-primary);
 }
 
-.visual-page {
+.design-page {
   position: absolute;
   top: 0;
   left: 0;
   pointer-events: none;
 }
 
-.visual-page-art {
+.design-page-art {
   display: block;
   overflow: hidden;
 }
 
-.visual-page > .visual-page-art {
+.design-page > .design-page-art {
   box-shadow: var(--kit-shadow-card);
 }
 
-.visual-page-name {
+.design-page-name {
   position: absolute;
   bottom: 100%;
   left: 0;
@@ -70,80 +70,80 @@
   color: var(--kit-text-muted);
 }
 
-.visual-page[data-active='true'] .visual-page-name {
+.design-page[data-active='true'] .design-page-name {
   color: var(--kit-primary);
 }
 
-.visual-page-size {
+.design-page-size {
   color: var(--kit-text-muted);
   font-size: 11px;
   font-variant-numeric: tabular-nums;
 }
 
-.visual-marks,
-.visual-writing-marks {
+.design-marks,
+.design-writing-marks {
   position: absolute;
   inset: 0;
   pointer-events: none;
 }
 
-.visual-chosen,
-.visual-hover {
+.design-chosen,
+.design-hover {
   fill: none;
   stroke: var(--kit-primary);
   stroke-width: 1.5;
 }
 
-.visual-hover {
+.design-hover {
   stroke-width: 1;
 }
 
-.visual-chosen-locked {
+.design-chosen-locked {
   stroke-dasharray: 4 3;
 }
 
-.visual-handle {
+.design-handle {
   fill: var(--kit-surface);
   stroke: var(--kit-primary);
   stroke-width: 1.5;
 }
 
-.visual-guide {
+.design-guide {
   stroke: var(--kit-danger);
   stroke-width: 1;
 }
 
-.visual-box {
+.design-box {
   fill: var(--kit-primary);
   fill-opacity: 0.08;
   stroke: var(--kit-primary);
   stroke-width: 1;
 }
 
-.visual-words-chosen {
+.design-words-chosen {
   fill: var(--kit-primary);
   fill-opacity: 0.28;
 }
 
-.visual-caret {
+.design-caret {
   fill: var(--kit-primary);
-  animation: visual-blink 1.1s steps(1) infinite;
+  animation: design-blink 1.1s steps(1) infinite;
 }
 
-@keyframes visual-blink {
+@keyframes design-blink {
   50% {
     opacity: 0;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .visual-caret {
+  .design-caret {
     animation: none;
   }
 }
 
 /* Takes the keys and is not seen: the engine draws the words. */
-.visual-writing {
+.design-writing {
   position: absolute;
   width: 1px;
   padding: 0;
@@ -160,55 +160,55 @@
 
 /* The panels */
 
-.visual-fields {
+.design-fields {
   min-width: 0;
   margin: 0;
   padding: 0;
   border: 0;
 }
 
-.visual-fields .kui-panel-section-body {
+.design-fields .kui-panel-section-body {
   padding: 0 12px 12px;
 }
 
-.visual-fields .kui-panel-section-body .kui-element,
-.visual-paint,
-.visual-sizes {
+.design-fields .kui-panel-section-body .kui-element,
+.design-paint,
+.design-sizes {
   display: flex;
   flex-direction: column;
   gap: 8px;
 }
 
-.visual-row {
+.design-row {
   display: flex;
   align-items: center;
   gap: 8px;
   min-height: 28px;
 }
 
-.visual-label {
+.design-label {
   flex: none;
   width: 88px;
   font-size: 12px;
   color: var(--kit-text-muted);
 }
 
-.visual-row > :last-child:not(.visual-label) {
+.design-row > :last-child:not(.design-label) {
   min-width: 0;
 }
 
-.visual-row > .visual-swatch-button {
+.design-row > .design-swatch-button {
   flex: 1;
   justify-content: flex-start;
 }
 
-.visual-pair {
+.design-pair {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 8px;
 }
 
-.visual-arrange {
+.design-arrange {
   display: flex;
   flex-wrap: wrap;
   gap: 2px;
@@ -216,24 +216,24 @@
   border-bottom: 1px solid var(--kit-border);
 }
 
-.visual-paint {
+.design-paint {
   width: 240px;
   padding: 12px;
 }
 
-.visual-note {
+.design-note {
   margin: 0;
   font-size: 12px;
   line-height: 1.5;
   color: var(--kit-text-muted);
 }
 
-.visual-layers .visual-note,
-.visual-start .visual-note {
+.design-layers .design-note,
+.design-start .design-note {
   padding: 8px 0;
 }
 
-.visual-link {
+.design-link {
   align-self: flex-start;
   padding: 0;
   border: 0;
@@ -244,18 +244,18 @@
   cursor: pointer;
 }
 
-.visual-link:hover {
+.design-link:hover {
   text-decoration: underline;
 }
 
-.visual-brand-row {
+.design-brand-row {
   display: flex;
   align-items: center;
   gap: 8px;
   min-height: 28px;
 }
 
-.visual-brand-name {
+.design-brand-name {
   flex: 1;
   min-width: 0;
   overflow: hidden;
@@ -266,7 +266,7 @@
 
 /* The strip of pages */
 
-.visual-pages {
+.design-pages {
   flex: none;
   display: flex;
   align-items: center;
@@ -277,7 +277,7 @@
   background: var(--kit-surface);
 }
 
-.visual-page-card {
+.design-page-card {
   flex: none;
   display: flex;
   align-items: center;
@@ -287,12 +287,12 @@
   border-radius: var(--kit-radius-control);
 }
 
-.visual-page-card[data-active='true'] {
+.design-page-card[data-active='true'] {
   border-color: var(--kit-primary);
   background: var(--kit-primary-soft);
 }
 
-.visual-page-thumb {
+.design-page-thumb {
   display: grid;
   place-items: center;
   width: 60px;
@@ -303,24 +303,24 @@
   cursor: pointer;
 }
 
-.visual-page-thumb .visual-page-art {
+.design-page-thumb .design-page-art {
   outline: 1px solid var(--kit-border);
 }
 
-.visual-page-words {
+.design-page-words {
   display: flex;
   flex-direction: column;
   max-width: 132px;
 }
 
-.visual-page-title {
+.design-page-title {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
   font-size: 12px;
 }
 
-.visual-pages-add {
+.design-pages-add {
   flex: none;
   display: flex;
   gap: 4px;
@@ -328,20 +328,20 @@
 
 /* Sizes, and the start of a design */
 
-.visual-scene h3 {
+.design-scene h3 {
   margin: 0 0 6px;
   font-size: 12px;
   font-weight: 600;
   color: var(--kit-text-muted);
 }
 
-.visual-size-cards {
+.design-size-cards {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
 }
 
-.visual-size-card {
+.design-size-card {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -356,39 +356,39 @@
   cursor: pointer;
 }
 
-.visual-size-card:hover:not(:disabled) {
+.design-size-card:hover:not(:disabled) {
   border-color: var(--kit-primary);
 }
 
-.visual-size-card[aria-pressed='true'] {
+.design-size-card[aria-pressed='true'] {
   border-color: var(--kit-primary);
   background: var(--kit-primary-soft);
 }
 
-.visual-size-card:disabled {
+.design-size-card:disabled {
   opacity: 0.55;
   cursor: default;
 }
 
-.visual-size-shape {
+.design-size-shape {
   display: grid;
   place-items: center;
   height: 48px;
 }
 
-.visual-size-shape > span {
+.design-size-shape > span {
   border: 1.5px solid var(--kit-text-muted);
   border-radius: 2px;
 }
 
-.visual-start {
+.design-start {
   position: absolute;
   inset: 0;
   overflow-y: auto;
   background: var(--kit-surface);
 }
 
-.visual-start-inner {
+.design-start-inner {
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -397,12 +397,12 @@
   padding: 32px 24px;
 }
 
-.visual-start h2 {
+.design-start h2 {
   margin: 0;
   font-size: 20px;
   font-weight: 600;
 }
 
-.visual-start-inner > button {
+.design-start-inner > button {
   align-self: flex-start;
 }

@@ -1,128 +1,128 @@
 [
   {
-    "code": "visual.text-overflow",
+    "code": "design.text-overflow",
     "severity": "error",
     "summary": "Words go over the edge of their box, or are cut off by the frame they are in.",
-    "fixture": "check-text-overflow.kvisual"
+    "fixture": "check-text-overflow.kdesign"
   },
   {
-    "code": "visual.covered-text",
+    "code": "design.covered-text",
     "severity": "error",
     "summary": "Another layer lies on words.",
-    "fixture": "check-covered-text.kvisual"
+    "fixture": "check-covered-text.kdesign"
   },
   {
-    "code": "visual.unscannable-code",
+    "code": "design.unscannable-code",
     "severity": "error",
     "summary": "A QR code is too small, too pale or covered, so a camera does not read it.",
-    "fixture": "check-unscannable-code.kvisual"
+    "fixture": "check-unscannable-code.kdesign"
   },
   {
-    "code": "visual.missing-image",
+    "code": "design.missing-image",
     "severity": "error",
     "summary": "The file of a picture is not there, or cannot be read.",
-    "fixture": "check-missing-image.kvisual"
+    "fixture": "check-missing-image.kdesign"
   },
   {
-    "code": "visual.placeholder-text",
+    "code": "design.placeholder-text",
     "severity": "error",
     "summary": "Words that were to be replaced are still there.",
-    "fixture": "check-placeholder-text.kvisual"
+    "fixture": "check-placeholder-text.kdesign"
   },
   {
-    "code": "visual.missing-from-size",
+    "code": "design.missing-from-size",
     "severity": "warning",
     "summary": "A layer of the page that this page is another size of is not on it.",
-    "fixture": "check-missing-from-size.kvisual"
+    "fixture": "check-missing-from-size.kdesign"
   },
   {
-    "code": "visual.low-contrast",
+    "code": "design.low-contrast",
     "severity": "warning",
     "summary": "Words are hard to tell from what is behind them.",
-    "fixture": "check-low-contrast.kvisual"
+    "fixture": "check-low-contrast.kdesign"
   },
   {
-    "code": "visual.text-too-small",
+    "code": "design.text-too-small",
     "severity": "warning",
     "summary": "Words are smaller than 12 pixels when the page is as wide as a phone.",
-    "fixture": "check-text-too-small.kvisual"
+    "fixture": "check-text-too-small.kdesign"
   },
   {
-    "code": "visual.low-resolution",
+    "code": "design.low-resolution",
     "severity": "warning",
     "summary": "A picture is drawn much larger than it is, so it looks soft.",
-    "fixture": "check-low-resolution.kvisual"
+    "fixture": "check-low-resolution.kdesign"
   },
   {
-    "code": "visual.outside-page",
+    "code": "design.outside-page",
     "severity": "warning",
     "summary": "Words go over the edge of the page, or a layer lies beside it.",
-    "fixture": "check-outside-page.kvisual"
+    "fixture": "check-outside-page.kdesign"
   },
   {
-    "code": "visual.overlap-text",
+    "code": "design.overlap-text",
     "severity": "warning",
     "summary": "Words lie on other words.",
-    "fixture": "check-overlap-text.kvisual"
+    "fixture": "check-overlap-text.kdesign"
   },
   {
-    "code": "visual.missing-font",
+    "code": "design.missing-font",
     "severity": "warning",
     "summary": "The font of a text is not there, or no font has one of its characters.",
-    "fixture": "check-missing-font.kvisual"
+    "fixture": "check-missing-font.kdesign"
   },
   {
-    "code": "visual.weak-heading",
+    "code": "design.weak-heading",
     "severity": "info",
     "summary": "The largest words of a page are hardly larger than most others.",
-    "fixture": "check-weak-heading.kvisual"
+    "fixture": "check-weak-heading.kdesign"
   },
   {
-    "code": "visual.near-alignment",
+    "code": "design.near-alignment",
     "severity": "info",
     "summary": "Two layers are nearly in line with each other.",
-    "fixture": "check-near-alignment.kvisual"
+    "fixture": "check-near-alignment.kdesign"
   },
   {
-    "code": "visual.near-edge",
+    "code": "design.near-edge",
     "severity": "info",
     "summary": "Words are very close to the edge of the page.",
-    "fixture": "check-near-edge.kvisual"
+    "fixture": "check-near-edge.kdesign"
   },
   {
-    "code": "visual.empty-area",
+    "code": "design.empty-area",
     "severity": "info",
     "summary": "A large part of a page is empty.",
-    "fixture": "check-empty-area.kvisual"
+    "fixture": "check-empty-area.kdesign"
   },
   {
-    "code": "visual.too-many-fonts",
+    "code": "design.too-many-fonts",
     "severity": "info",
     "summary": "The design has more than three fonts.",
-    "fixture": "check-too-many-fonts.kvisual"
+    "fixture": "check-too-many-fonts.kdesign"
   },
   {
-    "code": "visual.too-many-colors",
+    "code": "design.too-many-colors",
     "severity": "info",
     "summary": "A page has more than eight colors besides black, white and grey.",
-    "fixture": "check-too-many-colors.kvisual"
+    "fixture": "check-too-many-colors.kdesign"
   },
   {
-    "code": "visual.off-brand-color",
+    "code": "design.off-brand-color",
     "severity": "info",
     "summary": "A layer has a color that is not one of the brand's.",
-    "fixture": "check-off-brand-color.kvisual"
+    "fixture": "check-off-brand-color.kdesign"
   },
   {
-    "code": "visual.uneven-spacing",
+    "code": "design.uneven-spacing",
     "severity": "info",
     "summary": "The room between layers in a row or a column is nearly the same, not quite.",
-    "fixture": "check-uneven-spacing.kvisual"
+    "fixture": "check-uneven-spacing.kdesign"
   },
   {
-    "code": "visual.detached-from-source",
+    "code": "design.detached-from-source",
     "severity": "info",
     "summary": "A layer of another size has words or a look of its own, which do not follow the page it came from.",
-    "fixture": "check-detached-from-source.kvisual"
+    "fixture": "check-detached-from-source.kdesign"
   }
 ]

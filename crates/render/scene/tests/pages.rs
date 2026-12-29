@@ -1,10 +1,10 @@
 //! Where layers lie and what is drawn, down to the pixel.
 #![allow(clippy::unwrap_used, clippy::indexing_slicing, clippy::panic)]
 
+use kition_design_kdm::{DesignModel, create_kdm_state, fields, types};
+use kition_design_scene::{Behind, Drawing, Options, Pictures, page_svg, sheet};
 use kition_kit::kdm::{ActorId, KdmState, ObjectId, Origin};
 use kition_kit::session::MemoryBlobs;
-use kition_visual_kdm::{DesignModel, create_kdm_state, fields, types};
-use kition_visual_scene::{Behind, Drawing, Options, Pictures, page_svg, sheet};
 use serde_json::{Value, json};
 
 fn id(text: &str) -> ObjectId {
@@ -43,7 +43,7 @@ fn red() -> Value {
 fn frames(state: &KdmState) -> Vec<(String, [f64; 4])> {
     let model = DesignModel::read(state);
     let sheet = sheet(&model.pages[0]);
-    let frame = |placed: &kition_visual_scene::Placed<'_>| [placed.position.x, placed.position.y, placed.size.width, placed.size.height];
+    let frame = |placed: &kition_design_scene::Placed<'_>| [placed.position.x, placed.position.y, placed.size.width, placed.size.height];
     sheet.every().into_iter().map(|(placed, _)| (placed.layer.id.as_str().to_owned(), frame(placed))).collect()
 }
 

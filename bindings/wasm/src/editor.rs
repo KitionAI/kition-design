@@ -4,13 +4,13 @@
 use std::collections::hash_map::DefaultHasher;
 use std::hash::{Hash as _, Hasher as _};
 
-use kition_visual_kdm::types;
-use kition_visual_model::params::{bare, named};
-use kition_visual_scene::svg::{page_parts, words_top};
-use kition_visual_scene::{Behind, Options, Pictures, sheet};
+use kition_design_kdm::types;
+use kition_design_model::params::{bare, named};
+use kition_design_scene::svg::{page_parts, words_top};
+use kition_design_scene::{Behind, Options, Pictures, sheet};
 use serde_json::{Map, Value, json};
 
-use crate::VisualDocument;
+use crate::DesignDocument;
 
 fn print(svg: &str) -> String {
     let mut hasher = DefaultHasher::new();
@@ -18,7 +18,7 @@ fn print(svg: &str) -> String {
     format!("{:016x}", hasher.finish())
 }
 
-impl VisualDocument {
+impl DesignDocument {
     /// A page for the editor to show: `{size, background, order, layers, frames}`. `layers` has the SVG of each
     /// layer on the page, by its id, whose print is not the one in `known` (`{id: print}`), as `{print, svg}`;
     /// `order` is all of them from back to front, and `frames` where every layer lies on the page, those in
@@ -56,7 +56,7 @@ impl VisualDocument {
         let (Some(placed), Some(laid)) = (placed, placed.and_then(|placed| placed.words.as_ref())) else {
             return Err(crate::invalid(format!("layer:{} is no text", id.as_str())));
         };
-        let line = |line: &kition_visual_text::Line| json!({ "start": line.start, "end": line.end, "left": line.left, "top": line.top, "height": line.height, "width": line.width, "stops": line.stops });
+        let line = |line: &kition_design_text::Line| json!({ "start": line.start, "end": line.end, "left": line.left, "top": line.top, "height": line.height, "width": line.width, "stops": line.stops });
         Ok(json!({ "top": words_top(placed), "lines": laid.lines.iter().map(line).collect::<Vec<_>>() }))
     }
 }
@@ -66,13 +66,13 @@ mod web {
     use kition_kit::wasm_bindgen::prelude::*;
 
     use crate::__kition_kit_export::WebDocument;
-    use crate::VisualDocument;
+    use crate::DesignDocument;
 
     fn error(message: String) -> JsError {
         JsError::new(&message)
     }
 
-    #[wasm_bindgen(js_class = "VisualDocument", wasm_bindgen = kition_kit::wasm_bindgen)]
+    #[wasm_bindgen(js_class = "DesignDocument", wasm_bindgen = kition_kit::wasm_bindgen)]
     impl WebDocument {
         #[wasm_bindgen(js_name = pageView)]
         pub fn page_view(&self, page: &str, known: &str) -> Result<String, JsError> {
@@ -102,7 +102,7 @@ mod web {
 
         #[wasm_bindgen(js_name = giveAsset)]
         pub fn give_asset(&mut self, reference: &str, bytes: &[u8]) -> Result<(), JsError> {
-            VisualDocument::give_asset(&mut self.0, reference, bytes).map_err(error)
+            DesignDocument::give_asset(&mut self.0, reference, bytes).map_err(error)
         }
     }
 }

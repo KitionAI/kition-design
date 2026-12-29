@@ -1,8 +1,8 @@
 //! The layers of a page that are seen, from back to front, with where they are.
 
-use kition_visual_kdm::Point;
-use kition_visual_scene::svg::{hides, words_top};
-use kition_visual_scene::{Placed, Sheet, Spot};
+use kition_design_kdm::Point;
+use kition_design_scene::svg::{hides, words_top};
+use kition_design_scene::{Placed, Sheet, Spot};
 
 pub(crate) struct Item<'a, 'b> {
     pub placed: &'b Placed<'a>,

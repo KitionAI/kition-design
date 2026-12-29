@@ -1,6 +1,6 @@
 [package]
-name = "kition-visual"
-description = "The Visual kit for Kition's agent: the Kition SDK document served headless over the Kit Protocol."
+name = "kition-design"
+description = "The Design kit for Kition's agent: the Kition SDK document served headless over the Kit Protocol."
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -11,8 +11,8 @@ publish = false
 workspace = true
 
 [dependencies]
-kition-visual-kit = { path = "../wasm" }
-kition-visual-kdm = { workspace = true }
+kition-design-kit = { path = "../wasm" }
+kition-design-kdm = { workspace = true }
 kition-headless = { workspace = true }
 kition-kit = { workspace = true }
 kition-kit-server = { workspace = true }

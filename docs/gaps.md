@@ -1,6 +1,6 @@
 # Gaps
 
-Every known shortfall of Kition Visual. The order of work is in [roadmap.md](roadmap.md).
+Every known shortfall of Kition Design. The order of work is in [roadmap.md](roadmap.md).
 
 ## Not there yet
 

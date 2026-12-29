@@ -1,16 +1,16 @@
-//! `kition-visual-model`: the Visual kit's commands.
+//! `kition-design-model`: the Design kit's commands.
 //!
 //! Every command that changes a design is one transaction: it reads the design as it was
-//! (`kition_visual_kdm::DesignModel`) and writes the transaction, or refuses and writes nothing. What it
-//! would break of the design's rules (`kition_visual_kdm::validate`) it refuses, and says what to do
+//! (`kition_design_kdm::DesignModel`) and writes the transaction, or refuses and writes nothing. What it
+//! would break of the design's rules (`kition_design_kdm::validate`) it refuses, and says what to do
 //! instead. Parameters and answers name objects by typed ids (`layer:…`).
 
+use kition_design_kdm::validate::stand_alone;
+use kition_design_kdm::{DesignModel, Kind};
 use kition_kit::kdm::{ObjectId, Tx};
-use kition_visual_kdm::validate::stand_alone;
-use kition_visual_kdm::{DesignModel, Kind};
 use serde_json::{Value, json};
 
-pub(crate) use kition_visual_kdm::MAX_DISTANCE;
+pub(crate) use kition_design_kdm::MAX_DISTANCE;
 
 pub mod adapt;
 pub mod arrange;
@@ -65,10 +65,10 @@ pub fn run(model: &DesignModel, tx: &mut Tx<'_>, command: &str, params: &Value) 
         "arrange.bringToFront" | "arrange.bringForward" | "arrange.sendBackward" | "arrange.sendToBack" => arrange::stack(edit, given, command),
         "swatch.add" => brand::add_swatch(edit, given),
         "swatch.set" => brand::set_swatch(edit, given),
-        "swatch.rename" => brand::rename(edit, given, kition_visual_kdm::types::SWATCH),
+        "swatch.rename" => brand::rename(edit, given, kition_design_kdm::types::SWATCH),
         "style.add" => brand::add_style(edit, given),
         "style.set" => brand::set_style(edit, given),
-        "style.rename" => brand::rename(edit, given, kition_visual_kdm::types::TEXT_STYLE),
+        "style.rename" => brand::rename(edit, given, kition_design_kdm::types::TEXT_STYLE),
         "edit.delete" => edit::delete(edit, given),
         "edit.duplicate" => edit::duplicate(edit, given),
         "edit.replace" => find::replace(edit, given, None),
@@ -91,14 +91,14 @@ pub fn read(model: &DesignModel, command: &str, params: &Value) -> Result<Value>
 pub fn rename(tx: &mut Tx<'_>, model: &DesignModel, name: &Value) -> Result<Value> {
     let params = json!({ "name": name });
     let name = Params::new(&params)?.title("name")?.to_owned();
-    Edit { model, tx }.put(&kition_visual_kdm::root_id(), "name", json!(name))?;
+    Edit { model, tx }.put(&kition_design_kdm::root_id(), "name", json!(name))?;
     Ok(json!({}))
 }
 
 impl Edit<'_, '_> {
     /// Creates an object at the end of a list, or at a place in it.
     pub(crate) fn add(&mut self, owner: &ObjectId, field: &str, ty: &str, fields: Value, at: Option<usize>) -> Result<ObjectId> {
-        let id = self.tx.create(ty, kition_visual_kdm::fields(fields))?;
+        let id = self.tx.create(ty, kition_design_kdm::fields(fields))?;
         let at = match at {
             Some(at) => at,
             None => self.tx.list_items(owner, field)?.len(),

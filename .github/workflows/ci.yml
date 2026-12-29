@@ -23,4 +23,4 @@ jobs:
   ci:
     uses: KitionAI/kition/.github/workflows/kit-ci.yml@main
     with:
-      kit: visual
+      kit: design

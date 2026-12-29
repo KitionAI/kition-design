@@ -1,0 +1,17 @@
+format: 1
+id: design.file/not-a-design
+feature: design.file
+intent: >-
+  What is no design is refused by name.
+layer: gate
+dimension: data-safety
+source:
+  kind: synthetic
+  from: "designs built with the kit's own commands"
+  license: owned
+input: []
+steps:
+  - cargo-test: { package: kition-design-kdm, test: file, filter: what_is_no_design_is_refused_by_name }
+expected:
+  - { actual: "out:cargo-test", compare: exit, value: 0 }
+since: "2026-12-27"

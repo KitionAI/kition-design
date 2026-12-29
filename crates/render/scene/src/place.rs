@@ -8,9 +8,9 @@
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, PoisonError};
 
-use kition_visual_kdm::view::{Look, Place, Sizing};
-use kition_visual_kdm::{Design, Kind, Layer, Page, Point, Size};
-use kition_visual_text::{Align, Laid, Style, Words, fonts, lay_out};
+use kition_design_kdm::view::{Look, Place, Sizing};
+use kition_design_kdm::{Design, Kind, Layer, Page, Point, Size};
+use kition_design_text::{Align, Laid, Style, Words, fonts, lay_out};
 
 /// A layer where it is drawn.
 #[derive(Clone, Debug)]

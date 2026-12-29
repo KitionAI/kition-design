@@ -1,29 +1,29 @@
-//! `kition-visual-check`: `visual_check`, what is wrong with a design, so an agent can check its own work and a
+//! `kition-design-check`: `design_check`, what is wrong with a design, so an agent can check its own work and a
 //! host can show it. It tells what is technically wrong; whether a design looks good is for who looks at it.
 //!
 //! | Code | Severity | What |
 //! | --- | --- | --- |
-//! | `visual.text-overflow` | error | Words go over the edge of their box, or are cut off by the frame they are in |
-//! | `visual.covered-text` | error | Another layer lies on words |
-//! | `visual.unscannable-code` | error | A QR code is too small, too pale, or covered |
-//! | `visual.missing-image` | error | The file of a picture is not there, or cannot be read |
-//! | `visual.placeholder-text` | error | Words that were to be replaced are still there |
-//! | `visual.missing-from-size` | warning | A layer of the page this one is another size of is not on it |
-//! | `visual.low-contrast` | warning | Words are hard to tell from what is behind them |
-//! | `visual.text-too-small` | warning | Words are smaller than 12 pixels on a phone |
-//! | `visual.low-resolution` | warning | A picture is drawn much larger than it is |
-//! | `visual.outside-page` | warning | Words go over the edge of the page, or a layer lies beside it |
-//! | `visual.overlap-text` | warning | Words lie on other words |
-//! | `visual.missing-font` | warning | A font is not there, or no font has a character |
-//! | `visual.weak-heading` | info | The largest words are hardly larger than the others |
-//! | `visual.near-alignment` | info | Two layers are nearly in line |
-//! | `visual.near-edge` | info | Words are very close to the edge of the page |
-//! | `visual.empty-area` | info | A large part of the page is empty |
-//! | `visual.too-many-fonts` | info | More than three fonts |
-//! | `visual.too-many-colors` | info | More than eight colors on a page |
-//! | `visual.off-brand-color` | info | A color that is not one of the brand's |
-//! | `visual.uneven-spacing` | info | The room between layers below or beside each other is nearly the same, not quite |
-//! | `visual.detached-from-source` | info | A layer of another size has words or a look of its own, which no longer follow |
+//! | `design.text-overflow` | error | Words go over the edge of their box, or are cut off by the frame they are in |
+//! | `design.covered-text` | error | Another layer lies on words |
+//! | `design.unscannable-code` | error | A QR code is too small, too pale, or covered |
+//! | `design.missing-image` | error | The file of a picture is not there, or cannot be read |
+//! | `design.placeholder-text` | error | Words that were to be replaced are still there |
+//! | `design.missing-from-size` | warning | A layer of the page this one is another size of is not on it |
+//! | `design.low-contrast` | warning | Words are hard to tell from what is behind them |
+//! | `design.text-too-small` | warning | Words are smaller than 12 pixels on a phone |
+//! | `design.low-resolution` | warning | A picture is drawn much larger than it is |
+//! | `design.outside-page` | warning | Words go over the edge of the page, or a layer lies beside it |
+//! | `design.overlap-text` | warning | Words lie on other words |
+//! | `design.missing-font` | warning | A font is not there, or no font has a character |
+//! | `design.weak-heading` | info | The largest words are hardly larger than the others |
+//! | `design.near-alignment` | info | Two layers are nearly in line |
+//! | `design.near-edge` | info | Words are very close to the edge of the page |
+//! | `design.empty-area` | info | A large part of the page is empty |
+//! | `design.too-many-fonts` | info | More than three fonts |
+//! | `design.too-many-colors` | info | More than eight colors on a page |
+//! | `design.off-brand-color` | info | A color that is not one of the brand's |
+//! | `design.uneven-spacing` | info | The room between layers below or beside each other is nearly the same, not quite |
+//! | `design.detached-from-source` | info | A layer of another size has words or a look of its own, which no longer follow |
 //!
 //! A layer that names a code in its `ignoredChecks` is not told of it.
 
@@ -31,12 +31,12 @@ mod design;
 mod seen;
 mod words;
 
+use kition_design_kdm::{DesignModel, types};
+use kition_design_model::params::named;
+use kition_design_scene::sheet;
 use kition_kit::diagnostics::{Diagnostic, Fix, Severity, Target};
 use kition_kit::kdm::ObjectId;
 use kition_kit::session::BlobSource;
-use kition_visual_kdm::{DesignModel, types};
-use kition_visual_model::params::named;
-use kition_visual_scene::sheet;
 use serde_json::Value;
 
 /// The most diagnostics of one code for a page.
@@ -55,8 +55,8 @@ impl Found {
     }
 
     /// Something about a layer, unless that layer says it is meant to be so.
-    pub(crate) fn layer(&mut self, code: &str, severity: Severity, layer: &kition_visual_kdm::Layer, message: String) -> Option<&mut Diagnostic> {
-        let code = format!("visual.{code}");
+    pub(crate) fn layer(&mut self, code: &str, severity: Severity, layer: &kition_design_kdm::Layer, message: String) -> Option<&mut Diagnostic> {
+        let code = format!("design.{code}");
         if layer.ignored.contains(&code) {
             return None;
         }
@@ -66,7 +66,7 @@ impl Found {
 
     /// Something about the page, or about the whole design.
     pub(crate) fn whole(&mut self, code: &str, severity: Severity, message: String) {
-        self.all.push(Diagnostic::new(format!("visual.{code}"), severity, message).on(self.target(None)));
+        self.all.push(Diagnostic::new(format!("design.{code}"), severity, message).on(self.target(None)));
     }
 
     /// At most [`MOST_EACH`] of a code; the last one says how many more there are.
@@ -98,7 +98,7 @@ pub(crate) fn fix(found: Option<&mut Diagnostic>, command: &str, params: Value) 
 }
 
 /// How a message calls a layer: its name in quotes.
-pub(crate) fn called(layer: &kition_visual_kdm::Layer) -> String {
+pub(crate) fn called(layer: &kition_design_kdm::Layer) -> String {
     let short: String = layer.name.chars().take(40).collect();
     format!("{short:?}")
 }

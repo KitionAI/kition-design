@@ -5,5 +5,5 @@ contact_links:
     url: https://developer.kition.ai
     about: Guides and reference at Kition for Developers.
   - name: Security vulnerability
-    url: https://github.com/KitionAI/kition-visual/security/advisories/new
+    url: https://github.com/KitionAI/kition-design/security/advisories/new
     about: Report security issues privately. Do not include credentials in public issues.

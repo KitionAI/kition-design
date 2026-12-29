@@ -1,13 +1,13 @@
-//! The Visual kit's document on the Kit Data Model: schema `kit.visual` 1 (`model/schema.json`).
+//! The Design kit's document on the Kit Data Model: schema `kit.design` 1 (`model/schema.json`).
 //!
-//! A design is one `Visual` object (fixed id [`root_id`]) with pages, and the colors and text styles of
+//! A design is one `Design` object (fixed id [`root_id`]) with pages, and the colors and text styles of
 //! a brand. A page holds layers from back to front; a frame or a group holds layers of its own. A page
 //! can be another size of another page (`source`): each of its layers then names the layer it came from,
 //! and every field it leaves out is as it is there.
 //!
 //! - [`view`]: the design as Rust values ([`Design`]), with what is left out filled in.
 //! - [`validate`]: the rules every design keeps, and the repair of one that does not.
-//! - [`file`]: the `.kvisual` file as the document's content.
+//! - [`file`]: the `.kdesign` file as the document's content.
 
 use std::collections::BTreeSet;
 use std::sync::{Arc, OnceLock};
@@ -23,11 +23,11 @@ pub mod view;
 pub use view::{Design, DesignModel, Kind, Layer, Page, Point, Size, Swatch, TextStyle};
 
 /// The kit id the schema names.
-pub const KIT: &str = "kit.visual";
+pub const KIT: &str = "kit.design";
 
 /// The names of the schema's types.
 pub mod types {
-    pub const VISUAL: &str = "Visual";
+    pub const DESIGN: &str = "Design";
     pub const PAGE: &str = "Page";
     pub const LAYER: &str = "Layer";
     pub const SWATCH: &str = "Swatch";
@@ -45,9 +45,9 @@ pub const MAX_PAGES: usize = 500;
 
 const SCHEMA: &str = include_str!("../model/schema.json");
 
-/// The `Visual` object's id: one per document, so every reader finds it without an index.
+/// The `Design` object's id: one per document, so every reader finds it without an index.
 pub fn root_id() -> ObjectId {
-    ObjectId::from_string("visual")
+    ObjectId::from_string("design")
 }
 
 /// The id of the page a new design has, and of the one repair adds to a design without any.
@@ -88,7 +88,7 @@ pub fn page_fields(name: &str, width: f64, height: f64) -> Map<String, Value> {
 pub fn create_kdm_state(name: &str, width: f64, height: f64, actor: ActorId, origin: &Origin) -> Result<KdmState> {
     let side = |side: f64| if side.is_finite() { side.clamp(MIN_SIDE, MAX_SIDE) } else { 1080.0 };
     let (kdm_state, ()) = KdmState::create_with(schema(), DocId::new(), actor, origin, |tx| {
-        tx.create_with_id(types::VISUAL, &root_id(), fields(json!({ "name": name })))?;
+        tx.create_with_id(types::DESIGN, &root_id(), fields(json!({ "name": name })))?;
         tx.create_with_id(types::PAGE, &first_page_id(), page_fields("Page 1", side(width), side(height)))?;
         tx.list_insert(&root_id(), "pages", 0, &first_page_id())
     })?;
@@ -118,7 +118,7 @@ impl KitModel for DesignModel {
         validate::repair(tx)
     }
 
-    /// Opens a `.kvisual` file: the KDM state, repaired once. The pictures it carries go to `blobs`.
+    /// Opens a `.kdesign` file: the KDM state, repaired once. The pictures it carries go to `blobs`.
     fn import(_name: &str, bytes: &[u8], blobs: &mut dyn BlobSink, actor: ActorId) -> Result<KdmState> {
         let opened = file::open_file(bytes, actor)?;
         for bytes in opened.assets.values() {

@@ -3,10 +3,10 @@
 
 use std::collections::BTreeSet;
 
+use kition_design_kdm::validate::FOLLOWED;
+use kition_design_kdm::{DesignModel, Kind, Layer, root_id, types};
 use kition_kit::kdm::{KdmState, ObjectId, UndoScope};
 use kition_kit::{Premise, Under, Within};
-use kition_visual_kdm::validate::FOLLOWED;
-use kition_visual_kdm::{DesignModel, Kind, Layer, root_id, types};
 use serde_json::Value;
 
 use crate::find::{Query, matches};
@@ -46,7 +46,7 @@ pub fn under(model: &DesignModel, command: &str, params: &Value) -> Under {
     let ids: BTreeSet<ObjectId> = ids.filter_map(Value::as_str).map(bare).collect();
     let mut premises = Vec::new();
     match command {
-        "file.properties" if given("set").is_some() => premises.push(on(types::VISUAL, &root_id(), &["name"])),
+        "file.properties" if given("set").is_some() => premises.push(on(types::DESIGN, &root_id(), &["name"])),
         // Everything on the page decides where everything goes.
         "page.adapt" => {
             let named = given("id").and_then(Value::as_str).and_then(|id| model.page(&bare(id)));

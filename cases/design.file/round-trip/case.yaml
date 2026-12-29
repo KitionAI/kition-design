@@ -1,0 +1,17 @@
+format: 1
+id: design.file/round-trip
+feature: design.file
+intent: >-
+  A design saves and opens as itself.
+layer: gate
+dimension: conversion
+source:
+  kind: synthetic
+  from: "designs built with the kit's own commands"
+  license: owned
+input: []
+steps:
+  - cargo-test: { package: kition-design-kdm, test: file, filter: a_design_saves_and_opens_as_itself }
+expected:
+  - { actual: "out:cargo-test", compare: exit, value: 0 }
+since: "2026-12-27"

@@ -1,14 +1,14 @@
 //! Reading command parameters: what is missing or wrong is an `invalid-params` that names it.
 
+use kition_design_kdm::types;
 use kition_kit::kdm::ObjectId;
 use kition_kit::session::KitError;
-use kition_visual_kdm::types;
 use serde_json::{Map, Value};
 
 pub type Result<T> = std::result::Result<T, KitError>;
 
 /// The most objects one command changes: all the layers a design has.
-pub const MAX_OBJECTS: usize = kition_visual_kdm::MAX_LAYERS;
+pub const MAX_OBJECTS: usize = kition_design_kdm::MAX_LAYERS;
 
 pub fn invalid(message: impl std::fmt::Display) -> KitError {
     KitError::new(format!("invalid-params: {message}"))

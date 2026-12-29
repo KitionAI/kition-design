@@ -4,8 +4,8 @@
 mod common;
 
 use common::*;
+use kition_design_kdm::{DesignModel, MAX_DEPTH, root_id, types};
 use kition_kit::kdm::{KdmState, Tx};
-use kition_visual_kdm::{DesignModel, MAX_DEPTH, root_id, types};
 use serde_json::{Value, json};
 
 fn after(change: impl FnOnce(&mut Tx<'_>)) -> KdmState {
@@ -18,7 +18,7 @@ fn after(change: impl FnOnce(&mut Tx<'_>)) -> KdmState {
 fn a_healthy_design_is_left_alone() {
     let mut state = design();
     let before = state.version();
-    assert!(!kition_visual_kdm::file::repair_once(&mut state).unwrap());
+    assert!(!kition_design_kdm::file::repair_once(&mut state).unwrap());
     assert_eq!(state.version(), before);
 }
 
@@ -82,7 +82,7 @@ fn v5_and_v6_a_size_of_nothing_stands_for_itself_and_looks_as_it_did() {
     assert!(page.page(&id("page")).unwrap().source.is_none());
     // The layer it came from is on another page now.
     let state = after(|tx| {
-        add(tx, "visual", "pages", types::PAGE, "other", json!({ "name": "Other", "size": { "width": 100, "height": 100 } }));
+        add(tx, "design", "pages", types::PAGE, "other", json!({ "name": "Other", "size": { "width": 100, "height": 100 } }));
         tx.set(&id("story"), "source", json!("other")).unwrap();
     });
     assert_eq!(state.get(&id("title-2"), "source").unwrap(), Value::Null);

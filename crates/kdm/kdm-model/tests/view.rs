@@ -4,7 +4,7 @@
 mod common;
 
 use common::*;
-use kition_visual_kdm::{DesignModel, Point, Size};
+use kition_design_kdm::{DesignModel, Point, Size};
 use serde_json::json;
 
 #[test]

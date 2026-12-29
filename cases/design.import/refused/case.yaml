@@ -1,0 +1,17 @@
+format: 1
+id: design.import/refused
+feature: design.import
+intent: >-
+  A file of a kind that is not read is refused with what to save it as, and leaves nothing behind.
+layer: gate
+dimension: function
+source:
+  kind: synthetic
+  from: "drawings written in the test"
+  license: owned
+input: []
+steps:
+  - cargo-test: { package: kition-design-kit, test: import, filter: a_file_of_another_kind_is_refused_with_what_to_do }
+expected:
+  - { actual: "out:cargo-test", compare: exit, value: 0 }
+since: "2026-12-28"

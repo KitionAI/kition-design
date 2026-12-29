@@ -90,7 +90,7 @@ fn a_picture_keeps_its_proportions_and_its_file() {
     assert_eq!(doc.held_assets().as_array().unwrap().len(), 1, "one file for both");
     // The file carries it, and opens with it.
     let saved = doc.save(None).unwrap();
-    let again = kition_visual_kit::VisualDocument::open("Design.kvisual", &saved).unwrap();
+    let again = kition_design_kit::DesignDocument::open("Design.kdesign", &saved).unwrap();
     assert_eq!(again.missing_assets(), json!([]));
     // Another file in the same place.
     let layer = id(&own);
@@ -164,7 +164,7 @@ fn another_size_follows_the_page_it_came_from() {
     let (mut doc, made) = poster();
     let made_page = run(&mut doc, "page.adapt", json!({ "id": made.page, "width": 1080, "height": 1080, "name": "Square" }));
     let square = id(&made_page);
-    let find = |doc: &kition_visual_kit::VisualDocument, source: &str| {
+    let find = |doc: &kition_design_kit::DesignDocument, source: &str| {
         let design = doc.inspect().unwrap();
         let page = design["pages"].as_array().unwrap().iter().find(|page| page["id"] == square.as_str()).unwrap().clone();
         page["layers"].as_array().unwrap().iter().find(|layer| layer["source"] == source).unwrap()["id"].as_str().unwrap().to_owned()
@@ -376,7 +376,7 @@ fn a_value_under_the_hand_is_taken_back_alone() {
 }
 
 /// The boxes of the layers of `page`, by the name each has: left, top, right, bottom.
-fn boxes(doc: &mut kition_visual_kit::VisualDocument, page: &str) -> std::collections::BTreeMap<String, [f64; 4]> {
+fn boxes(doc: &mut kition_design_kit::DesignDocument, page: &str) -> std::collections::BTreeMap<String, [f64; 4]> {
     let design = doc.inspect().unwrap();
     let of = design["pages"].as_array().unwrap().iter().find(|one| one["id"] == page).unwrap().clone();
     let layers = of["layers"].as_array().unwrap().clone();

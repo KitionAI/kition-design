@@ -1,0 +1,17 @@
+format: 1
+id: design.file/repaired
+feature: design.file
+intent: >-
+  A design that breaks a rule of the model is repaired in the same way everywhere.
+layer: gate
+dimension: data-safety
+source:
+  kind: synthetic
+  from: "designs built with the kit's own commands"
+  license: owned
+input: []
+steps:
+  - cargo-test: { package: kition-design-kdm, test: repair, filter: v }
+expected:
+  - { actual: "out:cargo-test", compare: exit, value: 0 }
+since: "2026-12-27"

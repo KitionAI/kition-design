@@ -7,7 +7,7 @@ import { typeOf } from '../pictures/pictures'
 import { activePage, addFiles, readFiles, replacePicture } from '../view/add'
 import { choose } from '../view/view'
 import { createStore, useStore, type Store } from '../view/store'
-import { useVisual, useView } from '../visual'
+import { useDesign, useView } from '../openDesign'
 import { edgesOf, type Point } from './geometry'
 import { Marks, NOTHING_SHOWN, type Shown } from './Marks'
 import { PageArt } from './PageArt'
@@ -24,10 +24,10 @@ const writes = (target: EventTarget | null): boolean => target instanceof HTMLEl
 type PinchEvent = UIEvent & { scale: number; clientX: number; clientY: number }
 
 export function Stage({ canvas, assets, onZoom, menu }: { canvas: RefObject<KitCanvasHandle | null>; assets: PictureAssets | null; onZoom: (zoom: number) => void; menu: () => ReactNode }) {
-  const visual = useVisual()
-  const { design, view, t, readOnly } = visual
-  const latest = useRef(visual)
-  latest.current = visual
+  const openDesign = useDesign()
+  const { design, view, t, readOnly } = openDesign
+  const latest = useRef(openDesign)
+  latest.current = openDesign
   const root = useRef<HTMLDivElement>(null)
   const text = useRef<TextHand | null>(null)
   const port = useMemo<Store<Port>>(() => createStore<Port>({ x: 0, y: 0, zoom: 1, width: 0, height: 0 }), [])
@@ -36,7 +36,7 @@ export function Stage({ canvas, assets, onZoom, menu }: { canvas: RefObject<KitC
   const spotsNow = useRef(spots)
   spotsNow.current = spots
   const allSpots = useCallback(() => spotsNow.current, [])
-  const gestures = useGestures(visual, { port, shown, spots: allSpots, text })
+  const gestures = useGestures(openDesign, { port, shown, spots: allSpots, text })
   const [spaced, setSpaced] = useState(false)
   const [held, setHeld] = useState(false)
   const [cursor, setCursor] = useState('default')
@@ -184,8 +184,8 @@ export function Stage({ canvas, assets, onZoom, menu }: { canvas: RefObject<KitC
     <>
       <div
         ref={root}
-        className="visual-stage"
-        data-testid="visual-canvas"
+        className="design-stage"
+        data-testid="design-canvas"
         data-zoom={now.zoom}
         data-x={now.x}
         data-y={now.y}
@@ -245,9 +245,9 @@ export function Stage({ canvas, assets, onZoom, menu }: { canvas: RefObject<KitC
           if (x > now.width || y > now.height || x + width < 0 || y + height < 0) return null
           const { name } = design.pages.find(({ id }) => id === spot.id) ?? { name: '' }
           return (
-            <div key={spot.id} className="visual-page" data-active={spot.id === active?.id} style={{ transform: `translate(${x}px, ${y}px)` }}>
-              <div className="visual-page-name" style={{ width }}>
-                <span>{name}</span> <span className="visual-page-size">{sizeName(spot.size)}</span>
+            <div key={spot.id} className="design-page" data-active={spot.id === active?.id} style={{ transform: `translate(${x}px, ${y}px)` }}>
+              <div className="design-page-name" style={{ width }}>
+                <span>{name}</span> <span className="design-page-size">{sizeName(spot.size)}</span>
               </div>
               <PageArt page={spot.id} size={spot.size} width={width} height={height} />
             </div>
@@ -261,7 +261,7 @@ export function Stage({ canvas, assets, onZoom, menu }: { canvas: RefObject<KitC
         ) : null}
       </div>
       {asked ? (
-        <ContextMenu at={asked} onClose={() => setAsked(null)} label={t('canvas')} testId="visual-canvas-menu">
+        <ContextMenu at={asked} onClose={() => setAsked(null)} label={t('canvas')} testId="design-canvas-menu">
           {menu()}
         </ContextMenu>
       ) : null}
@@ -270,11 +270,11 @@ export function Stage({ canvas, assets, onZoom, menu }: { canvas: RefObject<KitC
 }
 
 /** The part of the table the chosen layers lie in, for the canvas to show. */
-export function areaOfChosen(visual: ReturnType<typeof useVisual>): { x0: number; y0: number; x1: number; y1: number } | null {
-  const page = activePage(visual)
-  const spot = page && spotsOf(visual.design.pages).find(({ id }) => id === page.id)
-  const frames = page && visual.views.get(page.id)?.frames
-  const edges = visual.view.get().selected.flatMap((id) => (frames?.[id] ? [edgesOf(frames[id])] : []))
+export function areaOfChosen(openDesign: ReturnType<typeof useDesign>): { x0: number; y0: number; x1: number; y1: number } | null {
+  const page = activePage(openDesign)
+  const spot = page && spotsOf(openDesign.design.pages).find(({ id }) => id === page.id)
+  const frames = page && openDesign.views.get(page.id)?.frames
+  const edges = openDesign.view.get().selected.flatMap((id) => (frames?.[id] ? [edgesOf(frames[id])] : []))
   if (!spot || !edges.length) return null
   return {
     x0: spot.x + Math.min(...edges.map(([left]) => left)),

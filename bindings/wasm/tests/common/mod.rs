@@ -5,9 +5,9 @@ use std::path::Path;
 use std::sync::Once;
 
 use base64::Engine as _;
+use kition_design_kit::DesignDocument;
+use kition_design_text::fonts;
 use kition_kit::KitDocument;
-use kition_visual_kit::VisualDocument;
-use kition_visual_text::fonts;
 use serde_json::{Value, json};
 
 /// Reads the kit's fonts, as a host gives them.
@@ -21,18 +21,18 @@ pub fn with_fonts() {
     });
 }
 
-pub fn new(width: u32, height: u32) -> VisualDocument {
+pub fn new(width: u32, height: u32) -> DesignDocument {
     with_fonts();
-    VisualDocument::create("Design.kvisual", width, height).unwrap()
+    DesignDocument::create("Design.kdesign", width, height).unwrap()
 }
 
 #[track_caller]
-pub fn run(doc: &mut VisualDocument, command: &str, params: Value) -> Value {
+pub fn run(doc: &mut DesignDocument, command: &str, params: Value) -> Value {
     doc.execute(command, params.clone()).unwrap_or_else(|error| panic!("{command} {params}: {error}"))
 }
 
 #[track_caller]
-pub fn refused(doc: &mut VisualDocument, command: &str, params: Value) -> String {
+pub fn refused(doc: &mut DesignDocument, command: &str, params: Value) -> String {
     match doc.execute(command, params.clone()) {
         Ok(answer) => panic!("{command} {params} was not refused: {answer}"),
         Err(error) => error,
@@ -44,16 +44,16 @@ pub fn id(answer: &Value) -> String {
 }
 
 /// The first page's id.
-pub fn page(doc: &VisualDocument) -> String {
+pub fn page(doc: &DesignDocument) -> String {
     doc.inspect().unwrap()["pages"][0]["id"].as_str().unwrap().to_owned()
 }
 
-pub fn get(doc: &mut VisualDocument, layer: &str) -> Value {
+pub fn get(doc: &mut DesignDocument, layer: &str) -> Value {
     run(doc, "layer.get", json!({ "id": layer }))
 }
 
 /// `[x, y, width, height]` of a layer in what it lies in.
-pub fn frame(doc: &mut VisualDocument, layer: &str) -> [f64; 4] {
+pub fn frame(doc: &mut DesignDocument, layer: &str) -> [f64; 4] {
     let frame = &get(doc, layer)["frame"];
     ["x", "y", "width", "height"].map(|side| frame[side].as_f64().unwrap())
 }
@@ -86,7 +86,7 @@ pub struct Made {
     pub photo: String,
 }
 
-pub fn poster() -> (VisualDocument, Made) {
+pub fn poster() -> (DesignDocument, Made) {
     let mut doc = new(1080, 1440);
     let page = page(&doc);
     let red = id(&run(&mut doc, "swatch.add", json!({ "name": "Red", "color": { "rgb": "#C8102E" } })));

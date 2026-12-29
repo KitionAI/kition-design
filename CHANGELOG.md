@@ -1,11 +1,11 @@
 # Changelog
 
-Changes to Kition Visual, newest first. A version is the `version` in `kit.json`.
+Changes to Kition Design, newest first. A version is the `version` in `kit.json`.
 
 ## Unreleased
 
-- The kit: designs (`.kvisual`) of pages with texts, shapes, pictures, QR codes, frames that lay out their
-  layers, and groups; brand colors and text styles; `visual_check`; pictures of a page or a layer; PNG, JPEG,
+- The kit: designs (`.kdesign`) of pages with texts, shapes, pictures, QR codes, frames that lay out their
+  layers, and groups; brand colors and text styles; `design_check`; pictures of a page or a layer; PNG, JPEG,
   SVG and PDF; the headless executable.
 - `page.adapt` makes the same design in another size. What is on it follows the first page until it is set there.
   With `ids` only some layers go along.

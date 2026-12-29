@@ -2,10 +2,10 @@
 
 use std::fmt::Write as _;
 
+use kition_design_kdm::Size;
 use kition_kit::kdm::color::{Color, Rgb};
 use kition_office_core::display::shown_rgb;
 use kition_office_core::stored::{Dash, Fill, Gradient, Line, LineCap, LineJoin};
-use kition_visual_kdm::Size;
 use serde_json::Value;
 
 /// A number in SVG: at most three decimals, no `-0`.
@@ -95,7 +95,7 @@ fn gradient(out: &mut String, name: &str, of: &Gradient, size: Size) {
     let _ = write!(out, "</{kind}>");
 }
 
-pub use kition_visual_kdm::validate::LINE_WIDTH;
+pub use kition_design_kdm::validate::LINE_WIDTH;
 
 /// The attributes of an outline drawn `times` as wide as it is; none when nothing is drawn.
 pub fn stroke(out: &mut String, names: &mut Names, line: &Line, size: Size, times: f64) -> Option<String> {

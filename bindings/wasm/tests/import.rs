@@ -6,14 +6,14 @@ mod common;
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD;
 use common::*;
+use kition_design_kit::DesignDocument;
 use kition_kit::KitDocument;
-use kition_visual_kit::VisualDocument;
 use resvg::tiny_skia::Pixmap;
 use serde_json::{Value, json};
 
 /// Brings in an SVG as a page of its own; its page as it is read, and the answer.
 #[track_caller]
-fn svg(doc: &mut VisualDocument, inner: &str) -> (Value, Value) {
+fn svg(doc: &mut DesignDocument, inner: &str) -> (Value, Value) {
     let file = format!(
         r#"<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="400" height="300" viewBox="0 0 400 300">{inner}</svg>"#
     );
@@ -24,7 +24,7 @@ fn svg(doc: &mut VisualDocument, inner: &str) -> (Value, Value) {
 }
 
 /// The layers of a page or a layer, each as it is read alone.
-fn layers(doc: &mut VisualDocument, of: &Value) -> Vec<Value> {
+fn layers(doc: &mut DesignDocument, of: &Value) -> Vec<Value> {
     of["layers"].as_array().into_iter().flatten().map(|layer| get(doc, layer["id"].as_str().unwrap())).collect()
 }
 
@@ -38,7 +38,7 @@ fn close(one: [f64; 4], other: [f64; 4], near: f64) {
 }
 
 /// A page as it looks.
-fn seen(doc: &mut VisualDocument, page: &str) -> Pixmap {
+fn seen(doc: &mut DesignDocument, page: &str) -> Pixmap {
     let picture = run(doc, "file.render", json!({ "target": { "objectId": page } }));
     Pixmap::decode_png(&bytes(&picture["png"])).unwrap()
 }

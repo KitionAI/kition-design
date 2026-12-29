@@ -1,6 +1,6 @@
 [package]
-name = "kition-visual-kit"
-description = "The Visual engine for Kition's in-page editor: open, edit and save Kition designs (.kvisual) from JavaScript (WebAssembly), on the Kition SDK."
+name = "kition-design-kit"
+description = "The Design engine for Kition's in-page editor: open, edit and save Kition designs (.kdesign) from JavaScript (WebAssembly), on the Kition SDK."
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -16,12 +16,12 @@ workspace = true
 [dependencies]
 kition-kit = { workspace = true }
 kition-fontbook = { workspace = true }
-kition-visual-check = { workspace = true }
-kition-visual-import = { workspace = true }
-kition-visual-kdm = { workspace = true }
-kition-visual-model = { workspace = true }
-kition-visual-scene = { workspace = true }
-kition-visual-text = { workspace = true }
+kition-design-check = { workspace = true }
+kition-design-import = { workspace = true }
+kition-design-kdm = { workspace = true }
+kition-design-model = { workspace = true }
+kition-design-scene = { workspace = true }
+kition-design-text = { workspace = true }
 serde_json = { workspace = true }
 base64 = { workspace = true }
 
@@ -31,5 +31,5 @@ base64 = { workspace = true }
 kition-kit = { workspace = true, features = ["reproducible-ids"] }
 kition-resources = { workspace = true }
 # The conformance designs that no command would write.
-kition-visual-kvisual = { workspace = true }
+kition-design-kdesign = { workspace = true }
 resvg = { workspace = true }

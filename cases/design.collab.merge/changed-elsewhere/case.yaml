@@ -1,0 +1,17 @@
+format: 1
+id: design.collab.merge/changed-elsewhere
+feature: design.collab.merge
+intent: >-
+  A file that was changed elsewhere is taken in.
+layer: gate
+dimension: collab
+source:
+  kind: synthetic
+  from: "designs built with the kit's own commands"
+  license: owned
+input: []
+steps:
+  - cargo-test: { package: kition-design-kit, test: contract, filter: a_file_changed_elsewhere_is_taken_in }
+expected:
+  - { actual: "out:cargo-test", compare: exit, value: 0 }
+since: "2026-12-27"

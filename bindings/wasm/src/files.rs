@@ -5,28 +5,28 @@ use std::collections::BTreeSet;
 
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD;
+use kition_design_kdm::{Layer, Page, types};
+use kition_design_model::Edit;
+use kition_design_model::brought::{self, Brought, NewLayer, missing_fonts};
+use kition_design_model::params::{Params, bare, named};
+use kition_design_model::read::bounds_of;
+use kition_design_scene::export::pdf;
+use kition_design_scene::svg::layers_svg;
+use kition_design_scene::{Behind, Drawing, Options, Pictures, page_svg, sheet};
 use kition_kit::files::FileParam;
 use kition_kit::kdm::{ObjectId, Origin};
 use kition_kit::outputs::OutputInfo;
-use kition_visual_kdm::{Layer, Page, types};
-use kition_visual_model::Edit;
-use kition_visual_model::brought::{self, Brought, NewLayer, missing_fonts};
-use kition_visual_model::params::{Params, bare, named};
-use kition_visual_model::read::bounds_of;
-use kition_visual_scene::export::pdf;
-use kition_visual_scene::svg::layers_svg;
-use kition_visual_scene::{Behind, Drawing, Options, Pictures, page_svg, sheet};
 use serde_json::{Value, json};
 
 use crate::pictures::PICTURE_FILES;
-use crate::{VisualDocument, invalid};
+use crate::{DesignDocument, invalid};
 
 /// The formats a design is exported to (`kit.json` `exports`).
 pub const EXPORTS: &[&str] = &["png", "jpg", "svg", "pdf"];
 
 /// The parameters that name files on disk.
 pub const FILES: &[FileParam] = &[
-    FileParam::read("file.import", "path", kition_visual_import::FILES),
+    FileParam::read("file.import", "path", kition_design_import::FILES),
     FileParam::read("image.add", "path", PICTURE_FILES),
     FileParam::read("image.set", "path", PICTURE_FILES),
 ];
@@ -107,7 +107,7 @@ fn settings(params: &Value) -> Result<Settings<'_>, String> {
         Some(Value::String(word)) if word == "transparent" => {
             return Err(invalid("`background` is transparent, which a JPEG cannot be: export a PNG"));
         }
-        Some(color) if kition_visual_scene::paint::stored_color(color).is_some() => Behind::Color(color),
+        Some(color) if kition_design_scene::paint::stored_color(color).is_some() => Behind::Color(color),
         Some(other) => return Err(invalid(format!("`background` is {other}: it is a color, `{{\"rgb\": \"#RRGGBB\"}}`, or \"transparent\""))),
     };
     Ok(Settings { format, scale: number("scale", 0.1, 8.0, 1.0)?, quality: number("quality", 1.0, 100.0, 90.0)? as u8, behind })
@@ -119,7 +119,7 @@ fn given_file(params: &Value) -> Result<(String, Vec<u8>), String> {
         let given = params.get(key).filter(|value| !value.is_null());
         given.map(|value| value.as_str().ok_or_else(|| invalid(format!("`{key}` must be a string")))).transpose()
     };
-    let most = kition_visual_import::MOST_BYTES;
+    let most = kition_design_import::MOST_BYTES;
     let check = |size: u64| {
         if size > most { Err(invalid(format!("the file has {} MB, and {} MB is the most", size >> 20, most >> 20))) } else { Ok(()) }
     };
@@ -141,10 +141,10 @@ fn given_file(params: &Value) -> Result<(String, Vec<u8>), String> {
 
 /// The families of the file `file.import` is about to read.
 pub(crate) fn fonts_of_the_file(params: &Value) -> Vec<String> {
-    given_file(params).map(|(_, bytes)| kition_visual_import::want_fonts(&bytes)).unwrap_or_default()
+    given_file(params).map(|(_, bytes)| kition_design_import::want_fonts(&bytes)).unwrap_or_default()
 }
 
-impl VisualDocument {
+impl DesignDocument {
     /// `file.import`: what another file holds, in the design as one step.
     pub(crate) fn import(&mut self, params: &Value, origin: &Origin) -> Result<Value, String> {
         let given = Params::new(params)?;
@@ -154,7 +154,7 @@ impl VisualDocument {
         let name = own_name.map_or(file_name, str::to_owned);
         let name = if name.trim().is_empty() { "Imported".to_owned() } else { name };
         let pages = |count: usize| wanted.map_or_else(|| Ok((0..count).collect()), |wanted| range(wanted, count));
-        let mut brought = kition_visual_import::read(&name, &bytes, &pages)?;
+        let mut brought = kition_design_import::read(&name, &bytes, &pages)?;
         let before = self.shelf.clone();
         let done = self.keep_pictures(&mut brought).and_then(|damaged| {
             let (fonts, missing) = (missing_fonts(&brought), brought.missing_images + damaged);
@@ -173,7 +173,7 @@ impl VisualDocument {
     /// Keeps the files of the pictures in `brought`, which name them then. Answers how many could not be read: those
     /// are left out.
     fn keep_pictures(&mut self, brought: &mut Brought) -> Result<usize, String> {
-        fn keep(document: &mut VisualDocument, layers: &mut Vec<NewLayer>, damaged: &mut usize) -> Result<(), String> {
+        fn keep(document: &mut DesignDocument, layers: &mut Vec<NewLayer>, damaged: &mut usize) -> Result<(), String> {
             let mut kept = Vec::with_capacity(layers.len());
             for mut layer in std::mem::take(layers) {
                 if let Some(bytes) = layer.picture.take() {
@@ -203,7 +203,7 @@ impl VisualDocument {
                 return Err(invalid(format!("`set.{other}` is not a property of a design: `set` is {{ name }}")));
             }
             let name = set.get("name").cloned().unwrap_or_default();
-            let (_, damage) = self.session_edit(origin, |model, tx| kition_visual_model::rename(tx, model, &name))?;
+            let (_, damage) = self.session_edit(origin, |model, tx| kition_design_model::rename(tx, model, &name))?;
             self.changed(&damage);
         }
         let model = self.model();
@@ -438,7 +438,7 @@ mod tests {
 
     #[test]
     fn every_file_parameter_is_declared() {
-        let problems = kition_kit::files::check(&VisualDocument::create("Design.kvisual", 1, 1).unwrap().commands(), FILES, &[]);
+        let problems = kition_kit::files::check(&DesignDocument::create("Design.kdesign", 1, 1).unwrap().commands(), FILES, &[]);
         assert!(problems.is_empty(), "{problems:#?}");
     }
 

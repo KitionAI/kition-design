@@ -1,6 +1,6 @@
 [package]
-name = "kition-visual-model"
-description = "The Visual kit's commands: each a transaction on a design, its parameters and what it answers."
+name = "kition-design-model"
+description = "The Design kit's commands: each a transaction on a design, its parameters and what it answers."
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -13,7 +13,7 @@ workspace = true
 [dependencies]
 kition-kit = { workspace = true }
 kition-office-core = { workspace = true }
-kition-visual-kdm = { workspace = true }
-kition-visual-scene = { workspace = true }
-kition-visual-text = { workspace = true }
+kition-design-kdm = { workspace = true }
+kition-design-scene = { workspace = true }
+kition-design-text = { workspace = true }
 serde_json = { workspace = true }

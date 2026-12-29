@@ -1,8 +1,8 @@
 //! What outlines are filled and drawn with, as the kit stores it: colors, and gradients said anew by the box of
 //! the layer they are on.
 
+use kition_design_kdm::Size;
 use kition_office_core::kurbo::{Affine, Point, Vec2};
-use kition_visual_kdm::Size;
 use resvg::usvg::{self, BlendMode, Paint, SpreadMethod};
 use serde_json::{Map, Value, json};
 

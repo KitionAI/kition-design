@@ -21,13 +21,13 @@ commands:
 
 /// The crates the page's WebAssembly engine is built from.
 const WASM_CRATES: &[&str] = &[
-    "kition-visual-kvisual",
-    "kition-visual-kdm",
-    "kition-visual-text",
-    "kition-visual-scene",
-    "kition-visual-model",
-    "kition-visual-check",
-    "kition-visual-kit",
+    "kition-design-kdesign",
+    "kition-design-kdm",
+    "kition-design-text",
+    "kition-design-scene",
+    "kition-design-model",
+    "kition-design-check",
+    "kition-design-kit",
 ];
 
 fn main() -> ExitCode {

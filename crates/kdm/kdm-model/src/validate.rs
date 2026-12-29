@@ -16,7 +16,7 @@
 //! | V7 | a size or a place that is no number or out of range | the nearest in range |
 //! | V8 | parts of a text that overlap, are out of order or lie beyond its end | sorted, cut to the words, and what is left empty dropped |
 //!
-//! A layer that names a brand color, a text style or a picture there is not is kept, and `visual_check`
+//! A layer that names a brand color, a text style or a picture there is not is kept, and `design_check`
 //! reports it, so the undo of the deletion brings all back.
 
 use std::collections::{BTreeMap, BTreeSet};

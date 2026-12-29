@@ -20,11 +20,11 @@ await withEditor(async ({ page, kit, canvas, agent, inspect, at, press, drag, un
   const frame = async (id) => (await agent([{ command: 'layer.get', params: { id } }]))[0].frame
   const read = async (id) => (await agent([{ command: 'layer.get', params: { id } }]))[0]
   const count = async () => (await inspect()).pages[ON].layers.length
-  const marked = () => kit.locator('.visual-marks [data-chosen]').evaluateAll((all) => all.map((mark) => mark.dataset.chosen))
+  const marked = () => kit.locator('.design-marks [data-chosen]').evaluateAll((all) => all.map((mark) => mark.dataset.chosen))
 
   // The strip shows the new page; a press on it brings the canvas there.
-  await until(() => kit.getByTestId('visual-page-thumb').count(), 4)
-  await kit.getByTestId('visual-page-thumb').nth(ON).click()
+  await until(() => kit.getByTestId('design-page-thumb').count(), 4)
+  await kit.getByTestId('design-page-thumb').nth(ON).click()
   await canvas.focus()
   await page.keyboard.press(`${mod}+0`)
   await page.waitForTimeout(100)

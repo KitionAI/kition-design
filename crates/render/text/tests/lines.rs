@@ -4,7 +4,7 @@
 use std::path::PathBuf;
 use std::sync::Once;
 
-use kition_visual_text::{Align, Laid, Style, Words, fonts, lay_out};
+use kition_design_text::{Align, Laid, Style, Words, fonts, lay_out};
 
 fn with_fonts() {
     static ONCE: Once = Once::new();

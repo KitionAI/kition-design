@@ -1,6 +1,6 @@
 //! `swatch.*` and `style.*`: the colors and the text styles of a brand. What takes one changes with it.
 
-use kition_visual_kdm::{root_id, types};
+use kition_design_kdm::{root_id, types};
 use serde_json::{Value, json};
 
 use crate::Edit;

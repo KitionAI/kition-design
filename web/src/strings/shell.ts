@@ -3,7 +3,7 @@ import { words } from './words'
 /** The frame: the menus, the tools, the start of a design, sizes and exports. */
 export const SHELL = words({
   en: {
-    noHost: 'This is the Visual editor. Open a design in Kition to use it.',
+    noHost: 'This is the Design editor. Open a design in Kition to use it.',
     canvas: 'Canvas',
     mixed: 'Mixed',
     name: 'Name',

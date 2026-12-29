@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { ColorGrid, ColorPicker, NumberField, Popover, PopoverContent, PopoverTrigger, Segmented, parseHex, rgbToHex, type RGB } from '@kition/sdk/editor'
 import { GradientStops, SwatchButton, gradientCss } from '@kition/tessera/ui'
 import type { Color, GradientStop, Paint } from '../design/model'
-import { useVisual } from '../visual'
+import { useDesign } from '../openDesign'
 
 /** What was chosen: a color of the brand by its id, a paint, or none. */
 export type Picked = { swatch: string } | { paint: Paint } | { none: true }
@@ -30,7 +30,7 @@ type PaintFieldProps = {
 }
 
 export function PaintField({ label, paint, swatch, mixed = false, gradient = false, none = false, onPick, testId }: PaintFieldProps) {
-  const { design, t } = useVisual()
+  const { design, t } = useDesign()
   // What the hand chose last, until the design has it.
   const [draft, setDraft] = useState<Paint | null>(null)
   const told = JSON.stringify(paint)
@@ -67,12 +67,12 @@ export function PaintField({ label, paint, swatch, mixed = false, gradient = fal
   const hex = color?.rgb.toUpperCase() ?? ''
   const css = now && cssOf(now)
   return (
-    <div className="visual-row">
-      <span className="visual-label">{label}</span>
+    <div className="design-row">
+      <span className="design-label">{label}</span>
       <Popover>
         <PopoverTrigger asChild>
           <SwatchButton
-            className="visual-swatch-button"
+            className="design-swatch-button"
             color={now?.color?.rgb ?? null}
             alpha={now?.color?.alpha ?? 1}
             {...(css ? { paint: css } : {})}
@@ -82,7 +82,7 @@ export function PaintField({ label, paint, swatch, mixed = false, gradient = fal
             data-testid={testId}
           />
         </PopoverTrigger>
-        <PopoverContent className="visual-paint" align="end" data-testid={`${testId}-menu`}>
+        <PopoverContent className="design-paint" align="end" data-testid={`${testId}-menu`}>
           {design.swatches.length ? (
             <ColorGrid
               label={t('brand.colors')}

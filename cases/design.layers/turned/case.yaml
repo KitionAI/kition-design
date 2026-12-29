@@ -1,0 +1,17 @@
+format: 1
+id: design.layers/turned
+feature: design.layers
+intent: >-
+  A turned layer in a turned group lies where it is drawn.
+layer: gate
+dimension: fidelity
+source:
+  kind: synthetic
+  from: "designs built with the kit's own commands"
+  license: owned
+input: []
+steps:
+  - cargo-test: { package: kition-design-scene, test: pages, filter: a_turned_layer_in_a_turned_group_lies_where_it_is_drawn }
+expected:
+  - { actual: "out:cargo-test", compare: exit, value: 0 }
+since: "2026-12-27"

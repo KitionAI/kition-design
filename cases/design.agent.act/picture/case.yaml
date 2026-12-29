@@ -1,0 +1,18 @@
+format: 1
+id: design.agent.act/picture
+feature: design.agent.act
+intent: >-
+  A picture beside the design is brought into it and its file carries it; without it the check says
+  so.
+layer: gate
+dimension: ai
+source:
+  kind: synthetic
+  from: "designs built with the kit's own commands"
+  license: owned
+input: []
+steps:
+  - cargo-test: { package: kition-design, test: agent, filter: an_agent_brings_in_a_picture }
+expected:
+  - { actual: "out:cargo-test", compare: exit, value: 0 }
+since: "2026-12-27"

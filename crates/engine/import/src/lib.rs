@@ -1,4 +1,4 @@
-//! `kition-visual-import`: the files `file.import` reads, as layers of a design.
+//! `kition-design-import`: the files `file.import` reads, as layers of a design.
 //!
 //! - [`svg`]: shapes, words and pictures, each a layer. What the kit has nothing like (a mask, a filter, a
 //!   pattern) comes as a picture of what it looks like, in its place.
@@ -9,9 +9,9 @@
 
 use std::borrow::Cow;
 
-use kition_visual_kdm::{Kind, Point, Size};
-use kition_visual_model::brought::{Brought, NewLayer, NewPage};
-use kition_visual_scene::Picture;
+use kition_design_kdm::{Kind, Point, Size};
+use kition_design_model::brought::{Brought, NewLayer, NewPage};
+use kition_design_scene::Picture;
 
 pub mod pdf;
 pub mod svg;

@@ -1,8 +1,8 @@
 <div align="center">
 
-# Kition Visual
+# Kition Design
 
-**Kition Visual: make posters, covers and social posts, for people and AI agents**
+**Kition Design: make posters, covers and social posts, for people and AI agents**
 
 Texts · Shapes · Pictures · QR codes · Layouts · Brand colors · Other sizes · PNG, JPEG, SVG and PDF · MCP tools for agents
 
@@ -17,15 +17,15 @@ Texts · Shapes · Pictures · QR codes · Layouts · Brand colors · Other size
 The poster is done, and then it is wanted as a square, a banner and a story. The date changes, and
 now there are four files to mend. Or an AI model drew it, and the date is part of the picture.
 
-Visual keeps a design as layers in a `.kvisual` file on your disk: words stay words. The same design
+Design keeps a design as layers in a `.kdesign` file on your disk: words stay words. The same design
 in another size follows the first, so a new date is written once. An AI agent works in the same file
 through the same engine, and what it makes you can go on editing by hand.
 
-<img src="assets/readme/hero.png" alt="The Visual editor on a market poster in three sizes: the layers at the left, the headline chosen on the page, its place and letters at the right, and the pages below." width="100%" />
+<img src="assets/readme/hero.png" alt="The Design editor on a market poster in three sizes: the layers at the left, the headline chosen on the page, its place and letters at the right, and the pages below." width="100%" />
 
 ## What it does
 
-### Why Visual
+### Why Design
 
 - **One design, many sizes.** Make a page in more sizes at once. Each follows the first until you
   change something there, and then only that is its own.
@@ -38,7 +38,7 @@ through the same engine, and what it makes you can go on editing by hand.
   one engine, with the same fonts on every machine.
 - **Built for agents.** An agent makes a whole design in one run that happens completely or not at
   all, looks at a picture of it, and gets a list of what is wrong, most with a fix to run as it is.
-- **Your file, open source.** A design is a `.kvisual` file you keep. Engine and editor are Apache-2.0.
+- **Your file, open source.** A design is a `.kdesign` file you keep. Engine and editor are Apache-2.0.
 
 ### See it
 
@@ -53,7 +53,7 @@ through the same engine, and what it makes you can go on editing by hand.
 
 | Opens | Creates | Exports |
 | --- | --- | --- |
-| `.kvisual` | `.kvisual` | `.png` `.jpg` `.svg` `.pdf` |
+| `.kdesign` | `.kdesign` | `.png` `.jpg` `.svg` `.pdf` |
 
 Into an open design, `file.import` brings `.svg` as layers that can be changed, and `.pdf`, `.ai` (saved with its
 PDF), `.png`, `.jpg`, `.webp` and `.gif` as pictures.
@@ -65,7 +65,7 @@ PDF), `.png`, `.jpg`, `.webp` and `.gif` as pictures.
 Build the headless executable ([docs/development.md](docs/development.md)) and serve it to an agent
 with the Kition SDK's
 [`kition` command line](https://github.com/KitionAI/kition-sdk/blob/main/docs/sdk/cli.md). The agent
-gets the `visual_*` tools on a folder of designs; its guide, with examples to run as they are, is
+gets the `design_*` tools on a folder of designs; its guide, with examples to run as they are, is
 [agent/guide.md](agent/guide.md).
 
 ## Maturity
@@ -90,4 +90,4 @@ is in [docs/architecture.md](docs/architecture.md), and how it is tested in
 Apache-2.0 ([LICENSE](LICENSE)). Third-party licenses and notices are listed in [NOTICE](NOTICE)
 and [docs/attribution.md](docs/attribution.md).
 
-The designs you make with Kition Visual are yours.
+The designs you make with Kition Design are yours.

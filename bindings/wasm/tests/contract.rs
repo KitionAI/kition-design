@@ -6,11 +6,11 @@ mod common;
 use std::time::Duration;
 
 use common::*;
+use kition_design_kit::{DesignDocument, EDITOR_STATE, EXPORTS, SANDBOXED};
 use kition_kit::kdm::Origin;
 use kition_kit::session::KitSessionDocument;
 use kition_kit::session::model::KdmStatePort;
 use kition_kit::{CallContext, KitDocument, testing};
-use kition_visual_kit::{EDITOR_STATE, EXPORTS, SANDBOXED, VisualDocument};
 use serde_json::{Value, json};
 
 const MANIFEST: &str = include_str!("../../../kit.json");
@@ -22,7 +22,7 @@ fn fixture() -> Vec<u8> {
 #[test]
 fn keeps_the_kit_sdk_contract() {
     let bytes = fixture();
-    testing::check_contract::<VisualDocument>(&bytes, "Poster.kvisual", |doc| {
+    testing::check_contract::<DesignDocument>(&bytes, "Poster.kdesign", |doc| {
         let page = doc.inspect()?["pages"][0]["id"].clone();
         doc.execute("page.set", json!({ "id": page, "fill": { "color": { "rgb": "#22AA44" } } })).map(|_| ())
     })
@@ -56,7 +56,7 @@ fn a_context_is_refused_and_an_empty_one_changes_nothing() {
 #[test]
 fn damaged_files_are_refused_without_a_panic_or_a_hang() {
     let bytes = fixture();
-    if let Err(problems) = testing::check_malformed::<VisualDocument>("Poster.kvisual", &[&bytes], Duration::from_secs(60)) {
+    if let Err(problems) = testing::check_malformed::<DesignDocument>("Poster.kdesign", &[&bytes], Duration::from_secs(60)) {
         panic!("{problems:#?}");
     }
 }
@@ -67,11 +67,11 @@ fn the_manifest_says_what_the_engine_does() {
     assert_eq!(manifest["engine"]["editorState"], json!(EDITOR_STATE));
     let exports: Vec<&str> = manifest["exports"].as_array().unwrap().iter().map(|export| export["extension"].as_str().unwrap()).collect();
     assert_eq!(exports, EXPORTS);
-    assert_eq!(manifest["model"]["schemaVersion"], kition_visual_kdm::schema().schema_version);
+    assert_eq!(manifest["model"]["schemaVersion"], kition_design_kdm::schema().schema_version);
     // The packaged fonts are those the engine asks for.
     let lock: Value = serde_json::from_str(include_str!("../../../resources.lock.json")).unwrap();
     let paths: Vec<&str> = lock["files"].as_array().unwrap().iter().map(|file| file["path"].as_str().unwrap()).collect();
-    for font in kition_visual_text::fonts::PACKAGE {
+    for font in kition_design_text::fonts::PACKAGE {
         assert!(paths.contains(&format!("fonts/{}", font.file).as_str()), "{} is not in resources.lock.json", font.file);
     }
 }
@@ -79,15 +79,15 @@ fn the_manifest_says_what_the_engine_does() {
 #[test]
 fn opens_only_its_own_files_and_names_new_designs_after_their_file() {
     let bytes = fixture();
-    assert!(VisualDocument::open("Poster.png", &bytes).is_err());
-    assert!(VisualDocument::open("Poster.kvisual", b"PNG").err().unwrap().starts_with("not-visual"));
-    assert_eq!(VisualDocument::create("posters/Rain.kvisual", 100, 100).unwrap().inspect().unwrap()["name"], "Rain");
+    assert!(DesignDocument::open("Poster.png", &bytes).is_err());
+    assert!(DesignDocument::open("Poster.kdesign", b"PNG").err().unwrap().starts_with("not-design"));
+    assert_eq!(DesignDocument::create("posters/Rain.kdesign", 100, 100).unwrap().inspect().unwrap()["name"], "Rain");
 }
 
 #[test]
 fn a_design_saves_to_the_same_bytes_until_it_changes() {
     let bytes = fixture();
-    let mut doc = VisualDocument::open("Poster.kvisual", &bytes).unwrap();
+    let mut doc = DesignDocument::open("Poster.kdesign", &bytes).unwrap();
     assert_eq!(doc.save(None).unwrap(), bytes);
     run(&mut doc, "file.properties", json!({ "set": { "name": "Other" } }));
     assert!(doc.dirty());
@@ -101,8 +101,8 @@ fn a_design_saves_to_the_same_bytes_until_it_changes() {
 /// An undo is no new change: back at what the file holds, there is nothing to save.
 #[test]
 fn a_design_undone_to_what_was_saved_is_saved() {
-    let mut doc = VisualDocument::open("Poster.kvisual", &fixture()).unwrap();
-    let rename = |doc: &mut VisualDocument, name: &str| run(doc, "file.properties", json!({ "set": { "name": name } }));
+    let mut doc = DesignDocument::open("Poster.kdesign", &fixture()).unwrap();
+    let rename = |doc: &mut DesignDocument, name: &str| run(doc, "file.properties", json!({ "set": { "name": name } }));
     rename(&mut doc, "One");
     run(&mut doc, "edit.undo", json!({}));
     assert!(!doc.dirty());
@@ -139,10 +139,10 @@ fn undo_keeps_to_its_scope() {
 #[test]
 fn a_file_changed_elsewhere_is_taken_in() {
     let bytes = fixture();
-    let mut here = VisualDocument::open("Poster.kvisual", &bytes).unwrap();
-    let mut there = VisualDocument::open("Poster.kvisual", &bytes).unwrap();
+    let mut here = DesignDocument::open("Poster.kdesign", &bytes).unwrap();
+    let mut there = DesignDocument::open("Poster.kdesign", &bytes).unwrap();
     run(&mut there, "file.properties", json!({ "set": { "name": "Changed there" } }));
-    let fresh = VisualDocument::open("Poster.kvisual", &there.save(None).unwrap()).unwrap();
+    let fresh = DesignDocument::open("Poster.kdesign", &there.save(None).unwrap()).unwrap();
     assert!(here.reconcile_reread(&fresh).unwrap());
     assert_eq!(here.model().name, "Changed there");
     assert!(!here.reconcile_reread(&poster().0).unwrap());
@@ -152,7 +152,7 @@ fn a_file_changed_elsewhere_is_taken_in() {
 #[test]
 fn a_copy_of_a_design_follows_it() {
     let (mut one, made) = poster();
-    let mut two = VisualDocument::model_open_kdm_state("Poster.kvisual", &one.model_export(&[]).unwrap(), &[]).unwrap();
+    let mut two = DesignDocument::model_open_kdm_state("Poster.kdesign", &one.model_export(&[]).unwrap(), &[]).unwrap();
     assert_eq!(two.doc_id(), one.doc_id());
     run(&mut one, "text.set", json!({ "id": made.title, "text": "Winter market" }));
     assert_ne!(one.model().pages, two.model().pages);
@@ -175,7 +175,7 @@ fn a_copy_of_a_design_follows_it() {
 fn a_batch_leaves_a_design_whose_rules_hold() {
     let (mut doc, made) = poster();
     let settle = doc.batch_settler().unwrap();
-    let title = kition_visual_model::params::bare(&made.title);
+    let title = kition_design_model::params::bare(&made.title);
     doc.session_mut()
         .execute(&Origin::agent("agent:test"), |_, tx| {
             tx.set(&title, "position", json!({ "x": 9e9, "y": 0 }))?;
@@ -184,6 +184,6 @@ fn a_batch_leaves_a_design_whose_rules_hold() {
         .unwrap();
     doc.batch_applied();
     let bytes = doc.save(None).unwrap();
-    assert_eq!(doc.model().layer(&title).unwrap().1.position.x, kition_visual_kdm::MAX_DISTANCE);
-    assert!(!kition_visual_kdm::file::open_file(&bytes, kition_kit::kdm::ActorId::random()).unwrap().repaired);
+    assert_eq!(doc.model().layer(&title).unwrap().1.position.x, kition_design_kdm::MAX_DISTANCE);
+    assert!(!kition_design_kdm::file::open_file(&bytes, kition_kit::kdm::ActorId::random()).unwrap().repaired);
 }

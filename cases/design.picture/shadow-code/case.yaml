@@ -1,0 +1,17 @@
+format: 1
+id: design.picture/shadow-code
+feature: design.picture
+intent: >-
+  A shadow falls where it is set, and a QR code has the squares a reader needs.
+layer: gate
+dimension: fidelity
+source:
+  kind: synthetic
+  from: "designs built with the kit's own commands"
+  license: owned
+input: []
+steps:
+  - cargo-test: { package: kition-design-scene, test: pages, filter: a_shadow_falls_and_a_code_can_be_read }
+expected:
+  - { actual: "out:cargo-test", compare: exit, value: 0 }
+since: "2026-12-27"

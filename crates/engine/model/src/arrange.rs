@@ -1,8 +1,8 @@
 //! `arrange.*`: groups, the order from back to front, and layers in line with each other.
 
+use kition_design_kdm::{MAX_DEPTH, Point, Size, types};
+use kition_design_scene::{Sheet, Spot, sheet};
 use kition_kit::kdm::ObjectId;
-use kition_visual_kdm::{MAX_DEPTH, Point, Size, types};
-use kition_visual_scene::{Sheet, Spot, sheet};
 use serde_json::{Value, json};
 
 use crate::Edit;

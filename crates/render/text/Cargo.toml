@@ -1,6 +1,6 @@
 [package]
-name = "kition-visual-text"
-description = "The Visual kit's words: the fonts of its package, line breaking, and lines of glyph outlines."
+name = "kition-design-text"
+description = "The Design kit's words: the fonts of its package, line breaking, and lines of glyph outlines."
 version.workspace = true
 edition.workspace = true
 license.workspace = true

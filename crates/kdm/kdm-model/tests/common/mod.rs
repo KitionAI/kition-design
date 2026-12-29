@@ -1,8 +1,8 @@
 //! Designs written straight into a KDM state, past the commands that would refuse them.
 #![allow(dead_code)]
 
+use kition_design_kdm::{create_kdm_state, fields, file, types};
 use kition_kit::kdm::{ActorId, KdmState, ObjectId, Origin, Tx};
-use kition_visual_kdm::{create_kdm_state, fields, file, types};
 use serde_json::{Value, json};
 
 pub fn id(text: &str) -> ObjectId {
@@ -41,8 +41,8 @@ pub fn write(state: &mut KdmState, write: impl FnOnce(&mut Tx<'_>)) {
 pub fn design() -> KdmState {
     let mut state = create_kdm_state("Test", 1080.0, 1440.0, ActorId::random(), &Origin::system("create")).unwrap();
     write(&mut state, |tx| {
-        add(tx, "visual", "swatches", types::SWATCH, "red", json!({ "name": "Red", "color": { "rgb": "#C8102E" } }));
-        add(tx, "visual", "textStyles", types::TEXT_STYLE, "heading", json!({ "name": "Heading", "fontWeight": 700, "fontSize": 96 }));
+        add(tx, "design", "swatches", types::SWATCH, "red", json!({ "name": "Red", "color": { "rgb": "#C8102E" } }));
+        add(tx, "design", "textStyles", types::TEXT_STYLE, "heading", json!({ "name": "Heading", "fontWeight": 700, "fontSize": 96 }));
         add(
             tx,
             "page",
@@ -64,7 +64,7 @@ pub fn design() -> KdmState {
         );
         add(tx, "card", "layers", types::LAYER, "photo", layer("image", 0.0, 0.0, 400.0, 600.0));
         add(tx, "card", "layers", types::LAYER, "badge", layer("shape", 440.0, 40.0, 100.0, 100.0));
-        add(tx, "visual", "pages", types::PAGE, "story", json!({ "name": "Story", "size": { "width": 1080, "height": 1920 }, "source": "page" }));
+        add(tx, "design", "pages", types::PAGE, "story", json!({ "name": "Story", "size": { "width": 1080, "height": 1920 }, "source": "page" }));
         add(
             tx,
             "story",

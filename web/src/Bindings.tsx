@@ -5,7 +5,7 @@ import type { PictureAssets } from './pictures/assets'
 import { ORDERS, copyChosen, deleteChosen, duplicateChosen, groupChosen, pasteText, reorderChosen, ungroupChosen } from './view/actions'
 import { activePage, addFiles, addPictures, importPages, readFiles } from './view/add'
 import type { Tool } from './view/view'
-import { useVisual } from './visual'
+import { useDesign } from './openDesign'
 import { useImportFile, usePictureFiles } from './panels/usePictureFiles'
 
 /** Whether a field has the keyboard: the clipboard is its own then. */
@@ -13,14 +13,14 @@ const inField = (event: Event): boolean => event.target instanceof HTMLElement &
 
 export function Bindings({ assets }: { assets: PictureAssets | null }) {
   const { opens } = useKitEditor()
-  const visual = useVisual()
+  const openDesign = useDesign()
   const ask = usePictureFiles()
   const askImport = useImportFile()
-  const latest = useRef({ visual, ask, askImport, assets })
-  latest.current = { visual, ask, askImport, assets }
+  const latest = useRef({ openDesign, ask, askImport, assets })
+  latest.current = { openDesign, ask, askImport, assets }
 
   useEffect(() => {
-    const now = () => latest.current.visual
+    const now = () => latest.current.openDesign
     const tool = (name: Tool) => () => now().view.set({ tool: name, editing: null })
     const picture = async () => {
       const files = await latest.current.ask(true)
@@ -57,13 +57,13 @@ export function Bindings({ assets }: { assets: PictureAssets | null }) {
   useEffect(() => {
     const copy = (event: ClipboardEvent) => {
       if (inField(event) || event.defaultPrevented || !document.getSelection()?.isCollapsed) return
-      const text = copyChosen(latest.current.visual)
+      const text = copyChosen(latest.current.openDesign)
       if (text === null) return
       event.clipboardData?.setData('text/plain', text)
       event.preventDefault()
     }
     const paste = (event: ClipboardEvent) => {
-      const { visual: now, assets: held } = latest.current
+      const { openDesign: now, assets: held } = latest.current
       if (inField(event) || event.defaultPrevented || now.readOnly || now.view.get().sizes) return
       const files = [...(event.clipboardData?.files ?? [])]
       const text = event.clipboardData?.getData('text/plain') ?? ''
@@ -73,7 +73,7 @@ export function Bindings({ assets }: { assets: PictureAssets | null }) {
     }
     // WebKit sends `copy` and `paste` where nothing is selected only when these are taken.
     const take = (event: Event) => {
-      if (!inField(event) && (event.type === 'beforepaste' || latest.current.visual.view.get().selected.length)) event.preventDefault()
+      if (!inField(event) && (event.type === 'beforepaste' || latest.current.openDesign.view.get().selected.length)) event.preventDefault()
     }
     window.addEventListener('copy', copy)
     window.addEventListener('paste', paste)

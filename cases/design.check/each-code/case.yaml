@@ -1,0 +1,17 @@
+format: 1
+id: design.check/each-code
+feature: design.check
+intent: >-
+  Every code of the catalogue has a design that gives it, and it alone.
+layer: gate
+dimension: ai
+source:
+  kind: synthetic
+  from: "designs built with the kit's own commands"
+  license: owned
+input: []
+steps:
+  - cargo-test: { package: kition-design-kit, test: checks, filter: every_code_has_a_design_that_gives_it_alone }
+expected:
+  - { actual: "out:cargo-test", compare: exit, value: 0 }
+since: "2026-12-27"

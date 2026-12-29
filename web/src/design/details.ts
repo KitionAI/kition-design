@@ -1,6 +1,6 @@
 /** All that the chosen layers say of themselves (`layer.get`), asked again after every change. */
 import { useEffect, useState } from 'react'
-import { useVisual } from '../visual'
+import { useDesign } from '../openDesign'
 import type { Box, Color, LayerKind, Paint } from './model'
 import type { Look, Range } from './ranges'
 
@@ -65,7 +65,7 @@ export async function detailOf(query: Asks, id: string): Promise<Detail | null> 
 
 /** The details of layers, in the order of `ids`; `null` until they are known. While they are asked for anew, the last ones. */
 export function useDetails(ids: readonly string[]): readonly Detail[] | null {
-  const { query, change } = useVisual()
+  const { query, change } = useDesign()
   const [known, setKnown] = useState<{ key: string; details: Detail[] } | null>(null)
   const key = ids.slice(0, MOST).join(' ')
   useEffect(() => {

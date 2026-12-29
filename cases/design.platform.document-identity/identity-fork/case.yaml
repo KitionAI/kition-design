@@ -1,0 +1,17 @@
+format: 1
+id: design.platform.document-identity/identity-fork
+feature: design.platform.document-identity
+intent: >-
+  The process tells a file's identity, and a fork has the same design under another one.
+layer: gate
+dimension: platform
+source:
+  kind: synthetic
+  from: "designs built with the kit's own commands"
+  license: owned
+input: []
+steps:
+  - cargo-test: { package: kition-design, test: agent, filter: a_design_tells_its_identity_and_forks_into_another }
+expected:
+  - { actual: "out:cargo-test", compare: exit, value: 0 }
+since: "2026-12-27"

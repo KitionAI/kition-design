@@ -1,0 +1,17 @@
+format: 1
+id: design.agent.one-way/undo-guard
+feature: design.agent.one-way
+intent: >-
+  An agent's own last step is taken back unless another wrote over it.
+layer: gate
+dimension: collab
+source:
+  kind: synthetic
+  from: "designs built with the kit's own commands"
+  license: owned
+input: []
+steps:
+  - cargo-test: { package: kition-design, test: one_way, filter: an_undo_with_a_basis_gives_way_too }
+expected:
+  - { actual: "out:cargo-test", compare: exit, value: 0 }
+since: "2026-12-27"

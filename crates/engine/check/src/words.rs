@@ -1,14 +1,14 @@
 //! What makes words hard or impossible to read.
 
+use kition_design_kdm::{Kind, Point, types};
+use kition_design_model::params::named;
+use kition_design_scene::Drawing;
+use kition_design_scene::paint::{color, num, stored_color, stored_fill};
+use kition_design_scene::place::look_of;
+use kition_design_scene::svg::module_side;
 use kition_kit::diagnostics::Severity;
 use kition_kit::session::BlobSource;
 use kition_office_core::stored::Fill;
-use kition_visual_kdm::{Kind, Point, types};
-use kition_visual_model::params::named;
-use kition_visual_scene::Drawing;
-use kition_visual_scene::paint::{color, num, stored_color, stored_fill};
-use kition_visual_scene::place::look_of;
-use kition_visual_scene::svg::module_side;
 use serde_json::json;
 
 use crate::seen::{Item, Seen, share};

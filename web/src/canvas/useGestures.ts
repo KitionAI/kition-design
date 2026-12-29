@@ -5,7 +5,7 @@ import { drawNew } from '../view/add'
 import { choose } from '../view/view'
 import type { Live } from '../view/live'
 import type { Store } from '../view/store'
-import { together, type Step, type Visual } from '../visual'
+import { together, type Step, type OpenDesign } from '../openDesign'
 import { around, edgesOf, holds, turnOf, upright, within, type Edges, type Place, type Point } from './geometry'
 import { allSizedTo, copiedBy, drawnBox, evenTurn, isLine, keepsProportions, movedBy, pivotOf, placeAmong, sizedTo, take, turnedBy, waysOf, type Taken } from './gestures'
 import { NOTHING_SHOWN, type Shown } from './Marks'
@@ -34,7 +34,7 @@ const alike = (one: readonly string[], other: readonly string[]): boolean => one
 
 export type Gestures = ReturnType<typeof gesturesOn>
 
-function gesturesOn(latest: RefObject<Visual>, { port, shown, spots, text }: Table) {
+function gesturesOn(latest: RefObject<OpenDesign>, { port, shown, spots, text }: Table) {
   let drag: { it: Drag; from: Point; moved: boolean } | null = null
   const spotOf = (id: string | null) => spots().find((spot) => spot.id === id) ?? spots()[0] ?? null
   const active = () => spotOf(latest.current.view.get().page)
@@ -224,8 +224,8 @@ function gesturesOn(latest: RefObject<Visual>, { port, shown, spots, text }: Tab
   }
 
   const begin = (at: Point, keys: Keys, pans: boolean): Drag | null => {
-    const visual = latest.current
-    const { view, design, views, readOnly } = visual
+    const openDesign = latest.current
+    const { view, design, views, readOnly } = openDesign
     if (pans || view.get().tool === 'hand') return pan(at)
     const [on, now] = [spotAt(port.get(), spots(), at), active()]
     // A handle may lie outside its page, over another one.
@@ -358,9 +358,9 @@ function gesturesOn(latest: RefObject<Visual>, { port, shown, spots, text }: Tab
   }
 }
 
-export function useGestures(visual: Visual, table: Table): Gestures {
-  const latest = useRef(visual)
-  latest.current = visual
+export function useGestures(openDesign: OpenDesign, table: Table): Gestures {
+  const latest = useRef(openDesign)
+  latest.current = openDesign
   const { port, shown, spots, text } = table
   return useMemo(() => gesturesOn(latest, { port, shown, spots, text }), [port, shown, spots, text])
 }

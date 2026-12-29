@@ -2,10 +2,10 @@
 
 use std::collections::BTreeSet;
 
+use kition_design_kdm::validate::larger;
+use kition_design_kdm::view::LAYER_FIELDS;
+use kition_design_kdm::{Kind, MAX_DEPTH, MAX_SIDE, MIN_SIDE, Point, Size, page_fields, root_id, types};
 use kition_kit::kdm::ObjectId;
-use kition_visual_kdm::validate::larger;
-use kition_visual_kdm::view::LAYER_FIELDS;
-use kition_visual_kdm::{Kind, MAX_DEPTH, MAX_SIDE, MIN_SIDE, Point, Size, page_fields, root_id, types};
 use serde_json::{Map, Value, json};
 
 use crate::Edit;
@@ -239,11 +239,11 @@ pub fn import(edit: &mut Edit<'_, '_>, given: Params<'_>, brought: Brought) -> R
 /// The families the words of the file are set in that no font here has.
 pub fn missing_fonts(brought: &Brought) -> Vec<String> {
     let mut families = BTreeSet::new();
-    let book = kition_visual_text::fonts::book();
+    let book = kition_design_text::fonts::book();
     brought.each(&mut |layer| {
         let parts = layer.fields.get("ranges").and_then(Value::as_array).into_iter().flatten().filter_map(|range| range.get("fontFamily"));
         for family in layer.fields.get("fontFamily").into_iter().chain(parts).filter_map(Value::as_str) {
-            let is_ours = kition_visual_text::fonts::PACKAGE.iter().any(|font| font.is_named(family));
+            let is_ours = kition_design_text::fonts::PACKAGE.iter().any(|font| font.is_named(family));
             if !is_ours && !book.has(family) && !book.can_lend(family) {
                 families.insert(family.to_owned());
             }

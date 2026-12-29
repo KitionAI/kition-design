@@ -21,7 +21,7 @@ import { alignChosen, copyChosen, distributeChosen, pasteText, selectAll, type A
 import { startLive, type Answer } from './view/live'
 import { createStore, useStore } from './view/store'
 import { FIRST_VIEW, choose, follow, type Tool, type View } from './view/view'
-import { VisualProvider, together, type Visual } from './visual'
+import { DesignProvider, together, type OpenDesign } from './openDesign'
 
 /** A value once it has stayed the same for a while: what a drag gives in between is left out. */
 function useSettled<T>(value: T, wait: number): T {
@@ -38,7 +38,7 @@ export function App({ host, phrase }: { host: HostConnection; phrase: Phrases })
   const t = useMemo(() => createKitStrings(CATALOGS, host.init.locale), [host])
   const engine = useMemo(engineManifest, [])
   const session = useKitSession(host, engine, describe)
-  const editor = useKitEditorState(session, host, t, 'visual', phrase)
+  const editor = useKitEditorState(session, host, t, 'design', phrase)
   const canvas = useRef<KitCanvasHandle>(null)
   const [zoom, setZoom] = useState(1)
   const [started, setStarted] = useState(false)
@@ -74,7 +74,7 @@ export function App({ host, phrase }: { host: HostConnection; phrase: Phrases })
   latestEditor.current = editor
   const calls = useMemo(() => {
     const parsed = (answer: string | null): Answer | null => (answer === null ? null : (JSON.parse(answer) as Answer))
-    const run: Visual['run'] = async (command, params) => parsed(await latestEditor.current.run(command, params))
+    const run: OpenDesign['run'] = async (command, params) => parsed(await latestEditor.current.run(command, params))
     return {
       run,
       steps: async (steps) => {
@@ -90,12 +90,12 @@ export function App({ host, phrase }: { host: HostConnection; phrase: Phrases })
           async (command, params, step) => parsed(await latestEditor.current.run(command, params, { replaces: step })),
           (step) => latestEditor.current.session.takeBack(step),
         ),
-    } satisfies Partial<Visual>
+    } satisfies Partial<OpenDesign>
   }, [])
 
-  const visual = useMemo<Visual | null>(() => (design && doc && views && pictures ? { design, doc, change, views, pictures, view, ...calls, readOnly, t, phrase } : null), [calls, change, design, doc, phrase, pictures, readOnly, t, view, views])
-  const latest = useRef(visual)
-  latest.current = visual
+  const openDesign = useMemo<OpenDesign | null>(() => (design && doc && views && pictures ? { design, doc, change, views, pictures, view, ...calls, readOnly, t, phrase } : null), [calls, change, design, doc, phrase, pictures, readOnly, t, view, views])
+  const latest = useRef(openDesign)
+  latest.current = openDesign
 
   const showChosen = useCallback(() => {
     const area = latest.current && areaOfChosen(latest.current)
@@ -176,13 +176,13 @@ export function App({ host, phrase }: { host: HostConnection; phrase: Phrases })
   const pages = design?.pages.length ?? 0
   return (
     <KitEditorProvider editor={editor}>
-      <VisualProvider value={visual}>
+      <DesignProvider value={openDesign}>
         <EditorFrame
           tabs={tabs}
           autosave
           rail={rail}
-          sidebar={visual && showsLayers ? <Layers menu={menu} /> : null}
-          panels={visual ? <Properties assets={assets} /> : null}
+          sidebar={openDesign && showsLayers ? <Layers menu={menu} /> : null}
+          panels={openDesign ? <Properties assets={assets} /> : null}
           exportOptions={exporting}
           findOptions={finding}
           canvas={canvas}
@@ -190,21 +190,21 @@ export function App({ host, phrase }: { host: HostConnection; phrase: Phrases })
           hiddenCommands={isForPanels}
           shortcuts={shortcuts}
           onKeyDown={(event: KeyboardEvent<HTMLDivElement>) => latest.current !== null && !view.get().sizes && !starting && canvasKey(latest.current, event, showChosen)}
-          keyboardHome={() => document.querySelector<HTMLElement>('.visual-stage')}
+          keyboardHome={() => document.querySelector<HTMLElement>('.design-stage')}
           status={
             design ? (
-              <span className="visual-facts" data-testid="visual-facts">
+              <span className="design-facts" data-testid="design-facts">
                 <span>{t(pages === 1 ? 'pages.one' : 'pages.other', { count: pages })}</span>
                 {count ? <span>{t(count === 1 ? 'chosen.one' : 'chosen.other', { count })}</span> : null}
               </span>
             ) : null
           }
         >
-          <div className="visual-body">
-            {visual ? (
+          <div className="design-body">
+            {openDesign ? (
               <>
                 <Bindings assets={assets} />
-                <div className="visual-middle">
+                <div className="design-middle">
                   <Stage canvas={canvas} assets={assets} onZoom={setZoom} menu={menu} />
                   {starting ? <Start onDone={() => setStarted(true)} /> : null}
                 </div>
@@ -214,7 +214,7 @@ export function App({ host, phrase }: { host: HostConnection; phrase: Phrases })
             ) : null}
           </div>
         </EditorFrame>
-      </VisualProvider>
+      </DesignProvider>
     </KitEditorProvider>
   )
 }

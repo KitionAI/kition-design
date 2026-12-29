@@ -1,0 +1,17 @@
+format: 1
+id: design.file/own-files
+feature: design.file
+intent: >-
+  The kit opens only its own files, and a new design has the name of its file.
+layer: gate
+dimension: conversion
+source:
+  kind: synthetic
+  from: "designs built with the kit's own commands"
+  license: owned
+input: []
+steps:
+  - cargo-test: { package: kition-design-kit, test: contract, filter: opens_only_its_own_files_and_names_new_designs_after_their_file }
+expected:
+  - { actual: "out:cargo-test", compare: exit, value: 0 }
+since: "2026-12-27"

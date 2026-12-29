@@ -1,0 +1,17 @@
+format: 1
+id: design.text/baseline
+feature: design.text
+intent: >-
+  The largest part of a line sets its baseline.
+layer: gate
+dimension: fidelity
+source:
+  kind: synthetic
+  from: "designs built with the kit's own commands"
+  license: owned
+input: []
+steps:
+  - cargo-test: { package: kition-design-text, test: lines, filter: the_larger_part_of_a_line_sets_its_baseline }
+expected:
+  - { actual: "out:cargo-test", compare: exit, value: 0 }
+since: "2026-12-27"

@@ -2,11 +2,11 @@
 import { useState } from 'react'
 import { Button } from '@kition/sdk/editor'
 import { PRESETS } from '../design/sizes'
-import { useVisual } from '../visual'
+import { useDesign } from '../openDesign'
 import { SizeCards } from './SizeCards'
 
 export function Start({ onDone }: { onDone: () => void }) {
-  const { design, run, view, t } = useVisual()
+  const { design, run, view, t } = useDesign()
   const page = design.pages[0]
   const now = PRESETS.find(({ width, height }) => page && page.size.width === width && page.size.height === height)
   const [picked, setPicked] = useState(now?.name ?? '')
@@ -21,10 +21,10 @@ export function Start({ onDone }: { onDone: () => void }) {
     onDone()
   }
   return (
-    <div className="visual-start" data-testid="visual-start">
-      <div className="visual-start-inner">
+    <div className="design-start" data-testid="design-start">
+      <div className="design-start-inner">
         <h2>{t('start.title')}</h2>
-        <p className="visual-note">{t('start.hint')}</p>
+        <p className="design-note">{t('start.hint')}</p>
         <SizeCards
           chosen={picked ? [picked] : []}
           onPick={({ name }) => {
@@ -32,7 +32,7 @@ export function Start({ onDone }: { onDone: () => void }) {
             void start(name)
           }}
         />
-        <Button size="sm" variant="ghost" onClick={onDone} data-testid="visual-start-blank">
+        <Button size="sm" variant="ghost" onClick={onDone} data-testid="design-start-blank">
           {t('start.blank')}
         </Button>
       </div>

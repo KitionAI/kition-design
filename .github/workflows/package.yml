@@ -3,8 +3,8 @@ name: Package
 # Builds this kit's packages on GitHub and publishes on npm the ones npm lacks, with Kition's
 # reusable workflow (KitionAI/kition, .github/workflows/kit-package.yml). The owner starts it by
 # hand (gh workflow run package.yml); a version on npm is never replaced. The packages are
-# @kition/visual (the editor) and @kition/visual-<platform> (the headless kit), and
-# <scope>/visual and <scope>/visual-<platform> in another scope.
+# @kition/design (the editor) and @kition/design-<platform> (the headless kit), and
+# <scope>/design and <scope>/design-<platform> in another scope.
 # The input `scope` publishes to another npm scope for a trial run, with the secret
 # NPM_TOKEN_STAGE; the input `platforms` limits a run to the platforms it names.
 
@@ -30,7 +30,7 @@ jobs:
   package:
     uses: KitionAI/kition/.github/workflows/kit-package.yml@main
     with:
-      kit: visual
+      kit: design
       scope: ${{ inputs.scope }}
       platforms: ${{ inputs.platforms }}
     secrets:

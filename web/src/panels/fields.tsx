@@ -34,8 +34,8 @@ export function NumberOf({ details, of, onSet, precision = 2, ...field }: Number
 
 export function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="visual-row">
-      <span className="visual-label">{label}</span>
+    <div className="design-row">
+      <span className="design-label">{label}</span>
       {children}
     </div>
   )

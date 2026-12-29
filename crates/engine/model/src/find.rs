@@ -1,8 +1,8 @@
 //! `edit.find` and `edit.replace`: words in the texts of a design. Only a text's own words are looked at:
 //! one that follows another page's text changes with that.
 
+use kition_design_kdm::{DesignModel, Kind, Layer, types};
 use kition_kit::kdm::ObjectId;
-use kition_visual_kdm::{DesignModel, Kind, Layer, types};
 use serde_json::{Value, json};
 
 use crate::Edit;

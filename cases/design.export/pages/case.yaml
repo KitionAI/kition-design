@@ -1,0 +1,17 @@
+format: 1
+id: design.export/pages
+feature: design.export
+intent: >-
+  A range of pages names each once, in its order.
+layer: gate
+dimension: conversion
+source:
+  kind: synthetic
+  from: "designs built with the kit's own commands"
+  license: owned
+input: []
+steps:
+  - cargo-test: { package: kition-design-kit, filter: a_range_names_pages_once_and_in_its_order }
+expected:
+  - { actual: "out:cargo-test", compare: exit, value: 0 }
+since: "2026-12-27"
