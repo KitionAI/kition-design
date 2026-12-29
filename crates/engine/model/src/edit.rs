@@ -28,6 +28,30 @@ fn with_emptied(edit: &Edit<'_, '_>, mut ids: Vec<ObjectId>) -> Vec<ObjectId> {
     ids
 }
 
+/// Pages that are another size of one follow it no more, and keep the background they had from it.
+fn page_backgrounds_alone(edit: &mut Edit<'_, '_>, pages: &[ObjectId]) -> Result<()> {
+    for page in pages.iter().filter_map(|id| edit.model.page(id)) {
+        let bare = !page.own.contains_key("fill") && !page.own.contains_key("fillSwatch");
+        let source = page.source.as_ref().and_then(|source| edit.model.page(source)).filter(|_| bare);
+        let taken = source.and_then(|source| ["fill", "fillSwatch"].into_iter().find_map(|field| Some((field, source.own.get(field)?.clone()))));
+        if let Some((field, value)) = taken {
+            edit.put(&page.id, field, value)?;
+        }
+        edit.put(&page.id, "source", Value::Null)?;
+    }
+    Ok(())
+}
+
+/// Pages that are other sizes of one are pages of their own from now on, and look as they did.
+pub fn stand_alone(edit: &mut Edit<'_, '_>, pages: &[ObjectId]) -> Result<()> {
+    for page in pages.iter().filter_map(|id| edit.model.page(id)) {
+        for layer in layers_in(edit.tx, &page.id) {
+            kition_design_kdm::validate::stand_alone(edit.tx, &layer)?;
+        }
+    }
+    page_backgrounds_alone(edit, pages)
+}
+
 pub fn delete(edit: &mut Edit<'_, '_>, given: Params<'_>) -> Result<Value> {
     let ids = with_emptied(edit, given.ids("ids")?);
     let is_page = |id: &ObjectId| edit.model.page(id).is_some();
@@ -63,24 +87,14 @@ pub fn delete(edit: &mut Edit<'_, '_>, given: Params<'_>) -> Result<Value> {
     }
     // What other sizes took from them is written there first.
     edit.let_go(&gone)?;
-    let orphans: Vec<(ObjectId, Option<(&str, Value)>)> = edit
+    let orphans: Vec<ObjectId> = edit
         .model
         .pages
         .iter()
         .filter(|page| !gone.contains(&page.id) && page.source.as_ref().is_some_and(|source| gone.contains(source)))
-        .map(|page| {
-            let bare = !page.own.contains_key("fill") && !page.own.contains_key("fillSwatch");
-            let source = page.source.as_ref().and_then(|source| edit.model.page(source)).filter(|_| bare);
-            let taken = source.and_then(|source| ["fill", "fillSwatch"].into_iter().find_map(|field| Some((field, source.own.get(field)?.clone()))));
-            (page.id.clone(), taken)
-        })
+        .map(|page| page.id.clone())
         .collect();
-    for (page, taken) in orphans {
-        if let Some((field, value)) = taken {
-            edit.put(&page, field, value)?;
-        }
-        edit.put(&page, "source", Value::Null)?;
-    }
+    page_backgrounds_alone(edit, &orphans)?;
     for id in &ids {
         if let Some(at) = edit.tx.list_items(&root_id(), "pages")?.iter().position(|page| page == id) {
             edit.tx.list_remove(&root_id(), "pages", at)?;

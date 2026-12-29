@@ -97,16 +97,16 @@ features:
     status: has
     commands: [page.adapt]
     paths: ["crates/engine/model/src/**", "crates/kdm/kdm-model/src/**"]
-    cases: [design.sizes/follows, design.sizes/margins, design.sizes/own-values, design.sizes/background, design.sizes/areas, design.sizes/beside, design.sizes/cut-off, design.sizes/on-a-band, design.sizes/some-layers]
+    cases: [design.sizes/follows, design.sizes/margins, design.sizes/own-values, design.sizes/background, design.sizes/areas, design.sizes/beside, design.sizes/cut-off, design.sizes/on-a-band, design.sizes/some-layers, design.sizes/composed, design.sizes/composed-with-own]
     since: "2026-12-27"
   - id: design.compose
     title: "Words, an arrangement and a look become a finished page of any size"
-    dimension: [function, ai]
+    dimension: [function, ai, data-safety]
     priority: P0
     status: has
     commands: [arrangement.list, page.compose, page.recolor]
     paths: ["crates/engine/model/src/compose/**", "crates/engine/model/data/**"]
-    cases: [design.compose/readable, design.compose/one-step, design.compose/left-out, design.compose/again, design.compose/brand, design.compose/other-sizes, design.compose/own-colors, design.compose/recolor, design.compose/needs, design.compose/list, design.compose/any-size, design.compose/room, design.compose/all-said, design.compose/typed-longer, design.compose/breaks]
+    cases: [design.compose/readable, design.compose/one-step, design.compose/left-out, design.compose/again, design.compose/brand, design.compose/other-sizes, design.compose/own-colors, design.compose/recolor, design.compose/needs, design.compose/list, design.compose/any-size, design.compose/room, design.compose/all-said, design.compose/typed-longer, design.compose/breaks, design.compose/worked-on, design.compose/own-layers, design.compose/in-a-frame, design.compose/by-hand, design.compose/hidden, design.compose/sizes-worked-on, design.compose/opened, design.compose/svg, design.compose/one-page-recolored]
     since: "2026-12-28"
   - id: design.picture
     title: "A design is drawn as it is exported"

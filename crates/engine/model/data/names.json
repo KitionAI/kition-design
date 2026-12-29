@@ -38,5 +38,13 @@
   "count": {
     "en": "Count number",
     "zh": "序号字"
+  },
+  "first": {
+    "en": "First letter",
+    "zh": "首字"
+  },
+  "made": {
+    "en": ["Arch", "Arch edge", "Bar", "Burst", "Card", "Circle", "Count", "Dot", "Fine line", "Flower", "Hill", "Label", "Mark", "Number", "Panel", "Pattern", "Picture", "Picture ground", "Points", "Quote mark", "Ring", "Rule", "Shade", "Shape", "Short rule", "Small circle", "Sun", "Tile", "Words"],
+    "zh": ["分隔线", "卡片", "压暗", "图形", "图案", "图片", "图片底", "圆", "圆点", "圆环", "太阳", "小圆", "山", "序号", "底板", "引号", "形状", "拱门", "拱门边", "数字", "文字", "星芒", "标签", "短线", "细线", "色条", "花", "要点"]
   }
 }

@@ -46,6 +46,10 @@ fn listed(doc: &mut DesignDocument, kind: Option<&str>) -> Value {
 
 /// What is on the first page, and the brand colors.
 fn texts(doc: &DesignDocument) -> Vec<String> {
+    texts_on(doc, 0)
+}
+
+fn texts_on(doc: &DesignDocument, page: usize) -> Vec<String> {
     fn each(layers: &Value, all: &mut Vec<String>) {
         for layer in layers.as_array().into_iter().flatten() {
             all.extend(layer["text"].as_str().map(|text| text.replace('\n', " ")));
@@ -53,7 +57,7 @@ fn texts(doc: &DesignDocument) -> Vec<String> {
         }
     }
     let mut all = Vec::new();
-    each(&doc.inspect().unwrap()["pages"][0]["layers"], &mut all);
+    each(&doc.inspect().unwrap()["pages"][page]["layers"], &mut all);
     all
 }
 
@@ -348,4 +352,309 @@ fn the_list_can_be_asked_for_one_kind() {
     assert!(cards.get("marks").is_none());
     let logos = listed(&mut doc, Some("logo"));
     assert!(ids(&logos["arrangements"]).iter().all(|id| id.starts_with("logo")) && !ids(&logos["marks"]).is_empty());
+}
+
+fn pages(doc: &DesignDocument) -> Vec<Value> {
+    doc.inspect().unwrap()["pages"].as_array().unwrap().clone()
+}
+
+fn ids_on(doc: &DesignDocument, page: usize) -> Vec<Value> {
+    pages(doc)[page]["layers"].as_array().unwrap().iter().map(|layer| layer["id"].clone()).collect()
+}
+
+fn opened_again(doc: &DesignDocument) -> DesignDocument {
+    DesignDocument::open("Design.kdesign", &doc.save(None).unwrap()).unwrap()
+}
+
+#[test]
+fn a_page_that_was_worked_on_stays_and_the_design_goes_on_a_new_one() {
+    let (mut doc, made) = poster();
+    let before = pages(&doc);
+    let words = json!({ "id": made.page, "arrangement": "bands", "look": "harvest", "words": { "title": "Winter market" } });
+    let first = run(&mut doc, "page.compose", words.clone());
+    let there = pages(&doc);
+    assert_eq!((there.len(), &there[0], &there[1]["id"]), (2, &before[0], &first["id"]));
+    assert_eq!((&first["ids"], &there[1]["size"]), (&json!(ids_on(&doc, 1)), &before[0]["size"]));
+    // It is one step, and what was made is still as it was made: the next design takes its place.
+    run(&mut doc, "edit.undo", json!({}));
+    assert_eq!(pages(&doc), before);
+    let second = id(&run(&mut doc, "page.compose", words));
+    let again = |doc: &mut DesignDocument, title: &str| {
+        id(&run(doc, "page.compose", json!({ "id": second, "arrangement": "sunrise", "look": "harvest", "words": { "title": title } })))
+    };
+    assert_eq!((again(&mut doc, "Spring market"), pages(&doc).len()), (second.clone(), 2));
+
+    // Any change counts, and none is told by how many layers or letters there are.
+    let layer = pages(&doc)[1]["layers"][0].clone();
+    let moved = json!({ "ids": [layer["id"]], "frame": { "x": layer["frame"]["x"].as_f64().unwrap() + 1.0 } });
+    let title = json!({ "text": "Spring", "replacement": "Autumn", "all": true });
+    let ground = json!({ "id": second, "fill": { "color": { "rgb": "#FFFFFF" } } });
+    for (command, params) in [("layer.set", moved), ("edit.replace", title), ("page.set", ground)] {
+        run(&mut doc, command, params);
+        let worked = pages(&doc);
+        assert_ne!(again(&mut doc, "Harbour market"), second, "{command}");
+        let there = pages(&doc);
+        assert_eq!((there.len(), &there[..2]), (3, &worked[..]), "{command}");
+        // Without the change the page is as it was made.
+        run(&mut doc, "edit.undo", json!({}));
+        run(&mut doc, "edit.undo", json!({}));
+        assert_eq!((again(&mut doc, "Spring market"), pages(&doc).len()), (second.clone(), 2), "{command}");
+    }
+
+    // Nothing in a file says that a page is as it was made.
+    let mut doc = opened_again(&doc);
+    let there = pages(&doc);
+    assert_ne!(again(&mut doc, "Summer market"), second);
+    assert_eq!(pages(&doc)[..2], there[..]);
+}
+
+#[test]
+fn what_a_person_added_stays_when_a_page_is_arranged_another_way() {
+    let mut doc = new(1080, 1440);
+    let page = page(&doc);
+    let given = json!({ "id": page, "arrangement": "gallery", "look": "lagoon", "words": some(), "data": picture(800, 600) });
+    let made = run(&mut doc, "page.compose", given);
+    assert!(made.get("kept").is_none(), "{made}");
+    let at = |x: u32| json!({ "x": x, "y": 40, "width": 120, "height": 120 });
+    let mut own = Vec::new();
+    for (command, params) in [
+        ("code.add", json!({ "parent": page, "text": "https://market.town", "frame": { "x": 40, "y": 40, "width": 160 } })),
+        ("shape.add", json!({ "parent": page, "shape": "star", "frame": at(300), "fill": red() })),
+        ("image.add", json!({ "parent": page, "data": picture(40, 40), "frame": at(500) })),
+        ("text.add", json!({ "parent": page, "text": "Sold out", "frame": { "x": 700, "y": 40, "width": 200 } })),
+    ] {
+        own.push(id(&run(&mut doc, command, params)));
+    }
+    let had: Vec<Value> = own.iter().map(|layer| get(&mut doc, layer)).collect();
+    let made = run(&mut doc, "page.compose", json!({ "id": page, "arrangement": "photo" }));
+    assert_eq!((pages(&doc).len(), &made["id"], &made["kept"]), (1, &json!(page), &json!(own)));
+    assert_eq!(own.iter().map(|layer| get(&mut doc, layer)).collect::<Vec<_>>(), had);
+    // They lie in front of the new layers, as they lay in front of the old ones.
+    let (new, there) = (made["ids"].as_array().unwrap(), ids_on(&doc, 0));
+    assert_eq!((&there[..new.len()], &there[new.len()..]), (&new[..], &had.iter().map(|layer| layer["id"].clone()).collect::<Vec<_>>()[..]));
+    assert_eq!(texts(&doc).iter().filter(|text| *text == "Autumn market").count(), 1);
+    // The page has work on it still: a design with other words goes on a page of its own.
+    let there = pages(&doc);
+    let other = run(&mut doc, "page.compose", json!({ "id": page, "arrangement": "bands", "words": some() }));
+    assert_ne!(other["id"], json!(page));
+    assert_eq!(pages(&doc)[0], there[0]);
+}
+
+#[test]
+fn what_lies_in_a_frame_that_goes_stays_where_it_was() {
+    let mut doc = new(1050, 600);
+    let page = page(&doc);
+    run(&mut doc, "page.compose", json!({ "id": page, "arrangement": "cardPattern", "look": "harvest", "words": some() }));
+    let is_free = |layer: &&Value| layer["kind"] == "frame" && layer.get("layout").is_none();
+    let held = pages(&doc)[0]["layers"].as_array().unwrap().iter().find(is_free).unwrap().clone();
+    let star = json!({ "parent": held["id"], "shape": "star", "frame": { "x": 10, "y": 20, "width": 90, "height": 90 }, "fill": red() });
+    let star = id(&run(&mut doc, "shape.add", star));
+    let holder = frame(&mut doc, held["id"].as_str().unwrap());
+    let made = run(&mut doc, "page.compose", json!({ "id": page, "arrangement": "cardPlain" }));
+    assert_eq!(made["kept"], json!([star]));
+    assert!(ids_on(&doc, 0).contains(&json!(star)) && !ids_on(&doc, 0).contains(&held["id"]));
+    assert_eq!(frame(&mut doc, &star), [holder[0] + 10.0, holder[1] + 20.0, 90.0, 90.0]);
+}
+
+#[test]
+fn a_page_made_by_hand_keeps_every_word_when_it_is_arranged() {
+    let (mut doc, made) = poster();
+    for at in 1..=9 {
+        run(&mut doc, "text.add", json!({ "parent": made.page, "text": format!("Stand {at}"), "fontSize": 20, "frame": { "x": 700, "y": at * 40 } }));
+    }
+    let before = pages(&doc);
+    let answer = run(&mut doc, "page.compose", json!({ "id": made.page, "arrangement": "bands", "look": "harvest" }));
+    let there = pages(&doc);
+    assert_eq!((there.len(), &there[0], &there[1]["id"]), (2, &before[0], &answer["id"]));
+    assert!(there[1].to_string().contains("Autumn market"), "{}", there[1]);
+    assert!(answer["leftOut"].as_array().unwrap().contains(&json!("details")), "{answer}");
+}
+
+#[test]
+fn what_is_hidden_stays_hidden() {
+    let mut doc = new(1080, 1440);
+    let page = page(&doc);
+    let secret = |doc: &mut DesignDocument| {
+        let frame = id(&run(doc, "frame.add", json!({ "parent": page, "name": "Later", "frame": { "x": 0, "y": 0, "width": 400, "height": 400 } })));
+        // It says of itself that it is shown.
+        run(doc, "text.add", json!({ "parent": frame, "text": "Closing down sale", "fontSize": 300 }));
+        run(doc, "layer.set", json!({ "ids": [frame], "hidden": true }));
+        frame
+    };
+    run(&mut doc, "page.compose", json!({ "id": page, "arrangement": "bands", "look": "harvest", "words": some() }));
+    let frame = secret(&mut doc);
+    let had = get(&mut doc, &frame);
+    let made = run(&mut doc, "page.compose", json!({ "id": page, "arrangement": "sunrise" }));
+    assert_eq!((&made["kept"], get(&mut doc, &frame)), (&json!([frame]), had));
+    assert_eq!(texts(&doc).iter().filter(|text| *text == "Closing down sale").count(), 1);
+
+    // Nor does a page that was made by hand say it on the new one.
+    let mut doc = new(1080, 1440);
+    let page = crate::page(&doc);
+    let frame = id(&run(&mut doc, "frame.add", json!({ "parent": page, "frame": { "x": 0, "y": 0, "width": 400, "height": 400 } })));
+    run(&mut doc, "text.add", json!({ "parent": frame, "text": "Closing down sale", "fontSize": 300 }));
+    run(&mut doc, "layer.set", json!({ "ids": [frame], "hidden": true }));
+    run(&mut doc, "text.add", json!({ "parent": page, "text": "Autumn market", "fontSize": 90 }));
+    run(&mut doc, "page.compose", json!({ "id": page, "arrangement": "bands", "look": "harvest" }));
+    let new = pages(&doc)[1].to_string();
+    assert!(new.contains("Autumn market") && !new.contains("Closing down"), "{new}");
+}
+
+#[test]
+fn a_page_of_another_size_that_was_worked_on_stays() {
+    let mut doc = new(1080, 1440);
+    let page = page(&doc);
+    run(&mut doc, "page.compose", json!({ "id": page, "arrangement": "hills", "look": "meadow", "words": some() }));
+    let size = |name: &str, side: u32| json!({ "id": page, "width": side, "height": side, "name": name });
+    let square = id(&run(&mut doc, "page.adapt", size("Square", 1080)));
+    let small = id(&run(&mut doc, "page.adapt", size("Small", 640)));
+    run(&mut doc, "shape.add", json!({ "parent": square, "shape": "star", "frame": { "x": 40, "y": 40, "width": 90, "height": 90 }, "fill": red() }));
+    let drawn = |doc: &mut DesignDocument, page: &str| run(doc, "file.render", json!({ "target": { "objectId": page } }))["png"].clone();
+    let had = drawn(&mut doc, &square);
+    // Other words go on a page of their own: the ones that are there would change this size too.
+    let there = pages(&doc);
+    let other = id(&run(&mut doc, "page.compose", json!({ "id": page, "arrangement": "bands", "words": { "title": "Winter market" } })));
+    assert_eq!((pages(&doc).len(), &pages(&doc)[0]), (4, &there[0]));
+    run(&mut doc, "edit.undo", json!({}));
+    assert!(other != page);
+    // Arranged another way, the size that was worked on looks as it did and is a page of its own; the other is made again.
+    let made = run(&mut doc, "page.compose", json!({ "id": page, "arrangement": "bands" }));
+    assert_eq!((&made["id"], &made["kept"]), (&json!(page), &json!([square])));
+    assert_eq!(drawn(&mut doc, &square), had);
+    let there = pages(&doc);
+    let named = |name: &str| there.iter().find(|page| page["name"] == name).unwrap();
+    assert!(named("Square").get("source").is_none(), "{there:?}");
+    assert_eq!((&named("Small")["source"], there.len()), (&json!(page), 3));
+    assert_ne!(named("Small")["id"], json!(small));
+}
+
+#[test]
+fn a_design_that_was_opened_is_still_told_from_what_was_added_to_it() {
+    let list = listed(&mut new(100, 100), None);
+    let mut failed = Vec::new();
+    for language in ["en", "zh"] {
+        for arrangement in list["arrangements"].as_array().unwrap() {
+            let is_logo = arrangement["kinds"][0] == "logo";
+            let (width, height, other) = if is_logo { (1000, 1000, "logoCircle") } else { (1080, 1440, "bands") };
+            let mut doc = new(width, height);
+            let page = page(&doc);
+            let mut params = json!({ "id": page, "arrangement": arrangement["id"], "look": "harvest", "words": words(language), "language": language, "mark": "leaf" });
+            if arrangement["pictured"] == true {
+                params["data"] = json!(picture(400, 400));
+            }
+            run(&mut doc, "page.compose", params);
+            let star = json!({ "parent": page, "shape": "star", "frame": { "x": 40, "y": 40, "width": 90, "height": 90 }, "fill": red() });
+            let star = id(&run(&mut doc, "shape.add", star));
+            let old = ids_on(&doc, 0);
+            let mut doc = opened_again(&doc);
+            let other = if arrangement["pictured"] == true { "photo" } else { other };
+            let made = run(&mut doc, "page.compose", json!({ "id": page, "arrangement": other }));
+            let stayed: Vec<Value> = ids_on(&doc, 0).into_iter().filter(|id| old.contains(id)).collect();
+            if (&made["id"], &made["kept"], &stayed) != (&json!(page), &json!([star]), &vec![json!(star)]) {
+                failed.push(format!("{} {language}: {made} {stayed:?}", arrangement["id"]));
+            }
+        }
+    }
+    assert!(failed.is_empty(), "{}", failed.join("\n"));
+}
+
+#[test]
+fn an_svg_with_work_on_it_is_not_replaced() {
+    let svg =
+        r##"<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300"><rect x="20" y="20" width="90" height="60" fill="#C8102E"/></svg>"##;
+    with_fonts();
+    let mut doc = DesignDocument::open("Harbour.svg", svg.as_bytes()).unwrap();
+    let (page, before) = (page(&doc), pages(&doc));
+    let words = json!({ "id": page, "arrangement": "bands", "look": "harvest", "words": some() });
+    let error = refused(&mut doc, "page.compose", words.clone());
+    assert!(error.contains("edit.delete") && error.contains(".kdesign"), "{error}");
+    assert_eq!(pages(&doc), before);
+    let ids = ids_on(&doc, 0);
+    run(&mut doc, "edit.delete", json!({ "ids": ids }));
+    assert_eq!(run(&mut doc, "page.compose", words.clone())["id"], json!(page));
+    assert_eq!(run(&mut doc, "page.compose", words)["id"], json!(page));
+}
+
+#[test]
+fn a_page_without_the_brand_colors_takes_others_alone() {
+    let mut doc = new(1080, 1440);
+    let first = page(&doc);
+    run(&mut doc, "page.compose", json!({ "id": first, "arrangement": "bands", "look": "harvest", "words": some() }));
+    let second = id(&run(&mut doc, "page.insert", json!({ "width": 600, "height": 600 })));
+    let title = id(&run(&mut doc, "text.add", json!({ "parent": second, "text": "Made by hand", "fontSize": 80 })));
+    let small =
+        id(&run(&mut doc, "text.add", json!({ "parent": second, "text": "On a page of its own", "fontSize": 30, "frame": { "x": 0, "y": 200 } })));
+    let there = pages(&doc);
+    run(&mut doc, "page.recolor", json!({ "id": second, "look": "signal" }));
+    assert_eq!((colors(&doc), &pages(&doc)[0]), (HARVEST.map(str::to_owned).to_vec(), &there[0]));
+    assert_eq!(pages(&doc)[1]["fill"]["color"]["rgb"], SIGNAL[0]);
+    assert_eq!([title, small].map(|layer| get(&mut doc, &layer)["color"]["rgb"].clone()), [json!(SIGNAL[2]), json!(SIGNAL[1])]);
+    // A page that has them changes them for all that have them.
+    run(&mut doc, "page.recolor", json!({ "id": first, "look": "signal" }));
+    assert_eq!(colors(&doc), SIGNAL);
+}
+
+/// A page that was composed is composed at another size too: it keeps its margins, its large title and its reading
+/// order there, and every word follows the first page's.
+#[test]
+fn another_size_of_a_composed_page_is_composed_as_well() {
+    let list = listed(&mut new(100, 100), None);
+    let photo = picture(1600, 1600);
+    let mut said = Vec::new();
+    for arrangement in list["arrangements"].as_array().unwrap() {
+        let kinds = arrangement["kinds"].as_array().unwrap();
+        if kinds.iter().any(|kind| kind == "logo" || kind == "card") {
+            continue;
+        }
+        let mut doc = new(1080, 1440);
+        let first = page(&doc);
+        let mut params = json!({ "id": first, "arrangement": arrangement["id"], "look": "harvest", "words": few("en", &arrangement["needs"]) });
+        if arrangement["needs"] == "picture" {
+            params["data"] = json!(photo);
+        }
+        run(&mut doc, "page.compose", params);
+        for (width, height) in [(1080, 1080), (1080, 1920), (1200, 630)] {
+            run(&mut doc, "page.adapt", json!({ "id": first, "width": width, "height": height }));
+        }
+        let name = &arrangement["id"];
+        for one in doc.check().iter().filter(|one| one.severity != Severity::Info) {
+            said.push(format!("{name}: {} {}", one.code, one.message));
+        }
+        let title = pages(&doc)[0]["layers"].as_array().unwrap().iter().find_map(titled).unwrap();
+        run(&mut doc, "text.set", json!({ "id": title, "text": "Another title" }));
+        for at in 0..4 {
+            let words = texts_on(&doc, at);
+            if words.iter().filter(|text| *text == "Another title").count() != 1 {
+                said.push(format!("{name}: page {at} says {words:?}"));
+            }
+            assert_eq!(pages(&doc)[at]["source"].as_str(), (at > 0).then_some(first.as_str()), "{name}");
+        }
+    }
+    assert!(said.is_empty(), "{}", said.join("\n"));
+}
+
+/// The id of the title in a layer or within it.
+fn titled(layer: &Value) -> Option<String> {
+    if layer["name"] == "Title" {
+        return layer["id"].as_str().map(str::to_owned);
+    }
+    layer["layers"].as_array()?.iter().find_map(titled)
+}
+
+/// What a person put on the page has to come along, which an arrangement knows nothing of.
+#[test]
+fn another_size_of_a_page_with_layers_of_its_own_has_them_too() {
+    let mut doc = new(1080, 1440);
+    let first = page(&doc);
+    run(&mut doc, "page.compose", json!({ "id": first, "arrangement": "sunrise", "words": some() }));
+    run(
+        &mut doc,
+        "code.add",
+        json!({ "parent": first, "name": "Tickets", "text": "https://kition.ai", "frame": { "x": 800, "y": 1100, "width": 200 } }),
+    );
+    let square = run(&mut doc, "page.adapt", json!({ "id": first, "width": 1080, "height": 1080 }));
+    assert_eq!(square["id"], pages(&doc)[1]["id"]);
+    let names = |at: usize| pages(&doc)[at]["layers"].as_array().unwrap().iter().map(|layer| layer["name"].clone()).collect::<Vec<_>>();
+    assert_eq!(names(0), names(1));
+    assert!(names(1).contains(&json!("Tickets")));
 }

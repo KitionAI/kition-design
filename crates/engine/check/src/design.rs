@@ -94,9 +94,14 @@ fn near_edge(seen: &Seen<'_, '_>, item: &Item<'_, '_>, found: &mut Found) {
 
 /// Layers of the page this one is another size of that it has not got.
 fn left_out(model: &DesignModel, seen: &Seen<'_, '_>, found: &mut Found) {
-    fn missing<'a>(layers: &'a [Layer], here: &BTreeSet<&ObjectId>, all: &mut Vec<&'a Layer>) {
+    fn missing<'a>(model: &DesignModel, layers: &'a [Layer], here: &BTreeSet<&ObjectId>, all: &mut Vec<&'a Layer>) {
         for layer in layers.iter().filter(|layer| !layer.hidden) {
-            if here.contains(&layer.id) { missing(&layer.layers, here, all) } else { all.push(layer) }
+            // What an arrangement drew around the words is another on every size; what is in it is looked for.
+            if here.contains(&layer.id) || kition_design_model::compose::is_decoration(model, layer) {
+                missing(model, &layer.layers, here, all);
+            } else {
+                all.push(layer);
+            }
         }
     }
     let page = seen.sheet.page;
@@ -108,7 +113,7 @@ fn left_out(model: &DesignModel, seen: &Seen<'_, '_>, found: &mut Found) {
         });
     }
     let mut all = Vec::new();
-    missing(&source.layers, &here, &mut all);
+    missing(model, &source.layers, &here, &mut all);
     if !all.is_empty() {
         let names: Vec<String> = all.iter().take(5).map(|layer| format!("{} ({})", called(layer), named(types::LAYER, &layer.id))).collect();
         let more = if all.len() > 5 { format!(" and {} more", all.len() - 5) } else { String::new() };

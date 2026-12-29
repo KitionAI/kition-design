@@ -1,0 +1,17 @@
+format: 1
+id: design.compose/in-a-frame
+feature: design.compose
+intent: >-
+  What was put in a frame that goes stays on the page where it was seen.
+layer: gate
+dimension: data-safety
+source:
+  kind: synthetic
+  from: "designs built with the kit's own commands"
+  license: owned
+input: []
+steps:
+  - cargo-test: { package: kition-design-kit, test: compose, filter: what_lies_in_a_frame_that_goes_stays_where_it_was }
+expected:
+  - { actual: "out:cargo-test", compare: exit, value: 0 }
+since: "2026-12-28"

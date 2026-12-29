@@ -601,3 +601,4 @@ fn words_stay_above_a_band_that_something_stands_on() {
         assert!(bottle[3] > floor[1] && near(floor[3], f64::from(height)), "it stands on it: {is:?}");
     }
 }
+

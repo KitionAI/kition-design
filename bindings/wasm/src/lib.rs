@@ -10,10 +10,10 @@ use std::sync::{Arc, Mutex, PoisonError};
 use kition_design_import::native::{self, SvgFile};
 use kition_design_kdm::file::{self, FileBase};
 use kition_design_kdm::{DesignModel, types};
-use kition_design_model::compose::{self, Composed};
+use kition_design_model::compose::{self, Left, Step};
 use kition_design_model::find::{self, Query};
 use kition_design_model::params::{Params, bare, typed};
-use kition_design_model::{Edit, catalogue, layers, premises, read};
+use kition_design_model::{Edit, catalogue, edit, layers, premises, read};
 use kition_design_scene::{Behind, Drawing, sheet};
 use kition_kit::kdm::{ActorId, KdmState, ObjectId, Origin, UndoScope, Version};
 use kition_kit::outputs::Outputs;
@@ -100,6 +100,8 @@ pub struct DesignDocument {
     outputs: Outputs,
     /// What was looked for last and where it was found: the next search goes on there.
     searched: Option<Searched>,
+    /// What `page.compose` and `page.adapt` left on the pages: a new design takes the place of one that is still so.
+    left: Left,
 }
 
 /// Where a search stands: at a character of a text.
@@ -134,6 +136,7 @@ impl DesignDocument {
             shown: Mutex::new(None),
             outputs: Outputs::default(),
             searched: None,
+            left: Left::default(),
         })
     }
 
@@ -257,6 +260,9 @@ impl DesignDocument {
         if let Some(query) = replaces {
             return Ok(self.replaced(query, &answer));
         }
+        if let Some(page) = answer.get("id").and_then(Value::as_str).filter(|_| command == "page.adapt").map(bare) {
+            self.left.note(self.session.model(), &[page]);
+        }
         let one = matches!(command, "frame.add" | "shape.add" | "text.add" | "image.add" | "code.add");
         let set = matches!(command, "frame.set" | "shape.set" | "text.set" | "image.set" | "code.set" | "layer.resize");
         let id = if one { answer.get("id").cloned() } else { params.get("id").filter(|_| set).cloned() };
@@ -318,7 +324,9 @@ impl DesignDocument {
             "file.render" => self.render_view(&params),
             "file.export" => self.export_files(&params),
             "file.inspect" => self.structure(),
-            "page.compose" | "page.recolor" => self.composed(command, &params, origin),
+            "page.compose" => self.composed(&params, origin),
+            "page.recolor" => self.recolored(&params, origin),
+            "page.adapt" => self.adapted(&params, origin),
             _ if *mutates => self.edit(command, &params, origin),
             _ => Ok(kition_design_model::read(self.model(), command, &params)?),
         }
@@ -360,28 +368,91 @@ impl DesignDocument {
         Ok(json!({ "results": results }))
     }
 
-    /// `page.compose` and `page.recolor`: the commands an arrangement or a look comes to, as one step to undo.
-    fn composed(&mut self, command: &str, params: &Value, origin: &Origin) -> Result<Value, String> {
-        let given = Params::new(params)?;
-        let is_composed = command == "page.compose";
-        let Composed { steps, left_out } = if is_composed {
-            compose::compose(self.model(), given)?
-        } else {
-            Composed { steps: compose::recolor(self.model(), given)?, left_out: Vec::new() }
+    /// Runs the commands that something comes to. What each answered.
+    fn run_all(&mut self, steps: &[Step], origin: &Origin) -> Result<Vec<Value>, String> {
+        let mut results: Vec<Value> = Vec::with_capacity(steps.len());
+        for step in steps {
+            results.push(self.run(step.command, filled(&step.params, &results), origin)?);
+        }
+        Ok(results)
+    }
+
+    /// Changes pages in a way no command does.
+    fn change(&mut self, origin: &Origin, work: impl FnOnce(&mut Edit<'_, '_>) -> kition_design_model::params::Result<()>) -> Result<(), String> {
+        let ((), damage) = self.session.execute(origin, |model: &DesignModel, tx: &mut kition_kit::kdm::Tx<'_>| work(&mut Edit { model, tx }))?;
+        self.changed(&damage);
+        Ok(())
+    }
+
+    /// `page.recolor`: the commands the colors of a look come to, as one step to undo.
+    fn recolored(&mut self, params: &Value, origin: &Origin) -> Result<Value, String> {
+        let steps = compose::recolor(self.model(), Params::new(params)?)?;
+        // They have other colors then, and are still as they were made.
+        let untouched = self.left.untouched(self.model());
+        self.together(origin, |design| design.run_all(&steps, origin).map(drop))?;
+        self.left.note(self.session.model(), &untouched);
+        Ok(json!({}))
+    }
+
+    /// `page.adapt`: a page that was made here is arranged anew for the size, any other has its layers placed there.
+    fn adapted(&mut self, params: &Value, origin: &Origin) -> Result<Value, String> {
+        let Some(sized) = compose::sized(self.model(), &self.left, Params::new(params)?)? else {
+            return self.edit("page.adapt", params, origin);
         };
+        let mut made = None;
         self.together(origin, |design| {
-            let mut results: Vec<Value> = Vec::new();
-            for step in &steps {
-                results.push(design.run(step.command, filled(&step.params, &results), origin)?);
-            }
+            let results = design.run_all(&sized.steps, origin)?;
+            let page = results.first().and_then(|page| page.get("id")).and_then(Value::as_str).map(bare).ok_or("there is no new page")?;
+            design.change(origin, |edit| compose::follow(edit, &page, &sized.first))?;
+            design.left.note(design.session.model(), std::slice::from_ref(&page));
+            made = Some(page);
             Ok(())
         })?;
-        if !is_composed {
-            return Ok(json!({}));
+        Ok(json!({ "id": made.map(|page| typed(types::PAGE, &page)), "needsReview": sized.needs_review }))
+    }
+
+    /// `page.compose`: the commands an arrangement comes to, as one step to undo.
+    fn composed(&mut self, params: &Value, origin: &Origin) -> Result<Value, String> {
+        let composed = compose::compose(self.model(), &self.left, Params::new(params)?)?;
+        if composed.page.is_none() && self.is_svg() {
+            return Err(invalid(
+                "the page has work of its own on it, which a new design would take the place of, and an SVG has no other page: delete its layers first (edit.delete), or save it as a .kdesign file",
+            ));
         }
-        let page = self.model().page(&given.id("id")?);
-        let ids: Vec<Value> = page.into_iter().flat_map(|page| &page.layers).map(|layer| typed(types::LAYER, &layer.id)).collect();
-        Ok(if left_out.is_empty() { json!({ "ids": ids }) } else { json!({ "ids": ids, "leftOut": left_out }) })
+        let untouched = self.left.untouched(self.model());
+        let mut on = composed.page.clone();
+        self.together(origin, |design| {
+            if !composed.alone.is_empty() {
+                design.change(origin, |edit| edit::stand_alone(edit, &composed.alone))?;
+            }
+            let results = design.run_all(&composed.steps, origin)?;
+            let new = || results.first().and_then(|page| page.get("id")).and_then(Value::as_str).map(bare);
+            let page = on.take().or_else(new).ok_or("the design has no page")?;
+            design.left.note(design.session.model(), &untouched);
+            design.left.remember(design.session.model(), &page, &composed);
+            for size in &composed.sizes {
+                let mut size = size.clone();
+                size["id"] = json!(typed(types::PAGE, &page));
+                design.run("page.adapt", size, origin)?;
+            }
+            on = Some(page);
+            Ok(())
+        })?;
+        let page = on.ok_or("the design has no page")?;
+        let there = self.model().page(&page).into_iter().flat_map(|page| &page.layers);
+        let of = |layer: &kition_design_kdm::Layer| typed(types::LAYER, &layer.id);
+        let (kept, ids): (Vec<_>, Vec<_>) = there.partition(|layer| composed.kept.contains(&layer.id));
+        let mut answer = json!({ "id": typed(types::PAGE, &page), "ids": ids.into_iter().map(of).collect::<Vec<_>>() });
+        if let Some(answer) = answer.as_object_mut() {
+            let kept: Vec<Value> = kept.into_iter().map(of).chain(composed.alone.iter().map(|page| typed(types::PAGE, page))).collect();
+            if !composed.left_out.is_empty() {
+                answer.insert("leftOut".into(), json!(composed.left_out));
+            }
+            if !kept.is_empty() {
+                answer.insert("kept".into(), json!(kept));
+            }
+        }
+        Ok(answer)
     }
 
     /// Runs `work`, which is several commands, as one step to undo: all or none. Within other steps it is one with them.
@@ -390,7 +461,13 @@ impl DesignDocument {
             return work(self);
         }
         let scope = history_scope(&Value::Null, origin)?;
-        let before = Before { revision: self.revision, depth: self.session.undo_depth(scope), shelf: self.shelf.clone(), brought: self.brought };
+        let before = Before {
+            revision: self.revision,
+            depth: self.session.undo_depth(scope),
+            shelf: self.shelf.clone(),
+            brought: self.brought,
+            left: self.left.clone(),
+        };
         self.session.begin_undo_group()?;
         if let Err(refused) = work(self) {
             self.take_back(before, scope).map_err(|error| format!("{refused}; {error}"))?;
@@ -402,6 +479,7 @@ impl DesignDocument {
 
     /// Ends the open group of steps and leaves nothing of it in the design.
     fn take_back(&mut self, before: Before, scope: UndoScope) -> Result<(), String> {
+        self.left = before.left;
         match self.session.cancel_undo_group() {
             Ok(damage) => {
                 self.stepped(&damage);
@@ -477,6 +555,7 @@ struct Before {
     depth: usize,
     shelf: pictures::Shelf,
     brought: bool,
+    left: Left,
 }
 
 /// Says which of several steps was refused, after the word that says why.
@@ -699,7 +778,7 @@ impl KitDocument for DesignDocument {
                 .collect();
         }
         if command == "page.compose" {
-            let composed = Params::new(params).and_then(|given| compose::compose(self.model(), given));
+            let composed = Params::new(params).and_then(|given| compose::compose(self.model(), &self.left, given));
             return composed.map_or_else(
                 |_| Vec::new(),
                 |composed| composed.steps.iter().flat_map(|step| fonts::command_fonts(self.model(), &step.params)).collect(),

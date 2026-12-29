@@ -1,0 +1,17 @@
+format: 1
+id: design.compose/hidden
+feature: design.compose
+intent: >-
+  Hidden words are not shown by another arrangement.
+layer: gate
+dimension: data-safety
+source:
+  kind: synthetic
+  from: "designs built with the kit's own commands"
+  license: owned
+input: []
+steps:
+  - cargo-test: { package: kition-design-kit, test: compose, filter: what_is_hidden_stays_hidden }
+expected:
+  - { actual: "out:cargo-test", compare: exit, value: 0 }
+since: "2026-12-28"

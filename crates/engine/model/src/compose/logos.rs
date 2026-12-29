@@ -7,7 +7,7 @@ use super::letters::{is_wide, round, width_of};
 use super::looks::Paint;
 use super::marks::Mark;
 use super::pages::ring;
-use super::words::Role;
+use super::words::{Role, first_name};
 
 const fn middle(gap: f64) -> Flow {
     Flow { gap, pad: [0.0; 4], align: Some("center"), distribute: Some("center") }
@@ -149,7 +149,7 @@ pub fn letter(board: &mut Board<'_>, behind: Behind) {
     let first = json!({
         "parent": inner,
         "text": shown,
-        "name": board.called("First letter", "首字"),
+        "name": first_name(board.given.language),
         "fontFamily": face.family,
         "fontWeight": face.weight,
         "fontSize": round(size * if is_diamond { 0.44 } else { 0.56 }),

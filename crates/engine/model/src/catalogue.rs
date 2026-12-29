@@ -719,14 +719,14 @@ fn composing() -> Vec<KitCommand> {
             "figure": text("A price or a number that is the message, such as `50%`"),
             "brand": text("Who it is from"),
         })),
-        "What the page says. Without it the page's own words, and its picture, are arranged another way",
+        "What the page says. Without it the page's own words, and its picture, are arranged another way: in its place when it was made here, else on a new page",
     );
     let language = || choice(&LANGUAGES, "The language layers and brand colors are named in (that of the title)");
     let page = |description: &str| need(text(description));
     let compose = change(
         "page.compose",
         "Compose page",
-        "Makes a finished page of words: the arrangement sizes and places them, the look gives colors and letters. It takes the place of all that is on the page, and pages of other sizes that follow it are made again. What it makes are layers and brand colors like any others.",
+        "Makes a finished page of words: the arrangement sizes and places them, the look gives colors and letters. It goes on a page that is empty, or still as it was made here, and pages of other sizes that follow it are made again. A page that was worked on stays as it is, and the design goes on a new page after it. Without `words` a page that was made here is arranged another way in its place, and what was added to it stays. What it makes are layers and brand colors like any others.",
         joined(
             json!({
                 "id": page("The page (`page:…`), of any size: page.set changes that first"),
@@ -742,8 +742,10 @@ fn composing() -> Vec<KitCommand> {
         ),
     );
     let made = json!({
+        "id": need(text("The page the design is on (`page:…`): the one that was named, or a new one after it when that has work of its own")),
         "ids": need(ids("The new layers that lie on the page, from back to front")),
         "leftOut": ids("The members of `words` the arrangement has no room for: take another, or say it shorter"),
+        "kept": ids("What was not made here and stays as it is: layers that lie in front of the new ones, or behind all, and pages of other sizes that were worked on and follow no more"),
     });
     let recolor = change(
         "page.recolor",

@@ -1,6 +1,7 @@
 //! What a design says, apart from how it looks: every arrangement takes the same words.
 
 use kition_design_kdm::{Kind, Layer, Page};
+use serde_json::{Map, Value, json};
 
 use super::name_in;
 
@@ -62,9 +63,31 @@ impl Role {
     }
 }
 
-/// What the count before a point is called: words of the arrangement, not of the person.
+/// Whether a text of this name says a part of the words.
+pub fn is_role(name: &str) -> bool {
+    Role::of(name).is_some()
+}
+
+/// Texts an arrangement draws for itself, not words of the person: the count before a point, the first letter of a name.
+const DRAWN: [&str; 2] = ["count", "first"];
+
+fn drawn_name(of: &str, language: &str) -> &'static str {
+    super::NAMES.get(of).and_then(|names| super::text_of(names, language)).unwrap_or_default()
+}
+
+/// What the count before a point is called.
 pub fn count_name(language: &str) -> &'static str {
-    super::NAMES.get("count").and_then(|names| super::text_of(names, language)).unwrap_or_default()
+    drawn_name("count", language)
+}
+
+/// What the first letter of a name is called where it stands for the mark of a logo.
+pub fn first_name(language: &str) -> &'static str {
+    drawn_name("first", language)
+}
+
+/// Whether a text of this name is drawn by the arrangement itself.
+pub fn is_drawn(name: &str) -> bool {
+    DRAWN.iter().any(|of| ["en", "zh"].iter().any(|language| drawn_name(of, language) == name))
 }
 
 /// A text on a page.
@@ -76,56 +99,96 @@ pub struct Said {
 }
 
 /// The words of a page that was arranged here, by what its texts are called; those of any other page, by how large
-/// they are. None for a page that says nothing.
-pub fn words_of(texts: &[Said]) -> Option<Words> {
-    let counts = ["en", "zh"].map(count_name);
-    let said: Vec<&Said> = texts.iter().filter(|one| !one.text.trim().is_empty() && !counts.contains(&one.name.as_str())).collect();
-    let by = |role: Role| said.iter().filter(move |one| Role::of(&one.name) == Some(role)).map(|one| one.text.clone());
-    let first = |role: Role| by(role).next();
+/// they are. With them, which of `texts` they are taken from. None for a page that says nothing.
+pub fn words_of(texts: &[Said]) -> Option<(Words, Vec<usize>)> {
+    let said: Vec<(usize, &Said)> = texts.iter().enumerate().filter(|(_, one)| !one.text.trim().is_empty() && !is_drawn(&one.name)).collect();
+    let by = |role: Role| said.iter().copied().filter(move |(_, one)| Role::of(&one.name) == Some(role));
+    let mut taken = Vec::new();
     // An arrangement may set the title in two layers, each with lines of it.
-    let title = by(Role::Title).collect::<Vec<_>>().join("\n");
+    let title: Vec<(usize, &Said)> = by(Role::Title).collect();
     if !title.is_empty() {
-        let others = said.iter().filter(|one| Role::of(&one.name).is_none()).map(|one| one.text.clone());
-        return Some(Words {
-            title,
-            kicker: first(Role::Kicker),
-            subtitle: first(Role::Subtitle),
-            details: by(Role::Detail).chain(others).take(MOST_DETAILS).collect(),
-            action: first(Role::Action),
-            figure: first(Role::Figure),
-            brand: first(Role::Brand),
-        });
+        taken.extend(title.iter().map(|(at, _)| *at));
+        let mut first = |role: Role| {
+            let (at, one) = by(role).next()?;
+            taken.push(at);
+            Some(one.text.clone())
+        };
+        let (kicker, subtitle) = (first(Role::Kicker), first(Role::Subtitle));
+        let (action, figure, brand) = (first(Role::Action), first(Role::Figure), first(Role::Brand));
+        let others = said.iter().copied().filter(|(_, one)| Role::of(&one.name).is_none());
+        let details: Vec<(usize, &Said)> = by(Role::Detail).chain(others).take(MOST_DETAILS).collect();
+        taken.extend(details.iter().map(|(at, _)| *at));
+        let title = title.into_iter().map(|(_, one)| one.text.as_str()).collect::<Vec<_>>().join("\n");
+        let details = details.into_iter().map(|(_, one)| one.text.clone()).collect();
+        return Some((Words { title, kicker, subtitle, details, action, figure, brand }, taken));
     }
-    let mut by_size: Vec<(usize, &Said)> = said.iter().copied().enumerate().collect();
+    let mut by_size = said;
     by_size.sort_by(|(_, one), (_, other)| other.size.total_cmp(&one.size));
     let mut largest = by_size.into_iter();
-    let (_, title) = largest.next()?;
-    let subtitle = largest.next().map(|(_, one)| one.text.clone());
+    let (at, title) = largest.next()?;
+    taken.push(at);
+    let subtitle = largest.next().map(|(at, one)| {
+        taken.push(at);
+        one.text.clone()
+    });
     let mut rest: Vec<(usize, &Said)> = largest.collect();
     rest.sort_by_key(|(at, _)| *at);
-    let details = rest.into_iter().map(|(_, one)| one.text.clone()).take(MOST_DETAILS).collect();
-    Some(Words { title: title.text.clone(), subtitle, details, ..Words::default() })
+    rest.truncate(MOST_DETAILS);
+    taken.extend(rest.iter().map(|(at, _)| *at));
+    let details = rest.into_iter().map(|(_, one)| one.text.clone()).collect();
+    Some((Words { title: title.text.clone(), subtitle, details, ..Words::default() }, taken))
 }
 
-/// The layers of a page that are seen, as far as each says itself, with all in them.
+/// The layers of a page that are seen, with all in them: what lies in a hidden one is not.
 pub fn seen(page: &Page) -> Vec<&Layer> {
-    let mut all = Vec::new();
-    for layer in &page.layers {
-        layer.each(&mut |layer| all.push(layer));
+    fn each<'a>(layers: &'a [Layer], all: &mut Vec<&'a Layer>) {
+        for layer in layers.iter().filter(|layer| !layer.hidden) {
+            all.push(layer);
+            each(&layer.layers, all);
+        }
     }
-    all.retain(|layer| !layer.hidden);
+    let mut all = Vec::new();
+    each(&page.layers, &mut all);
     all
 }
 
-/// The texts of a page that are seen.
-pub fn texts_on(page: &Page) -> Vec<Said> {
-    let texts = seen(page).into_iter().filter(|layer| layer.kind == Kind::Text);
-    texts
-        .filter_map(|layer| layer.words.as_ref().map(|words| Said { name: layer.name.clone(), text: words.text.clone(), size: words.look.size }))
-        .collect()
+/// What a text says; none for a layer of another kind.
+pub fn said_by(layer: &Layer) -> Option<Said> {
+    let words = layer.words.as_ref().filter(|_| layer.kind == Kind::Text)?;
+    Some(Said { name: layer.name.clone(), text: words.text.clone(), size: words.look.size })
 }
 
 impl Words {
+    /// The words a page says `now`, with those it was given and had no room for: what it still says as it was `shown`
+    /// is what it was `given`.
+    #[must_use]
+    pub fn with_given(self, shown: &Self, given: &Self) -> Self {
+        fn back<T: Clone + PartialEq>(now: T, shown: &T, given: &T) -> T {
+            if now == *shown { given.clone() } else { now }
+        }
+        Self {
+            title: back(self.title, &shown.title, &given.title),
+            kicker: back(self.kicker, &shown.kicker, &given.kicker),
+            subtitle: back(self.subtitle, &shown.subtitle, &given.subtitle),
+            details: back(self.details, &shown.details, &given.details),
+            action: back(self.action, &shown.action, &given.action),
+            figure: back(self.figure, &shown.figure, &given.figure),
+            brand: back(self.brand, &shown.brand, &given.brand),
+        }
+    }
+
+    /// As `page.compose` takes them.
+    pub fn told(&self) -> Value {
+        let mut told: Map<String, Value> = Map::new();
+        for (name, text) in self.members().filter(|(name, _)| *name != "details") {
+            told.insert(name.to_owned(), json!(text));
+        }
+        if !self.details.is_empty() {
+            told.insert("details".into(), json!(self.details));
+        }
+        Value::Object(told)
+    }
+
     /// Its members by their names, those that are given.
     fn members(&self) -> impl Iterator<Item = (&'static str, &str)> {
         let single =

@@ -5,6 +5,7 @@ use std::collections::hash_map::DefaultHasher;
 use std::hash::{Hash as _, Hasher as _};
 
 use kition_design_kdm::types;
+use kition_design_model::compose;
 use kition_design_model::params::{bare, named};
 use kition_design_scene::svg::{only_lays_out, page_parts, words_top};
 use kition_design_scene::{Behind, Letters, Options, Pictures, sheet};
@@ -51,6 +52,12 @@ impl DesignDocument {
         Ok(json!({ "size": size, "background": background, "order": order, "layers": layers, "frames": frames, "plain": plain }))
     }
 
+    /// What a page is made of, for the editor to offer other designs for it ([`compose::told`]).
+    pub fn page_made(&self, page: &str) -> Result<Value, String> {
+        let page = self.model().page(&bare(page)).ok_or_else(|| format!("not-found: there is no page {page}"))?;
+        Ok(compose::told(self.model(), &self.left, page))
+    }
+
     /// Where the letters of a text lie in its box, for a caret and a selection: `{top, lines: [{start, end, left,
     /// top, height, stops}]}`, characters counted from 0 and `stops` from the left of the words.
     pub fn text_lines(&self, id: &str) -> Result<Value, String> {
@@ -84,6 +91,11 @@ mod web {
         pub fn page_view(&self, page: &str, known: &str) -> Result<String, JsError> {
             let known = serde_json::from_str(known).unwrap_or_default();
             self.0.page_view(page, &known).map(|view| view.to_string()).map_err(error)
+        }
+
+        #[wasm_bindgen(js_name = pageMade)]
+        pub fn page_made(&self, page: &str) -> Result<String, JsError> {
+            self.0.page_made(page).map(|made| made.to_string()).map_err(error)
         }
 
         #[wasm_bindgen(js_name = textLines)]
