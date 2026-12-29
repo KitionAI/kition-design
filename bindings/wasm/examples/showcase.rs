@@ -5,7 +5,7 @@
 //! ```json
 //! { "create": { "name": "x.kdesign", "width": 1200, "height": 800 },
 //!   "fonts": ["/abs/DroidSansFallbackFull.ttf"],
-//!   "steps": [{ "command": "shape.add", "params": { "parent": "page:page" }, "as": "ink" },
+//!   "steps": [{ "command": "shape.add", "params": { "parent": "page:page", "frame": { "x": 0, "y": 0, "width": 200, "height": 100 } }, "as": "ink" },
 //!             { "command": "layer.set", "params": { "ids": ["$ink.id"], "opacity": 0.5 } }],
 //!   "save": "/abs/out/x.kdesign",
 //!   "renders": [{ "file": "/abs/out/thumb.png", "max": 640, "area": null,
