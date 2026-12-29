@@ -25,8 +25,10 @@ export type Plan = {
 /** Colors of a look's own, as a command takes them. */
 export const ownColors = ({ colors }: Look) => Object.fromEntries(Object.entries(colors).map(([paint, rgb]) => [paint, { rgb }]))
 
-/** What makes `plan` the page `page`, in place of all that is on it. */
-export const composing = ({ arrangement, look, keeps, words, mark, picture }: Plan, page: string, language: 'en' | 'zh'): Step => ({
-  command: 'page.compose',
-  params: { id: page, arrangement, look: look.id, ...(look.own ? { colors: ownColors(look) } : {}), words, ...(mark ? { mark } : {}), recolor: !keeps, language, ...picture },
-})
+const how = ({ arrangement, look, keeps, mark }: Plan, page: string, language: 'en' | 'zh') => ({ id: page, arrangement, look: look.id, ...(look.own ? { colors: ownColors(look) } : {}), ...(mark ? { mark } : {}), recolor: !keeps, language })
+
+/** What puts `plan` on the page `page`, or on a new one after it when that has work on it. */
+export const composing = (plan: Plan, page: string, language: 'en' | 'zh'): Step => ({ command: 'page.compose', params: { ...how(plan, page, language), words: plan.words, ...plan.picture } })
+
+/** What arranges the words and the picture that the page `page` has as `plan` does. */
+export const arranging = (plan: Plan, page: string, language: 'en' | 'zh'): Step => ({ command: 'page.compose', params: how(plan, page, language) })

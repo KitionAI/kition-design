@@ -4,9 +4,10 @@ import { activePage } from '../view/add'
 import { createStore, type Store } from '../view/store'
 import { askForPicture, askToEdit, askToMake, isEmpty, type Refusal } from './ask'
 import { KIND_SIZES, kindOf, type Kind } from './kinds'
-import { brandOf, keeping, leading, lookNow, putPlan, readPage, wearing } from './place'
+import { arrange, brandOf, keeping, leading, lookNow, madeOf, putPlan, readPage, wearing, type Placed } from './place'
 import type { Picture } from './plan'
 import type { Wish } from './vary'
+import type { Words } from './words'
 import type { Size } from '../design/model'
 
 export type Making = {
@@ -68,61 +69,85 @@ export async function makeNew(openDesign: OpenDesign, inText: (bytes: Uint8Array
   if (!late()) making.set({ busy: null, wish: { ...wish, picks: [], picture } })
 }
 
-/** Changes the page as the person said: all of it as one step to undo, or nothing. Whether anything was changed. */
-export async function changePage(openDesign: OpenDesign, latest: () => OpenDesign): Promise<boolean> {
+const plain = (text: string): string => text.split(/\s+/).join(' ').trim()
+
+/** The words of a page as the model wants them, by the texts they are taken from; `null` when none are left. */
+function editedWords(words: Words, texts: readonly { text: string; wanted: string | null }[]): Words | null {
+  const wanted = new Map(texts.map((one) => [plain(one.text), one.wanted]))
+  const now = (text: string | undefined): string | undefined => {
+    const its = text === undefined ? undefined : wanted.get(plain(text))
+    return its === undefined ? text : (its ?? undefined)
+  }
+  const { title, subtitle, details = [], ...others } = words
+  const left = { title: now(title), subtitle: now(subtitle), details: details.flatMap((one) => now(one) ?? []) }
+  const first = left.title ?? left.subtitle ?? left.details.shift()
+  if (!first) return null
+  const edited: Words = { title: first, ...(left.title && left.subtitle ? { subtitle: left.subtitle } : {}), ...(left.details.length ? { details: left.details } : {}) }
+  for (const role of ['kicker', 'action', 'figure', 'brand'] as const) {
+    const text = now(others[role])
+    if (text) edited[role] = text
+  }
+  return edited
+}
+
+/**
+ * Changes the page as the person said: all of it as one step to undo, or nothing. Where that came out; `null` when
+ * nothing was changed. `giveUp` asks whether a page may be replaced where the design cannot have another.
+ */
+export async function changePage(openDesign: OpenDesign, latest: () => OpenDesign, giveUp: () => Promise<boolean>): Promise<Placed | null> {
   const { host, making, language } = openDesign
   const { text, request: before } = making.get()
   const [said, active] = [text.trim(), activePage(openDesign)]
-  if (!said || !active) return false
+  if (!said || !active) return null
   const page = leading(openDesign, active)
   const request = before + 1
   making.set({ busy: 'changing', refusal: null, request })
-  const done = (refusal: Refusal | null = null) => making.get().request === request && making.set({ busy: null, refusal })
-  const read = await readPage(openDesign, page)
-  if (!read) {
-    done({ reason: 'nothing', message: '' })
-    return false
+  const done = (refusal: Refusal | null = null): null => {
+    if (making.get().request === request) making.set({ busy: null, refusal })
+    return null
   }
+  const nothing: Refusal = { reason: 'nothing', message: '' }
+  const read = await readPage(openDesign, page)
+  if (!read) return done(nothing)
   const look = lookNow(openDesign, read.texts)
   const told = read.texts.map(({ id, name, text: words, drawn }) => ({ id, name, text: words ?? drawn.text ?? '', size: drawn.fontSize ?? 0 }))
   const answer = await askToEdit(host, said, told, read.kind, read.words, read.picture !== undefined, brandOf(openDesign.design) ?? look.colors, look)
-  if (making.get().request !== request) return false
-  if (!answer.ok) {
-    done(answer)
-    return false
-  }
+  if (making.get().request !== request) return null
+  if (!answer.ok) return done(answer)
   const edits = answer.value
-  if (isEmpty(edits)) {
-    done({ reason: 'nothing', message: '' })
-    return false
-  }
-  // The design as it is now: another person may have worked on it while the model wrote.
+  if (isEmpty(edits)) return done(nothing)
+  // The answer is to the page as it was asked about. What was done on it since is not written over.
   const now = latest()
   const there = now.design.pages.find(({ id }) => id === page.id)
-  if (!there) {
-    done()
-    return false
-  }
+  if (!there || (await madeOf(now, there))?.print !== read.made.print) return done({ reason: 'meanwhile', message: '' })
+
   const changed = new Map(edits.texts.map(({ id, text: words }) => [id, words]))
   const gone = new Set(edits.remove)
-  let made: boolean
-  if (edits.arrangement) {
-    const words = await readPage(now, there, (texts) => texts.filter(({ id }) => !gone.has(id)).map((one) => (changed.has(one.id) ? { ...one, text: changed.get(one.id) ?? '' } : one)))
-    const base = { kind: read.kind, arrangement: edits.arrangement, size: there.size, ...(read.picture ? { picture: read.picture } : {}) }
-    made = words !== null && (await putPlan(now, edits.look ? { ...base, look: edits.look, words: words.words } : keeping({ ...base, look, words: words.words }, brandOf(now.design)), there, language, there.name, edits.look !== null)) !== null
-  } else {
-    const has = (id: string) => now.design.layers.has(id) && !gone.has(id)
-    const steps: Step[] = [
-      ...(edits.look ? [wearing(there, edits.look, language)] : []),
-      ...read.texts.filter(({ id }) => has(id) && (changed.has(id) || edits.sizes.some((one) => one.id === id))).map(({ id, ranges, drawn }) => {
-        const by = edits.sizes.find((one) => one.id === id)?.by
-        return { command: 'text.set', params: { id, fit: true, ...(changed.has(id) ? { text: changed.get(id), ...(ranges?.length ? { ranges: null } : {}) } : {}), ...(by && drawn.fontSize ? { fontSize: Math.max(8, Math.round(drawn.fontSize * by)) } : {}) } }
-      }),
-      ...([...gone].some((id) => now.design.layers.has(id)) ? [{ command: 'edit.delete', params: { ids: [...gone].filter((id) => now.design.layers.has(id)) } }] : []),
-    ]
-    made = steps.length > 0 && (await now.steps(steps)) !== null
+  const steps: Step[] = [
+    ...(edits.look && !edits.arrangement ? [wearing(there, edits.look, language)] : []),
+    ...read.texts.filter(({ id }) => !gone.has(id) && (changed.has(id) || edits.sizes.some((one) => one.id === id))).map(({ id, ranges, drawn }) => {
+      const by = edits.sizes.find((one) => one.id === id)?.by
+      return { command: 'text.set', params: { id, fit: true, ...(changed.has(id) ? { text: changed.get(id), ...(ranges?.length ? { ranges: null } : {}) } : {}), ...(by && drawn.fontSize ? { fontSize: Math.max(8, Math.round(drawn.fontSize * by)) } : {}) } }
+    }),
+    ...(gone.size ? [{ command: 'edit.delete', params: { ids: [...gone] } }] : []),
+  ]
+  let placed: Placed | null
+  if (!edits.arrangement) placed = steps.length > 0 && (await now.steps(steps)) !== null ? { page: page.id, isNew: false, leftOut: [], apart: false } : null
+  else {
+    const base = { kind: read.kind, arrangement: edits.arrangement, size: there.size, words: read.words, ...(read.picture ? { picture: read.picture } : {}) }
+    const plan = edits.look ? { ...base, look: edits.look } : keeping({ ...base, look }, brandOf(now.design))
+    if (read.made.composed) placed = await arrange(now, plan, there, language, steps)
+    else {
+      // The page was not made here and stays as it is: its words go on a new one, as they are wanted.
+      const words = editedWords(read.words, told.map((one) => ({ text: one.text, wanted: gone.has(one.id) ? null : (changed.get(one.id) ?? one.text) })))
+      if (!words) return done(nothing)
+      const instead = !now.morePages
+      if (instead && !(await giveUp())) return done()
+      placed = await putPlan(latest(), { ...plan, words }, instead ? there : null, language, there.name, { recolors: edits.look !== null, instead })
+    }
   }
   done()
-  if (made) making.set({ text: '' })
-  return made
+  // What was written in the box meanwhile is the next wish.
+  if (placed && making.get().text === text) making.set({ text: '' })
+  return placed
 }

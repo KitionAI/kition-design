@@ -13,6 +13,9 @@ import { wordsOf, type Words } from './words'
 
 export const canAsk = (host: HostConnection): boolean => host.init.capabilities.includes('generate')
 
+/** The most letters a wish may have; the box takes no more, and all of them are sent. */
+export const MOST_ASKED = 4000
+
 export type Refusal = { reason: string; message: string }
 export type Asked<R> = { ok: true; value: R } | ({ ok: false } & Refusal)
 
@@ -92,7 +95,7 @@ ${lines(MARKS.map(({ id, about }) => ({ id, about: about.en })))}
 export type Made = { kind: Kind; words: Words; picks: { arrangement: string; look: Look }[]; marks: string[]; picture: string }
 
 export async function askToMake(host: HostConnection, wish: string, kind: Kind | null): Promise<Asked<Made>> {
-  const answer = await askForObject(host, 'design.make', MAKE(kind), wish.slice(0, 4000), 0.8)
+  const answer = await askForObject(host, 'design.make', MAKE(kind), wish.slice(0, MOST_ASKED), 0.8)
   if (!answer.ok) return answer
   const { value } = answer
   const words = wordsOf(value.words)
@@ -136,7 +139,7 @@ export async function askToEdit(host: HostConnection, wish: string, texts: reado
   const user = [
     `The texts:\n${[...named].map(([id, { name, text, size }]) => `${id} (${name}, ${Math.round(size)} high): ${JSON.stringify(text.slice(0, 400))}`).join('\n')}`,
     `The colors now: ${JSON.stringify(colors)}`,
-    `What the person asks: ${wish.slice(0, 2000)}`,
+    `What the person asks: ${wish.slice(0, MOST_ASKED)}`,
   ].join('\n\n')
   const answer = await askForObject(host, 'design.edit', `${EDIT}${lines(LOOKS)}\nArrangements:\n${lines(fitting)}`, user, 0.3)
   if (!answer.ok) return answer

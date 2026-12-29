@@ -2,7 +2,7 @@
 import { useMemo, useRef, type KeyboardEvent } from 'react'
 import { Button, Segmented, Switch, Textarea, base64, toast } from '@kition/base/editor'
 import { SparklesIcon } from '@kition/tessera/icons/react'
-import type { Refusal } from '../make/ask'
+import { MOST_ASKED, type Refusal } from '../make/ask'
 import type { Plan } from '../make/plan'
 import { arrangementOf, KINDS } from '../make/kinds'
 import { AT_ONCE, changePage, makeNew } from '../make/session'
@@ -11,6 +11,7 @@ import { useDesign, useView } from '../openDesign'
 import { activePage } from '../view/add'
 import { useStore } from '../view/store'
 import { DraftCard } from './DraftCard'
+import { sayPlaced, useGiveUp } from './usePut'
 
 const EXAMPLES = ['ai.example', 'ai.example.2', 'ai.example.3'] as const
 
@@ -45,13 +46,19 @@ export function MakeBox({ large = false }: { large?: boolean }) {
   const latest = useRef(openDesign)
   latest.current = openDesign
   const { making, t } = openDesign
+  const giveUp = useGiveUp()
   useView((now) => now.page)
   const { text, mode, pictured, busy, refusal, wish } = useStore(making, (now) => now)
   const changes = !large && mode === 'change' && (activePage(openDesign)?.layers.length ?? 0) > 0
   const go = () => {
     if (!text.trim() || busy) return
     if (!changes) void makeNew(openDesign, base64)
-    else void changePage(openDesign, () => latest.current).then((changed) => changed && toast.success(t('ai.changed')))
+    else
+      void changePage(openDesign, () => latest.current, giveUp).then((placed) => {
+        if (!placed) return
+        if (!placed.isNew) toast.success(t('ai.changed'))
+        sayPlaced(placed, latest.current)
+      })
   }
   const keys = (event: KeyboardEvent<HTMLTextAreaElement>) => {
     // Enter sends, as in a chat; with Shift it is another line. An input method uses it for its own.
@@ -72,7 +79,7 @@ export function MakeBox({ large = false }: { large?: boolean }) {
           testId="design-ai-mode"
         />
       )}
-      <Textarea aria-label={t('ai.title')} placeholder={t(changes ? 'ai.change.example' : 'ai.example')} value={text} rows={large ? 2 : 3} maxLength={4000} onChange={(event) => making.set({ text: event.target.value })} onKeyDown={keys} data-testid="design-ai-text" />
+      <Textarea aria-label={t('ai.title')} placeholder={t(changes ? 'ai.change.example' : 'ai.example')} value={text} rows={large ? 2 : 3} maxLength={MOST_ASKED} onChange={(event) => making.set({ text: event.target.value })} onKeyDown={keys} data-testid="design-ai-text" />
       <div className="design-make-go">
         {changes ? null : (
           <label className="design-switch">
