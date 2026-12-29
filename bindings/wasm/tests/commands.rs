@@ -623,3 +623,82 @@ fn a_price_in_the_steps_stays_one() {
     assert_eq!(doc.inspect().unwrap()["swatches"][0]["name"], "$0");
 }
 
+/// A frame in a frame, `deep` of them; their ids from the outer one in.
+fn nested(doc: &mut kition_design_kit::DesignDocument, page: &str, deep: usize) -> Vec<String> {
+    let mut all: Vec<String> = Vec::new();
+    for _ in 0..deep {
+        let parent = all.last().cloned().unwrap_or_else(|| page.to_owned());
+        let frame = json!({ "parent": parent, "frame": { "x": 0, "y": 0, "width": 100, "height": 100 } });
+        all.push(id(&run(doc, "frame.add", frame)));
+    }
+    all
+}
+
+#[test]
+fn a_layer_is_not_copied_into_itself_nor_too_deep() {
+    let mut doc = new(400, 300);
+    let page = page(&doc);
+    let frames = nested(&mut doc, &page, 3);
+    let (revision, before) = (doc.revision(), doc.inspect().unwrap());
+    for parent in &frames {
+        let error = refused(&mut doc, "edit.duplicate", json!({ "ids": [frames[0]], "parent": parent }));
+        assert!(error.contains(&frames[0]) && error.contains("into itself"), "{error}");
+    }
+    let error = refused(&mut doc, "edit.duplicate", json!({ "ids": [frames[2], frames[1]], "parent": frames[2] }));
+    assert!(error.contains(&frames[2]) && error.contains("into itself"), "{error}");
+    assert_eq!((doc.revision(), doc.inspect().unwrap()), (revision, before));
+    // Beside itself and in what holds it there is a place.
+    run(&mut doc, "edit.duplicate", json!({ "ids": [frames[2]], "parent": frames[0] }));
+
+    let deep = nested(&mut doc, &page, 30);
+    let error = refused(&mut doc, "edit.duplicate", json!({ "ids": [frames[0]], "parent": deep[29] }));
+    assert!(error.contains("33 deep") && error.contains("32 is the most"), "{error}");
+    run(&mut doc, "edit.duplicate", json!({ "ids": [frames[1]], "parent": deep[29] }));
+    assert!(doc.check().iter().all(|one| !one.message.contains("deep")));
+}
+
+/// What takes its width from a column has it still when the column does not give it any more.
+#[test]
+fn a_layer_that_fills_a_column_keeps_its_size() {
+    let mut doc = new(800, 800);
+    let page = page(&doc);
+    let column = json!({ "parent": page, "frame": { "x": 50, "y": 50, "width": 600 }, "layout": { "direction": "vertical", "gap": 20 } });
+    let column = id(&run(&mut doc, "frame.add", column));
+    let mut bar = || {
+        let bar = json!({ "parent": column, "shape": "rect", "frame": { "height": 40 }, "fill": red(), "sizing": { "horizontal": "fill", "vertical": "fixed" } });
+        id(&run(&mut doc, "shape.add", bar))
+    };
+    let [first, second, third] = [bar(), bar(), bar()];
+    let drawn = |doc: &mut kition_design_kit::DesignDocument, layer: &str| {
+        let target = json!({ "target": { "objectId": layer }, "scale": 1 });
+        let seen = run(doc, "file.render", target);
+        [seen["width"].as_u64().unwrap(), seen["height"].as_u64().unwrap()]
+    };
+    let had = drawn(&mut doc, &first);
+    let group = id(&run(&mut doc, "arrange.group", json!({ "ids": [first, second] })));
+    assert_eq!([frame(&mut doc, &first), frame(&mut doc, &second)], [[0.0, 0.0, 600.0, 40.0], [0.0, 60.0, 600.0, 40.0]]);
+    assert_eq!((drawn(&mut doc, &first), frame(&mut doc, &group)[2]), (had, 600.0));
+
+    // Smaller, it is as wide as was asked for.
+    run(&mut doc, "layer.resize", json!({ "id": third, "width": 300 }));
+    assert_eq!(frame(&mut doc, &third)[2..], [300.0, 20.0]);
+    // A copy on the page is as large as what it is a copy of.
+    let fourth = json!({ "parent": column, "shape": "rect", "frame": { "height": 40 }, "fill": red(), "sizing": { "horizontal": "fill", "vertical": "fixed" } });
+    let fourth = id(&run(&mut doc, "shape.add", fourth));
+    let copy = run(&mut doc, "edit.duplicate", json!({ "ids": [fourth], "parent": page }))["ids"][0].as_str().unwrap().to_owned();
+    assert_eq!(frame(&mut doc, &copy)[2..], [600.0, 40.0]);
+}
+
+#[test]
+fn a_group_does_not_put_layers_deeper_than_they_lie() {
+    let mut doc = new(400, 300);
+    let page = page(&doc);
+    let frames = nested(&mut doc, &page, 32);
+    let layers = doc.inspect().unwrap()["pages"].clone();
+    let error = refused(&mut doc, "arrange.group", json!({ "ids": [frames[0]] }));
+    assert!(error.contains("33 deep") && error.contains("32 is the most"), "{error}");
+    assert_eq!(doc.inspect().unwrap()["pages"], layers);
+    let again = kition_design_kit::DesignDocument::open("Design.kdesign", &doc.save(None).unwrap()).unwrap();
+    assert_eq!(again.inspect().unwrap()["pages"], layers);
+}
+

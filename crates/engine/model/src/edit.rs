@@ -9,6 +9,7 @@ use kition_kit::kdm::ObjectId;
 use serde_json::{Map, Value, json};
 
 use crate::Edit;
+use crate::layers::{size_in, takes};
 use crate::pages::users;
 use crate::params::{Params, Result, bare, invalid, named, not_found, typed};
 
@@ -165,12 +166,20 @@ pub fn duplicate(edit: &mut Edit<'_, '_>, given: Params<'_>) -> Result<Value> {
             edit.room(1 + layers_in(edit.tx, id).len())?;
             let own = edit.model.holder_of(id).cloned();
             let holder = to.as_ref().map(|to| to.id.clone()).or(own.clone()).ok_or_else(|| invalid("the layer lies nowhere"))?;
+            if let Some(to) = &to {
+                takes(to, layer, "copied")?;
+            }
             let there = edit.model.page_of(&holder).map(|page| page.id.clone());
             let items = edit.tx.list_items(&holder, "layers")?;
             let at =
                 if Some(&holder) == own.as_ref() { items.iter().position(|item| item == id).map_or(items.len(), |at| at + 1) } else { items.len() };
             let mut came = BTreeMap::new();
             let copy = edit.copy_layer(id, &holder, at, &mut came)?;
+            if Some(&holder) != own.as_ref() {
+                for (field, value) in size_in(edit, id, &holder) {
+                    edit.put(&copy, field, value)?;
+                }
+            }
             // On another page there is nothing for it to follow.
             if there.as_ref() != Some(&page.id) {
                 for copy in came.values() {

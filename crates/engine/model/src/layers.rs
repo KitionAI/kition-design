@@ -1,6 +1,6 @@
 //! `frame.*`, `shape.*`, `text.*`, `image.*`, `code.*` and `layer.*`: what lies on a page.
 
-use kition_design_kdm::validate::{larger, layers_in};
+use kition_design_kdm::validate::larger;
 use kition_design_kdm::view::Sizing;
 use kition_design_kdm::{Kind, Layer, MAX_DEPTH, MAX_LAYERS, Page, Point, Size, types};
 use kition_design_scene::{Placed, Spot, sheet};
@@ -25,6 +25,28 @@ pub struct Holder {
 
 fn depth_of(layers: &[Layer], id: &ObjectId) -> Option<usize> {
     layers.iter().find_map(|layer| if layer.id == *id { Some(1) } else { depth_of(&layer.layers, id).map(|depth| depth + 1) })
+}
+
+/// How many layers lie in each other in `layers`, at most.
+fn levels(layers: &[Layer]) -> usize {
+    layers.iter().map(|layer| 1 + levels(&layer.layers)).max().unwrap_or(0)
+}
+
+/// Refuses to put a layer into itself, or so that one of those in it would lie too deep. `done`: what is done with it.
+pub(crate) fn takes(holder: &Holder, layer: &Layer, done: &str) -> Result<()> {
+    if layer.find(&holder.id).is_some() {
+        return Err(invalid(format!("layer:{} cannot be {done} into itself", layer.id.as_str())));
+    }
+    not_too_deep(holder.depth, layer)
+}
+
+/// Refuses to have a layer lie `depth` deep when one of those in it would lie deeper than layers do.
+pub(crate) fn not_too_deep(depth: usize, layer: &Layer) -> Result<()> {
+    let deepest = depth + levels(&layer.layers);
+    if deepest > MAX_DEPTH {
+        return Err(invalid(format!("a layer would lie {deepest} deep: {MAX_DEPTH} is the most")));
+    }
+    Ok(())
 }
 
 impl<'a> Edit<'a, '_> {
@@ -410,15 +432,9 @@ pub fn move_layer(edit: &mut Edit<'_, '_>, given: Params<'_>) -> Result<Value> {
                 ids.first().map_or("", |id| id.as_str())
             )));
         }
-        if layer.find(&to).is_some() {
-            return Err(invalid(format!("layer:{} cannot be moved into itself", id.as_str())));
-        }
+        takes(&holder, layer, "moved")?;
         if ids.iter().any(|other| other != id && edit.model.layer(other).is_some_and(|(_, other)| other.find(id).is_some())) {
             continue;
-        }
-        let deep = layers_in(edit.tx, id).iter().filter_map(|inner| depth_of(&layer.layers, inner)).max().unwrap_or(0);
-        if holder.depth + deep > MAX_DEPTH {
-            return Err(invalid(format!("a layer would lie {} deep: {MAX_DEPTH} is the most", holder.depth + deep)));
         }
         moved.push(id.clone());
     }
@@ -443,21 +459,29 @@ pub fn move_layer(edit: &mut Edit<'_, '_>, given: Params<'_>) -> Result<Value> {
 
 /// A layer that fills the row or the column it leaves has its size there as its own, unless `to` lays it out too.
 pub(crate) fn keep_size(edit: &mut Edit<'_, '_>, id: &ObjectId, to: &ObjectId) -> Result<()> {
-    if edit.model.layer(to).is_some_and(|(_, holder)| holder.layout.is_some()) {
-        return Ok(());
+    for (field, value) in size_in(edit, id, to) {
+        edit.put(id, field, value)?;
     }
-    let Some((page, layer)) = edit.model.layer(id).filter(|(_, layer)| layer.sizing.contains(&Sizing::Fill)) else {
-        return Ok(());
-    };
-    let Some((at, _)) = placed(page, id) else { return Ok(()) };
-    let [width, height] = layer.sizing;
-    let side = |held: Sizing, there: f64, own: f64| if held == Sizing::Fill { there } else { own };
-    let own = |held: Sizing| way(if held == Sizing::Fill { Sizing::Fixed } else { held });
-    let size = json!({ "width": side(width, at.size.width, layer.size.width), "height": side(height, at.size.height, layer.size.height) });
-    let sizing = json!({ "horizontal": own(width), "vertical": own(height) });
-    edit.put(id, "size", size)?;
-    edit.put(id, "sizing", sizing)?;
     Ok(())
+}
+
+/// What a layer, or a copy of it, writes to be as large in `to` as it is where it lies now.
+pub(crate) fn size_in(edit: &Edit<'_, '_>, id: &ObjectId, to: &ObjectId) -> Vec<(&'static str, Value)> {
+    if edit.model.layer(to).is_some_and(|(_, holder)| holder.layout.is_some()) {
+        return Vec::new();
+    }
+    let filling = edit.model.layer(id).filter(|(_, layer)| layer.sizing.contains(&Sizing::Fill));
+    let there = filling.and_then(|(page, layer)| Some((layer, placed(page, id)?.0.size)));
+    there.map(|(layer, there)| its_own(layer, there, 1.0).into()).unwrap_or_default()
+}
+
+/// The size of a layer that fills what it lies in and is `there` large now, `scale` times as large and as its own.
+fn its_own(layer: &Layer, there: Size, scale: f64) -> [(&'static str, Value); 2] {
+    let [width, height] = layer.sizing;
+    let side = |held: Sizing, there: f64, own: f64| scale * if held == Sizing::Fill { there } else { own };
+    let own = |held: Sizing| way(if held == Sizing::Fill { Sizing::Fixed } else { held });
+    let size = json!({ "width": side(width, there.width, layer.size.width), "height": side(height, there.height, layer.size.height) });
+    [("size", size), ("sizing", json!({ "horizontal": own(width), "vertical": own(height) }))]
 }
 
 /// Where a layer has to lie in `to`, and how it is turned there, to stay where it is on the page; none when it is
@@ -503,6 +527,10 @@ pub fn resize(edit: &mut Edit<'_, '_>, given: Params<'_>) -> Result<Value> {
     let mut writes: Vec<(ObjectId, &'static str, Value)> = Vec::new();
     for (layer, top) in all {
         scaled(layer, scale, top, &mut |field, value| writes.push((layer.id.clone(), field, value)));
+    }
+    // What gives it its size is as large as before.
+    if layer.sizing.contains(&Sizing::Fill) {
+        writes.extend(its_own(layer, at.size, scale).map(|(field, value)| (id.clone(), field, value)));
     }
     for (id, field, value) in writes {
         edit.put(&id, field, value)?;

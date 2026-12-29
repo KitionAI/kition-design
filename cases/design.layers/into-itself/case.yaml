@@ -1,0 +1,17 @@
+format: 1
+id: design.layers/into-itself
+feature: design.layers
+intent: >-
+  A layer is not copied into itself, nor deeper than a design holds.
+layer: gate
+dimension: data-safety
+source:
+  kind: synthetic
+  from: "designs built with the kit's own commands"
+  license: owned
+input: []
+steps:
+  - cargo-test: { package: kition-design-kit, test: commands, filter: a_layer_is_not_copied_into_itself_nor_too_deep }
+expected:
+  - { actual: "out:cargo-test", compare: exit, value: 0 }
+since: "2026-12-28"

@@ -1,12 +1,12 @@
 //! `arrange.*`: groups, the order from back to front, and layers in line with each other.
 
-use kition_design_kdm::{MAX_DEPTH, Point, Size, types};
+use kition_design_kdm::{Point, Size, types};
 use kition_design_scene::{Sheet, Spot, sheet};
 use kition_kit::kdm::ObjectId;
 use serde_json::{Value, json};
 
 use crate::Edit;
-use crate::layers::{keep_size, local};
+use crate::layers::{keep_size, local, not_too_deep};
 use crate::params::{Params, Result, invalid, missing, typed};
 
 pub const HORIZONTAL: [&str; 3] = ["left", "center", "right"];
@@ -35,8 +35,9 @@ fn beside(edit: &Edit<'_, '_>, ids: &[ObjectId]) -> Result<(ObjectId, Vec<Object
 
 pub fn group(edit: &mut Edit<'_, '_>, given: Params<'_>) -> Result<Value> {
     let (holder, ids) = beside(edit, &given.ids("ids")?)?;
-    if edit.holder(&holder)?.depth >= MAX_DEPTH {
-        return Err(invalid(format!("the layers would lie more than {MAX_DEPTH} deep")));
+    let depth = edit.holder(&holder)?.depth;
+    for id in &ids {
+        not_too_deep(depth + 1, edit.layer(id)?.1)?;
     }
     edit.room(1)?;
     let page = edit.model.page_of(&holder).ok_or_else(|| missing(types::PAGE, &holder))?;
@@ -57,6 +58,7 @@ pub fn group(edit: &mut Edit<'_, '_>, given: Params<'_>) -> Result<Value> {
     }
     let id = edit.add(&holder, "layers", types::LAYER, fields, Some(last + 1 - ids.len()))?;
     for (at, inner) in ids.iter().enumerate() {
+        keep_size(edit, inner, &id)?;
         edit.tx.list_insert(&id, "layers", at, inner)?;
         if let Some((_, position)) = held.iter().find(|(held, _)| held == inner) {
             edit.put(inner, "position", json!({ "x": position.x - left, "y": position.y - top }))?;
