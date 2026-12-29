@@ -22,7 +22,7 @@ in another size follows the first, so a new date is written once. An AI agent wo
 through the same engine, and what it makes you can go on editing by hand.
 
 For websites and apps, see [Kition Mockup](https://github.com/KitionAI/kition-mockup), which had this name
-before. Its `.kdesign` files from then do not open here.
+before.
 
 <img src="assets/readme/hero.png" alt="The Design editor on a market poster in three sizes: the layers at the left, the headline chosen on the page, its place and letters at the right, and the pages below." width="100%" />
 
