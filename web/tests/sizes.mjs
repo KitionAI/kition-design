@@ -5,6 +5,7 @@ import { newDesign, withEditor } from './editor.mjs'
 await withEditor(
   async ({ page, kit, inspect, press, says, step, shot }) => {
     await kit.getByTestId('design-start').waitFor()
+    step('no model is offered where the host has none', (await kit.getByTestId('design-ai-text').count()) === 0)
     await shot('start')
     await kit.getByTestId('design-size-square').click()
     await says('the page has the size that was chosen', async () => (await inspect()).pages[0].size, { width: 1080, height: 1080 })
@@ -28,6 +29,7 @@ await withEditor(
 
     // Another word in the first is another word in all of them.
     await kit.getByTestId('design-page-thumb').first().click()
+    await kit.getByTestId('design-tab-layers').click()
     await kit.getByTestId('design-layer').first().click()
     await kit.getByTestId('design-canvas').focus()
     await page.keyboard.press('Enter')

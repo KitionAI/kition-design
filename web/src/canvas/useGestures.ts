@@ -3,11 +3,11 @@ import { useMemo, useRef, type RefObject } from 'react'
 import { outermost, pageOf, type Layer } from '../design/model'
 import { drawNew } from '../view/add'
 import { choose } from '../view/view'
-import type { Live } from '../view/live'
+import type { Answer, Live } from '../view/live'
 import type { Store } from '../view/store'
 import { together, type Step, type OpenDesign } from '../openDesign'
 import { around, edgesOf, holds, turnOf, upright, within, type Edges, type Place, type Point } from './geometry'
-import { allSizedTo, copiedBy, drawnBox, evenTurn, isLine, keepsProportions, movedBy, pivotOf, placeAmong, sizedTo, take, turnedBy, waysOf, type Taken } from './gestures'
+import { allSizedTo, copiedBy, drawnBox, evenTurn, freed, isLine, keepsProportions, movedBy, pivotOf, placeAmong, sizedTo, take, takenOut, turnedBy, waysOf, type Taken } from './gestures'
 import { NOTHING_SHOWN, type Shown } from './Marks'
 import { cursorOf, gripAt, handleAt, handlesOf, type Handle } from './handles'
 import { pick, pickAll, pickDeep, pickIn } from './pick'
@@ -137,19 +137,24 @@ function gesturesOn(latest: RefObject<OpenDesign>, { port, shown, spots, text }:
     }
   }
 
-  const moving = (spot: Spot, start: Point, taken: readonly Taken[]): Drag => {
+  const moving = (spot: Spot, start: Point, held: readonly Taken[]): Drag => {
+    const drawn = latest.current.views.get(spot.id)
+    const { steps: apart, taken } = drawn ? freed(latest.current.design, drawn, held) : { steps: [], taken: held }
     const lines = linesBeside(spot, taken)
     const box = around(taken.map(({ place }) => edgesOf(place)))
     const one = taken.length === 1 && taken[0]?.laidOut ? taken[0] : null
     const { design, views } = latest.current
     const frames = views.get(spot.id)?.frames ?? {}
+    const out = one && drawn ? takenOut(design, drawn, one) : null
     const beside = one ? (design.layers.get(one.layer.parent)?.layers ?? []).flatMap(({ id }) => (frames[id] ? [{ id, place: frames[id] }] : [])) : []
     let [copies, away] = [false, false]
     return holding(
       (at, keys) => {
         const point = pageAt(spot, at)
         copies = keys.alt
-        if (one && !copies) {
+        // In its row it changes the order; beside the row it is let go of it.
+        const isOut = out !== null && one?.holder != null && !holds(one.holder, point)
+        if (one && !copies && !isOut) {
           const index = placeAmong(one, beside, point)
           // Back where it was is a value too, once it has been elsewhere.
           if (index === null && !away) return []
@@ -163,13 +168,17 @@ function gesturesOn(latest: RefObject<OpenDesign>, { port, shown, spots, text }:
           by = { x: by.x + (keys.shift && by.x === 0 ? 0 : snapped.by.x), y: by.y + (keys.shift && by.y === 0 ? 0 : snapped.by.y) }
           shown.set({ guides: snapped.guides })
         } else shown.set({ guides: [] })
-        return copies ? [copiedBy(taken, by)] : movedBy(taken, by)
+        away = true
+        if (isOut && !copies) return [...out.steps, ...movedBy([out.taken], by)]
+        const steps = copies ? [copiedBy(taken, by)] : movedBy(taken, by)
+        return steps.length ? [...apart, ...steps] : []
       },
       (live) => {
         if (!copies) return
         void live.done().then((answer) => {
           const { view, design: now } = latest.current
-          if (Array.isArray(answer?.ids)) choose(view, now, answer.ids as string[])
+          const { ids } = ([answer?.results ?? answer].flat().at(-1) ?? {}) as Answer
+          if (Array.isArray(ids)) choose(view, now, ids as string[])
         })
       },
     )
@@ -257,7 +266,8 @@ function gesturesOn(latest: RefObject<OpenDesign>, { port, shown, spots, text }:
     const found = drawn && (keys.main ? pickDeep(design, drawn, spot.id, start, port.get().zoom) : pick(design, drawn, spot.id, start, port.get().zoom, chosen))
     // A press on what is chosen, however deep it lies, holds it.
     const inChosen = drawn && !keys.main && !keys.shift ? outermost(design, chosen).find(({ id, locked }) => !locked && drawn.frames[id] && holds(drawn.frames[id], start)) : undefined
-    const layer = inChosen && !(found && chosen.includes(found.id)) && chosen.length > 1 ? inChosen : found
+    // So does one on a column that was chosen by its name.
+    const layer = inChosen && !(found && chosen.includes(found.id)) && (chosen.length > 1 || (drawn?.plain.has(inChosen.id) && found)) ? inChosen : found
     if (!drawn || !layer) return marquee(spot, start, keys)
     const was = chosen.includes(layer.id)
     if (!was) choose(view, design, keys.shift ? [...chosen, layer.id] : [layer.id])
@@ -271,6 +281,7 @@ function gesturesOn(latest: RefObject<OpenDesign>, { port, shown, spots, text }:
         if (moved || !was) return
         // A press on one of several that did not become a drag means that one.
         if (keys.shift) view.set({ selected: chosen.filter((id) => id !== layer.id) })
+        else if (found && drawn.plain.has(layer.id)) choose(view, latest.current.design, [found.id])
         else if (chosen.length > 1) choose(view, latest.current.design, [layer.id])
       },
     }

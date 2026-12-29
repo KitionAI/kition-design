@@ -127,6 +127,32 @@ fn layers_move_between_frames_and_stay_where_they_are() {
 }
 
 #[test]
+fn a_layer_that_filled_its_column_keeps_its_size_when_it_leaves() {
+    let mut doc = new(1000, 1000);
+    let page = page(&doc);
+    let column = id(&run(
+        &mut doc,
+        "frame.add",
+        json!({ "parent": page, "frame": { "x": 100, "y": 200, "width": 600 }, "layout": { "direction": "vertical", "gap": 20 } }),
+    ));
+    let mut words = |text: &str| {
+        id(&run(
+            &mut doc,
+            "text.add",
+            json!({ "parent": column, "text": text, "fontSize": 40, "sizing": { "horizontal": "fill", "vertical": "hug" } }),
+        ))
+    };
+    let (one, two) = (words("Saturday"), words("The hall behind the station"));
+    let (first, second) = (frame(&mut doc, &one), get(&mut doc, &two)["bounds"].clone());
+    run(&mut doc, "layer.move", json!({ "ids": [one], "parent": page }));
+    assert_eq!(frame(&mut doc, &one), [100.0, 200.0, 600.0, first[3]]);
+    run(&mut doc, "edit.undo", json!({}));
+    run(&mut doc, "arrange.ungroup", json!({ "ids": [column] }));
+    assert_eq!(frame(&mut doc, &one), [100.0, 200.0, 600.0, first[3]]);
+    assert_eq!(get(&mut doc, &two)["bounds"], second);
+}
+
+#[test]
 fn layers_are_put_in_line_and_apart() {
     let mut doc = new(1000, 1000);
     let page = page(&doc);
@@ -333,6 +359,22 @@ fn the_editor_is_told_only_what_changed() {
     let lines = doc.text_lines(&made.first).unwrap();
     assert_eq!((lines["lines"][0]["end"].as_u64(), lines["lines"][0]["stops"].as_array().unwrap().len()), (Some(6), 6));
     assert!(doc.text_lines(&made.card).is_err());
+}
+
+/// The editor lets a hand reach through a column that only lays out its words.
+#[test]
+fn the_editor_is_told_which_frames_are_not_seen() {
+    let mut doc = new(1000, 1000);
+    let page = page(&doc);
+    let mut column = |more: serde_json::Value| {
+        let mut params = json!({ "parent": page, "layout": { "direction": "vertical" } });
+        params.as_object_mut().unwrap().extend(more.as_object().unwrap().clone());
+        id(&run(&mut doc, "frame.add", params))
+    };
+    let (plain, _filled) = (column(json!({})), column(json!({ "fill": red() })));
+    let _lined = column(json!({ "stroke": { "color": { "rgb": "#C8102E" }, "width": 2 } }));
+    run(&mut doc, "frame.add", json!({ "parent": page, "frame": { "width": 100, "height": 100 } }));
+    assert_eq!(doc.page_view(&page, &json!({})).unwrap()["plain"], json!([plain]));
 }
 
 /// What is in line at the margins of a poster is in line on a page of another size.

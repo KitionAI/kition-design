@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
-import { EditorFrame, KitEditorProvider, ToolRail, catalogTabs, createKitStrings, fileTab, pasteFromMenu, useKitEditorState, useKitSession, type HostConnection, type KitCanvasHandle, type KitCommand, type Phrases } from '@kition/base/editor'
+import { EditorFrame, KitEditorProvider, catalogTabs, createKitStrings, fileTab, pasteFromMenu, useKitEditorState, useKitSession, type HostConnection, type KitCanvasHandle, type KitCommand, type Phrases } from '@kition/base/editor'
 import { Bindings } from './Bindings'
 import { Stage, areaOfChosen } from './canvas/Stage'
 import { PageViews } from './design/pages'
@@ -8,15 +8,17 @@ import { exportOptions } from './exports'
 import { canvasKey } from './keys'
 import { LOOKING, SHORTCUTS, isForPanels, menuRows, type OwnCommand } from './menus'
 import { LayerMenu } from './panels/LayerMenu'
-import { Layers } from './panels/Layers'
+import { Drafts } from './make/drafts'
+import { createMaking } from './make/session'
+import { Bar } from './panels/Bar'
 import { Pages } from './panels/Pages'
 import { Properties } from './panels/Properties'
+import { Side, SideTabs } from './panels/Side'
 import { SizesDialog } from './panels/SizesDialog'
 import { Start } from './panels/Start'
 import { useAssets } from './pictures/assets'
 import { Pictures } from './pictures/pictures'
 import { CATALOGS } from './strings'
-import { railTools } from './tools'
 import { alignChosen, copyChosen, distributeChosen, pasteText, selectAll, type Alignment } from './view/actions'
 import { startLive, type Answer } from './view/live'
 import { createStore, useStore } from './view/store'
@@ -33,7 +35,7 @@ function useSettled<T>(value: T, wait: number): T {
   return settled
 }
 
-/** A design: its pages on the canvas between its layers and how they look, with the frame every kit has. */
+/** A design: its pages on the canvas, what can be put on them at the left, and the frame every kit has. */
 export function App({ host, phrase }: { host: HostConnection; phrase: Phrases }) {
   const t = useMemo(() => createKitStrings(CATALOGS, host.init.locale), [host])
   const engine = useMemo(engineManifest, [])
@@ -51,6 +53,10 @@ export function App({ host, phrase }: { host: HostConnection; phrase: Phrases })
 
   const views = useMemo(() => (doc ? new PageViews(doc) : null), [doc])
   const pictures = useMemo(() => (doc ? new Pictures(doc) : null), [doc])
+  const drafts = useMemo(() => new Drafts((ref) => (doc ? doc.invoke<Uint8Array>('assetBytes', ref).catch(() => null) : Promise.resolve(null))), [doc])
+  useEffect(() => () => drafts.dispose(), [drafts])
+  const making = useMemo(createMaking, [doc])
+  const language = host.init.locale.toLowerCase().startsWith('zh') ? 'zh' : 'en'
   useEffect(() => () => pictures?.dispose(), [pictures])
   const assets = useAssets(host, doc, String(useSettled(change, 400)), () => {
     pictures?.again()
@@ -58,8 +64,8 @@ export function App({ host, phrase }: { host: HostConnection; phrase: Phrases })
   })
 
   const page = useStore(view, (now) => now.page)
-  const tool = useStore(view, (now) => now.tool)
-  const showsLayers = useStore(view, (now) => now.layers)
+  const showsLayers = useStore(view, (now) => now.side === 'layers')
+  const more = useStore(view, (now) => now.more)
   const count = useStore(view, (now) => now.selected.length)
   useEffect(() => {
     if (design) follow(view, design)
@@ -94,7 +100,7 @@ export function App({ host, phrase }: { host: HostConnection; phrase: Phrases })
     } satisfies Partial<OpenDesign>
   }, [])
 
-  const openDesign = useMemo<OpenDesign | null>(() => (design && doc && views && pictures ? { design, doc, change, views, pictures, view, ...calls, readOnly, morePages, t, phrase } : null), [calls, change, design, doc, morePages, phrase, pictures, readOnly, t, view, views])
+  const openDesign = useMemo<OpenDesign | null>(() => (design && doc && views && pictures ? { design, doc, change, views, pictures, assets, host, drafts, making, view, ...calls, readOnly, morePages, t, language, phrase } : null), [assets, calls, change, design, doc, drafts, host, language, making, morePages, phrase, pictures, readOnly, t, view, views])
   const latest = useRef(openDesign)
   latest.current = openDesign
 
@@ -118,7 +124,8 @@ export function App({ host, phrase }: { host: HostConnection; phrase: Phrases })
         if (text) void navigator.clipboard?.writeText(text).catch(() => undefined)
       } else if (command === 'edit.paste') paste()
       else if (command === 'edit.selectAll') selectAll(now)
-      else if (command === 'view.layers') view.set({ layers: !view.get().layers })
+      else if (command === 'view.layers') view.set({ side: view.get().side === 'layers' ? null : 'layers' })
+      else if (command === 'view.more') view.set({ more: !view.get().more })
       else if (command === 'view.zoomToSelection') showChosen()
       else if (command === 'arrange.distributeAcross') void distributeChosen(now, 'horizontal')
       else if (command === 'arrange.distributeDown') void distributeChosen(now, 'vertical')
@@ -136,17 +143,13 @@ export function App({ host, phrase }: { host: HostConnection; phrase: Phrases })
         phrase,
         view: ['Edit', 'View'],
         ...(readOnly ? { hidden: (row) => row.path[0] === 'Edit' && !LOOKING.has(row.command) } : {}),
-        checked: (command) => (command === 'kit:view.layers' ? showsLayers : undefined),
+        checked: (command) => (command === 'kit:view.layers' ? showsLayers : command === 'kit:view.more' ? more : undefined),
         onKitCommand: (command) => own(command.slice('kit:'.length) as OwnCommand),
       }),
     ],
-    [byId, editor.t, host, own, phrase, readOnly, showsLayers, t],
+    [byId, editor.t, host, more, own, phrase, readOnly, showsLayers, t],
   )
 
-  const rail = useMemo(
-    () => (readOnly ? null : <ToolRail tools={railTools(t)} active={tool} onSelect={(id) => (id === 'image' ? void latestEditor.current.run('image.add') : view.set({ tool: id as Tool, editing: null }))} />),
-    [readOnly, t, tool, view],
-  )
   const exporting = useMemo(() => exportOptions(t, view, () => latest.current?.design ?? null, count > 0), [count, t, view])
   // The text a search found is chosen, and comes into view when it is outside.
   const finding = useMemo(
@@ -174,6 +177,7 @@ export function App({ host, phrase }: { host: HostConnection; phrase: Phrases })
 
   const empty = design !== null && design.layers.size === 0 && design.pages.length < 2
   const starting = empty && !started && !readOnly
+  const working = openDesign !== null && !starting
   const pages = design?.pages.length ?? 0
   return (
     <KitEditorProvider editor={editor}>
@@ -181,9 +185,10 @@ export function App({ host, phrase }: { host: HostConnection; phrase: Phrases })
         <EditorFrame
           tabs={tabs}
           autosave
-          rail={rail}
-          sidebar={openDesign && showsLayers ? <Layers menu={menu} /> : null}
-          panels={openDesign ? <Properties assets={assets} /> : null}
+          options={working ? <Bar /> : null}
+          rail={working ? <SideTabs /> : null}
+          sidebar={working ? <Side menu={menu} /> : null}
+          panels={working && more ? <Properties assets={assets} /> : null}
           exportOptions={exporting}
           findOptions={finding}
           canvas={canvas}
@@ -209,7 +214,7 @@ export function App({ host, phrase }: { host: HostConnection; phrase: Phrases })
                   <Stage canvas={canvas} assets={assets} onZoom={setZoom} menu={menu} />
                   {starting ? <Start onDone={() => setStarted(true)} /> : null}
                 </div>
-                <Pages />
+                {starting ? null : <Pages />}
                 <SizesDialog />
               </>
             ) : null}

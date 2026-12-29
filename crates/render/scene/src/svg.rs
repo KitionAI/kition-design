@@ -236,6 +236,12 @@ fn dashed(word: &str) -> String {
     out
 }
 
+/// Whether a layer is a row or a column that shows nothing but the layers in it.
+pub fn only_lays_out(layer: &Layer) -> bool {
+    let nothing = |paint: &Option<Value>| paint.as_ref().is_none_or(|paint| paint["none"] == true);
+    layer.layout.is_some() && nothing(&layer.fill) && nothing(&layer.stroke) && layer.effects.is_none()
+}
+
 /// What a layer shows, in its own box.
 fn inside(out: &mut String, placed: &Placed<'_>, options: &Options<'_>) {
     let layer = placed.layer;

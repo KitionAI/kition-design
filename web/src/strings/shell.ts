@@ -5,6 +5,8 @@ export const SHELL = words({
   en: {
     noHost: 'This is the Design editor. Open a design in Kition to use it.',
     canvas: 'Canvas',
+    'canvas.scrollAcross': 'Scroll sideways',
+    'canvas.scrollDown': 'Scroll up and down',
     mixed: 'Mixed',
     name: 'Name',
     moreOf: 'More for {name}',
@@ -106,6 +108,8 @@ export const SHELL = words({
   zh: {
     noHost: '这是作图编辑器，请在 Kition 中打开一个设计。',
     canvas: '画布',
+    'canvas.scrollAcross': '左右滚动',
+    'canvas.scrollDown': '上下滚动',
     mixed: '不一致',
     name: '名称',
     moreOf: '{name}的更多操作',

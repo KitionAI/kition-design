@@ -25,6 +25,37 @@ export function take(design: Design, view: PageView, ids: readonly string[]): Ta
   })
 }
 
+const holdsWords = ({ kind, layers }: Layer): boolean => kind === 'text' || layers.some(holdsWords)
+
+/**
+ * What a hand moves. The rows and columns that only set the words of a design are not in its way: `steps` takes
+ * apart those around what moves, and all that was in them stays where it is. A button goes with its words. In a
+ * row of other things, and in one that is seen itself, a drag changes the order.
+ */
+export function freed(design: Design, view: PageView, taken: readonly Taken[]): { steps: Step[]; taken: Taken[] } {
+  const [apart, moved] = [new Set<string>(), new Map<string, Taken>()]
+  for (const one of taken) {
+    let { layer } = one
+    for (let holder = laidOutBy(design, layer); holder && !view.plain.has(holder.id) && holder.layers.filter(({ hidden }) => !hidden).length === 1; holder = laidOutBy(design, layer)) layer = holder
+    const rows: Layer[] = []
+    for (let holder = laidOutBy(design, layer); holder && view.plain.has(holder.id); holder = laidOutBy(design, holder)) rows.unshift(holder)
+    const [outer] = rows
+    const loose = outer && !laidOutBy(design, outer) && !rows.some(({ locked }) => locked) && holdsWords(outer) ? outer : null
+    if (loose) for (const { id } of rows) apart.add(id)
+    const place = view.frames[layer.id]
+    if (place) moved.set(layer.id, loose ? { layer, place, holder: view.frames[loose.parent] ?? null, laidOut: null } : { ...one, layer, place, holder: view.frames[layer.parent] ?? null, laidOut: laidOutBy(design, layer) })
+  }
+  return { steps: [...apart].map((id) => ({ command: 'arrange.ungroup', params: { ids: [id] } })), taken: [...moved.values()] }
+}
+
+/** A layer taken out of the row or the column it lies in, up to what does not lay out its layers: where it is then. */
+export function takenOut(design: Design, view: PageView, one: Taken): { steps: Step[]; taken: Taken } | null {
+  let outer = one.laidOut
+  for (let holder = outer; holder; holder = laidOutBy(design, holder)) outer = holder
+  if (!outer) return null
+  return { steps: [{ command: 'layer.move', params: { ids: [one.layer.id], parent: outer.parent } }], taken: { ...one, holder: view.frames[outer.parent] ?? null, laidOut: null } }
+}
+
 /** The outlines that have no height: a line is its box. */
 export const isLine = ({ kind, frame }: Layer): boolean => kind === 'shape' && frame.height === 0
 
@@ -76,8 +107,11 @@ export type Sizing = {
   fromMiddle: boolean
 }
 
+/** Whether a layer is a drawing of several shapes, such as the mark of a logo: a frame that holds nothing else. */
+const isDrawing = ({ kind, direction, layers }: Layer): boolean => kind === 'frame' && !direction && layers.length > 1 && layers.every(({ kind: inner }) => inner === 'shape')
+
 /** Whether a layer keeps its proportions when a corner is pulled, unless Shift says otherwise. */
-export const keepsProportions = ({ kind }: Layer): boolean => kind !== 'shape' && kind !== 'frame'
+export const keepsProportions = (layer: Layer): boolean => isDrawing(layer) || (layer.kind !== 'shape' && layer.kind !== 'frame')
 
 /** The sides a box gets when `handle` is pulled to `point` of the page. */
 function pulled(place: Place, handle: Handle, point: Point, { even, fromMiddle }: Sizing): { width: number; height: number; middle: Point } {
@@ -110,7 +144,7 @@ export function sizedTo(one: Taken, handle: Handle, point: Point, sizing: Sizing
   const { frame } = boxIn(holder, middle, { width, height }, turnOf(place))
   const spot: Record<string, number> = laidOut ? {} : { x: frame.x, y: frame.y }
   // Letters grow with the corner of a text, and all that is in a group with that of the group.
-  if (isCorner && (layer.kind === 'group' || (layer.kind === 'text' && sizing.even))) {
+  if (isCorner && (layer.kind === 'group' || (sizing.even && (layer.kind === 'text' || isDrawing(layer))))) {
     const scaled: Step = { command: 'layer.resize', params: { id: layer.id, width: Math.max(0.01, frame.width) } }
     return laidOut ? [scaled] : [scaled, setBox(layer.id, spot)]
   }

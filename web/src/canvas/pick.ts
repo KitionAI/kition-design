@@ -17,15 +17,29 @@ function under(view: PageView, layers: readonly Layer[], point: Point, zoom: num
   return null
 }
 
+/**
+ * The layer a hand means among `layers`. A row or a column only says where its layers lie: the one in it is meant,
+ * and beside those it is meant itself only where it is seen.
+ */
+function meant(view: PageView, layers: readonly Layer[], point: Point, zoom: number): Layer | null {
+  for (const layer of [...layers].reverse()) {
+    if (!under(view, [layer], point, zoom)) continue
+    const inner = layer.direction ? meant(view, layer.layers, point, zoom) : null
+    if (inner) return inner
+    if (!view.plain.has(layer.id)) return layer
+  }
+  return null
+}
+
 /** The layer a press at `point` means: one beside what is chosen when that is in a group or a frame, else one of the page's own. */
 export function pick(design: Design, view: PageView, page: string, point: Point, zoom: number, selected: readonly string[]): Layer | null {
   let holder = design.layers.get(design.layers.get(selected[0] ?? '')?.parent ?? '')
   while (holder) {
-    const found = under(view, [holder], point, zoom) && under(view, holder.layers, point, zoom)
+    const found = under(view, [holder], point, zoom) && meant(view, holder.layers, point, zoom)
     if (found) return found
     holder = design.layers.get(holder.parent)
   }
-  return under(view, pageOf(design, page)?.layers ?? [], point, zoom)
+  return meant(view, pageOf(design, page)?.layers ?? [], point, zoom)
 }
 
 /** The layer in `layer` at `point`, one step in. */
@@ -38,11 +52,12 @@ export function pickDeep(design: Design, view: PageView, page: string, point: Po
   return found
 }
 
-/** The page's own layers that `box` touches. */
+/** The page's own layers that `box` touches, and those in its rows and columns that are not seen themselves. */
 export function pickAll(design: Design, view: PageView, page: string, box: Edges): string[] {
   const touched = (layer: Layer) => {
     const place = view.frames[layer.id]
     return place !== undefined && !layer.hidden && !layer.locked && meets(edgesOf(place), box)
   }
-  return (pageOf(design, page)?.layers ?? []).filter(touched).map(({ id }) => id)
+  const all = (layers: readonly Layer[]): string[] => layers.filter(touched).flatMap((layer) => (view.plain.has(layer.id) ? all(layer.layers) : [layer.id]))
+  return all(pageOf(design, page)?.layers ?? [])
 }

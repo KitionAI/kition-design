@@ -35,9 +35,10 @@ export const picture = (page, width, height, colour) =>
 
 /**
  * Runs `test` on the open editor in the browser the command line names, and ends the process with what it
- * found. `design` is a file to open in place of the sample.
+ * found. `design` is a file to open in place of the sample; with `generate` the host has a model, which answers
+ * what the test scripts (`window.devHost.scriptGenerate`).
  */
-export async function withEditor(test, { locale = 'en-US', design } = {}) {
+export async function withEditor(test, { locale = 'en-US', design, generate = false } = {}) {
   const which = process.argv[2] === 'webkit' ? 'webkit' : 'chromium'
   const server = await createServer({ configFile: new URL('../vite.config.ts', import.meta.url).pathname, server: { port: 0, host: '127.0.0.1' }, logLevel: 'error' })
   await server.listen()
@@ -59,11 +60,16 @@ export async function withEditor(test, { locale = 'en-US', design } = {}) {
     page.setDefaultTimeout(10000)
     page.on('pageerror', (error) => errors.push(error.message))
     if (design) await page.route('**/sample/Sample.kdesign', (route) => route.fulfill({ body: Buffer.from(design), contentType: 'application/octet-stream' }))
-    await page.goto(`http://127.0.0.1:${server.httpServer.address().port}/dev.html?locale=${locale}`)
+    await page.goto(`http://127.0.0.1:${server.httpServer.address().port}/dev.html?locale=${locale}${generate ? '&generate=1' : ''}`)
     const kit = await (await page.waitForSelector('#kit')).contentFrame()
     await kit.locator('.kui-app[data-ready]').first().waitFor({ state: 'attached', timeout: 60000 })
     await kit.locator('.design-page [data-drawn="true"]').first().waitFor({ state: 'attached', timeout: 60000 })
     const canvas = kit.getByTestId('design-canvas')
+    // A design opens with its page alone: the tests look at the list of layers and at all the settings too.
+    if (!(await kit.getByTestId('design-start').count())) {
+      await kit.getByTestId('design-tab-layers').click()
+      await kit.getByTestId('design-bar-more').click()
+    }
     // The editor takes Cmd on a Mac by `navigator.platform`, which Playwright's WebKit answers with on any machine;
     // `ControlOrMeta` goes by the machine the test runs on.
     const mod = (await page.evaluate(() => /Mac|iPhone|iPad/i.test(navigator.platform))) ? 'Meta' : 'Control'

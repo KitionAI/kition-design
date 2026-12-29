@@ -103,6 +103,10 @@ export class Board {
     return this.given.swatches[paint]
   }
 
+  private called(en: string, zh: string): string {
+    return this.given.language === 'zh' ? zh : en
+  }
+
   ground(paint: Paint): void {
     this.add('page.set', { id: this.given.page, fillSwatch: this.swatch(paint) })
   }
@@ -111,6 +115,7 @@ export class Board {
     const { preset, d, view: [across, down] = [100, 100], radius, in: parent = this.given.page, ...rest } = more
     return this.add('shape.add', {
       parent,
+      name: this.called('Shape', '形状'),
       frame: boxed(rect),
       ...(paint ? { fillSwatch: this.swatch(paint) } : { fill: { none: true } }),
       ...(d ? { geometry: { paths: [{ width: across, height: down, d: outline(d), filled: true }] } } : preset ? { geometry: { preset } } : {}),
@@ -136,6 +141,7 @@ export class Board {
     const frame = Object.fromEntries(Object.entries(rect).map(([side, value]) => [side, round(value)]))
     return this.add('frame.add', {
       parent,
+      name: paint ? this.called('Panel', '底板') : this.called('Words', '文字'),
       ...(Object.keys(frame).length ? { frame } : {}),
       ...(paint ? { fillSwatch: this.swatch(paint) } : {}),
       ...(radius ? { corners: corners(round(radius)) } : {}),

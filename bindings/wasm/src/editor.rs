@@ -6,7 +6,7 @@ use std::hash::{Hash as _, Hasher as _};
 
 use kition_design_kdm::types;
 use kition_design_model::params::{bare, named};
-use kition_design_scene::svg::{page_parts, words_top};
+use kition_design_scene::svg::{only_lays_out, page_parts, words_top};
 use kition_design_scene::{Behind, Letters, Options, Pictures, sheet};
 use serde_json::{Map, Value, json};
 
@@ -19,10 +19,11 @@ fn print(svg: &str) -> String {
 }
 
 impl DesignDocument {
-    /// A page for the editor to show: `{size, background, order, layers, frames}`. `layers` has the SVG of each
+    /// A page for the editor to show: `{size, background, order, layers, frames, plain}`. `layers` has the SVG of each
     /// layer on the page, by its id, whose print is not the one in `known` (`{id: print}`), as `{print, svg}`;
     /// `order` is all of them from back to front, and `frames` where every layer lies on the page, those in
-    /// frames and groups too: `{id: [a, b, c, d, x, y, width, height]}`, a matrix and a size.
+    /// frames and groups too: `{id: [a, b, c, d, x, y, width, height]}`, a matrix and a size. `plain` names the
+    /// rows and columns of which nothing is seen but the layers in them.
     pub fn page_view(&self, page: &str, known: &Value) -> Result<Value, String> {
         let page = self.model().page(&bare(page)).ok_or_else(|| format!("not-found: there is no page {page}"))?;
         let sheet = sheet(page);
@@ -37,13 +38,17 @@ impl DesignDocument {
             }
             order.push(id);
         }
-        let mut frames = Map::new();
+        let (mut frames, mut plain) = (Map::new(), Vec::new());
         for (placed, spot) in sheet.every() {
             let place = json!([spot.cos, spot.sin, -spot.sin, spot.cos, spot.x, spot.y, placed.size.width, placed.size.height]);
-            frames.insert(named(types::LAYER, &placed.layer.id), place);
+            let id = named(types::LAYER, &placed.layer.id);
+            if only_lays_out(placed.layer) {
+                plain.push(id.clone());
+            }
+            frames.insert(id, place);
         }
         let size = json!({ "width": page.size.width, "height": page.size.height });
-        Ok(json!({ "size": size, "background": background, "order": order, "layers": layers, "frames": frames }))
+        Ok(json!({ "size": size, "background": background, "order": order, "layers": layers, "frames": frames, "plain": plain }))
     }
 
     /// Where the letters of a text lie in its box, for a caret and a selection: `{top, lines: [{start, end, left,

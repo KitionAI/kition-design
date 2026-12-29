@@ -2,7 +2,7 @@
 import type { Board } from '../board'
 import { isWide, widthOf } from '../letters'
 import type { Paint } from '../looks'
-import { MARKS, type Mark } from '../marks'
+import { MARKS, MARKS_ZH, type Mark } from '../marks'
 
 type Grounds = { ground: Paint; main: Paint; accent: Paint; name: Paint }
 
@@ -138,6 +138,6 @@ export const LOGO_FORMS: readonly { id: string; name: { en: string; zh: string }
 /** The marks for what a person says a name is about, the fitting ones first. */
 export function marksFor(about: string): readonly Mark[] {
   const said = about.toLowerCase().split(/[^\p{L}]+/u).filter(Boolean)
-  const fits = (mark: Mark) => said.filter((one) => mark.about.split(', ').some((word) => word === one || (one.length > 3 && word.startsWith(one)))).length
+  const fits = (mark: Mark) => said.filter((one) => mark.about.split(', ').some((word) => word === one || (one.length > 3 && word.startsWith(one)))).length + (MARKS_ZH[mark.id] ?? '').split(' ').filter((word) => word && about.includes(word)).length
   return [...MARKS].map((mark, at) => ({ mark, at, fit: fits(mark) })).sort((one, other) => other.fit - one.fit || one.at - other.at).map(({ mark }) => mark)
 }

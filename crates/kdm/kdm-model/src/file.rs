@@ -16,6 +16,7 @@ use kition_design_kdesign::{self as kdesign, Container, MAX_ENTRY_BYTES, Meta};
 use kition_kit::kdm::asset::{AssetRef, is_asset_hash, sha256_hex};
 use kition_kit::kdm::{ActorId, KDM_VERSION, KdmError, KdmState, ObjectId, Origin, Tx, Version};
 use kition_kit::session::{KitError, Result};
+use serde_json::Value;
 
 use crate::{KIT, root_id, schema};
 
@@ -78,7 +79,17 @@ fn read(bytes: &[u8], actor: ActorId) -> Result<(Container, KdmState)> {
     if parts.meta.doc_id != doc_id {
         return Err(damaged(format!("meta.json names document {}, the content {doc_id}", parts.meta.doc_id)));
     }
+    if kdm_state.list(&root_id(), "pages").unwrap_or_default().is_empty() && is_mockup(&parts.content) {
+        return Err(KitError::new("not-design: this file was made by the earlier Kition Design, which is Kition Mockup now: open it there"));
+    }
     Ok((parts, kdm_state))
+}
+
+/// Whether the content is that of Kition Mockup, whose files had this name, media type and kit id before. Nothing
+/// in it is known here: it would open as an empty design, and be written over with one.
+fn is_mockup(content: &[u8]) -> bool {
+    let objects = serde_json::from_slice::<Value>(content).ok().and_then(|mut content| content.get_mut("objects").map(Value::take));
+    objects.as_ref().and_then(Value::as_object).is_some_and(|objects| objects.values().any(|object| object["$type"] == "Node"))
 }
 
 /// A snapshot loaded as a KDM state of `actor`.

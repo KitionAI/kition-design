@@ -25,11 +25,13 @@ type PaintFieldProps = {
   mixed?: boolean
   gradient?: boolean
   none?: boolean
+  /** Only the color, for a bar. */
+  bare?: boolean
   onPick: (picked: Picked, final: boolean) => void
   testId: string
 }
 
-export function PaintField({ label, paint, swatch, mixed = false, gradient = false, none = false, onPick, testId }: PaintFieldProps) {
+export function PaintField({ label, paint, swatch, mixed = false, gradient = false, none = false, bare = false, onPick, testId }: PaintFieldProps) {
   const { design, t } = useDesign()
   // What the hand chose last, until the design has it.
   const [draft, setDraft] = useState<Paint | null>(null)
@@ -67,22 +69,22 @@ export function PaintField({ label, paint, swatch, mixed = false, gradient = fal
   const hex = color?.rgb.toUpperCase() ?? ''
   const css = now && cssOf(now)
   return (
-    <div className="design-row">
-      <span className="design-label">{label}</span>
+    <div className={bare ? 'design-bar-paint' : 'design-row'}>
+      {bare ? null : <span className="design-label">{label}</span>}
       <Popover>
         <PopoverTrigger asChild>
           <SwatchButton
-            className="design-swatch-button"
+            {...(bare ? { title: label } : { className: 'design-swatch-button' })}
             color={now?.color?.rgb ?? null}
             alpha={now?.color?.alpha ?? 1}
             {...(css ? { paint: css } : {})}
             mixed={mixed}
             aria-label={label}
-            label={mixed ? t('mixed') : (brand?.name ?? (kind === 'color' ? hex : t(`paint.${kind}`)))}
+            {...(bare ? {} : { label: mixed ? t('mixed') : (brand?.name ?? (kind === 'color' ? hex : t(`paint.${kind}`))) })}
             data-testid={testId}
           />
         </PopoverTrigger>
-        <PopoverContent className="design-paint" align="end" data-testid={`${testId}-menu`}>
+        <PopoverContent className="design-paint" align={bare ? 'start' : 'end'} data-testid={`${testId}-menu`}>
           {design.swatches.length ? (
             <ColorGrid
               label={t('brand.colors')}

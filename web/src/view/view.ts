@@ -10,6 +10,10 @@ export type Tool = 'select' | 'hand' | 'text' | 'frame' | 'code' | `shape.${Shap
 /** The dialog for sizes: another size of a page, or a new page. */
 export type Sizes = { kind: 'adapt'; page: string } | { kind: 'insert' }
 
+/** The panels on the left, one at a time. */
+export const SIDES = ['ai', 'ready', 'style', 'words', 'things', 'pictures', 'layers'] as const
+export type Side = (typeof SIDES)[number]
+
 export type View = {
   /** The page that is worked on. */
   page: string | null
@@ -19,11 +23,13 @@ export type View = {
   editing: string | null
   /** The characters chosen in it, counted as the engine does. */
   range: readonly [number, number]
-  layers: boolean
+  side: Side | null
+  /** Whether the panel with every setting of what is chosen is there. */
+  more: boolean
   sizes: Sizes | null
 }
 
-export const FIRST_VIEW: View = { page: null, selected: [], tool: 'select', editing: null, range: [0, 0], layers: true, sizes: null }
+export const FIRST_VIEW: View = { page: null, selected: [], tool: 'select', editing: null, range: [0, 0], side: null, more: false, sizes: null }
 
 /** Lets go of what the design does not have any more. */
 export function follow(view: Store<View>, design: Design): void {

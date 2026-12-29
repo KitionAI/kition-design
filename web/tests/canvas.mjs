@@ -104,7 +104,8 @@ await withEditor(async ({ page, kit, canvas, agent, inspect, at, press, drag, un
   await page.keyboard.press('Delete')
   await says('Delete takes away', count, 3)
 
-  await kit.locator('[data-kit-ui-id="tool:shape.rect"]').first().click()
+  await canvas.focus()
+  await page.keyboard.press('r')
   await drag([350, 400], [450, 600], { on: ON })
   await says('a shape is drawn', count, 4)
   const drawn = (await inspect()).pages[ON].layers.at(-1)

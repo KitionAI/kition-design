@@ -4,6 +4,7 @@ import { COUNT_NAMES } from '../words'
 import { facts, factsHeight, head, pill, tiles } from './parts'
 
 const zh = (board: Board) => board.given.language === 'zh'
+const pictureName = (board: Board): string => (zh(board) ? '图片' : 'Picture')
 
 /** A sun at the edge, the words below it, the facts in a bar. */
 export function sunrise(board: Board): void {
@@ -12,6 +13,7 @@ export function sunrise(board: Board): void {
   const radius = wide ? height * 0.46 : side * 0.33
   const middle = wide ? { x: width - radius * 0.62, y: height * 0.36 } : { x: width - radius * 0.72, y: radius * 0.42 }
   board.circle(middle.x, middle.y, radius, 'accent', { name: zh(board) ? '太阳' : 'Sun', ignoredChecks: ['design.outside-page'] })
+  board.picture({ x: middle.x - radius, y: middle.y - radius, width: 2 * radius, height: 2 * radius }, { radius, name: pictureName(board), ignoredChecks: ['design.outside-page'] })
   const room = wide ? Math.min(inside.width, width - radius * 1.62 - margin * 1.3) : inside.width
   const top = wide ? margin : middle.y + radius + margin * 0.35
   const hasBar = Boolean(words.details?.length || words.action)
@@ -35,7 +37,8 @@ export function bands(board: Board): void {
     const across = Math.min(art, width * 0.42)
     const cell = height / 2
     const columns = Math.max(1, Math.round(across / cell))
-    tiles(board, { x: width - columns * cell, y: 0, width: columns * cell, height }, 'main', ['accent', 'soft', 'main'], columns, 5)
+    const place = { x: width - columns * cell, y: 0, width: columns * cell, height }
+    if (!board.picture(place, { name: pictureName(board) })) tiles(board, place, 'main', ['accent', 'soft', 'main'], columns, 5)
     const room = width - columns * cell - 2 * margin
     const outer = board.column({ x: margin, y: margin, width: room, height: inside.height }, { distribute: 'spaceBetween' })
     head(board, outer, { ground: 'paper', width: room, height: inside.height - factsHeight(board, room, body, 2) - body, title: 'main' })
@@ -47,7 +50,8 @@ export function bands(board: Board): void {
   const rows = height / width > 1.6 ? 3 : height / width > 1.2 ? 2 : 1
   const low = Math.max(factsHeight(board, inside.width) + margin * 1.7, height * 0.16)
   const band = height - low - rows * cell
-  tiles(board, { x: 0, y: band, width, height: rows * cell }, 'main', ['accent', 'soft', 'main'], columns, 3)
+  const place = { x: 0, y: band, width, height: rows * cell }
+  if (!board.picture(place, { name: pictureName(board) })) tiles(board, place, 'main', ['accent', 'soft', 'main'], columns, 3)
   board.shape({ x: 0, y: height - low, width, height: low }, 'ink')
   const outer = board.column({ x: margin, y: margin, width: inside.width, height: band - margin * 1.6 }, { distribute: 'center' })
   head(board, outer, { ground: 'paper', width: inside.width, height: band - margin * 1.6, title: 'main' })
@@ -118,17 +122,20 @@ export function label(board: Board): void {
   const paint = board.on('paper')
   const radius = side * (wide ? 0.34 : 0.4)
   board.circle(width - radius * 0.35, height - radius * 0.2, radius, 'soft', { ignoredChecks: ['design.outside-page'], name: zh(board) ? '圆' : 'Circle' })
-  board.circle(width - radius * 1.05, height - radius * 0.05, radius * 0.42, 'accent', { ignoredChecks: ['design.outside-page'], name: zh(board) ? '小圆' : 'Small circle' })
+  // Beside the facts, which take up to seven tenths of the width.
+  board.circle(width - radius * 0.62, height - radius * 0.02, radius * 0.4, 'accent', { ignoredChecks: ['design.outside-page'], name: zh(board) ? '小圆' : 'Small circle' })
   const low = factsHeight(board, inside.width * 0.7, body, wide ? 2 : 4) + margin
   const outer = board.column({ ...inside }, { distribute: 'spaceBetween' })
-  const set = board.title({ width: inside.width * 0.94, height: inside.height - low - body * 6, lines: 3, most: side * 0.2 })
+  const set = board.title({ width: inside.width * 0.94, height: inside.height - low - body * (wide ? 2.6 : 6), lines: 3, most: side * 0.2 })
   const [first = '', ...rest] = set.text.split('\n')
   const top = board.column({ width: inside.width }, { gap: set.size * 0.16 }, { in: outer })
-  if (words.kicker) board.write('kicker', words.kicker, board.plain(words.kicker, 700), body, paint, { in: top })
+  // On a flat page the title is not large, and nothing over or under it may be larger.
+  const [over, under] = [Math.min(body, set.size * 0.5), Math.min(body * 1.25, set.size * 0.62)]
+  if (words.kicker) board.write('kicker', words.kicker, board.plain(words.kicker, 700), over, paint, { in: top })
   const lit = board.row({}, { pad: { left: set.size * 0.2, right: set.size * 0.2, top: set.size * 0.04, bottom: set.size * 0.1 } }, { in: top, paint: 'main', radius: set.size * 0.14, name: zh(board) ? '标签' : 'Label' })
   board.write('title', first, set.face, set.size, board.on('main'), { in: lit, lineSpacing: 1.12 })
   if (rest.length) board.write('title', rest.join('\n'), set.face, set.size, paint, { in: top, lineSpacing: 1.12, name: zh(board) ? '标题 2' : 'Title 2' })
-  if (words.subtitle) board.write('subtitle', words.subtitle, board.plain(words.subtitle), board.fits(words.subtitle, body * 1.25, inside.width, 2), paint, { in: top, fill: true, lineSpacing: 1.45 })
+  if (words.subtitle) board.write('subtitle', words.subtitle, board.plain(words.subtitle), board.fits(words.subtitle, under, inside.width, 2), paint, { in: top, fill: true, lineSpacing: 1.45 })
   const foot = board.column({ width: inside.width * 0.7 }, { gap: body * 0.7 }, { in: outer })
   facts(board, foot, paint, inside.width * 0.7, { most: wide ? 2 : 4 })
   pill(board, foot, 'main')
@@ -270,8 +277,8 @@ export function blocks(board: Board): void {
   const columns = wide ? 2 : 3
   const cell = wide ? height / 2 : width / 3
   const rows = wide ? 2 : height / width > 1.2 ? 2 : 1
-  if (wide) tiles(board, { x: 0, y: 0, width: 2 * cell, height }, 'main', ['paper', 'accent', 'soft'], columns, 11)
-  else tiles(board, { x: 0, y: 0, width, height: rows * cell }, 'main', ['paper', 'accent', 'soft'], columns, 8)
+  const place = wide ? { x: 0, y: 0, width: 2 * cell, height } : { x: 0, y: 0, width, height: rows * cell }
+  if (!board.picture(place, { name: pictureName(board) })) tiles(board, place, 'main', ['paper', 'accent', 'soft'], columns, wide ? 11 : 8)
   const start = wide ? { x: 2 * cell + margin, y: margin } : { x: margin, y: rows * cell + margin * 0.8 }
   const room = { width: width - margin - start.x, height: height - margin - start.y }
   const outer = board.column({ ...start, ...room }, { distribute: 'spaceBetween' })
@@ -287,7 +294,7 @@ export function blocks(board: Board): void {
 export function photo(board: Board): void {
   const { width, height, side, margin, body, inside, wide, words } = board
   board.ground('ink')
-  board.picture({ x: 0, y: 0, width, height }, { name: zh(board) ? '图片' : 'Picture' })
+  board.picture({ x: 0, y: 0, width, height }, { name: pictureName(board) })
   const room = wide ? inside.width * 0.58 : inside.width
   const low = factsHeight(board, room, body, 3) + (words.action ? body * 2.6 : 0) + body * 1.4
   // Dark enough for white letters from where the words begin, on any picture.
@@ -317,7 +324,7 @@ export function gallery(board: Board): void {
   const edge = margin * 0.6
   const view = wide ? { x: width * 0.52, y: edge, width: width * 0.48 - edge, height: height - 2 * edge } : { x: edge, y: edge, width: width - 2 * edge, height: height * (board.tall ? 0.54 : 0.48) }
   board.shape(view, 'soft', { radius: side * 0.03, name: zh(board) ? '图片底' : 'Picture ground' })
-  board.picture(view, { radius: side * 0.03, name: zh(board) ? '图片' : 'Picture' })
+  board.picture(view, { radius: side * 0.03, name: pictureName(board) })
   const start = wide ? { x: margin, y: margin } : { x: margin, y: view.y + view.height + margin * 0.6 }
   const room = { width: wide ? view.x - margin * 1.7 : inside.width, height: height - margin - start.y }
   const outer = board.column({ ...start, ...room }, { distribute: 'spaceBetween' })

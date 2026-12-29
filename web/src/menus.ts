@@ -7,7 +7,7 @@ import { ALIGNMENTS, ORDERS, type Alignment } from './view/actions'
 import { SHAPES, type Tool } from './view/view'
 
 type T = (key: string) => string
-export type OwnCommand = 'edit.copy' | 'edit.paste' | 'edit.selectAll' | `tool.${Tool}` | `arrange.${Alignment}` | 'arrange.distributeAcross' | 'arrange.distributeDown' | 'view.layers' | 'view.zoomToSelection' | 'view.zoomIn' | 'view.zoomOut' | 'view.zoomToFit'
+export type OwnCommand = 'edit.copy' | 'edit.paste' | 'edit.selectAll' | `tool.${Tool}` | `arrange.${Alignment}` | 'arrange.distributeAcross' | 'arrange.distributeDown' | 'view.layers' | 'view.more' | 'view.zoomToSelection' | 'view.zoomIn' | 'view.zoomOut' | 'view.zoomToFit'
 
 const [EDIT, INSERT, PAGE, ARRANGE, VIEW] = [['Edit'], ['Insert'], ['Page'], ['Arrange'], ['View']]
 const own = (path: readonly string[], label: string, name: OwnCommand, shortcut: string | null = null): MenuRow => ({ path, label, command: `kit:${name}`, shortcut })
@@ -54,6 +54,7 @@ export function menuRows(t: T): readonly MenuRow[] {
     own(alignPath, t('arrange.distributeAcross'), 'arrange.distributeAcross'),
     own(alignPath, t('arrange.distributeDown'), 'arrange.distributeDown'),
     own(VIEW, t('showLayers'), 'view.layers'),
+    own(VIEW, t('bar.more'), 'view.more'),
     line(VIEW),
     own(VIEW, t('zoomIn'), 'view.zoomIn', 'Cmd+='),
     own(VIEW, t('zoomOut'), 'view.zoomOut', 'Cmd+-'),

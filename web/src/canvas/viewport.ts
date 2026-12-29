@@ -6,6 +6,8 @@ import type { Edges, Place, Point } from './geometry'
 const GAP = 96
 /** The room around what is fitted, in pixels. */
 const AROUND = 48
+/** The most room beside a page that is larger than the view, in pixels. */
+const MOST_AROUND = 160
 const [LEAST, MOST] = [0.02, 16]
 
 /** The point of the table at the top left, the pixels a point has, and the size of the view in pixels. */
@@ -35,6 +37,35 @@ export function fitted(port: Port, [left, top, right, bottom]: Edges): Port {
   const [width, height] = [Math.max(1, right - left), Math.max(1, bottom - top)]
   const zoom = limited(Math.min(4, Math.max(1, port.width - 2 * AROUND) / width, Math.max(1, port.height - 2 * AROUND) / height))
   return { ...port, zoom, x: left + width / 2 - port.width / zoom / 2, y: top + height / 2 - port.height / zoom / 2 }
+}
+
+type Range = { least: number; most: number }
+
+/**
+ * How far the view goes: until the first or the last page is in its middle, or its edge is in sight when it is
+ * larger than the view. The pages can so not be scrolled out of sight.
+ */
+export function reachOf({ zoom, width, height }: Port, spots: readonly Spot[]): { x: Range; y: Range } {
+  const [first, last] = [spots[0], spots.at(-1)]
+  if (!first || !last || !width || !height) return { x: { least: -Infinity, most: Infinity }, y: { least: -Infinity, most: Infinity } }
+  const heights = spots.map(({ size }) => size.height)
+  const beside = (view: number, long: number) => {
+    // The larger a page is than the view, the more room is left at its edge, up to a quarter of the view.
+    const over = Math.max(0, long * zoom + 2 * AROUND - view)
+    return Math.max((AROUND + Math.min(over, Math.max(0, Math.min(view / 4, MOST_AROUND) - AROUND))) / zoom, (view / zoom - long) / 2)
+  }
+  const range = (view: number, long: number, before: number, after: number): Range => ({ least: -before, most: Math.max(-before, long + after - view / zoom) })
+  return {
+    x: range(width, last.x + last.size.width, beside(width, first.size.width), beside(width, last.size.width)),
+    // Pages of other heights have their tops in line: the lowest of them can be in the middle too.
+    y: range(height, Math.max(...heights), beside(height, Math.min(...heights)), beside(height, Math.max(...heights))),
+  }
+}
+
+/** The view, moved back to where the pages are. */
+export function kept(port: Port, spots: readonly Spot[]): Port {
+  const { x, y } = reachOf(port, spots)
+  return { ...port, x: Math.min(x.most, Math.max(x.least, port.x)), y: Math.min(y.most, Math.max(y.least, port.y)) }
 }
 
 export const areaOf = ({ x, size }: Spot): Edges => [x, 0, x + size.width, size.height]

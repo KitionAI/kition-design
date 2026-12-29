@@ -51,6 +51,18 @@ export function sound(colors: Colors): Colors {
   return { ...colors, ink, main }
 }
 
+/** `colors` for a design that has `before`: what was read there is read with them too, so nothing has to be arranged again. */
+export function wearing(colors: Colors, before: Colors): Colors {
+  const now = { ...sound(colors) }
+  const reads = (one: Paint, other: Paint) => contrast(before[one], before[other]) >= 4.5
+  for (const paint of ['main', 'accent', 'soft'] as const) {
+    if (paint !== 'soft' && reads(paint, 'paper')) now[paint] = readable(now[paint], now.paper, 4.5)
+    const over = contrast(before.paper, before[paint]) >= contrast(before.ink, before[paint]) ? 'paper' : 'ink'
+    if (contrast(now[paint], now[over]) < 4.5) now[paint] = readable(now[paint], now[over], 4.5)
+  }
+  return now
+}
+
 /** A look with colors of its own, from a model's answer; `null` when they are no colors. */
 export function lookWith(base: Look, told: unknown): Look | null {
   if (typeof told !== 'object' || told === null) return null

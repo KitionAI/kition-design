@@ -1,9 +1,10 @@
 import type { Catalog } from '@kition/base/editor'
+import { MAKE } from './strings/make'
 import { PANELS } from './strings/panels'
 import { SHELL } from './strings/shell'
 import type { Words } from './strings/words'
 
-const PARTS: readonly Words[] = [SHELL, PANELS]
+const PARTS: readonly Words[] = [SHELL, PANELS, MAKE]
 const all = (language: 'en' | 'zh') => Object.assign({}, ...PARTS.map((part) => part[language])) as Catalog
 
 /** The editor's own strings (`en-US` is required; others fall back to it). */

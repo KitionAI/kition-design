@@ -1,8 +1,11 @@
 /** What every part of the editor works with: the open design, its pages as drawn, and what is chosen. */
 import { createContext, useContext, useEffect, useMemo, useRef, type ReactNode } from 'react'
-import type { KitEngine, Phrases, Strings } from '@kition/base/editor'
+import type { HostConnection, KitEngine, Phrases, Strings } from '@kition/base/editor'
 import type { Design } from './design/model'
 import type { PageViews } from './design/pages'
+import type { Drafts } from './make/drafts'
+import type { Making } from './make/session'
+import type { PictureAssets } from './pictures/assets'
 import type { Pictures } from './pictures/pictures'
 import type { Answer, Live } from './view/live'
 import { useStore, type Store } from './view/store'
@@ -17,6 +20,13 @@ export type OpenDesign = {
   change: number
   views: PageViews
   pictures: Pictures
+  /** The host's keeping of pictures; `null` until the design is open. */
+  assets: PictureAssets | null
+  host: HostConnection
+  /** Draws designs that are not made yet. */
+  drafts: Drafts
+  /** What the person asked the model for, and what came of it. */
+  making: Store<Making>
   view: Store<View>
   /** Runs a command as one step to undo. Its answer; `null` when it was refused, which the person is told. */
   run: (command: string, params: Record<string, unknown>) => Promise<Answer | null>
@@ -30,6 +40,8 @@ export type OpenDesign = {
   /** Whether the design may have more pages: an SVG has one. */
   morePages: boolean
   t: Strings
+  /** The language new words and names are in. */
+  language: 'en' | 'zh'
   /** The engine's own names in the person's language. */
   phrase: Phrases
 }

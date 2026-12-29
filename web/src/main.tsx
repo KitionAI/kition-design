@@ -6,17 +6,18 @@ import { App } from './App'
 import { menuRows } from './menus'
 import { CATALOGS, phrasesFor } from './strings'
 import { railTools } from './tools'
+import { SIDES } from './view/view'
 import manifest from '../../kit.json'
 
 const english = createKitStrings(CATALOGS, 'en-US')
 /** The parts of the panels, by the strings that name them. */
-const PANELS = { page: 'panel.page', place: 'panel.place', text: 'panel.text', picture: 'panel.picture', code: 'panel.code', layout: 'panel.layout', look: 'panel.look', colors: 'brand.colors', styles: 'brand.styles' }
+const PANELS = { page: 'panel.page', place: 'panel.place', text: 'panel.text', picture: 'panel.picture', code: 'panel.code', layout: 'panel.layout', look: 'panel.look', colors: 'brand.colors', styles: 'brand.styles', arrangement: 'style.arrange', palette: 'style.colors', shapes: 'things.shapes', marks: 'things.marks', others: 'things.others' }
 
 /** Every element this editor draws besides engine commands (Kit UI protocol section 9). */
 const KIT_UI = defineKitUi({
   menus: menuRows(english),
   tools: railTools(english).map(({ id, label }) => ({ id: `tool:${id}`, label })),
-  panels: Object.entries(PANELS).map(([panel, label]) => ({ id: `panel:${panel}`, label })),
+  panels: [...Object.entries(PANELS), ...SIDES.map((side) => [`side-${side}`, `side.${side}`] as const)].map(([panel, label]) => ({ id: `panel:${panel}`, label })),
   tabs: [],
   groups: [],
   controls: [],

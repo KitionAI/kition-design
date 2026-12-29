@@ -394,6 +394,9 @@ pub fn move_layer(edit: &mut Edit<'_, '_>, given: Params<'_>) -> Result<Value> {
     }
     let places: Vec<Option<(Point, f64)>> = moved.iter().map(|id| place_in(edit, id, &to)).collect();
     for id in &moved {
+        keep_size(edit, id, &to)?;
+    }
+    for id in &moved {
         edit.unlist(id)?;
     }
     let count = edit.tx.list_items(&to, "layers")?.len();
@@ -406,6 +409,25 @@ pub fn move_layer(edit: &mut Edit<'_, '_>, given: Params<'_>) -> Result<Value> {
         }
     }
     Ok(json!({}))
+}
+
+/// A layer that fills the row or the column it leaves has its size there as its own, unless `to` lays it out too.
+pub(crate) fn keep_size(edit: &mut Edit<'_, '_>, id: &ObjectId, to: &ObjectId) -> Result<()> {
+    if edit.model.layer(to).is_some_and(|(_, holder)| holder.layout.is_some()) {
+        return Ok(());
+    }
+    let Some((page, layer)) = edit.model.layer(id).filter(|(_, layer)| layer.sizing.contains(&Sizing::Fill)) else {
+        return Ok(());
+    };
+    let Some((at, _)) = placed(page, id) else { return Ok(()) };
+    let [width, height] = layer.sizing;
+    let side = |held: Sizing, there: f64, own: f64| if held == Sizing::Fill { there } else { own };
+    let own = |held: Sizing| way(if held == Sizing::Fill { Sizing::Fixed } else { held });
+    let size = json!({ "width": side(width, at.size.width, layer.size.width), "height": side(height, at.size.height, layer.size.height) });
+    let sizing = json!({ "horizontal": own(width), "vertical": own(height) });
+    edit.put(id, "size", size)?;
+    edit.put(id, "sizing", sizing)?;
+    Ok(())
 }
 
 /// Where a layer has to lie in `to`, and how it is turned there, to stay where it is on the page; none when it is

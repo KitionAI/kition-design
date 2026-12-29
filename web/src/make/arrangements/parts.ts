@@ -69,13 +69,17 @@ export function tiles(board: Board, place: Rect, ground: Paint, paints: readonly
     return state % most
   }
   let before = -1
+  const figures: (() => void)[] = []
   for (let at = 0; at < across * down; at += 1) {
     const [x, y] = [(at % across) * cell, Math.floor(at / across) * cell]
     let paint = next(paints.length)
     if (paint === before) paint = (paint + 1) % paints.length
     before = paint
-    const back = paints[(paint + 1 + next(Math.max(1, paints.length - 1))) % paints.length]
-    if (back && back !== paints[paint] && next(3) > 0) board.shape({ x, y, width: cell, height: cell }, back, { in: holder })
-    board.shape({ x, y, width: cell, height: cell }, paints[paint] ?? 'main', { in: holder, d: TILES[next(TILES.length)] ?? 'M0 0H100V100H0Z' })
+    const [back, front] = [paints[(paint + 1 + next(Math.max(1, paints.length - 1))) % paints.length], paints[paint] ?? 'main']
+    if (back && back !== front && next(3) > 0) board.shape({ x, y, width: cell + 1, height: cell + 1 }, back, { in: holder })
+    const d = TILES[next(TILES.length)] ?? 'M0 0H100V100H0Z'
+    // Each reaches a little over its edge: seen small, no line shows between two of one color.
+    figures.push(() => board.shape({ x, y, width: cell + 1, height: cell + 1 }, front, { in: holder, d }))
   }
+  for (const draw of figures) draw()
 }

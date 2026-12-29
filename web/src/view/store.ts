@@ -7,15 +7,16 @@ export type Store<T> = {
   subscribe: (listener: () => void) => () => void
 }
 
-export function createStore<T extends object>(initial: T): Store<T> {
+/** `kept` may put a value right before it is taken. */
+export function createStore<T extends object>(initial: T, kept: (value: T) => T = (value) => value): Store<T> {
   let value = initial
   const listeners = new Set<() => void>()
   return {
     get: () => value,
     set: (change) => {
-      const next = typeof change === 'function' ? change(value) : change
+      const next = kept({ ...value, ...(typeof change === 'function' ? change(value) : change) })
       if ((Object.keys(next) as (keyof T)[]).every((key) => Object.is(next[key], value[key]))) return
-      value = { ...value, ...next }
+      value = next
       for (const listener of [...listeners]) listener()
     },
     subscribe: (listener) => {

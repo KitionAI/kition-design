@@ -11,6 +11,8 @@ export function exportOptions(t: Strings, view: Store<View>, design: () => Desig
   return {
     scopes: [
       { id: 'page', label: t('export.page'), params: () => ({ pages: String(at() + 1) }) },
+      // A logo is put on other things: the page's own color stays behind.
+      { id: 'cutout', label: t('export.cutout'), formats: ['png', 'svg'], params: () => ({ pages: String(at() + 1), background: 'transparent' }) },
       { id: 'all', label: t('export.all'), params: () => ({ pages: `1-${Math.max(1, pages().length)}` }) },
       { id: 'selection', label: t('export.selection'), disabled: !chosen, params: () => ({ ids: [...view.get().selected] }) },
     ],

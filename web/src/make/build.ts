@@ -17,12 +17,14 @@ export type Place = {
   paints: Readonly<Record<Paint, string>> | null
   /** The design has other pages with these colors: they stay as they are. */
   keepColors?: boolean
-  /** Layers that go first. */
+  /** Layers and pages that go first. */
   replaces?: readonly string[]
+  /** How many steps are run before these. */
+  before?: number
 }
 
 /** The commands that put `plan` on a page, as one step to undo. */
-export function stepsFor(plan: Plan, { page, size, language, paints, keepColors = false, replaces = [] }: Place): Step[] {
+export function stepsFor(plan: Plan, { page, size, language, paints, keepColors = false, replaces = [], before = 0 }: Place): Step[] {
   const arrangement = arrangementOf(plan.arrangement)
   if (!arrangement) return []
   const steps: Step[] = replaces.length ? [{ command: 'edit.delete', params: { ids: replaces } }] : []
@@ -34,11 +36,11 @@ export function stepsFor(plan: Plan, { page, size, language, paints, keepColors 
       swatches[paint] = there
       if (!keepColors) steps.push({ command: 'swatch.set', params: { id: there, color } })
     } else {
-      swatches[paint] = `$${steps.length}`
+      swatches[paint] = `$${before + steps.length}`
       steps.push({ command: 'swatch.add', params: { name: PAINT_NAMES[language][paint], color } })
     }
   }
-  const board = new Board({ page, size, look: plan.look, words: plan.words, swatches, language, picture: plan.picture, after: steps.length })
+  const board = new Board({ page, size, look: plan.look, words: plan.words, swatches, language, picture: plan.picture, after: before + steps.length })
   arrangement.draw(board, plan.mark)
   return [...steps, ...board.steps]
 }

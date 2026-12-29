@@ -6,11 +6,12 @@ mod common;
 use std::sync::Arc;
 
 use common::*;
+use kition_design_kdesign as kdesign;
 use kition_design_kdm::file::{Assets, open_file, save_package};
 use kition_design_kdm::{DesignModel, KIT, schema, schema_json, types};
 use kition_kit::kdm::ActorId;
 use kition_kit::kdm::asset::sha256_hex;
-use serde_json::json;
+use serde_json::{Value, json};
 
 fn carrying(files: &[&[u8]]) -> Assets {
     files.iter().map(|file| (sha256_hex(file), Arc::new(file.to_vec()))).collect()
@@ -49,6 +50,21 @@ fn a_file_carries_its_pictures_and_no_others() {
     let saved = save_package(&state, None, &carrying(&[b"picture", b"other"])).unwrap();
     let opened = open_file(&saved.bytes, ActorId::random()).unwrap();
     assert_eq!(opened.assets, carrying(&[b"picture"]));
+}
+
+/// Kition Mockup had this kit's name, and its files their name and kit id.
+#[test]
+fn a_file_of_the_kit_that_had_this_name_is_refused() {
+    let mut parts = kdesign::read(&save_package(&design(), None, &Assets::new()).unwrap().bytes).unwrap();
+    let mut content: Value = serde_json::from_slice(&parts.content).unwrap();
+    let page = "01a2815b-1e04-7492-81ee-18b8ec8c9833";
+    content["objects"] = json!({
+        page: { "$type": "Node", "name": "Page 1", "key": "page:1", "kind": { "kind": "page" } },
+        "design": { "$type": "Design", "nodes": [[0, page]], "settings": { "name": "Dashboard" } },
+    });
+    parts.content = serde_json::to_vec(&content).unwrap();
+    let said = open_file(&kdesign::write(&parts).unwrap(), ActorId::random()).err().unwrap().to_string();
+    assert!(said.starts_with("not-design") && said.contains("Kition Mockup"), "{said}");
 }
 
 #[test]

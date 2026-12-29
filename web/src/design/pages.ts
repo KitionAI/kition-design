@@ -17,9 +17,11 @@ export type PageView = {
   layers: ReadonlyMap<string, Art>
   /** Where each layer lies on the page, those in frames and groups too. */
   frames: Readonly<Record<string, Place>>
+  /** The rows and columns of which nothing is seen but the layers in them. */
+  plain: ReadonlySet<string>
 }
 
-type Told = { size: Size; background: string; order: string[]; layers: Record<string, Art>; frames: Record<string, Place> }
+type Told = { size: Size; background: string; order: string[]; layers: Record<string, Art>; frames: Record<string, Place>; plain: string[] }
 
 export class PageViews {
   private readonly held = new Map<string, { view: PageView | null; revision: number }>()
@@ -78,7 +80,7 @@ export class PageViews {
         const art = told.layers[id] ?? before?.layers.get(id)
         if (art) layers.set(id, art)
       }
-      return { size: told.size, background: told.background, order: told.order, layers, frames: told.frames }
+      return { size: told.size, background: told.background, order: told.order, layers, frames: told.frames, plain: new Set(told.plain) }
     } catch {
       // The page is gone by now, or the document is closed.
       return null

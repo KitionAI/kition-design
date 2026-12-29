@@ -1,6 +1,7 @@
 /** The canvas: the pages beside each other as the engine draws them, and what the hand does there. */
 import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type PointerEvent, type ReactNode, type RefObject } from 'react'
 import { ContextMenu, isMac, type KitCanvasHandle } from '@kition/base/editor'
+import { Scrollbar } from '@kition/tessera/ui'
 import { sizeName } from '../design/model'
 import type { PictureAssets } from '../pictures/assets'
 import { typeOf } from '../pictures/pictures'
@@ -8,15 +9,17 @@ import { activePage, addFiles, readFiles, replacePicture } from '../view/add'
 import { choose } from '../view/view'
 import { createStore, useStore, type Store } from '../view/store'
 import { useDesign, useView } from '../openDesign'
-import { edgesOf, type Point } from './geometry'
+import { edgesOf, type Edges, type Point } from './geometry'
 import { Marks, NOTHING_SHOWN, type Shown } from './Marks'
 import { PageArt } from './PageArt'
 import { TextEditing, type TextHand } from './TextEditing'
 import { useGestures, type Keys } from './useGestures'
-import { areaOf, fitted, spotsOf, toView, zoomed, type Port } from './viewport'
+import { areaOf, fitted, kept, reachOf, spotsOf, toView, zoomed, type Port, type Spot } from './viewport'
 
 const keysOf = (event: { shiftKey: boolean; altKey: boolean; metaKey: boolean; ctrlKey: boolean }): Keys => ({ shift: event.shiftKey, alt: event.altKey, main: isMac() ? event.metaKey : event.ctrlKey })
 const holdsFiles = (data: DataTransfer | null): boolean => [...(data?.types ?? [])].includes('Files')
+/** How much of a page has to be in sight for it to stay where it is when it is chosen. */
+const ENOUGH = 0.8
 /** Whether what has the keyboard writes with it. */
 const writes = (target: EventTarget | null): boolean => target instanceof HTMLElement && target.closest('input, textarea, select, [contenteditable="true"]') !== null
 
@@ -30,11 +33,11 @@ export function Stage({ canvas, assets, onZoom, menu }: { canvas: RefObject<KitC
   latest.current = openDesign
   const root = useRef<HTMLDivElement>(null)
   const text = useRef<TextHand | null>(null)
-  const port = useMemo<Store<Port>>(() => createStore<Port>({ x: 0, y: 0, zoom: 1, width: 0, height: 0 }), [])
-  const shown = useMemo<Store<Shown>>(() => createStore<Shown>(NOTHING_SHOWN), [])
   const spots = useMemo(() => spotsOf(design.pages), [design.pages])
   const spotsNow = useRef(spots)
   spotsNow.current = spots
+  const port = useMemo<Store<Port>>(() => createStore<Port>({ x: 0, y: 0, zoom: 1, width: 0, height: 0 }, (value) => kept(value, spotsNow.current)), [])
+  const shown = useMemo<Store<Shown>>(() => createStore<Shown>(NOTHING_SHOWN), [])
   const allSpots = useCallback(() => spotsNow.current, [])
   const gestures = useGestures(openDesign, { port, shown, spots: allSpots, text })
   const [spaced, setSpaced] = useState(false)
@@ -53,10 +56,19 @@ export function Stage({ canvas, assets, onZoom, menu }: { canvas: RefObject<KitC
     return { x: event.clientX - (box?.left ?? 0), y: event.clientY - (box?.top ?? 0) }
   }
 
+  /** The view as the last fitting left it: while it is still so, the page is fitted again when the room changes. */
+  const fittedTo = useRef<Port | null>(null)
+  const show = useCallback(
+    (area: Edges) => {
+      port.set((value) => fitted(value, area))
+      fittedTo.current = port.get()
+    },
+    [port],
+  )
   const fit = useCallback(() => {
     const spot = spotsNow.current.find(({ id }) => id === view.get().page) ?? spotsNow.current[0]
-    if (spot) port.set((value) => fitted(value, areaOf(spot)))
-  }, [port, view])
+    if (spot) show(areaOf(spot))
+  }, [show, view])
 
   // The view's size, and the first page fitted once both are known.
   const placedOnce = useRef(false)
@@ -67,8 +79,10 @@ export function Stage({ canvas, assets, onZoom, menu }: { canvas: RefObject<KitC
     const measure = () => {
       const { width, height } = element.getBoundingClientRect()
       if (!width || !height) return
+      const [before, last] = [port.get(), fittedTo.current]
+      const stays = last !== null && before.x === last.x && before.y === last.y && before.zoom === last.zoom
       port.set({ width, height })
-      if (!placedOnce.current && spotsNow.current.length) {
+      if ((!placedOnce.current || (stays && (before.width !== width || before.height !== height))) && spotsNow.current.length) {
         placedOnce.current = true
         fit()
       }
@@ -79,6 +93,9 @@ export function Stage({ canvas, assets, onZoom, menu }: { canvas: RefObject<KitC
     return () => observer.disconnect()
   }, [fit, known, port])
 
+  // With fewer or smaller pages the view may be beside them.
+  useEffect(() => port.set({}), [port, spots])
+
   // A page that is chosen elsewhere, or is new, comes into view.
   const cameTo = useRef<string | null>(null)
   useEffect(() => {
@@ -87,9 +104,12 @@ export function Stage({ canvas, assets, onZoom, menu }: { canvas: RefObject<KitC
     if (!spot || !width || !placedOnce.current || cameTo.current === page) return
     cameTo.current = page
     const [left, top, right, bottom] = areaOf(spot)
-    const seen = left < x + width / zoom && right > x && top < y + height / zoom && bottom > y
-    if (!seen) port.set((value) => fitted(value, areaOf(spot)))
-  }, [page, port, spots])
+    const across = Math.min(right, x + width / zoom) - Math.max(left, x)
+    const down = Math.min(bottom, y + height / zoom) - Math.max(top, y)
+    const seen = across > 0 && down > 0 ? (across * down) / ((right - left) * (bottom - top)) : 0
+    // One that was pressed stays under the hand.
+    if (seen < (gestures.dragging() ? Number.MIN_VALUE : ENOUGH)) show(areaOf(spot))
+  }, [gestures, page, port, show, spots])
 
   useEffect(() => onZoom(now.zoom), [now.zoom, onZoom])
 
@@ -181,7 +201,7 @@ export function Stage({ canvas, assets, onZoom, menu }: { canvas: RefObject<KitC
 
   const panning = spaced || tool === 'hand'
   return (
-    <>
+    <div className="design-table">
       <div
         ref={root}
         className="design-stage"
@@ -260,13 +280,37 @@ export function Stage({ canvas, assets, onZoom, menu }: { canvas: RefObject<KitC
           </>
         ) : null}
       </div>
+      <Bars port={port} spots={spots} />
       {asked ? (
         <ContextMenu at={asked} onClose={() => setAsked(null)} label={t('canvas')} testId="design-canvas-menu">
           {menu()}
         </ContextMenu>
       ) : null}
-    </>
+    </div>
   )
+}
+
+/** The scrollbars, each while there is more than the view shows. */
+function Bars({ port, spots }: { port: Store<Port>; spots: readonly Spot[] }) {
+  const { t } = useDesign()
+  const now = useStore(port, (value) => value)
+  const reach = reachOf(now, spots)
+  const bars = (['x', 'y'] as const).filter((axis) => (reach[axis].most - reach[axis].least) * now.zoom > 1)
+  return bars.length && now.width ? (
+    <div className="design-scrollbars" data-both={bars.length > 1 || undefined}>
+      {bars.map((axis) => (
+        <Scrollbar
+          key={axis}
+          label={t(axis === 'x' ? 'canvas.scrollAcross' : 'canvas.scrollDown')}
+          orientation={axis === 'x' ? 'horizontal' : 'vertical'}
+          value={(now[axis] - reach[axis].least) * now.zoom}
+          max={(reach[axis].most - reach[axis].least) * now.zoom}
+          page={axis === 'x' ? now.width : now.height}
+          onChange={(value) => port.set({ [axis]: reach[axis].least + value / now.zoom })}
+        />
+      ))}
+    </div>
+  ) : null
 }
 
 /** The part of the table the chosen layers lie in, for the canvas to show. */

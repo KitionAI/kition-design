@@ -47,7 +47,7 @@
   ],
   "capabilities": ["kdm"],
   "extras": {
-    "pageView": { "params": ["page: string", "known: string"], "returns": "string", "description": "A page for the editor to show, as JSON: {size, background, order, layers, frames}. layers has the SVG of each layer whose print is not the one in known ({id: print} as JSON), frames where every layer lies: a matrix, a width and a height." },
+    "pageView": { "params": ["page: string", "known: string"], "returns": "string", "description": "A page for the editor to show, as JSON: {size, background, order, layers, frames, plain}. layers has the SVG of each layer whose print is not the one in known ({id: print} as JSON), frames where every layer lies: a matrix, a width and a height, plain the rows and columns of which nothing is seen but the layers in them." },
     "textLines": { "params": ["id: string"], "returns": "string", "description": "Where the letters of a text lie in its box, for a caret: {top, lines: [{start, end, left, top, width, height, stops}]} as JSON." },
     "heldAssets": { "params": [], "returns": "string", "description": "The files of the design's pictures that the engine holds, for the host to keep: [{ref, mime, name?}] as JSON." },
     "assetBytes": { "params": ["ref: string"], "returns": "Uint8Array", "description": "The bytes of a picture's file; empty when the engine does not hold it." },

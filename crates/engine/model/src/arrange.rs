@@ -6,7 +6,7 @@ use kition_kit::kdm::ObjectId;
 use serde_json::{Value, json};
 
 use crate::Edit;
-use crate::layers::local;
+use crate::layers::{keep_size, local};
 use crate::params::{Params, Result, invalid, missing, typed};
 
 pub const HORIZONTAL: [&str; 3] = ["left", "center", "right"];
@@ -85,6 +85,7 @@ pub fn ungroup(edit: &mut Edit<'_, '_>, given: Params<'_>) -> Result<Value> {
         let at = edit.tx.list_items(&holder, "layers")?.iter().position(|item| item == id).unwrap_or(0);
         edit.unlist(id)?;
         for (step, inner) in layer.layers.iter().enumerate() {
+            keep_size(edit, &inner.id, &holder)?;
             edit.tx.list_remove(id, "layers", 0)?;
             edit.tx.list_insert(&holder, "layers", at + step, &inner.id)?;
             if let Some((size, spot)) = spot_of(&inner.id) {

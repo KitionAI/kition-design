@@ -1,9 +1,9 @@
 /** What is done with the chosen layers from a menu, a key or a button. */
 import { toast } from '@kition/base/editor'
 import type { Point } from '../canvas/geometry'
-import { movedBy, take, type Taken } from '../canvas/gestures'
+import { freed, movedBy, take, type Taken } from '../canvas/gestures'
 import { besides, laidOutBy, outermost, type Layer } from '../design/model'
-import { together, type OpenDesign } from '../openDesign'
+import { together, type OpenDesign, type Step } from '../openDesign'
 import { activePage, addWords } from './add'
 import type { Live } from './live'
 import { choose } from './view'
@@ -98,7 +98,7 @@ export function chooseNext(openDesign: OpenDesign, by: 1 | -1): boolean {
 }
 
 /** Arrow keys one after another are one step to undo. */
-let nudging: { live: Live; taken: readonly Taken[]; key: string; by: Point; timer: number } | null = null
+let nudging: { live: Live; apart: readonly Step[]; taken: readonly Taken[]; key: string; by: Point; timer: number } | null = null
 const NUDGES_END = 800
 
 export function endNudge(): void {
@@ -110,7 +110,12 @@ export function nudge(openDesign: OpenDesign, by: Point): boolean {
   const layers = free(openDesign)
   const [first] = layers
   if (!first) return false
-  const holder = laidOutBy(openDesign.design, first)
+  const key = idsOf(layers).join(' ')
+  const drawn = openDesign.views.get(first.page)
+  if (!drawn) return true
+  // While the arrows go on, what moves is as it was before the first of them.
+  const { steps: apart, taken } = nudging?.key === key ? { steps: nudging.apart, taken: nudging.taken } : freed(openDesign.design, drawn, take(openDesign.design, drawn, idsOf(layers)))
+  const holder = taken.every(({ laidOut }) => laidOut) ? laidOutBy(openDesign.design, first) : null
   if (holder) {
     // In a row or a column an arrow changes the place among the others.
     const step = holder.direction === 'vertical' ? Math.sign(by.y) : Math.sign(by.x)
@@ -119,19 +124,16 @@ export function nudge(openDesign: OpenDesign, by: Point): boolean {
     if (layers.length === 1 && step && index >= 0 && index < beside.length) void openDesign.run('layer.move', { ids: [first.id], index })
     return true
   }
-  const key = idsOf(layers).join(' ')
   if (nudging?.key !== key) {
     endNudge()
-    const view = openDesign.views.get(first.page)
-    if (!view) return true
-    nudging = { live: openDesign.live(), taken: take(openDesign.design, view, idsOf(layers)), key, by: { x: 0, y: 0 }, timer: 0 }
+    nudging = { live: openDesign.live(), apart, taken, key, by: { x: 0, y: 0 }, timer: 0 }
   }
   window.clearTimeout(nudging.timer)
   nudging.by = { x: nudging.by.x + by.x, y: nudging.by.y + by.y }
   nudging.timer = window.setTimeout(endNudge, NUDGES_END)
   const steps = movedBy(nudging.taken, nudging.by)
   if (steps.length) {
-    const { command, params } = together(steps)
+    const { command, params } = together([...nudging.apart, ...steps])
     nudging.live.put(command, params)
   }
   return true

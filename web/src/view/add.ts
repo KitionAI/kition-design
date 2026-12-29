@@ -1,10 +1,14 @@
 /** New layers: a text, a shape, a frame, a QR code, a picture or a drawing, put on the page that is worked on; and pages of other files. */
 import { base64, toast } from '@kition/base/editor'
-import { boxIn, tidy, type Edges, type Point } from '../canvas/geometry'
+import { boxIn, edgesOf, tidy, type Edges, type Point } from '../canvas/geometry'
 import { pageOf, type Box, type Page } from '../design/model'
 import { typeOf } from '../pictures/pictures'
 import type { PictureAssets } from '../pictures/assets'
 import type { Step, OpenDesign } from '../openDesign'
+import { outline } from '../make/outline'
+import type { Mark } from '../make/marks'
+import { displayFor, LOOKS, paintsOf, textFor, type Look, type Paint } from '../make/looks'
+import { ROLE_NAMES } from '../make/words'
 import type { Answer } from './live'
 import { choose, type Tool } from './view'
 
@@ -16,6 +20,36 @@ const boxOf = ([left, top, right, bottom]: Edges): Box => ({ x: tidy(left), y: t
 const middle = ({ size }: Page): Point => ({ x: size.width / 2, y: size.height / 2 })
 const shortSide = ({ size }: Page): number => Math.min(size.width, size.height)
 
+/**
+ * Where something new of this size lies on the least of what is there, words before all else, and nearest to the
+ * middle of the page: what is added is seen, and covers nothing.
+ */
+function roomFor({ design, views }: OpenDesign, page: Page, width: number, height: number): Point {
+  const { size } = page
+  const drawn = views.get(page.id)
+  const there = [...design.layers.values()].flatMap(({ id, kind, page: of, hidden }) => {
+    const place = drawn?.frames[id]
+    if (of !== page.id || hidden || !place || kind === 'group' || (kind === 'frame' && drawn.plain.has(id))) return []
+    const [left, top, right, bottom] = edgesOf(place)
+    // What fills most of the page is its background.
+    return (right - left) * (bottom - top) > size.width * size.height * 0.6 ? [] : [{ left, top, right, bottom, weight: kind === 'text' ? 8 : 1 }]
+  })
+  const [margin, center] = [Math.min(size.width, size.height) * 0.06, middle(page)]
+  const steps = (long: number, side: number) => {
+    const free = Math.max(0, long - side - 2 * margin)
+    return Array.from({ length: 13 }, (_, at) => (free ? margin + (free * at) / 12 : (long - side) / 2) + side / 2)
+  }
+  let best = { cost: Infinity, at: center }
+  for (const x of steps(size.width, width)) {
+    for (const y of steps(size.height, height)) {
+      const covered = there.reduce((sum, { left, top, right, bottom, weight }) => sum + weight * Math.max(0, Math.min(right, x + width / 2) - Math.max(left, x - width / 2)) * Math.max(0, Math.min(bottom, y + height / 2) - Math.max(top, y - height / 2)), 0)
+      const cost = covered / (width * height) + Math.hypot(x - center.x, y - center.y) / Math.hypot(size.width, size.height) / 4
+      if (cost < best.cost - 1e-6) best = { cost, at: { x, y } }
+    }
+  }
+  return best.at
+}
+
 async function put(openDesign: OpenDesign, command: string, params: Record<string, unknown>): Promise<string | null> {
   const answer = await openDesign.run(command, params)
   const id = typeof answer?.id === 'string' ? answer.id : null
@@ -26,25 +60,26 @@ async function put(openDesign: OpenDesign, command: string, params: Record<strin
 const brandFill = ({ design }: OpenDesign) => (design.swatches[0] ? { fillSwatch: design.swatches[0].id } : { fill: { color: { rgb: SHAPE } } })
 
 /** Adds what `tool` makes from one point of the page to another; at its usual size when the hand did not move. */
-export async function drawNew(openDesign: OpenDesign, tool: Tool, page: Page, from: Point, box: Edges | null, to: Point): Promise<void> {
+export async function drawNew(openDesign: OpenDesign, tool: Tool, page: Page, from: Point, box: Edges | null, to: Point, name?: string): Promise<void> {
   const { view } = openDesign
   view.set({ tool: 'select' })
   const side = Math.round(shortSide(page) / 4)
   const usual: Edges = box ?? [from.x - side / 2, from.y - side / 2, from.x + side / 2, from.y + side / 2]
   const parent = page.id
+  const called = name ? { name } : {}
   if (tool === 'text') return newText(openDesign, page, { x: box ? box[0] : from.x, y: box ? box[1] : from.y, ...(box ? { width: box[2] - box[0] } : {}) })
   if (tool === 'frame') {
-    await put(openDesign, 'frame.add', { parent, frame: boxOf(usual), fill: { color: { rgb: '#FFFFFF' } }, clip: true })
+    await put(openDesign, 'frame.add', { parent, ...called, frame: boxOf(usual), fill: { color: { rgb: '#FFFFFF' } }, clip: true })
   } else if (tool === 'code') {
     const { x, y, width, height } = boxOf(usual)
-    await put(openDesign, 'code.add', { parent, text: 'https://', frame: { x, y, width: Math.max(1, Math.min(width, height)) } })
+    await put(openDesign, 'code.add', { parent, ...called, text: 'https://', frame: { x, y, width: Math.max(1, Math.min(width, height)) } })
   } else if (tool === 'shape.line') {
     const [start, end] = box ? [from, to] : [{ x: from.x - side, y: from.y }, { x: from.x + side, y: from.y }]
     const [dx, dy] = [end.x - start.x, end.y - start.y]
     const placed = boxIn(null, { x: (start.x + end.x) / 2, y: (start.y + end.y) / 2 }, { width: Math.max(1, Math.hypot(dx, dy)), height: 0 }, (Math.atan2(dy, dx) * 180) / Math.PI)
-    await put(openDesign, 'shape.add', { parent, ...placed, geometry: { preset: 'line' }, stroke: { color: { rgb: LINE }, width: Math.max(1, Math.round(shortSide(page) / 270)) } })
+    await put(openDesign, 'shape.add', { parent, ...called, ...placed, geometry: { preset: 'line' }, stroke: { color: { rgb: LINE }, width: Math.max(1, Math.round(shortSide(page) / 270)) } })
   } else if (tool.startsWith('shape.')) {
-    await put(openDesign, 'shape.add', { parent, frame: boxOf(usual), geometry: { preset: tool.slice('shape.'.length) }, ...brandFill(openDesign) })
+    await put(openDesign, 'shape.add', { parent, ...called, frame: boxOf(usual), geometry: { preset: tool.slice('shape.'.length) }, ...brandFill(openDesign) })
   }
 }
 
@@ -55,6 +90,64 @@ async function newText(openDesign: OpenDesign, page: Page, frame: Partial<Box>):
   const y = tidy((frame.y ?? 0) - (frame.width === undefined ? fontSize * 0.65 : 0))
   const id = await put(openDesign, 'text.add', { parent: page.id, text: '', fontSize, frame: { ...frame, x: tidy(frame.x ?? 0), y, ...(frame.width === undefined ? {} : { width: tidy(Math.max(fontSize, frame.width)) }) } })
   if (id) openDesign.view.set({ editing: id, range: [0, 0] })
+}
+
+export type Sample = 'title' | 'subtitle' | 'body'
+/** How many times the letters of each go in the shorter side of a page. */
+const SAMPLE_SHARE: Readonly<Record<Sample, number>> = { title: 9, subtitle: 20, body: 30 }
+
+/** The look whose colors the design has, for the letters that go with them. */
+const lookOfDesign = ({ design }: OpenDesign): Look => LOOKS.find(({ colors }) => design.swatches.some(({ id, color }) => id === paintsOf(design)?.main && color.rgb.toUpperCase() === colors.main)) ?? LOOKS[0]!
+
+/** Adds words in the middle of the page in the letters of its look, all of them chosen, to be written over. */
+export async function addSample(openDesign: OpenDesign, sample: Sample, text: string): Promise<void> {
+  const page = activePage(openDesign)
+  if (!page) return
+  const { design, language, view } = openDesign
+  const [paints, look] = [paintsOf(design), lookOfDesign(openDesign)]
+  const width = tidy(page.size.width * 0.8)
+  const fontSize = Math.max(8, Math.round(shortSide(page) / SAMPLE_SHARE[sample]))
+  // Below what is there already of its kind, rather than on it.
+  const beside = page.layers.filter(({ kind, frame }) => kind === 'text' && Math.abs(frame.x + frame.width / 2 - page.size.width / 2) < 2).map(({ frame }) => frame.y + frame.height)
+  const top = Math.min(page.size.height - fontSize * 2, Math.max(page.size.height * (sample === 'title' ? 0.3 : 0.45), ...beside.map((low) => low + fontSize * 0.4)))
+  const id = await put(openDesign, 'text.add', {
+    parent: page.id,
+    name: ROLE_NAMES[language][sample === 'body' ? 'detail' : sample],
+    text,
+    ...(sample === 'title' ? displayFor(look, text) : textFor(look, text)),
+    fontSize,
+    align: 'center',
+    frame: { x: tidy((page.size.width - width) / 2), y: tidy(top), width },
+    ...(paints ? { colorSwatch: paints[sample === 'title' ? 'main' : 'ink'] } : {}),
+  })
+  if (id) view.set({ editing: id, range: [0, [...text].length] })
+}
+
+/** Puts what a tool draws where the page has room, at its usual size and under this name. */
+export async function drawThere(openDesign: OpenDesign, tool: Tool, name: string): Promise<void> {
+  const page = activePage(openDesign)
+  if (!page) return
+  const side = Math.round(shortSide(page) / 4)
+  const at = tool === 'shape.line' ? roomFor(openDesign, page, 2 * side, 8) : roomFor(openDesign, page, side, side)
+  await drawNew(openDesign, tool, page, at, null, at, name)
+}
+
+/** Adds a mark as one group of shapes, in the colors of the brand where there are any. */
+export async function addMark(openDesign: OpenDesign, { parts }: Mark, name: string): Promise<void> {
+  const page = activePage(openDesign)
+  if (!page) return
+  const paints = paintsOf(openDesign.design)
+  const size = Math.round(shortSide(page) / 4)
+  const { x, y } = roomFor(openDesign, page, size, size)
+  const frame = { x: tidy(x - size / 2), y: tidy(y - size / 2), width: size, height: size }
+  const color: Readonly<Record<'main' | 'accent' | 'hole', [Paint, string]>> = { main: ['main', '#1F2937'], accent: ['accent', '#F59E0B'], hole: ['paper', '#FFFFFF'] }
+  const steps: Step[] = parts.map(({ d, paint, turn }) => {
+    const [brand, plain] = color[paint]
+    return { command: 'shape.add', params: { parent: page.id, name, frame, geometry: { paths: [{ width: 100, height: 100, d: outline(d), filled: true }] }, ...(paints ? { fillSwatch: paints[brand] } : { fill: { color: { rgb: plain } } }), ...(turn ? { rotation: turn } : {}) } }
+  })
+  if (steps.length > 1) steps.push({ command: 'arrange.group', params: { ids: parts.map((_, at) => `$${at}`), name } })
+  const id = (await openDesign.steps(steps))?.at(-1)?.id
+  if (typeof id === 'string') choose(openDesign.view, openDesign.design, [id])
 }
 
 /** Adds words that were pasted. */

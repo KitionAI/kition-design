@@ -1,0 +1,78 @@
+/** The page another way: its words arranged differently, or in other colors. */
+import { useEffect, useMemo, useState } from 'react'
+import { PanelSection } from '@kition/base/editor'
+import { arrangementOf, arrangementsFor } from '../make/kinds'
+import { boundColors, leading, lookNow, putPlan, readPage, wearSteps, withColors, type Read } from '../make/place'
+import { LOOKS, PAINTS, type Look } from '../make/looks'
+import { variations } from '../make/vary'
+import type { Plan } from '../make/build'
+import { useDesign, useView } from '../openDesign'
+import { activePage } from '../view/add'
+import { DraftCard } from './DraftCard'
+
+/** What a page says now; asked again after every change. */
+function useRead(): { read: Read | null; look: Look } | null {
+  const openDesign = useDesign()
+  const { change, design } = openDesign
+  const id = useView((now) => now.page)
+  const [known, setKnown] = useState<{ read: Read | null; look: Look } | null>(null)
+  useEffect(() => {
+    const active = activePage(openDesign)
+    if (!active) return
+    let stale = false
+    void readPage(openDesign, leading(openDesign, active)).then((read) => !stale && setKnown({ read, look: lookNow(openDesign, read?.texts ?? []) }))
+    return () => {
+      stale = true
+    }
+    // What is asked depends on the design as it is and on the page.
+  }, [change, design, id])
+  return known
+}
+
+export function Style() {
+  const openDesign = useDesign()
+  const { design, language, steps, t } = openDesign
+  const known = useRead()
+  const active = activePage(openDesign)
+  const page = active ? leading(openDesign, active) : undefined
+  const { read, look } = known ?? {}
+  // The same words and colors give the same cards, whatever else was changed.
+  const told = JSON.stringify([read?.words, read?.kind, read?.picture, look, page?.size])
+  const plans = useMemo((): Plan[] => {
+    if (!read || !look || !page) return []
+    const base = { kind: read.kind, words: read.words, look, size: page.size, ...(read.picture ? { picture: read.picture } : {}) }
+    const own = read.kind === 'logo' ? variations({ ...base, about: read.words.subtitle ?? '' }, 0, 10) : arrangementsFor(read.kind, read.words, read.picture !== undefined).map(({ id }): Plan => ({ ...base, arrangement: id }))
+    const bound = boundColors(openDesign, page)
+    return own.map((plan) => withColors(plan, bound))
+  }, [told])
+  if (!page) return null
+  return (
+    <>
+      <PanelSection id="panel:arrangement" title={t('style.arrange')} testId="design-arrangements">
+        <p className="design-note">{t(known && !read ? 'style.empty' : 'style.arrange.hint')}</p>
+        <div className="design-drafts">
+          {plans.map((plan) => (
+            <DraftCard key={`${plan.arrangement} ${plan.mark ?? ''}`} plan={plan} name={arrangementOf(plan.arrangement)?.name[language] ?? ''} onPick={() => void putPlan(openDesign, plan, page, language, page.name)} testId="design-arrangement" />
+          ))}
+        </div>
+      </PanelSection>
+      <PanelSection id="panel:palette" title={t('style.colors')} testId="design-looks">
+        <div className="design-looks">
+          {LOOKS.map((one) => {
+            const worn = design.swatches.length > 0 && look?.id === one.id && JSON.stringify(look.colors) === JSON.stringify(one.colors)
+            return (
+              <button key={one.id} type="button" className="design-look" aria-pressed={worn} onClick={() => void wearSteps(openDesign, page, one).then(steps)} data-testid={`design-look-${one.id}`}>
+                <span className="design-look-colors" aria-hidden>
+                  {PAINTS.map((paint) => (
+                    <span key={paint} style={{ background: one.colors[paint] }} />
+                  ))}
+                </span>
+                {one.name[language]}
+              </button>
+            )
+          })}
+        </div>
+      </PanelSection>
+    </>
+  )
+}
