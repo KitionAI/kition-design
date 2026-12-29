@@ -209,6 +209,8 @@ pub(super) enum Piece {
     Text(String),
     /// An element of the file, from where it was.
     Unit(usize),
+    /// What follows is on a line of its own, where the file has its elements so.
+    Line,
 }
 
 /// What layers are put in.
@@ -504,7 +506,7 @@ impl<'a> Writer<'a> {
         let mut last = None;
         let fills_anew = |new: &Option<Value>, run: &mut Vec<Piece>| {
             if new.as_ref().and_then(stored_fill).is_some_and(|fill| !fill.is_none()) {
-                run.push(Piece::Text(self.behind(is)));
+                run.extend([Piece::Line, Piece::Text(self.behind(is))]);
             }
         };
         match &self.file.background {
@@ -621,7 +623,10 @@ impl<'a> Writer<'a> {
                     self.say(unit, way);
                     self.fill_unit(unit);
                 }
-                item => run.extend(self.pieces(item, holder, around)),
+                item => {
+                    run.push(Piece::Line);
+                    run.extend(self.pieces(item, holder, around));
+                }
             }
         }
         self.put(holder.unit, last, run, None);
@@ -969,11 +974,8 @@ impl<'a> Writer<'a> {
             out.push_str(self.source.cut(at..place));
             at = place;
             let is_edge = is_own && (place == range.start || place == range.end);
-            for piece in self.inserts.get(&place).into_iter().flatten().filter(|_| !is_edge) {
-                match piece {
-                    Piece::Text(text) => out.push_str(text),
-                    Piece::Unit(unit) => out.push_str(&self.unit_text(*unit)),
-                }
+            if let Some(pieces) = self.inserts.get(&place).filter(|_| !is_edge) {
+                self.put_in(&mut out, place, pieces);
             }
             if !is_edge && place < range.end {
                 if let Some(end) = self.deletes.get(&place) {
@@ -995,6 +997,38 @@ impl<'a> Writer<'a> {
         }
         out.push_str(self.source.cut(at..range.end));
         out
+    }
+
+    /// Writes what is put in at `place`, each element on its own line when the one beside it has one.
+    fn put_in(&self, out: &mut String, place: usize, pieces: &[Piece]) {
+        let is_blank = |out: &str| out.rfind('\n').and_then(|feed| out.get(feed + 1..)).is_some_and(|line| line.trim().is_empty());
+        let rest = self.source.cut(place..self.source.text.len());
+        let ends = rest.starts_with(['\r', '\n']);
+        let has_lines = pieces.iter().any(|piece| matches!(piece, Piece::Line)) && (ends || is_blank(out));
+        let line = self.source.cut(0..place).rsplit('\n').next().unwrap_or_default();
+        let around = line.get(..line.len() - line.trim_start().len()).unwrap_or_default();
+        // The end of what holds them stands further out than they do.
+        let own = if rest.starts_with("</") { format!("{around}  ") } else { around.to_owned() };
+        let feed = if self.source.text.contains("\r\n") { "\r\n" } else { "\n" };
+        for piece in pieces {
+            match piece {
+                Piece::Text(text) => out.push_str(text),
+                Piece::Unit(unit) => out.push_str(&self.unit_text(*unit)),
+                Piece::Line if !has_lines => {}
+                Piece::Line => {
+                    if is_blank(out) {
+                        out.truncate(out.trim_end_matches([' ', '\t']).len());
+                    } else {
+                        out.push_str(feed);
+                    }
+                    out.push_str(&own);
+                }
+            }
+        }
+        if has_lines && !ends {
+            out.push_str(feed);
+            out.push_str(around);
+        }
     }
 
     /// Where the text goes on after something was taken out: a line that held nothing else goes with it.

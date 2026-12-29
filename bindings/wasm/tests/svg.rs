@@ -207,6 +207,7 @@ fn a_design_kept_of_an_svg_knows_more_than_the_file() {
     let sea = named(&doc, "Sea");
     run(&mut doc, "layer.set", json!({ "ids": [sea], "locked": true }));
     let (text, state) = (saved(&doc), doc.model_export(&[]).unwrap());
+    doc.mark_saved();
 
     let mut again = DesignDocument::open_with_kdm_state("Harbour.svg", text.as_bytes(), &state, &[]).unwrap();
     assert_eq!(again.doc_id(), doc.doc_id());
