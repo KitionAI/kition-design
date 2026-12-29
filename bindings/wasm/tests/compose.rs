@@ -6,7 +6,7 @@ mod common;
 use common::*;
 use kition_design_kit::DesignDocument;
 use kition_kit::KitDocument;
-use kition_kit::diagnostics::Severity;
+use kition_kit::diagnostics::{Diagnostic, Severity};
 use serde_json::{Value, json};
 
 /// Words with everything an arrangement may ask for.
@@ -652,7 +652,8 @@ fn another_size_of_a_composed_page_is_composed_as_well() {
             run(&mut doc, "page.adapt", json!({ "id": first, "width": width, "height": height }));
         }
         let name = &arrangement["id"];
-        for one in doc.check().iter().filter(|one| one.severity != Severity::Info) {
+        let is_detached = |one: &Diagnostic| one.code == "design.detached-from-source";
+        for one in doc.check().iter().filter(|one| one.severity != Severity::Info || is_detached(one)) {
             said.push(format!("{name}: {} {}", one.code, one.message));
         }
         let title = pages(&doc)[0]["layers"].as_array().unwrap().iter().find_map(titled).unwrap();
@@ -676,6 +677,12 @@ fn titled(layer: &Value) -> Option<String> {
     layer["layers"].as_array()?.iter().find_map(titled)
 }
 
+        // Words that are said on one size alone are told.
+        let title = pages(&doc)[1]["layers"].as_array().unwrap().iter().find_map(titled).unwrap();
+        run(&mut doc, "text.set", json!({ "id": title, "text": "Here alone" }));
+        if doc.check().iter().filter(|one| is_detached(one) && one.message.contains("text")).count() != 1 {
+            said.push(format!("{name}: words of one size are not told"));
+        }
 /// What a person put on the page has to come along, which an arrangement knows nothing of.
 #[test]
 fn another_size_of_a_page_with_layers_of_its_own_has_them_too() {

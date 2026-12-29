@@ -2,7 +2,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use kition_design_kdm::validate::FOLLOWED;
+use kition_design_kdm::validate::{ARRANGED, FOLLOWED};
 use kition_design_kdm::{DesignModel, Kind, Layer, types};
 use kition_design_model::params::named;
 use kition_design_scene::Picture;
@@ -322,12 +322,7 @@ fn detached(layer: &Layer, found: &mut Found) {
     if layer.source.is_none() {
         return;
     }
-    let own: Vec<&str> = layer
-        .own
-        .keys()
-        .map(String::as_str)
-        .filter(|name| FOLLOWED.contains(name) && !["position", "size", "sizing", "rotation"].contains(name))
-        .collect();
+    let own: Vec<&str> = layer.own.keys().map(String::as_str).filter(|name| FOLLOWED.contains(name) && !ARRANGED.contains(name)).collect();
     if !own.is_empty() {
         let message = format!("{} has {} of its own here, which no longer follow the page it came from.", called(layer), own.join(", "));
         found.layer("detached-from-source", Severity::Info, layer, message);

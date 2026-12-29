@@ -1,8 +1,9 @@
 //! Another size of a page that was made here. An arrangement knows how to be of any size, so what the page says is
 //! arranged anew for that one, and does not only move there: each layer follows its like on the first page all the same.
 
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap};
 
+use kition_design_kdm::validate::{ARRANGED, FOLLOWED, larger};
 use kition_design_kdm::{DesignModel, Kind, Layer, Page, Size, types};
 use kition_kit::kdm::ObjectId;
 use serde_json::{Map, Value, json};
@@ -55,13 +56,20 @@ pub fn sized(model: &DesignModel, left: &Left, given: Params<'_>) -> Result<Opti
     Ok(Some(Sized { steps, first: first.id.clone(), needs_review }))
 }
 
-/// What a layer takes from the one it follows when both have it, whatever their sizes are.
-const FOLLOWED: [&str; 8] = ["text", "fontFamily", "fontWeight", "colorSwatch", "fillSwatch", "strokeSwatch", "align", "asset"];
 /// What a layer has of its own when it follows one and does not say so.
-const USUAL: [(&str, fn() -> Value); 4] =
-    [("align", || json!("left")), ("rotation", || json!(0)), ("opacity", || json!(1)), ("letterSpacing", || json!(0))];
+fn usual(name: &str) -> Option<Value> {
+    match name {
+        "align" => Some(json!("left")),
+        "rotation" | "letterSpacing" => Some(json!(0)),
+        "opacity" => Some(json!(1)),
+        _ => None,
+    }
+}
+
 /// What is a layer's own on every size, and says nothing of how it looks beside the one it follows.
 const OWN: [&str; 7] = ["kind", "name", "position", "size", "hidden", "locked", "ignoredChecks"];
+/// What the check tells of a layer whose look does not follow.
+const DETACHED: &str = "design.detached-from-source";
 
 /// The layers by what they are: the second text of a name is its second on another size too.
 fn by_name(page: &Page) -> Vec<((Kind, &str, usize), &Layer)> {
@@ -89,21 +97,36 @@ pub fn follow(edit: &mut Edit<'_, '_>, page: &ObjectId, first: &ObjectId) -> Res
         let Some(its) = there.get(&key) else { continue };
         // What only the other one says would be taken from it.
         let lacks: Vec<&str> = its.own.keys().map(String::as_str).filter(|name| !OWN.contains(name) && !layer.own.contains_key(*name)).collect();
-        let usual: Vec<_> = lacks.iter().filter_map(|name| USUAL.iter().find(|(own, _)| own == name)).collect();
-        if usual.len() < lacks.len() {
+        let unsaid: Vec<(&str, Value)> = lacks.iter().filter_map(|name| Some((*name, usual(name)?))).collect();
+        if unsaid.len() < lacks.len() {
             continue;
         }
-        for (name, value) in usual {
-            edit.put(&layer.id, name, value())?;
+        let mut looks: BTreeSet<&str> = layer.own.keys().map(String::as_str).chain(unsaid.iter().map(|(name, _)| *name)).collect();
+        looks.retain(|name| FOLLOWED.contains(name) && !ARRANGED.contains(name));
+        for (name, value) in unsaid {
+            edit.put(&layer.id, name, value)?;
         }
         edit.put(&layer.id, "source", json!(its.id.as_str()))?;
-        for name in FOLLOWED.into_iter().filter(|name| layer.own.contains_key(*name) && layer.own.get(*name) == its.own.get(*name)) {
-            edit.put(&layer.id, name, Value::Null)?;
-        }
+        let mut scale = 1.0;
         let [own, other] = [layer, its].map(|layer| layer.own.get("fontSize").and_then(Value::as_f64));
         if let (Some(own), Some(other)) = (own, other.filter(|size| *size > 0.0)) {
-            edit.put(&layer.id, "sourceScale", json!((own / other * 1e6).round() / 1e6))?;
+            scale = (own / other * 1e6).round() / 1e6;
+            edit.put(&layer.id, "sourceScale", json!(scale))?;
             edit.put(&layer.id, "fontSize", Value::Null)?;
+            looks.remove("fontSize");
+        }
+        // What both have is the first one's.
+        for (name, value) in layer.own.iter().filter(|(name, _)| !OWN.contains(&name.as_str()) && FOLLOWED.contains(&name.as_str())) {
+            if name != "fontSize" && its.own.get(name).is_some_and(|other| larger(name, other.clone(), scale) == *value) {
+                edit.put(&layer.id, name, Value::Null)?;
+                looks.remove(name.as_str());
+            }
+        }
+        // What is drawn for this size alone, such as an outline, is meant to be another one.
+        if !looks.is_empty() {
+            let mut codes = layer.own.get("ignoredChecks").and_then(Value::as_array).cloned().unwrap_or_default();
+            codes.push(json!(DETACHED));
+            edit.put(&layer.id, "ignoredChecks", Value::Array(codes))?;
         }
     }
     Ok(())
