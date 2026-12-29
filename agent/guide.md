@@ -18,6 +18,7 @@ the id you read: `page:…`, `layer:…`, `swatch:…`, `textStyle:…`; a new d
    the words and name an arrangement and a look; sizes, places, letters and colors come from those. First
    ask, as a step of `design_run`: `{"command": "arrangement.list", "params": {"kind": "poster"}}`.
 3. Few words: who it is for, and what must be read first, as the `title`. Never make up a date, a place or a price.
+   No emoji: the fonts have none.
 4. `design_check`, then **look**: `design_inspect` with `"preview": true`. Not right? Compose the page again
    with another `arrangement` or `look`, without `words`: it keeps those it has and what you added. With `words`, a
    page that was worked on stays, and the design is on a new one: the `id` in the answer. `page.recolor` changes
@@ -50,7 +51,7 @@ design_export {"path": "Market.kdesign", "to": "Market.png"}
 | words hard to read on a picture | a half-clear shape between them, or a plain part of the picture |
 | a layer in a layout does not move | it has no `x`, `y` there: change `layout`, or its place with `layer.move` |
 | a word changed on the first page stays old on another | it was set there too, and is its own since: set it there again |
-| the check says `design.missing-font` | take a name of `font.list` |
+| the check says `design.missing-font` | take a name of `font.list`; take emoji out |
 <!-- /agent-start -->
 
 ## Tools

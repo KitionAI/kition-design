@@ -131,8 +131,11 @@ fn placeholder(item: &Item<'_, '_>, found: &mut Found) {
     let Some(words) = &layer.words else { return };
     let text = words.text.trim().to_lowercase();
     let crosses = text.chars().filter(|c| c.is_alphanumeric()).count() >= 3 && text.chars().filter(|c| c.is_alphanumeric()).all(|c| c == 'x');
-    if WHOLE.contains(&text.as_str()) || PART.iter().any(|part| text.contains(part)) || crosses {
-        let short: String = words.text.trim().chars().take(40).collect();
+    let whole = WHOLE.contains(&text.as_str()) || PART.iter().any(|part| text.contains(part)) || crosses;
+    // One line of several is enough: the contact of a business card is a line of its own.
+    let sample = if whole { Some(words.text.trim()) } else { words.text.lines().map(str::trim).find(|line| is_sample(&line.to_lowercase())) };
+    if let Some(sample) = sample {
+        let short: String = sample.chars().take(40).collect();
         found.layer(
             "placeholder-text",
             Severity::Error,
@@ -142,12 +145,37 @@ fn placeholder(item: &Item<'_, '_>, found: &mut Found) {
     }
 }
 
+/// A line the kit itself writes to show what goes there: the words that are added with a press, the contacts of
+/// the ready designs, and what a model is told to write for a fact it was not given.
+fn is_sample(line: &str) -> bool {
+    const LINES: [&str; 6] =
+        ["your title", "a line below it", "write what people should know.", "标题下面的一句话", "写下大家需要知道的内容。", "待定"];
+    const TO_COME: [&str; 7] = ["date", "time", "place", "venue", "price", "contact", "details"];
+    let address = |(at, _): (usize, &str)| !line.get(..at).unwrap_or_default().ends_with(|c: char| c.is_alphanumeric() || c == '-');
+    LINES.contains(&line)
+        || line.strip_suffix(" to come").is_some_and(|what| TO_COME.contains(&what))
+        || [":待定", "：待定"].iter().any(|end| line.ends_with(end))
+        || line.match_indices("example.com").any(address)
+        || is_sample_number(line)
+}
+
+/// Whether a line has a telephone number that is nothing but zeros after its first figures.
+fn is_sample_number(line: &str) -> bool {
+    line.split(|c: char| !(c.is_ascii_digit() || matches!(c, ' ' | '+' | '-' | '(' | ')')))
+        .map(str::trim)
+        .any(|part| part.starts_with(['+', '0', '(']) && part.chars().filter(char::is_ascii_digit).rev().take_while(|c| *c == '0').count() >= 9)
+}
+
 fn fonts(item: &Item<'_, '_>, found: &mut Found) {
     let layer = item.placed.layer;
     let Some(laid) = &item.placed.words else { return };
     if !laid.missing.is_empty() {
         let some: String = laid.missing.iter().take(10).collect();
-        found.layer("missing-font", Severity::Warning, layer, format!("No font has these characters of {}: {some}", called(layer)));
+        let message = format!(
+            "No font has these characters of {}, and an empty box is drawn for each: {some}. Take them out, or set the text in a font that has them.",
+            called(layer)
+        );
+        found.layer("missing-font", Severity::Warning, layer, message);
     } else if !laid.substituted.is_empty() {
         let names: Vec<&str> = laid.substituted.iter().map(String::as_str).collect();
         let message =
@@ -190,6 +218,11 @@ fn overflow(seen: &Seen<'_, '_>, item: &Item<'_, '_>, found: &mut Found) {
 
 fn code(seen: &Seen<'_, '_>, at: usize, item: &Item<'_, '_>, found: &mut Found) {
     let (layer, size) = (item.placed.layer, item.placed.size);
+    if matches!(layer.content.trim(), "https://" | "http://") {
+        let message = "The QR code opens nothing yet: give it the whole link as `text`, or delete the layer.".to_owned();
+        found.layer("placeholder-text", Severity::Error, layer, message);
+        return;
+    }
     let Some(side) = module_side(&layer.content, size) else {
         found.layer("unscannable-code", Severity::Error, layer, "The QR code says more than one holds: use a shorter link.".to_owned());
         return;

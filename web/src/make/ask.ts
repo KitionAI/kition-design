@@ -73,7 +73,7 @@ const ways = (all: readonly Arrangement[], kind: Kind | null): string =>
     })
     .join('\n')
 
-const WORDS = `"words" holds the text of the design: "title" (required, short: at most 12 Chinese characters or 5 words, "\\n" only where a break reads well), and only where they help "kicker" (a small line above the title), "subtitle" (one short sentence), "details" (up to 4 short facts such as a date or a place; for a list 3 to 6 points), "action" (2 to 5 words on a button), "figure" (a price, a discount or a number, such as "5折" or "$29": only when it is the message itself and the title does not say it), "brand" (who it is from). Say each thing once.
+const WORDS = `"words" holds the text of the design: "title" (required, short: at most 12 Chinese characters or 5 words, "\\n" only where a break reads well), and only where they help "kicker" (a small line above the title), "subtitle" (one short sentence), "details" (up to 4 short facts such as a date or a place; for a list 3 to 6 points), "action" (2 to 5 words on a button), "figure" (a price, a discount or a number, such as "5折" or "$29": only when it is the message itself and the title does not say it), "brand" (who it is from). Say each thing once. Never write emoji: the fonts have none.
 Write in the language of the request. Never make up a fact: for a date, a place, a price or a contact that was not given, leave it out, or write what belongs there, such as "时间：待定" or "Date to come".`
 
 const offered = (kind: Kind | null): readonly Arrangement[] => ARRANGEMENTS.filter(({ needs, kinds }) => needs !== 'picture' && (!kind || kinds.includes(kind)))
@@ -128,7 +128,7 @@ Answer with one JSON object and nothing else, with only what has to change:
 "texts" gives a text other words, in the language it has unless another is asked for; keep them about as long. "remove" takes texts away. "sizes" makes letters larger or smaller, "by" from 0.4 to 2.5.
 "look" is one of the looks by its id; "colors" is for colors no look has: "paper" is behind everything, "ink" the color of small words, "main" carries the design, "accent" is for small things, "soft" is a quiet area. Give one of the two, and only when colors are to change.
 "arrangement" is one of the arrangements by its id, only when the person wants it laid out differently.
-Change nothing that was not asked for. Never make up a fact.
+Change nothing that was not asked for. Never make up a fact. Never write emoji: the fonts have none.
 Looks:
 `
 

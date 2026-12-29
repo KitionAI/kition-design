@@ -1,0 +1,17 @@
+format: 1
+id: design.check/samples
+feature: design.check
+intent: >-
+  The words, contacts and numbers of a sample are told before they are published.
+layer: gate
+dimension: ai
+source:
+  kind: synthetic
+  from: "designs built with the kit's own commands"
+  license: owned
+input: []
+steps:
+  - cargo-test: { package: kition-design-kit, test: checks, filter: the_words_of_a_sample_are_told }
+expected:
+  - { actual: "out:cargo-test", compare: exit, value: 0 }
+since: "2026-12-28"

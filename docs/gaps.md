@@ -20,7 +20,11 @@ Every known shortfall of Kition Design. The order of work is in [roadmap.md](roa
 - **A logo is a mark and a name in letters of the kit's fonts.** Letters cannot be drawn anew.
 - **A composed page keeps to its arrangement:** long words get smaller letters, and a part it has no place for is
   left out, which the answer names. There are 26 arrangements and 12 looks.
-- **Emoji are not drawn in color.**
+- **Not every script has a font.** The kit's fonts have Latin, Greek, Cyrillic, Chinese, Japanese and Korean. For
+  Arabic, Hebrew, Thai, the scripts of India, Georgian, Armenian and all others a text needs a font that is installed
+  on the computer; without one each letter is an empty box. `design_check` names those letters.
+- **Emoji are not drawn:** each is an empty box, which `design_check` tells. A few signs, such as ♥, ★ and ✓, are
+  letters of the kit's fonts and are drawn in the color of their text.
 - **A line has no arrowheads.** The arrow is a shape.
 - **A pattern as a fill is drawn as its background color**, and a picture as a fill is refused: use a picture
   with the outline of the shape.

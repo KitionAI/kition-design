@@ -1,0 +1,17 @@
+format: 1
+id: design.check/no-address
+feature: design.check
+intent: >-
+  A QR code that holds no address yet is told.
+layer: gate
+dimension: ai
+source:
+  kind: synthetic
+  from: "designs built with the kit's own commands"
+  license: owned
+input: []
+steps:
+  - cargo-test: { package: kition-design-kit, test: checks, filter: a_code_without_an_address_is_told }
+expected:
+  - { actual: "out:cargo-test", compare: exit, value: 0 }
+since: "2026-12-28"
