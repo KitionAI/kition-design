@@ -6,7 +6,7 @@ import { useStore, type Store } from '../view/store'
 import { useView, useDesign } from '../openDesign'
 import { around, cornersOf, edgesOf, upright, type Edges, type Place, type Point } from './geometry'
 import { take, waysOf } from './gestures'
-import { handleAt, handlesOf, turnerAt } from './marks'
+import { handleAt, handlesOf, turnerAt } from './handles'
 import type { Guide } from './snap'
 import { placed, toView, type Port, type Spot } from './viewport'
 

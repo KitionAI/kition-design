@@ -17,9 +17,12 @@ Texts · Shapes · Pictures · QR codes · Layouts · Brand colors · Other size
 The poster is done, and then it is wanted as a square, a banner and a story. The date changes, and
 now there are four files to mend. Or an AI model drew it, and the date is part of the picture.
 
-Design keeps a design as layers in a `.kdesign` file on your disk: words stay words. The same design
+Kition Design keeps a design as layers in a `.kdesign` file on your disk: words stay words. The same design
 in another size follows the first, so a new date is written once. An AI agent works in the same file
 through the same engine, and what it makes you can go on editing by hand.
+
+For websites and apps, see [Kition Mockup](https://github.com/KitionAI/kition-mockup), which had this name
+before. Its `.kdesign` files from then do not open here.
 
 <img src="assets/readme/hero.png" alt="The Design editor on a market poster in three sizes: the layers at the left, the headline chosen on the page, its place and letters at the right, and the pages below." width="100%" />
 

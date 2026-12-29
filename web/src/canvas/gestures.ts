@@ -6,7 +6,7 @@ import { laidOutBy, outermost, type Design, type Layer } from '../design/model'
 import type { PageView } from '../design/pages'
 import type { Step } from '../openDesign'
 import { around, boxIn, edgesOf, middleOf, pointOf, tidy, turnOf, turned, within, type Edges, type Place, type Point } from './geometry'
-import type { Handle } from './marks'
+import type { Handle } from './handles'
 
 /** A layer as it was when a drag began. */
 export type Taken = {
