@@ -150,7 +150,7 @@ export function App({ host, phrase }: { host: HostConnection; phrase: Phrases })
     [byId, editor.t, host, more, own, phrase, readOnly, showsLayers, t],
   )
 
-  const exporting = useMemo(() => exportOptions(t, view, () => latest.current?.design ?? null, count > 0), [count, t, view])
+  const exporting = useMemo(() => exportOptions(t, view, () => latest.current?.design ?? null, count > 0), [count, design, page, t, view])
   // The text a search found is chosen, and comes into view when it is outside.
   const finding = useMemo(
     () => ({

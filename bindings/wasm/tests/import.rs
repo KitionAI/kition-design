@@ -183,6 +183,26 @@ fn what_the_kit_writes_looks_the_same_when_it_is_read() {
     assert_eq!(names[1..], [json!("svg"), json!("pdf"), json!("png")]);
 }
 
+/// A page is measured in points, 72 to an inch: a business card comes out of the printer 3.5 inches wide.
+#[test]
+fn a_card_is_printed_as_large_as_a_card() {
+    let kinds: Value = serde_json::from_str(include_str!("../../../crates/engine/model/data/kinds.json")).unwrap();
+    let card = kinds.as_array().or_else(|| kinds["kinds"].as_array()).unwrap().iter().find(|kind| kind["id"] == "card").unwrap().clone();
+    let [width, height] = ["width", "height"].map(|side| card[side].as_f64().unwrap());
+    assert_eq!((width / 72.0, height / 72.0), (3.5, 2.0));
+    let mut doc = new(width as u32, height as u32);
+    let page = page(&doc);
+    let words = json!({ "title": "Ming Zhou", "subtitle": "Product manager", "details": ["28 Plane Tree Road"] });
+    run(&mut doc, "page.compose", json!({ "id": page, "arrangement": "cardPlain", "look": "ivory", "words": words }));
+    let wrong: Vec<_> = doc.check().into_iter().filter(|found| found.severity != kition_kit::diagnostics::Severity::Info).collect();
+    assert!(wrong.is_empty(), "{wrong:#?}");
+    let pdf = run(&mut doc, "file.export", json!({ "format": "pdf" }))["base64"].clone();
+    let mut other = new(100, 100);
+    run(&mut other, "file.import", json!({ "base64": pdf, "index": 0 }));
+    let printed = other.inspect().unwrap()["pages"][0]["size"].clone();
+    assert_eq!((printed["width"].as_f64(), printed["height"].as_f64()), (Some(252.0), Some(144.0)));
+}
+
 #[test]
 fn pages_of_a_pdf_are_pages_in_the_order_asked_for() {
     let (mut doc, made) = poster();
