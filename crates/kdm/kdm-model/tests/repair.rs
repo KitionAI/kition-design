@@ -97,9 +97,10 @@ fn v7_sizes_and_places_are_in_range() {
         tx.set(&id("card"), "size", json!({ "width": -5, "height": 10 })).unwrap();
         tx.set(&id("card"), "position", json!({ "x": 9e9, "y": 1 })).unwrap();
     });
-    assert_eq!(state.get(&id("page"), "size").unwrap(), json!({ "width": 1.0, "height": 20_000.0 }));
-    assert_eq!(state.get(&id("card"), "size").unwrap(), json!({ "width": 0.0, "height": 10.0 }));
-    assert_eq!(state.get(&id("card"), "position").unwrap(), json!({ "x": 200_000.0, "y": 1.0 }));
+    // As they are stored: a number that is whole is an integer there.
+    assert_eq!(state.get(&id("page"), "size").unwrap(), json!({ "width": 1, "height": 20_000 }));
+    assert_eq!(state.get(&id("card"), "size").unwrap(), json!({ "width": 0, "height": 10 }));
+    assert_eq!(state.get(&id("card"), "position").unwrap(), json!({ "x": 200_000, "y": 1 }));
 }
 
 #[test]
