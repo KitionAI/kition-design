@@ -24,6 +24,7 @@ use serde_json::{Value, json};
 
 use super::SvgFile;
 use super::source::{CODE, ROOT, Source, attribute, attributes, declarations, escaped, with_attribute, with_style};
+use crate::MOST_SVG;
 
 const SVG: &str = "http://www.w3.org/2000/svg";
 
@@ -252,6 +253,8 @@ pub(super) struct Writer<'a> {
     opens_root: bool,
     /// The name of a new picture whose file is not there.
     lacks: Option<String>,
+    /// How many bytes the new layers are so far. Above `MOST_SVG` no more of them are written.
+    pub written: usize,
 }
 
 /// The text of `file` with what `design` changed.
@@ -266,6 +269,7 @@ pub(super) fn write(file: &SvgFile, design: &Design, blobs: &dyn BlobSource) -> 
     writer.page(&was, &is);
     match &writer.lacks {
         Some(name) => Err(format!("unavailable: the file of the picture {name:?} is not there: give it again with image.set, or delete the layer")),
+        None if writer.written > MOST_SVG => Err(super::too_large()),
         None => Ok(writer.text()),
     }
 }
@@ -299,6 +303,7 @@ impl<'a> Writer<'a> {
             ids: BTreeMap::new(),
             opens_root: false,
             lacks: None,
+            written: 0,
         }
     }
 
@@ -842,6 +847,9 @@ impl<'a> Writer<'a> {
 
     /// A layer that is no element of the file yet.
     pub fn new_layer(&mut self, placed: &'a Placed<'a>, holder: Holder, around: Spot) -> Vec<Piece> {
+        if self.written > MOST_SVG {
+            return Vec::new();
+        }
         let (layer, spot) = (placed.layer, around.of(placed));
         let mut styles: Styles = Vec::new();
         if layer.opacity < 1.0 {
@@ -862,8 +870,16 @@ impl<'a> Writer<'a> {
         if layer.kind == Kind::Code {
             let _ = write!(more, r#" {CODE}="{}""#, escaped(&layer.content));
         }
-        if layer.asset.as_ref().is_some_and(|asset| asset.hash().and_then(|hash| self.options.blobs.get(hash)).is_none()) {
-            self.lacks = Some(layer.name.clone());
+        if let Some(asset) = &layer.asset {
+            match asset.hash().and_then(|hash| self.options.blobs.get(hash)) {
+                // Four letters say three bytes: what would be too much is not written first.
+                Some(bytes) if self.written.saturating_add(bytes.len() / 3 * 4) > MOST_SVG => {
+                    self.written = usize::MAX;
+                    return Vec::new();
+                }
+                Some(_) => {}
+                None => self.lacks = Some(layer.name.clone()),
+            }
         }
         let mut pieces = Vec::new();
         // A group is only what is in it, where it is.
@@ -879,12 +895,14 @@ impl<'a> Writer<'a> {
         if layer.kind.holds_layers() {
             let (before, after) = layer_around(placed, &self.options);
             let (before, after) = (self.styled(&before), self.styled(&after));
+            self.written = self.written.saturating_add(before.len() + after.len());
             pieces.push(Piece::Text(format!("{}{before}", self.opening(way, &styles, &more, &before))));
             self.within(&placed.layers, Holder { unit: holder.unit, place: place_of(spot), is_fresh: true }, spot, &mut pieces);
             pieces.push(Piece::Text(format!("{after}</g>")));
             return pieces;
         }
         let inside = self.styled(&layer_inside(placed, &self.options));
+        self.written = self.written.saturating_add(inside.len());
         pieces.push(Piece::Text(format!("{}{inside}</g>", self.opening(way, &styles, &more, &inside))));
         pieces
     }
@@ -1120,5 +1138,40 @@ mod tests {
         assert_eq!(transform(Affine::scale(2.0)).unwrap(), "matrix(2 0 0 2 0 0)");
         assert_eq!(moved_by("translate(3,4) rotate(9)"), Some(([3.0, 4.0], " rotate(9)")));
         assert_eq!(moved_by("rotate(9)"), None);
+    }
+
+    /// The file of each picture, and how often it was asked for.
+    struct Asked(std::sync::Arc<[u8]>, std::cell::Cell<usize>);
+
+    impl BlobSource for Asked {
+        fn get(&self, _: &str) -> Option<std::sync::Arc<[u8]>> {
+            self.1.set(self.1.get() + 1);
+            Some(self.0.clone())
+        }
+    }
+
+    #[test]
+    fn a_file_that_is_too_large_is_not_written_to_its_end() {
+        let file = r#"<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="100" height="100"><image width="10" height="10" xlink:href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="/></svg>"#;
+        let mut picture = Vec::new();
+        let mut keep = |bytes: &[u8]| {
+            picture = bytes.to_vec();
+            Ok(Some(kition_kit::kdm::asset::AssetRef::of_bytes(bytes, "image/png")))
+        };
+        let (state, svg) = super::super::open("Shelf", file.as_bytes(), kition_kit::kdm::ActorId::random(), &mut keep).unwrap();
+        // Small on the page, and large in its file.
+        picture.resize(8 << 20, 0);
+        let blobs = Asked(picture.into(), std::cell::Cell::new(0));
+        let mut design = Design::clone(&kition_design_kdm::DesignModel::read(&state));
+        let one = design.pages[0].layers[0].clone();
+        assert_eq!(one.kind, Kind::Image);
+        let copy = |at: usize| kition_design_kdm::Layer { id: ObjectId::from_string(format!("copy{at}")), ..one.clone() };
+        design.pages[0].layers.extend((0..5).map(copy));
+        assert!(svg.save(&design, &blobs).unwrap().len() > 5 * (10 << 20));
+        blobs.1.set(0);
+        design.pages[0].layers.extend((5..40).map(copy));
+        assert!(svg.save(&design, &blobs).unwrap_err().starts_with("too-large"));
+        // Six are written before there is no more room: each is asked for once to be counted and once to be written.
+        assert!(blobs.1.get() <= 14, "{}", blobs.1.get());
     }
 }

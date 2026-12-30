@@ -280,6 +280,7 @@ impl<'a> Taking<'a> {
     /// The element of the file that says what a layer of the design is written as.
     fn written(&mut self, placed: &'a Placed<'a>, holder: Holder, around: Spot) -> Option<usize> {
         let mut text = String::new();
+        self.writer.written = 0;
         for piece in self.writer.new_layer(placed, holder, around) {
             let Piece::Text(part) = piece else { return None };
             text.push_str(&part);
