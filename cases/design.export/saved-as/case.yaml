@@ -1,0 +1,17 @@
+format: 1
+id: design.export/saved-as
+feature: design.export
+intent: >-
+  What is exported is called after the name that the file was saved as.
+layer: gate
+dimension: conversion
+source:
+  kind: synthetic
+  from: "designs built with the kit's own commands"
+  license: owned
+input: []
+steps:
+  - cargo-test: { package: kition-design-kit, test: contract, filter: what_is_exported_is_called_after_the_file_it_was_saved_as }
+expected:
+  - { actual: "out:cargo-test", compare: exit, value: 0 }
+since: "2026-12-28"

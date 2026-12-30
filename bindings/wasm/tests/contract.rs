@@ -101,6 +101,25 @@ fn what_is_exported_is_called_after_the_file() {
     assert!(!doc.save(None).unwrap().is_empty());
 }
 
+/// The name goes with the save: it is the file's once the host has stored it.
+#[test]
+fn what_is_exported_is_called_after_the_file_it_was_saved_as() {
+    let mut doc = DesignDocument::create("Untitled design.kdesign", 100, 100).unwrap();
+    let name = |doc: &mut DesignDocument| run(doc, "file.export", json!({ "format": "png" }))["name"].clone();
+    doc.save(Some("fairs/Market.kdesign")).unwrap();
+    assert_eq!(name(&mut doc), "Untitled design.png");
+    doc.save_dropped();
+    doc.mark_saved();
+    assert_eq!(name(&mut doc), "Untitled design.png");
+    doc.save(Some("fairs/Market.kdesign")).unwrap();
+    doc.mark_saved();
+    assert_eq!(name(&mut doc), "Market.png");
+    // A save in place names none, and keeps it.
+    doc.save(None).unwrap();
+    doc.mark_saved();
+    assert_eq!((name(&mut doc), &doc.inspect().unwrap()["name"]), (json!("Market.png"), &json!("Untitled design")));
+}
+
 #[test]
 fn a_design_saves_to_the_same_bytes_until_it_changes() {
     let bytes = fixture();

@@ -81,18 +81,26 @@ struct Shown {
     height: u32,
 }
 
+/// What the last `save` wrote, which is so once the host has stored it.
+#[derive(Default)]
+struct Saving {
+    /// None for an SVG, whose changes are always those since it was opened.
+    base: Option<Base>,
+    /// The name it was saved under, where that was said.
+    file_name: Option<String>,
+}
+
 /// One open design.
 pub struct DesignDocument {
     session: KitSession<DesignModel>,
     /// What its file is called, without the extension: the files it is exported as are called after it. The name in
-    /// the design is the one it was made with, and stays when the file gets another.
+    /// the design is the one it was made with, and stays when the file is saved under another.
     file_name: String,
     /// The files of its pictures, as far as they are here.
     shelf: pictures::Shelf,
     base: Base,
-    /// What the last `save` wrote, taken as the base by `mark_saved` once the host has stored it. None for an SVG,
-    /// whose changes are always those since it was opened.
-    saving: Mutex<Option<Base>>,
+    /// Taken as the base by `mark_saved`.
+    saving: Mutex<Saving>,
     revision: u64,
     /// Whether the design is what its file holds.
     saved: SavedState,
@@ -133,7 +141,7 @@ impl DesignDocument {
             file_name: name_of(name),
             shelf,
             base,
-            saving: Mutex::new(None),
+            saving: Mutex::default(),
             revision: 0,
             saved,
             brought: false,
@@ -513,7 +521,7 @@ impl DesignDocument {
 
     /// The design is what its file holds now.
     fn is_read_again(&mut self) -> bool {
-        *self.saving.get_mut().unwrap_or_else(PoisonError::into_inner) = None;
+        *self.saving.get_mut().unwrap_or_else(PoisonError::into_inner) = Saving::default();
         self.saved.took_in(self.session.kdm_state(), true);
         self.brought = false;
         true
@@ -737,7 +745,7 @@ impl KitDocument for DesignDocument {
     /// The same design gives the same bytes.
     fn save(&self, name: Option<&str>) -> Result<Vec<u8>, String> {
         let own = if self.is_svg() { Format::Svg } else { Format::Design };
-        let (bytes, saved) = match (&self.base, name.map_or(Ok(own), Format::of)?) {
+        let (bytes, base) = match (&self.base, name.map_or(Ok(own), Format::of)?) {
             (Base::Svg(file), Format::Svg) => (file.save(self.model(), &self.shelf)?, None),
             (Base::Design(_), Format::Svg) => {
                 return Err("unsupported: a design is saved as a .kdesign file; file.export writes an SVG of it".to_owned());
@@ -748,14 +756,18 @@ impl KitDocument for DesignDocument {
                 (saved.bytes, Some(Base::Design(Some(saved.base))))
             }
         };
-        *self.saving.lock().unwrap_or_else(PoisonError::into_inner) = saved;
+        *self.saving.lock().unwrap_or_else(PoisonError::into_inner) = Saving { base, file_name: name.map(name_of) };
         self.saved.gave(self.session.kdm_state());
         Ok(bytes)
     }
 
     fn mark_saved(&mut self) {
-        if let Some(base) = self.saving.get_mut().unwrap_or_else(PoisonError::into_inner).take() {
+        let Saving { base, file_name } = std::mem::take(self.saving.get_mut().unwrap_or_else(PoisonError::into_inner));
+        if let Some(base) = base {
             self.base = base;
+        }
+        if let Some(name) = file_name {
+            self.file_name = name;
         }
         self.saved.saved(self.session.kdm_state());
         self.brought = false;
@@ -763,7 +775,7 @@ impl KitDocument for DesignDocument {
 
     /// The bytes of the last save did not reach the file, which holds what it held before.
     fn save_dropped(&mut self) {
-        *self.saving.get_mut().unwrap_or_else(PoisonError::into_inner) = None;
+        *self.saving.get_mut().unwrap_or_else(PoisonError::into_inner) = Saving::default();
         self.saved.dropped();
     }
 
