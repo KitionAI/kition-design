@@ -1,6 +1,6 @@
 // The panels: node tests/panels.mjs [chromium|webkit]. What the chosen layer looks like, the layers' list, the
 // brand, and the page.
-import { withEditor } from './editor.mjs'
+import { picture, withEditor } from './editor.mjs'
 
 await withEditor(async ({ page, kit, canvas, agent, inspect, press, says, step, until, undo, shot, mod }) => {
   const [{ id: parent }] = await agent([{ command: 'page.insert', params: { width: 1000, height: 1000, name: 'Panels' } }])
@@ -74,6 +74,16 @@ await withEditor(async ({ page, kit, canvas, agent, inspect, press, says, step, 
   await kit.getByTestId('design-page-name').press('Enter')
   await says('the page has another name', async () => (await inspect()).pages[ON].name, 'Cover')
   step('its menu is there', (await kit.getByTestId('design-page-more').count()) === 4)
+
+  // A picture that is imported is added to the page as any other, and kept by the host.
+  await page.evaluate((data) => {
+    window.devHost.files.set('Photo.png', { bytes: Uint8Array.from(atob(data), (letter) => letter.charCodeAt(0)).buffer, version: 1 })
+    window.devHost.scriptHostPick('Photo.png')
+  }, await picture(page, 300, 200, '#FFAA00'))
+  await kit.getByTestId('design-tab-pictures').click()
+  await kit.getByTestId('design-pictures-import').click()
+  await says('an imported picture goes on the page', async () => { const { pages } = await inspect(); return [pages.length, pages[ON].layers.at(-1).name] }, [4, 'Photo'])
+  await says('and is kept by the host', () => page.evaluate(() => window.devHost.assets().length > 0), true)
 
   // The look of more layers than are read at once is not offered: some of them would be left as they are.
   await agent(Array.from({ length: 61 }, (_, nth) => ({ command: 'shape.add', params: { parent, name: `Dot ${nth}`, frame: { x: nth * 10, y: 900, width: 8, height: 8 } } })))

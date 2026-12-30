@@ -184,8 +184,13 @@ function tellMissing({ t }: OpenDesign, { missingFonts, missingImages }: Answer)
   if (typeof missingImages === 'number' && missingImages > 0) toast.info(t('import.images', { count: missingImages }))
 }
 
-/** Brings in a file as pages of its own, after the page that is worked on, and goes to the first. */
-export async function importPages(openDesign: OpenDesign, { name, bytes }: PictureFile): Promise<void> {
+/**
+ * Brings in a file as pages of its own, after the page that is worked on, and goes to the first. A picture is added to
+ * the page, as when it is let go of there: the host keeps it, or it is refused.
+ */
+export async function importPages(openDesign: OpenDesign, file: PictureFile): Promise<void> {
+  const { name, bytes } = file
+  if (typeOf(bytes)) return addPictures(openDesign, openDesign.assets, [file])
   const at = openDesign.design.pages.findIndex(({ id }) => id === activePage(openDesign)?.id)
   const named = nameOf(name)
   const answer = await openDesign.run('file.import', { base64: base64(bytes), index: at + 1, ...(named ? { name: named } : {}) })
