@@ -60,13 +60,18 @@ export async function detailOf(query: Asks, id: string): Promise<Detail | null> 
   return followed ? { ...Object.fromEntries(taken.map((name) => [name, followed[name]])), ...detail } : detail
 }
 
-/** The details of layers, in the order of `ids`; `null` until they are known. While they are asked for anew, the last ones. */
+/** The most layers whose details are asked for at once: for each the engine lays out all of its page. */
+export const MOST = 60
+
+/**
+ * The details of layers, in the order of `ids`; `null` until they are known, and for more than `MOST`: what is changed
+ * is changed on each of them or on none. While they are asked for anew, the last ones.
+ */
 export function useDetails(ids: readonly string[]): readonly Detail[] | null {
   const { query, change } = useDesign()
   const [known, setKnown] = useState<{ key: string; details: Detail[] } | null>(null)
-  const key = ids.join(' ')
-  // However many are chosen, all of them are asked for: what is changed is changed on each. While the design changes
-  // under the hand, the next questions wait for the answers to the last ones.
+  const key = ids.length > MOST ? '' : ids.join(' ')
+  // While the design changes under the hand, the next questions wait for the answers to the last ones.
   const asking = useRef<{ key: string; again: boolean } | null>(null)
   useEffect(() => {
     if (!key) asking.current = null

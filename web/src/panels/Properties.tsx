@@ -13,7 +13,7 @@ import {
   ScalingIcon,
   type IconComponent,
 } from '@kition/tessera/icons/react'
-import { giving, useDetails, type Detail, type Layout, type Shadow, type Stroke } from '../design/details'
+import { MOST, giving, useDetails, type Detail, type Layout, type Shadow, type Stroke } from '../design/details'
 import { laidOutBy, pageOf, type Box, type Page } from '../design/model'
 import type { PictureAssets } from '../pictures/assets'
 import { ALIGNMENTS, alignChosen, distributeChosen, type Alignment } from '../view/actions'
@@ -49,6 +49,7 @@ export function Properties({ assets }: { assets: PictureAssets | null }) {
   return (
     <Panel side="right" width={296} testId="design-properties" aria-label={t('panel.properties')}>
       <fieldset className="design-fields" disabled={readOnly}>
+        {selected.length > MOST ? <p className="design-note" data-testid="design-too-many">{t('chosen.most', { count: selected.length, most: MOST })}</p> : null}
         {selected.length && details?.length ? <LayerFields key={selected.join(' ')} details={details} assets={assets} /> : null}
         {!selected.length && page ? <PageFields key={page.id} page={page} /> : null}
       </fieldset>

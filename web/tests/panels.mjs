@@ -74,4 +74,10 @@ await withEditor(async ({ page, kit, canvas, agent, inspect, press, says, step, 
   await kit.getByTestId('design-page-name').press('Enter')
   await says('the page has another name', async () => (await inspect()).pages[ON].name, 'Cover')
   step('its menu is there', (await kit.getByTestId('design-page-more').count()) === 4)
+
+  // The look of more layers than are read at once is not offered: some of them would be left as they are.
+  await agent(Array.from({ length: 61 }, (_, nth) => ({ command: 'shape.add', params: { parent, name: `Dot ${nth}`, frame: { x: nth * 10, y: 900, width: 8, height: 8 } } })))
+  await canvas.focus()
+  await page.keyboard.press(`${mod}+a`)
+  await says('too many layers to change at once are told', () => kit.getByTestId('design-too-many').count(), 1)
 })
