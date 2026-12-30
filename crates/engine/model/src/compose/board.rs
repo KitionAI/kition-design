@@ -121,6 +121,9 @@ fn extend(params: &mut Map<String, Value>, more: Value) {
     }
 }
 
+/// The least that letters are reckoned with: on a page of a few points all is smaller than one.
+const LEAST: f64 = 1.0;
+
 /// Everything about a page but its measures.
 #[derive(Clone, Debug)]
 pub struct Given<'a> {
@@ -174,7 +177,7 @@ impl<'a> Board<'a> {
             side,
             margin,
             // A flat page is seen as wide as a high one, so its letters are large against its height.
-            body: round((side * 0.038).max(width.min(1600.0) * 0.034)),
+            body: round((side * 0.038).max(width.min(1600.0) * 0.034)).max(LEAST),
             wide,
             tall: height / width > 1.2,
             inside: rect(margin, margin, width - 2.0 * margin, height - 2.0 * margin),
@@ -204,7 +207,10 @@ impl<'a> Board<'a> {
             if high <= height {
                 return;
             }
-            self.body -= 1.0;
+            self.body = (self.body - 1.0).max(LEAST);
+            if self.body <= LEAST {
+                return;
+            }
         }
     }
 
@@ -399,8 +405,12 @@ impl<'a> Board<'a> {
         let family = self.plain(text).family;
         for most in 1..=lines {
             let least = if most < lines { (size * 0.84).max(self.width / 30.0) } else { size * 0.6 };
-            let mut now = size;
-            while now >= least {
+            let mut now = size.max(LEAST);
+            // So many steps make them smaller than any that is asked for here.
+            for _ in 0..20 {
+                if now < least {
+                    break;
+                }
                 if lines_at(text, now, width * 0.97, family) <= most as f64 {
                     return round(now);
                 }

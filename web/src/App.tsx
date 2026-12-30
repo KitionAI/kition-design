@@ -82,11 +82,11 @@ export function App({ host, phrase }: { host: HostConnection; phrase: Phrases })
     const run: OpenDesign['run'] = async (command, params) => parsed(await latestEditor.current.run(command, params))
     return {
       run,
-      steps: async (steps) => {
+      steps: async (steps, at) => {
         const [only] = steps
         if (!only) return []
         const { command, params } = together(steps)
-        const answer = await run(command, params)
+        const answer = at === undefined ? await run(command, params) : parsed(await latestEditor.current.run(command, params, { revision: at }))
         return answer && (steps.length === 1 ? [answer] : (answer.results as Answer[]))
       },
       query: (command, params) => latestEditor.current.query(command, params),
@@ -148,7 +148,7 @@ export function App({ host, phrase }: { host: HostConnection; phrase: Phrases })
     [byId, editor.t, host, more, own, phrase, readOnly, showsLayers, t],
   )
 
-  const exporting = useMemo(() => exportOptions(t, view, () => latest.current?.design ?? null, count > 0), [count, t, view])
+  const exporting = useMemo(() => exportOptions(t, view, () => latest.current?.design ?? null, count > 0), [count, design, page, t, view])
   // The text a search found is chosen, and comes into view when it is outside.
   const finding = useMemo(
     () => ({

@@ -578,6 +578,22 @@ fn a_price_is_replaced_everywhere_in_one_step() {
     assert_eq!(get(&mut doc, &made.first)["text"], "Now ¥99 or ¥129");
 }
 
+/// A short word all over a long text, in place of which a long one would make a text no design can hold.
+#[test]
+fn a_replacement_that_makes_a_text_too_long_is_refused() {
+    let mut doc = new(400, 400);
+    let page = page(&doc);
+    let text = "a".repeat(20_000);
+    let long = id(&run(&mut doc, "text.add", json!({ "parent": page, "text": text, "frame": { "x": 0, "y": 0, "width": 400 } })));
+    let revision = doc.revision();
+    let said = refused(&mut doc, "edit.replace", json!({ "text": "a", "replacement": "b".repeat(20_000), "all": true }));
+    assert!(said.contains("400000000 characters") && said.contains("at most 20000"), "{said}");
+    assert_eq!((doc.revision(), get(&mut doc, &long)["text"].as_str().unwrap().len()), (revision, 20_000));
+    // As long as before is as good.
+    run(&mut doc, "edit.replace", json!({ "text": "a", "replacement": "b", "all": true }));
+    assert!(get(&mut doc, &long)["text"].as_str().unwrap().starts_with("bbb"));
+}
+
 /// A bottle that stands on a band across the foot of the page: the price beside it stays above the band.
 #[test]
 fn words_stay_above_a_band_that_something_stands_on() {
@@ -600,4 +616,133 @@ fn words_stay_above_a_band_that_something_stands_on() {
         assert!(price[3] <= floor[1] + 1.0 && price[2] <= bottle[0], "{width} × {height}: {is:?}");
         assert!(bottle[3] > floor[1] && near(floor[3], f64::from(height)), "it stands on it: {is:?}");
     }
+}
+
+/// `$1` names what a step made only where an object is named; in words it is a price.
+#[test]
+fn a_price_in_the_steps_stays_one() {
+    let mut doc = new(400, 300);
+    let page = page(&doc);
+    let steps = json!([
+        { "command": "swatch.add", "params": { "name": "$0", "color": { "rgb": "#C8102E" } } },
+        { "command": "frame.add", "params": { "parent": page, "name": "$1", "frame": { "x": 0, "y": 0, "width": 200, "height": 100 }, "fillSwatch": "$0" } },
+        { "command": "text.add", "params": { "parent": "$1", "text": "$1", "ranges": [{ "start": 0, "end": 1, "colorSwatch": "$0" }] } },
+        { "command": "code.add", "params": { "parent": page, "text": "$2", "frame": { "x": 220, "y": 0, "width": 100 } } },
+        { "command": "layer.set", "params": { "ids": ["$1", "$3"], "opacity": 0.5 } },
+    ]);
+    let made = run(&mut doc, "edit.steps", json!({ "steps": steps }));
+    let ids: Vec<String> = made["results"].as_array().unwrap().iter().take(4).map(id).collect();
+    let [frame, text, code] = [1, 2, 3].map(|at: usize| get(&mut doc, &ids[at]));
+    assert_eq!((&frame["name"], &frame["fillSwatch"], &frame["opacity"]), (&json!("$1"), &json!(ids[0]), &json!(0.5)));
+    assert_eq!((&text["text"], &text["parent"], &text["ranges"][0]["colorSwatch"]), (&json!("$1"), &json!(ids[1]), &json!(ids[0])));
+    assert_eq!((&code["text"], &code["opacity"]), (&json!("$2"), &json!(0.5)));
+    assert_eq!(doc.inspect().unwrap()["swatches"][0]["name"], "$0");
+}
+
+/// A frame in a frame, `deep` of them; their ids from the outer one in.
+fn nested(doc: &mut kition_design_kit::DesignDocument, page: &str, deep: usize) -> Vec<String> {
+    let mut all: Vec<String> = Vec::new();
+    for _ in 0..deep {
+        let parent = all.last().cloned().unwrap_or_else(|| page.to_owned());
+        let frame = json!({ "parent": parent, "frame": { "x": 0, "y": 0, "width": 100, "height": 100 } });
+        all.push(id(&run(doc, "frame.add", frame)));
+    }
+    all
+}
+
+#[test]
+fn a_layer_is_not_copied_into_itself_nor_too_deep() {
+    let mut doc = new(400, 300);
+    let page = page(&doc);
+    let frames = nested(&mut doc, &page, 3);
+    let (revision, before) = (doc.revision(), doc.inspect().unwrap());
+    for parent in &frames {
+        let error = refused(&mut doc, "edit.duplicate", json!({ "ids": [frames[0]], "parent": parent }));
+        assert!(error.contains(&frames[0]) && error.contains("into itself"), "{error}");
+    }
+    let error = refused(&mut doc, "edit.duplicate", json!({ "ids": [frames[2], frames[1]], "parent": frames[2] }));
+    assert!(error.contains(&frames[2]) && error.contains("into itself"), "{error}");
+    assert_eq!((doc.revision(), doc.inspect().unwrap()), (revision, before));
+    // Beside itself and in what holds it there is a place.
+    run(&mut doc, "edit.duplicate", json!({ "ids": [frames[2]], "parent": frames[0] }));
+
+    let deep = nested(&mut doc, &page, 30);
+    let error = refused(&mut doc, "edit.duplicate", json!({ "ids": [frames[0]], "parent": deep[29] }));
+    assert!(error.contains("33 deep") && error.contains("32 is the most"), "{error}");
+    run(&mut doc, "edit.duplicate", json!({ "ids": [frames[1]], "parent": deep[29] }));
+    assert!(doc.check().iter().all(|one| !one.message.contains("deep")));
+}
+
+/// What takes its width from a column has it still when the column does not give it any more.
+#[test]
+fn a_layer_that_fills_a_column_keeps_its_size() {
+    let mut doc = new(800, 800);
+    let page = page(&doc);
+    let column = json!({ "parent": page, "frame": { "x": 50, "y": 50, "width": 600 }, "layout": { "direction": "vertical", "gap": 20 } });
+    let column = id(&run(&mut doc, "frame.add", column));
+    let mut bar = || {
+        let bar = json!({ "parent": column, "frame": { "height": 40 }, "fill": red(), "sizing": { "horizontal": "fill", "vertical": "fixed" } });
+        id(&run(&mut doc, "shape.add", bar))
+    };
+    let [first, second, third] = [bar(), bar(), bar()];
+    let drawn = |doc: &mut kition_design_kit::DesignDocument, layer: &str| {
+        let target = json!({ "target": { "objectId": layer }, "scale": 1 });
+        let seen = run(doc, "file.render", target);
+        [seen["width"].as_u64().unwrap(), seen["height"].as_u64().unwrap()]
+    };
+    let had = drawn(&mut doc, &first);
+    let group = id(&run(&mut doc, "arrange.group", json!({ "ids": [first, second] })));
+    assert_eq!([frame(&mut doc, &first), frame(&mut doc, &second)], [[0.0, 0.0, 600.0, 40.0], [0.0, 60.0, 600.0, 40.0]]);
+    assert_eq!((drawn(&mut doc, &first), frame(&mut doc, &group)[2]), (had, 600.0));
+
+    // Smaller, it is as wide as was asked for.
+    run(&mut doc, "layer.resize", json!({ "id": third, "width": 300 }));
+    assert_eq!(frame(&mut doc, &third)[2..], [300.0, 20.0]);
+    // A copy on the page is as large as what it is a copy of.
+    let fourth = json!({ "parent": column, "frame": { "height": 40 }, "fill": red(), "sizing": { "horizontal": "fill", "vertical": "fixed" } });
+    let fourth = id(&run(&mut doc, "shape.add", fourth));
+    let copy = run(&mut doc, "edit.duplicate", json!({ "ids": [fourth], "parent": page }))["ids"][0].as_str().unwrap().to_owned();
+    assert_eq!(frame(&mut doc, &copy)[2..], [600.0, 40.0]);
+}
+
+#[test]
+fn a_group_does_not_put_layers_deeper_than_they_lie() {
+    let mut doc = new(400, 300);
+    let page = page(&doc);
+    let frames = nested(&mut doc, &page, 32);
+    let layers = doc.inspect().unwrap()["pages"].clone();
+    let error = refused(&mut doc, "arrange.group", json!({ "ids": [frames[0]] }));
+    assert!(error.contains("33 deep") && error.contains("32 is the most"), "{error}");
+    assert_eq!(doc.inspect().unwrap()["pages"], layers);
+    let again = kition_design_kit::DesignDocument::open("Design.kdesign", &doc.save(None).unwrap()).unwrap();
+    assert_eq!(again.inspect().unwrap()["pages"], layers);
+}
+
+#[test]
+fn a_picture_that_would_be_cut_off_is_refused() {
+    let mut doc = new(10_000, 100);
+    let page = page(&doc);
+    run(&mut doc, "shape.add", json!({ "parent": page, "frame": { "x": 9_990, "y": 0, "width": 10, "height": 100 }, "fill": red() }));
+    for format in ["png", "jpg"] {
+        let error = refused(&mut doc, "file.export", json!({ "format": format, "scale": 8 }));
+        assert!(error.contains("80000 × 800") && error.contains("`scale`"), "{error}");
+    }
+    let png = bytes(&run(&mut doc, "file.export", json!({ "format": "png", "scale": 2 }))["base64"]);
+    let drawn = resvg::tiny_skia::Pixmap::decode_png(&png).unwrap();
+    let last = drawn.pixel(19_999, 100).unwrap();
+    assert_eq!((drawn.width(), [last.red(), last.green(), last.blue()]), (20_000, [0xC8, 0x10, 0x2E]));
+}
+
+#[test]
+fn each_object_is_a_pdf_of_its_own_where_that_is_asked_for() {
+    let (mut doc, made) = poster();
+    let ids = json!([made.title, made.card]);
+    let each = run(&mut doc, "file.export", json!({ "format": "pdf", "ids": ids, "perObject": true }));
+    let outputs = each["outputs"].as_array().unwrap().clone();
+    assert_eq!(outputs.len(), 2);
+    for output in &outputs {
+        assert!(output["suggestedName"].as_str().unwrap().ends_with(".pdf"), "{output}");
+        assert!(doc.take_output(output["id"].as_str().unwrap(), None).unwrap().starts_with(b"%PDF"));
+    }
+    assert!(run(&mut doc, "file.export", json!({ "format": "pdf", "ids": ids }))["base64"].is_string());
 }

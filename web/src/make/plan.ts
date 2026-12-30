@@ -22,8 +22,10 @@ export type Plan = {
   picture?: Picture
 }
 
-/** What makes `plan` the page `page`, in place of all that is on it. */
-export const composing = ({ arrangement, look, keeps, words, mark, picture }: Plan, page: string, language: 'en' | 'zh'): Step => ({
-  command: 'page.compose',
-  params: { id: page, arrangement, look: look.id, words, ...(mark ? { mark } : {}), recolor: !keeps, language, ...picture },
-})
+const how = ({ arrangement, look, keeps, mark }: Plan, page: string, language: 'en' | 'zh') => ({ id: page, arrangement, look: look.id, ...(mark ? { mark } : {}), recolor: !keeps, language })
+
+/** What puts `plan` on the page `page`, which is of this size then, or on a new one after it when that has work on it. */
+export const composing = (plan: Plan, page: string, language: 'en' | 'zh', { width, height }: Size): Step => ({ command: 'page.compose', params: { ...how(plan, page, language), width, height, words: plan.words, ...plan.picture } })
+
+/** What arranges the words and the picture that the page `page` has as `plan` does. */
+export const arranging = (plan: Plan, page: string, language: 'en' | 'zh'): Step => ({ command: 'page.compose', params: how(plan, page, language) })

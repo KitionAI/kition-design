@@ -13,7 +13,7 @@ import {
   ScalingIcon,
   type IconComponent,
 } from '@kition/tessera/icons/react'
-import { useDetails, type Detail, type Layout, type Shadow, type Stroke } from '../design/details'
+import { MOST, giving, useDetails, type Detail, type Layout, type Shadow, type Stroke } from '../design/details'
 import { laidOutBy, pageOf, type Box, type Page } from '../design/model'
 import type { PictureAssets } from '../pictures/assets'
 import { ALIGNMENTS, alignChosen, distributeChosen, type Alignment } from '../view/actions'
@@ -49,6 +49,7 @@ export function Properties({ assets }: { assets: PictureAssets | null }) {
   return (
     <Panel side="right" width={296} testId="design-properties" aria-label={t('panel.properties')}>
       <fieldset className="design-fields" disabled={readOnly}>
+        {selected.length > MOST ? <p className="design-note" data-testid="design-too-many">{t('chosen.most', { count: selected.length, most: MOST })}</p> : null}
         {selected.length && details?.length ? <LayerFields key={selected.join(' ')} details={details} assets={assets} /> : null}
         {!selected.length && page ? <PageFields key={page.id} page={page} /> : null}
       </fieldset>
@@ -113,7 +114,7 @@ function LayerFields({ details, assets }: { details: readonly Detail[]; assets: 
   const side = (name: keyof Box) => (value: number, final: boolean) => {
     // A group and a QR code are scaled; the sides of the others are their own.
     const scales = (detail: Detail) => (name === 'width' || name === 'height') && (detail.kind === 'group' || detail.kind === 'code')
-    hand.change(details.map((detail): Step => (scales(detail) ? { command: 'layer.resize', params: { id: detail.id, [name]: value } } : { command: 'layer.set', params: { ids: [detail.id], frame: { [name]: value } } })), final)
+    hand.change([...giving(details.filter((detail) => !scales(detail)), () => ({ frame: { [name]: value } })), ...details.filter(scales).map(({ id }): Step => ({ command: 'layer.resize', params: { id, [name]: value } }))], final)
   }
 
   const fill = alike(details, ({ drawn }) => drawn.fill)
@@ -121,8 +122,8 @@ function LayerFields({ details, assets }: { details: readonly Detail[]; assets: 
   const stroke = alike(details, ({ drawn }) => drawn.stroke)
   const strokeSwatch = alike(details, (detail) => detail.strokeSwatch)
   const shadow = alike(details, ({ drawn }) => drawn.effects?.shadow)
-  const giveStroke = (change: Partial<Stroke>, final: boolean, more: Record<string, unknown> = {}) => hand.change(details.map((detail): Step => ({ command: 'layer.set', params: { ids: [detail.id], stroke: { color: { rgb: '#111827' }, width: 2, ...detail.drawn.stroke, ...change }, ...more } })), final)
-  const giveShadow = (change: Partial<Shadow>, final: boolean) => hand.change(details.map((detail): Step => ({ command: 'layer.set', params: { ids: [detail.id], effects: { ...detail.drawn.effects, shadow: { ...SHADOW, ...detail.drawn.effects?.shadow, ...change } } } })), final)
+  const giveStroke = (change: Partial<Stroke>, final: boolean, more: Record<string, unknown> = {}) => hand.change(giving(details, ({ drawn }) => ({ stroke: { color: { rgb: '#111827' }, width: 2, ...drawn.stroke, ...change }, ...more })), final)
+  const giveShadow = (change: Partial<Shadow>, final: boolean) => hand.change(giving(details, ({ drawn }) => ({ effects: { ...drawn.effects, shadow: { ...SHADOW, ...drawn.effects?.shadow, ...change } } })), final)
   const sized = single && (one.kind === 'text' || (one.kind === 'frame' && one.layout) || holders[0])
 
   return (

@@ -1,0 +1,17 @@
+format: 1
+id: design.svg/too-large
+feature: design.svg
+intent: >-
+  An SVG too large to be opened again is not saved.
+layer: gate
+dimension: data-safety
+source:
+  kind: synthetic
+  from: "designs built with the kit's own commands"
+  license: owned
+input: []
+steps:
+  - cargo-test: { package: kition-design-kit, test: svg, filter: an_svg_that_is_too_large_to_be_opened_again_is_not_saved }
+expected:
+  - { actual: "out:cargo-test", compare: exit, value: 0 }
+since: "2026-12-28"

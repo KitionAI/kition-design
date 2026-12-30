@@ -122,7 +122,14 @@ it goes on in the next line; `text.set` with `fit` sets other words, or larger l
   picks an arrangement and a look by name. It places nothing, so what it makes has margins, sizes and contrast that
   hold, and `arrangement.list` tells it how much each has room for.
 - **Nobody's work is written over.** A design takes the place of the page only while the page is empty or as it was
-  put there. Otherwise it goes on a new page.
+  put there, its size too. Otherwise it goes on a new page. The engine sees to it (`compose/left.rs`), so it holds for
+  a person and an agent alike. Another arrangement of a page takes away only layers it knows to have made,
+  by their ids: what was added stays, a group or a frame also when nothing is left in it, and so do pages of other
+  sizes that were worked on. The ids are kept while the design is open and are not in the file: when it is opened again
+  every page counts as a person's, and another arrangement goes on a new page. An SVG has one page: there a person is
+  asked first, about the page as it is then, and an agent is refused.
+- **A page of another size follows the first in every word.** Where an arrangement sets the title in other parts on that
+  size, the layers of the first page are placed there instead. A text that has words of its own is told by the check.
 - **Other colors keep the words readable:** the five brand colors change, and each is made darker or lighter until
   what stands on it has contrast.
 

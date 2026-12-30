@@ -84,6 +84,42 @@ fn opens_only_its_own_files_and_names_new_designs_after_their_file() {
     assert_eq!(DesignDocument::create("posters/Rain.kdesign", 100, 100).unwrap().inspect().unwrap()["name"], "Rain");
 }
 
+/// A file that got another name keeps the design's own; what is exported is called after the file.
+#[test]
+fn what_is_exported_is_called_after_the_file() {
+    let mut made = DesignDocument::create("Untitled design.kdesign", 100, 100).unwrap();
+    let bytes = made.save(None).unwrap();
+    let export = |doc: &mut DesignDocument, params: Value| run(doc, "file.export", params);
+    assert_eq!(export(&mut made, json!({ "format": "png" }))["name"], "Untitled design.png");
+    let mut doc = DesignDocument::open("posters/Autumn market.kdesign", &bytes).unwrap();
+    for format in ["png", "pdf"] {
+        assert_eq!(export(&mut doc, json!({ "format": format }))["name"], format!("Autumn market.{format}"));
+    }
+    run(&mut doc, "page.insert", json!({ "width": 100, "height": 100, "name": "Square" }));
+    let answer = export(&mut doc, json!({ "format": "png", "pages": "2" }));
+    assert_eq!(answer["name"], "Autumn market Square.png");
+    assert!(!doc.save(None).unwrap().is_empty());
+}
+
+/// The name goes with the save: it is the file's once the host has stored it.
+#[test]
+fn what_is_exported_is_called_after_the_file_it_was_saved_as() {
+    let mut doc = DesignDocument::create("Untitled design.kdesign", 100, 100).unwrap();
+    let name = |doc: &mut DesignDocument| run(doc, "file.export", json!({ "format": "png" }))["name"].clone();
+    doc.save(Some("fairs/Market.kdesign")).unwrap();
+    assert_eq!(name(&mut doc), "Untitled design.png");
+    doc.save_dropped();
+    doc.mark_saved();
+    assert_eq!(name(&mut doc), "Untitled design.png");
+    doc.save(Some("fairs/Market.kdesign")).unwrap();
+    doc.mark_saved();
+    assert_eq!(name(&mut doc), "Market.png");
+    // A save in place names none, and keeps it.
+    doc.save(None).unwrap();
+    doc.mark_saved();
+    assert_eq!((name(&mut doc), &doc.inspect().unwrap()["name"]), (json!("Market.png"), &json!("Untitled design")));
+}
+
 #[test]
 fn a_design_saves_to_the_same_bytes_until_it_changes() {
     let bytes = fixture();

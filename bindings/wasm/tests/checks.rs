@@ -89,3 +89,66 @@ fn many_of_a_kind_are_told_shortly() {
     assert_eq!(small.len(), 5);
     assert!(small[4].message.contains("7 more"), "{}", small[4].message);
 }
+
+/// The design with one text of these words, and what the check says of it.
+fn said(text: &str) -> BTreeSet<String> {
+    let mut doc = new(1080, 1080);
+    let page = page(&doc);
+    run(&mut doc, "text.add", json!({ "parent": page, "text": text, "fontSize": 48, "frame": { "x": 80, "y": 80, "width": 900 } }));
+    doc.check().into_iter().map(|found| found.code).collect()
+}
+
+/// What the kit writes to show what goes there is told, so that nobody publishes it.
+#[test]
+fn the_words_of_a_sample_are_told() {
+    let samples = [
+        "Your title",
+        "A line below it",
+        "Write what people should know.",
+        "你的标题",
+        "标题下面的一句话",
+        "写下大家需要知道的内容。",
+        "jobs@example.com",
+        "简历发到 jobs@example.com",
+        "hello@example.com\n+86 138 0013 8001",
+        "example.com",
+        "+86 000 0000 0000",
+        "+00 000 000 000",
+        "010-0000-0000",
+        "000 0000 0000",
+        "Date to come",
+        "时间：待定",
+    ];
+    let passed: Vec<&str> = samples.into_iter().filter(|text| !said(text).contains("design.placeholder-text")).collect();
+    assert!(passed.is_empty(), "{passed:?}");
+    let meant = ["+86 138 0013 8001", "1 000 000 000", "10:00 - 18:00", "myexample.com", "The best is yet to come", "Now we know your title"];
+    let told: Vec<&str> = meant.into_iter().filter(|text| said(text).contains("design.placeholder-text")).collect();
+    assert!(told.is_empty(), "{told:?}");
+}
+
+#[test]
+fn a_code_without_an_address_is_told() {
+    let mut doc = new(460, 460);
+    let page = page(&doc);
+    let code = id(&run(&mut doc, "code.add", json!({ "parent": page, "text": "https://", "frame": { "x": 80, "y": 80, "width": 300 } })));
+    assert_eq!(codes(&doc.check()), BTreeSet::from(["design.placeholder-text"]));
+    run(&mut doc, "code.set", json!({ "id": code, "text": "https://example.com/market" }));
+    assert_eq!(codes(&doc.check()), BTreeSet::new());
+}
+
+/// The scripts the kit has no font for, and pictures among letters: README.md and docs/gaps.md name them.
+#[test]
+fn letters_no_font_has_are_told() {
+    let boxes = ["Sale \u{1F389}", "\u{1F600}", "مرحبا", "שלום", "สวัสดี", "नमस्ते", "বাংলা", "தமிழ்", "ქართული", "Հայերեն"];
+    let passed: Vec<&str> = boxes.into_iter().filter(|text| !said(text).contains("design.missing-font")).collect();
+    assert!(passed.is_empty(), "{passed:?}");
+    // It says what is seen, and what to do.
+    let mut doc = new(460, 460);
+    let page = page(&doc);
+    run(&mut doc, "text.add", json!({ "parent": page, "text": "مرحبا", "fontSize": 48, "frame": { "x": 40, "y": 200, "width": 380 } }));
+    let told = doc.check().into_iter().find(|found| found.code == "design.missing-font").unwrap().message;
+    assert!(told.contains("an empty box is drawn") && told.contains("Take them out"), "{told}");
+    for text in ["Déjà vu, Việt Nam", "Привет", "Γειά σου", "你好", "こんにちは", "안녕하세요"] {
+        assert!(!said(text).contains("design.missing-font"), "{text}");
+    }
+}

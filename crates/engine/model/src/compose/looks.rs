@@ -66,6 +66,10 @@ impl<T> Paints<T> {
             Paint::Soft => &self.soft,
         }
     }
+
+    pub fn all(&self) -> [&T; 5] {
+        PAINTS.map(|paint| self.of(paint))
+    }
 }
 
 impl Colors {

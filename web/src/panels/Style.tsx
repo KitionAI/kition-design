@@ -2,13 +2,14 @@
 import { useEffect, useMemo, useState } from 'react'
 import { PanelSection } from '@kition/base/editor'
 import { arrangementOf, arrangementsFor } from '../make/kinds'
-import { brandOf, keeping, leading, lookNow, putPlan, readPage, wearing, type Read } from '../make/place'
+import { brandOf, keeping, leading, lookNow, readPage, wearing, type Read } from '../make/place'
 import { LOOKS, PAINTS, type Look } from '../make/looks'
 import { variations } from '../make/vary'
 import type { Plan } from '../make/plan'
 import { useDesign, useView } from '../openDesign'
 import { activePage } from '../view/add'
 import { DraftCard } from './DraftCard'
+import { usePut } from './usePut'
 
 /** What a page says now; asked again after every change. */
 function useRead(): { read: Read | null; look: Look } | null {
@@ -32,6 +33,7 @@ function useRead(): { read: Read | null; look: Look } | null {
 export function Style() {
   const openDesign = useDesign()
   const { design, language, run, t } = openDesign
+  const { rearrange } = usePut()
   const known = useRead()
   const active = activePage(openDesign)
   const page = active ? leading(openDesign, active) : undefined
@@ -52,7 +54,7 @@ export function Style() {
         <p className="design-note">{t(known && !read ? 'style.empty' : 'style.arrange.hint')}</p>
         <div className="design-drafts">
           {plans.map((plan) => (
-            <DraftCard key={`${plan.arrangement} ${plan.mark ?? ''}`} plan={plan} name={arrangementOf(plan.arrangement)?.name[language] ?? ''} onPick={() => void putPlan(openDesign, plan, page, language, page.name)} testId="design-arrangement" />
+            <DraftCard key={`${plan.arrangement} ${plan.mark ?? ''}`} plan={plan} name={arrangementOf(plan.arrangement)?.name[language] ?? ''} onPick={() => rearrange(plan, page)} testId="design-arrangement" />
           ))}
         </div>
       </PanelSection>

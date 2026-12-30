@@ -62,6 +62,9 @@ pub const FOLLOWED: [&str; 30] = [
     "clip",
 ];
 
+/// What of that is how a layer is arranged, and not its words or its look: another size has its own.
+pub const ARRANGED: [&str; 7] = ["position", "size", "rotation", "align", "verticalAlign", "layout", "sizing"];
+
 struct Repair<'a, 'b> {
     tx: &'a mut Tx<'b>,
     wrote: bool,

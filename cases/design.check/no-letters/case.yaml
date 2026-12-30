@@ -1,0 +1,17 @@
+format: 1
+id: design.check/no-letters
+feature: design.check
+intent: >-
+  Letters no font has, emoji among them, are told.
+layer: gate
+dimension: ai
+source:
+  kind: synthetic
+  from: "designs built with the kit's own commands"
+  license: owned
+input: []
+steps:
+  - cargo-test: { package: kition-design-kit, test: checks, filter: letters_no_font_has_are_told }
+expected:
+  - { actual: "out:cargo-test", compare: exit, value: 0 }
+since: "2026-12-28"

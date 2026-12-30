@@ -26,7 +26,7 @@ features:
     priority: P0
     status: has
     paths: ["bindings/headless/tests/one_way.rs", "crates/engine/model/src/**"]
-    cases: [design.agent.one-way/members, design.agent.one-way/read-equals-write, design.agent.one-way/basis, design.agent.one-way/write-guard, design.agent.one-way/undo-guard, design.agent.one-way/allow-list, design.agent.one-way/closed-commands]
+    cases: [design.agent.one-way/members, design.agent.one-way/read-equals-write, design.agent.one-way/basis, design.agent.one-way/write-guard, design.agent.one-way/undo-guard, design.agent.one-way/allow-list, design.agent.one-way/closed-commands, design.agent.one-way/recolor]
     since: "2026-12-27"
   - id: design.commands
     title: "Every command says what it does, takes what it declares and refuses the rest"
@@ -47,12 +47,12 @@ features:
     since: "2026-12-27"
   - id: design.find
     title: "Words are found on every page, and others put in their place without changing anything else"
-    dimension: [function, ai]
+    dimension: [function, ai, data-safety]
     priority: P0
     status: has
     commands: [edit.find, edit.replace]
     paths: ["crates/engine/model/src/find.rs"]
-    cases: [design.find/next, design.find/everywhere]
+    cases: [design.find/next, design.find/everywhere, design.find/too-long]
     since: "2026-12-28"
   - id: design.pictures
     title: "A picture keeps its file and its proportions, and is cut and seen through"
@@ -74,12 +74,12 @@ features:
     since: "2026-12-27"
   - id: design.layers
     title: "Layers are placed, sized, turned, grouped, copied and put in line"
-    dimension: [function]
+    dimension: [function, data-safety]
     priority: P0
     status: has
     commands: [layer.set, layer.move, layer.resize, arrange.align, arrange.distribute, arrange.group, arrange.ungroup, edit.duplicate, edit.delete]
     paths: ["crates/engine/model/src/**"]
-    cases: [design.layers/copies, design.layers/align, design.layers/move-between, design.layers/scale, design.layers/turned, design.layers/keeps-size, design.layers/button-goes]
+    cases: [design.layers/copies, design.layers/align, design.layers/move-between, design.layers/scale, design.layers/turned, design.layers/keeps-size, design.layers/button-goes, design.layers/into-itself, design.layers/filling, design.layers/group-depth]
     since: "2026-12-27"
   - id: design.brand
     title: "Brand colors and text styles change everywhere at once"
@@ -97,16 +97,16 @@ features:
     status: has
     commands: [page.adapt]
     paths: ["crates/engine/model/src/**", "crates/kdm/kdm-model/src/**"]
-    cases: [design.sizes/follows, design.sizes/margins, design.sizes/own-values, design.sizes/background, design.sizes/areas, design.sizes/beside, design.sizes/cut-off, design.sizes/on-a-band, design.sizes/some-layers]
+    cases: [design.sizes/follows, design.sizes/margins, design.sizes/own-values, design.sizes/background, design.sizes/areas, design.sizes/beside, design.sizes/cut-off, design.sizes/on-a-band, design.sizes/some-layers, design.sizes/composed, design.sizes/composed-with-own, design.sizes/title-in-two]
     since: "2026-12-27"
   - id: design.compose
     title: "Words, an arrangement and a look become a finished page of any size"
-    dimension: [function, ai]
+    dimension: [function, ai, data-safety]
     priority: P0
     status: has
     commands: [arrangement.list, page.compose, page.recolor]
     paths: ["crates/engine/model/src/compose/**", "crates/engine/model/data/**"]
-    cases: [design.compose/readable, design.compose/one-step, design.compose/left-out, design.compose/again, design.compose/brand, design.compose/other-sizes, design.compose/own-colors, design.compose/recolor, design.compose/needs, design.compose/list, design.compose/any-size, design.compose/room, design.compose/all-said, design.compose/typed-longer, design.compose/breaks]
+    cases: [design.compose/readable, design.compose/one-step, design.compose/left-out, design.compose/again, design.compose/brand, design.compose/other-sizes, design.compose/own-colors, design.compose/recolor, design.compose/needs, design.compose/list, design.compose/any-size, design.compose/room, design.compose/all-said, design.compose/typed-longer, design.compose/breaks, design.compose/worked-on, design.compose/own-layers, design.compose/in-a-frame, design.compose/by-hand, design.compose/hidden, design.compose/sizes-worked-on, design.compose/opened, design.compose/svg, design.compose/small, design.compose/price, design.compose/one-page-recolored, design.compose/resized, design.compose/wanted, design.compose/grouped, design.compose/emptied, design.compose/undone]
     since: "2026-12-28"
   - id: design.picture
     title: "A design is drawn as it is exported"
@@ -119,12 +119,12 @@ features:
     since: "2026-12-27"
   - id: design.export
     title: "A design is written as PNG, JPEG, SVG and PDF"
-    dimension: [conversion]
+    dimension: [conversion, data-safety]
     priority: P0
     status: has
     commands: [file.export]
     paths: ["bindings/wasm/src/files.rs"]
-    cases: [design.export/each-kind, design.export/pages, design.export/names, design.export/declared]
+    cases: [design.export/each-kind, design.export/pages, design.export/names, design.export/declared, design.export/too-large, design.export/per-object, design.export/after-the-file, design.export/paper, design.export/saved-as]
     since: "2026-12-27"
   - id: design.import
     title: "Other files come in: SVG as layers that can be changed, PDF pages and pictures as pictures"
@@ -141,7 +141,7 @@ features:
     priority: P0
     status: has
     paths: ["crates/engine/check/**", "agent/checks.json"]
-    cases: [design.check/each-code, design.check/clean, design.check/fixes, design.check/many, design.check/meant, design.check/by-agent, design.check/agent-ready]
+    cases: [design.check/each-code, design.check/clean, design.check/fixes, design.check/many, design.check/meant, design.check/by-agent, design.check/agent-ready, design.check/samples, design.check/no-address, design.check/no-letters]
     since: "2026-12-27"
   - id: design.history
     title: "Every change is one step to undo, and an undo keeps later changes of others"
@@ -150,7 +150,7 @@ features:
     status: has
     commands: [edit.undo, edit.redo, edit.steps]
     paths: ["bindings/wasm/src/state.rs"]
-    cases: [design.history/scopes, design.history/steps, design.history/under-the-hand, design.history/batch]
+    cases: [design.history/scopes, design.history/steps, design.history/under-the-hand, design.history/batch, design.history/price]
     since: "2026-12-27"
   - id: design.file
     title: "A design saves to the same bytes until it changes, and a damaged file is repaired or refused"
@@ -166,7 +166,7 @@ features:
     priority: P0
     status: has
     paths: ["crates/engine/import/src/native/**", "crates/engine/import/src/svg.rs"]
-    cases: [design.svg/unchanged, design.svg/one-change, design.svg/structure, design.svg/page, design.svg/new, design.svg/state, design.svg/one-page, design.svg/save-as, design.svg/contract, design.svg/damaged, design.svg/agent]
+    cases: [design.svg/unchanged, design.svg/one-change, design.svg/structure, design.svg/page, design.svg/new, design.svg/state, design.svg/one-page, design.svg/save-as, design.svg/contract, design.svg/damaged, design.svg/agent, design.svg/too-large, design.svg/too-large-early]
     since: "2026-12-28"
   - id: design.platform.document-identity
     title: "A design's file carries its identity, and a fork is another document"

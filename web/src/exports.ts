@@ -1,5 +1,6 @@
 import type { ExportOptions, Strings } from '@kition/base/editor'
-import type { Design } from './design/model'
+import { pageOf, type Design } from './design/model'
+import { scaleOf } from './design/sizes'
 import type { Store } from './view/store'
 import type { View } from './view/view'
 
@@ -8,7 +9,12 @@ export function exportOptions(t: Strings, view: Store<View>, design: () => Desig
   const pages = () => design()?.pages ?? []
   const at = () => Math.max(0, pages().findIndex(({ id }) => id === view.get().page))
   const several = (value: Record<string, unknown>, scope: string | undefined) => scope === 'all' && value.format !== 'pdf' && pages().length > 1
+  // A page for paper is small in points: a picture of it needs more of them to be printed.
+  const now = design()
+  const page = now && (pageOf(now, view.get().page) ?? now.pages[0])
+  const scale = page ? scaleOf(page.size) : null
   return {
+    ...(scale ? { formatDefaults: { png: { scale }, jpg: { scale } } } : {}),
     scopes: [
       { id: 'page', label: t('export.page'), params: () => ({ pages: String(at() + 1) }) },
       // A logo is put on other things: the page's own color stays behind.

@@ -1,0 +1,17 @@
+format: 1
+id: design.compose/svg
+feature: design.compose
+intent: >-
+  An SVG has one page: with work on it, it is not replaced.
+layer: gate
+dimension: data-safety
+source:
+  kind: synthetic
+  from: "designs built with the kit's own commands"
+  license: owned
+input: []
+steps:
+  - cargo-test: { package: kition-design-kit, test: compose, filter: an_svg_with_work_on_it_is_not_replaced }
+expected:
+  - { actual: "out:cargo-test", compare: exit, value: 0 }
+since: "2026-12-28"

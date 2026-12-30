@@ -36,8 +36,9 @@ before.
   Another arrangement or other colors are one press away and keep what you wrote.
 - **One design, many sizes.** Make a page in more sizes at once. Each follows the first until you
   change something there, and then only that is its own.
-- **Words that stay words.** Write on the page where the text lies. Chinese, Latin and right-to-left
-  scripts break into lines by their own rules.
+- **Words that stay words.** Write on the page where the text lies. Chinese, Japanese, Korean and Latin
+  break into lines by their own rules. Arabic and Hebrew run from right to left, in a font of your own:
+  the kit brings none for them.
 - **Layouts that hold.** Put a heading, a date and a place in a frame that lays them out. When the
   words get longer, the rest makes room.
 - **Your brand, once.** Name your colors and text styles, and change them everywhere at once.
@@ -85,7 +86,7 @@ gets the `design_*` tools on a folder of designs; its guide, with examples to ru
 ## Maturity
 
 Version 0.2.2026122914 · KHP 202612, aimed at conformance level `agent-ready`. It is new: every change is
-tested in Chromium and WebKit, and nothing is published yet.
+tested in Chromium and WebKit.
 
 | Works today | Partly there | Not yet |
 | --- | --- | --- |

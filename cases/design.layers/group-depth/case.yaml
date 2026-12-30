@@ -1,0 +1,17 @@
+format: 1
+id: design.layers/group-depth
+feature: design.layers
+intent: >-
+  A group that would put layers too deep is refused.
+layer: gate
+dimension: data-safety
+source:
+  kind: synthetic
+  from: "designs built with the kit's own commands"
+  license: owned
+input: []
+steps:
+  - cargo-test: { package: kition-design-kit, test: commands, filter: a_group_does_not_put_layers_deeper_than_they_lie }
+expected:
+  - { actual: "out:cargo-test", compare: exit, value: 0 }
+since: "2026-12-28"

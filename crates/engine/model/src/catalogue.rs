@@ -456,7 +456,7 @@ fn history(can_undo: bool, can_redo: bool) -> Vec<KitCommand> {
                 "Runs several commands as one step to undo: all of them, or none when one is refused.",
                 json!({
                     "steps": need(list(
-                        "The commands in their order, at most 1000; `$n` in a parameter stands for the `id` that step n answered, counted from 0",
+                        "The commands in their order, at most 1000; `$n` where a parameter names an object stands for the `id` that step n answered, counted from 0",
                         json!({
                             "command": need(text("A command that changes the design")),
                             "params": json!({ "type": "object", "description": "Its parameters", "additionalProperties": true }),
@@ -550,8 +550,8 @@ fn files() -> Vec<KitCommand> {
                 "format": need(choice(&["png", "jpg", "svg", "pdf"], "The kind of file")),
                 "pages": text("Which pages, counted from 1: `1-3,5`. Without it a PDF has all of them, and another format is of the first"),
                 "ids": ids("Pages or layers to export, instead of `pages`; layers of one page come as one picture, as they lie together"),
-                "perObject": flag("One file for each of `ids`"),
-                "scale": with(number(0.1, 8.0, "Pixels for each point: 2 is twice as fine (1). Formats: png, jpg."), &[("default", json!(1))]),
+                "perObject": flag("One file for each of `ids`; without it a PDF has them as its pages"),
+                "scale": with(number(0.1, 8.0, "Pixels for each point: 2 is twice as fine (1). A picture has at most 65,535 on a side. Formats: png, jpg."), &[("default", json!(1))]),
                 "quality": with(whole(1, 100, "How little is lost: 100 is best and largest (90). Formats: jpg."), &[("default", json!(90))]),
                 "background": json!({
                     "description": "What is behind the layers instead of what fills the page: a color, or `transparent` for nothing. Formats: png, jpg, svg.",
@@ -604,10 +604,14 @@ fn import() -> KitCommand {
     naming(answers(import, output), &["parent"], PUT_IN)
 }
 
+/// How wide or high a page is.
+fn page_side(description: &str) -> Value {
+    with(number(MIN_SIDE, MAX_SIDE, description), &[("unit", json!("pt"))])
+}
+
 fn pages() -> Vec<KitCommand> {
     const FILLED: Types = &[("fillSwatch", &[types::SWATCH])];
     const SET: Types = &[("id", &[types::PAGE]), ("fillSwatch", &[types::SWATCH])];
-    let side = |description: &str| with(number(MIN_SIDE, MAX_SIDE, description), &[("unit", json!("pt"))]);
     let page = || need(text("The page (`page:…`)"));
     let fill = || {
         json!({
@@ -621,8 +625,8 @@ fn pages() -> Vec<KitCommand> {
         "Adds an empty white page. Common sizes: 1080 × 1440 for a post in portrait, 1080 × 1080 square, 1080 × 1920 for a story, 1200 × 630 for a link, 900 × 383 for an article's cover.",
         joined(
             json!({
-                "width": need(side("How wide it is")),
-                "height": need(side("How high it is")),
+                "width": need(page_side("How wide it is")),
+                "height": need(page_side("How high it is")),
                 "name": text("What it is called"),
                 "index": whole(0, 500, "Its place among the pages, counted from 0; the last without it"),
             }),
@@ -635,8 +639,8 @@ fn pages() -> Vec<KitCommand> {
         "Makes the same design on a new page of another size, its layers put where they go there. The new page follows the first: a word or a color changed there changes here too, except what was set here. `needsReview` says that it should be looked at: draw it and move what is not right.",
         json!({
             "id": need(text("The page it is made of (`page:…`)")),
-            "width": need(side("How wide the new one is")),
-            "height": need(side("How high the new one is")),
+            "width": need(page_side("How wide the new one is")),
+            "height": need(page_side("How high the new one is")),
             "name": text("What the new page is called"),
             "ids": ids("The layers of the first page that go along (`layer:…`), with what is in them; the others are hidden there and leave no room. All when left out"),
         }),
@@ -651,7 +655,7 @@ fn pages() -> Vec<KitCommand> {
                 "Page settings",
                 "Changes what is behind the layers of a page, or its size; the layers stay where they are. page.adapt arranges them for another size.",
                 joined(
-                    json!({ "id": page(), "width": side("How wide it is, with `height`"), "height": side("How high it is, with `width`") }),
+                    json!({ "id": page(), "width": page_side("How wide it is, with `height`"), "height": page_side("How high it is, with `width`") }),
                     fill(),
                 ),
             ),
@@ -719,17 +723,19 @@ fn composing() -> Vec<KitCommand> {
             "figure": text("A price or a number that is the message, such as `50%`"),
             "brand": text("Who it is from"),
         })),
-        "What the page says. Without it the page's own words, and its picture, are arranged another way",
+        "What the page says. Without it the page's own words, and its picture, are arranged another way: in its place when it was made here, else on a new page",
     );
     let language = || choice(&LANGUAGES, "The language layers and brand colors are named in (that of the title)");
     let page = |description: &str| need(text(description));
     let compose = change(
         "page.compose",
         "Compose page",
-        "Makes a finished page of words: the arrangement sizes and places them, the look gives colors and letters. It takes the place of all that is on the page, and pages of other sizes that follow it are made again. What it makes are layers and brand colors like any others.",
+        "Makes a finished page of words: the arrangement sizes and places them, the look gives colors and letters. It goes on a page that is empty, or still as it was made here, and pages of other sizes that follow it are made again. A page that was worked on stays as it is, and the design goes on a new page after it. Without `words` a page that was made here is arranged another way in its place, and what was added to it stays. Here means since the design was opened: a page that came with its file is one that was worked on. What it makes are layers and brand colors like any others.",
         joined(
             json!({
-                "id": page("The page (`page:…`), of any size: page.set changes that first"),
+                "id": page("The page (`page:…`), of any size"),
+                "width": page_side("How wide the page of the design is, with `height`; as wide as the page is without it"),
+                "height": page_side("How high the page of the design is, with `width`; as high as the page is without it"),
                 "arrangement": need(choice(&arrangements(), "How the words are put; arrangement.list says what each is good for")),
                 "look": choice(&looks(), "Its colors and letters; those of the design without it"),
                 "colors": colors("Colors of your own in place of the look's; they are made readable on each other"),
@@ -742,8 +748,10 @@ fn composing() -> Vec<KitCommand> {
         ),
     );
     let made = json!({
+        "id": need(text("The page the design is on (`page:…`): the one that was named, or a new one after it when that has work of its own")),
         "ids": need(ids("The new layers that lie on the page, from back to front")),
         "leftOut": ids("The members of `words` the arrangement has no room for: take another, or say it shorter"),
+        "kept": ids("What was not made here and stays as it is: layers that lie in front of the new ones, or behind all, and pages of other sizes that were worked on and follow no more"),
     });
     let recolor = change(
         "page.recolor",

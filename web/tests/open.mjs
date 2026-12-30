@@ -7,7 +7,7 @@ import { withEditor } from './editor.mjs'
 
 const manifest = JSON.parse(readFileSync(new URL('../../kit.json', import.meta.url), 'utf8'))
 
-await withEditor(async ({ page, kit, inspect, every, says, step, shot }) => {
+await withEditor(async ({ page, kit, agent, inspect, every, says, step, shot }) => {
   await says('facts', async () => (await kit.getByTestId('design-facts').innerText()).trim(), '3 pages')
   await says('every page is drawn in the strip', () => kit.locator('[data-testid="design-pages"] [data-drawn="true"]').count(), 3)
   const shapes = await kit.locator('.design-page .design-page-art').first().locator('g[data-layer]').count()
@@ -30,4 +30,21 @@ await withEditor(async ({ page, kit, inspect, every, says, step, shot }) => {
   await page.setInputFiles('#file', { name: 'Mark.svg', mimeType: 'image/svg+xml', buffer: Buffer.from(drawing) })
   await says('an SVG opens as a design', async () => (await inspect().catch(() => null))?.pages.map((one) => one.layers.map((layer) => layer.name)), [['Mark']])
   await says('it is offered no more pages', () => kit.getByTestId('design-pages-add').count(), 0)
+
+  // A ready design would take the place of what is there: the person is asked, and what comes meanwhile stays.
+  const names = async () => (await inspect()).pages[0].layers.map(({ name }) => name)
+  const replace = async (meanwhile) => {
+    await kit.locator('[data-testid="design-ready"][data-drawn="true"]').first().click()
+    await kit.getByTestId('design-replace').waitFor()
+    await meanwhile()
+    await kit.getByTestId('design-replace').getByTestId('confirm-btn').click()
+    await kit.getByTestId('design-replace').waitFor({ state: 'detached' })
+  }
+  await kit.getByTestId('design-tab-ready').click()
+  const [{ id: parent }] = (await inspect()).pages
+  await replace(() => agent([{ command: 'shape.add', params: { parent, name: 'Theirs', frame: { x: 120, y: 20, width: 40, height: 40 } } }]))
+  await page.waitForTimeout(500)
+  await says('what came meanwhile is not replaced', names, ['Mark', 'Theirs'])
+  await replace(async () => {})
+  await says('what the person saw is', async () => (await names()).includes('Mark'), false)
 })

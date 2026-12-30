@@ -1,0 +1,17 @@
+format: 1
+id: design.compose/by-hand
+feature: design.compose
+intent: >-
+  A page made by hand stays, and its words are arranged on a new one.
+layer: gate
+dimension: data-safety
+source:
+  kind: synthetic
+  from: "designs built with the kit's own commands"
+  license: owned
+input: []
+steps:
+  - cargo-test: { package: kition-design-kit, test: compose, filter: a_page_made_by_hand_keeps_every_word_when_it_is_arranged }
+expected:
+  - { actual: "out:cargo-test", compare: exit, value: 0 }
+since: "2026-12-28"

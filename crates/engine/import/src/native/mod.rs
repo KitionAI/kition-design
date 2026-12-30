@@ -19,7 +19,7 @@ use kition_kit::session::BlobSource;
 use kition_office_core::kurbo::Affine;
 
 use crate::native::source::{MARK, Source};
-use crate::{Of, of, svg, text_of};
+use crate::{MOST_SVG, Of, of, svg, text_of};
 
 pub mod source;
 pub mod take;
@@ -111,11 +111,20 @@ impl SvgFile {
     ///
     /// # Errors
     ///
-    /// When the design has more than the one page an SVG has.
+    /// When the design has more than the one page an SVG has, or the file would be too large to be opened again.
     pub fn save(&self, design: &Design, blobs: &dyn BlobSource) -> Result<Vec<u8>, String> {
         let text = write::write(self, design, blobs)?;
-        Ok(if self.has_mark { format!("\u{FEFF}{text}") } else { text }.into_bytes())
+        let bytes = if self.has_mark { format!("\u{FEFF}{text}") } else { text }.into_bytes();
+        if bytes.len() > MOST_SVG { Err(too_large()) } else { Ok(bytes) }
     }
+}
+
+/// Why a design is not saved as an SVG that could not be opened again.
+fn too_large() -> String {
+    format!(
+        "too-large: the SVG would be too large to be opened again, and {} MB is the most: an SVG holds a picture again wherever it is shown. Save it as a .kdesign file, which holds each picture once",
+        MOST_SVG >> 20
+    )
 }
 
 /// Keeps the files of pictures; a layer whose picture cannot be drawn is left out, and stays in the file.

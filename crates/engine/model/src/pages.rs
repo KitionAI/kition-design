@@ -111,13 +111,16 @@ pub(crate) fn first_of(page: &Page) -> &ObjectId {
     page.source.as_ref().unwrap_or(&page.id)
 }
 
-/// Whether anything names the color or the style `id`.
+/// Whether an object with these fields names the color or the style `id`.
+pub(crate) fn names(fields: &serde_json::Map<String, Value>, id: &ObjectId) -> bool {
+    let named = ["fillSwatch", "strokeSwatch", "colorSwatch", "textStyle"].iter().filter_map(|field| fields.get(*field));
+    let in_parts = fields.get("ranges").and_then(Value::as_array).into_iter().flatten().filter_map(|range| range.get("colorSwatch"));
+    named.chain(in_parts).filter_map(reference).any(|named| named == *id)
+}
+
+/// What names the color or the style `id`.
 pub(crate) fn users(edit: &Edit<'_, '_>, id: &ObjectId) -> Vec<Value> {
-    let names = |fields: &serde_json::Map<String, Value>| {
-        let named = ["fillSwatch", "strokeSwatch", "colorSwatch", "textStyle"].iter().filter_map(|field| fields.get(*field));
-        let in_parts = fields.get("ranges").and_then(Value::as_array).into_iter().flatten().filter_map(|range| range.get("colorSwatch"));
-        named.chain(in_parts).filter_map(reference).any(|named| named == *id)
-    };
+    let names = |fields: &serde_json::Map<String, Value>| names(fields, id);
     let pages = edit.model.pages.iter().filter(|page| names(&page.own)).map(|page| typed(types::PAGE, &page.id));
     let layers = edit.model.every_layer().into_iter().filter(|(_, layer)| names(&layer.own)).map(|(_, layer)| typed(types::LAYER, &layer.id));
     let styles = edit.model.text_styles.iter().filter(|style| names(&style.own)).map(|style| typed(types::TEXT_STYLE, &style.id));

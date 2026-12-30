@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { Button, IconButton, Segmented } from '@kition/base/editor'
 import { ComboInput } from '@kition/tessera/ui'
 import { BoldIcon, CopyIcon, MinusIcon, PlusIcon, ReplaceIcon, ScalingIcon, SlidersHorizontalIcon, TextAlignCenterIcon, TextAlignEndIcon, TextAlignStartIcon, TrashIcon } from '@kition/tessera/icons/react'
-import { useDetails, type Detail } from '../design/details'
+import { MOST, useDetails, type Detail } from '../design/details'
 import { laidOutBy, sizeName, type Layer, type Page } from '../design/model'
 import { useDesign, useHand, useView } from '../openDesign'
 import { deleteChosen, duplicateChosen } from '../view/actions'
@@ -26,6 +26,7 @@ export function Bar() {
   const chosen = selected.length > 0 && details !== null && details.length > 0
   return (
     <div className="design-bar" role="toolbar" aria-label={t('bar.label')} data-testid="design-bar">
+      {selected.length > MOST ? <span className="design-bar-word">{t('chosen.most', { count: selected.length, most: MOST })}</span> : null}
       {chosen ? <LayerBar key={selected.join(' ')} details={details} /> : page && !selected.length ? <PageBar key={page.id} page={page} /> : null}
       <Button size="sm" variant="ghost" pressed={more} onClick={() => view.set({ more: !more })} data-testid="design-bar-more">
         <SlidersHorizontalIcon size={14} /> {t('bar.more')}
@@ -71,6 +72,7 @@ function DrawingColors({ shapes }: { shapes: readonly string[] }) {
     }
     setParts([...all.values()].slice(0, COLORS))
   }
+  if (shapes.length > MOST) return <span className="design-bar-word">{t('chosen.most', { count: shapes.length, most: MOST })}</span>
   return parts?.map((ids, at) => {
     const one = details?.find(({ id }) => id === ids[0])
     const label = parts.length > 1 ? `${t('fill')} ${at + 1}` : t('fill')

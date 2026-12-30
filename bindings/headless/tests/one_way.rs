@@ -290,6 +290,7 @@ fn calls(ids: &BTreeMap<&'static str, Value>) -> Vec<(&'static str, Value)> {
         ("page.compose", and(&composed("lone", "photo"), json!({ "path": "Photo.png" }))),
         ("page.compose", and(&composed("lone", "gallery"), encoded("#444444"))),
         ("page.compose", and(&composed("lone", "gallery"), kept.clone())),
+        ("page.compose", and(&composed("empty", "logoAbove"), json!({ "mark": "leaf", "width": 500, "height": 800 }))),
         ("page.insert", json!({ "width": 500, "height": 800, "name": "New", "index": 0, "fill": { "color": color } })),
         ("page.insert", json!({ "width": 500, "height": 800, "fillSwatch": id("blue") })),
         ("page.move", json!({ "id": id("empty"), "index": 0 })),
@@ -582,6 +583,7 @@ fn against(ids: &BTreeMap<&'static str, Value>) -> BTreeMap<&'static str, Vec<Ve
                 vec![gone("source")],
                 vec![placed("source")],
                 vec![gone("copy"), ("text.add", json!({ "parent": id("small"), "text": "Theirs" }))],
+                vec![("page.set", json!({ "id": id("empty"), "width": 900, "height": 900 }))],
             ],
         ),
         ("page.insert", vec![vec![], vec![gone("blue")]]),
@@ -662,6 +664,47 @@ async fn a_write_with_a_basis_gives_way_to_what_another_changed() {
         }
     }
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+    folder.kits.shutdown().await;
+}
+
+/// A page that has none of the brand colors takes others by itself: it rests on its own layers and styles, not on those
+/// colors, which other pages have.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_recolor_gives_way_to_a_color_of_the_page_itself() {
+    let folder = Folder::new();
+    let mut doc = DesignDocument::create("Design.kdesign", 1080, 1440).unwrap();
+    let mut id = |command: &str, params: Value| {
+        doc.execute(command, params.clone()).unwrap_or_else(|error| panic!("{command} {params}: {error}"))["id"].clone()
+    };
+    let words = json!({ "title": "Autumn market", "subtitle": "Down by the river" });
+    let first = id("page.compose", json!({ "id": "page:page", "arrangement": "bands", "look": "harvest", "words": words }));
+    let second = id("page.insert", json!({ "width": 600, "height": 600 }));
+    let frame = json!({ "x": 40, "y": 300, "width": 90, "height": 90 });
+    let shape = id("shape.add", json!({ "parent": second, "frame": frame, "fill": { "color": { "rgb": "#22AA44" } } }));
+    let style = id("style.add", json!({ "name": "Heading", "fontFamily": "Inter", "fontSize": 60 }));
+    id("text.add", json!({ "parent": second, "text": "By hand", "textStyle": style }));
+    let bytes = doc.save(None).unwrap();
+    let main = doc.inspect().unwrap()["swatches"][2]["id"].clone();
+    let blue = json!({ "color": { "rgb": "#123456" } });
+    let brand = ("swatch.set", json!({ "id": main, "color": blue["color"] }));
+    for (page, theirs, gives_way) in [
+        (&second, ("layer.set", json!({ "ids": [shape], "fill": blue })), true),
+        (&second, ("page.set", json!({ "id": second, "fill": blue })), true),
+        (&second, ("style.set", json!({ "id": style, "fontSize": 20 })), true),
+        (&second, ("shape.add", json!({ "parent": second, "frame": frame })), true),
+        (&second, brand.clone(), false),
+        (&first, brand, true),
+    ] {
+        let path = folder.put(&bytes);
+        let basis = folder.revision(&path).await;
+        meanwhile(&folder, &path, &theirs);
+        let recolor = json!({ "command": "page.recolor", "params": { "id": page, "look": "night" } });
+        let ran = folder.call("design_run", json!({ "path": path, "basis": basis, "steps": [recolor] })).await;
+        assert_eq!(ran.is_err(), gives_way, "{theirs:?}: {ran:?}");
+        if let Err(refused) = ran {
+            assert!(refused.to_string().contains("conflict"), "{theirs:?}: {refused}");
+        }
+    }
     folder.kits.shutdown().await;
 }
 

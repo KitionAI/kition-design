@@ -2,7 +2,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use kition_design_kdm::validate::FOLLOWED;
+use kition_design_kdm::validate::{ARRANGED, FOLLOWED};
 use kition_design_kdm::{DesignModel, Kind, Layer, types};
 use kition_design_model::params::named;
 use kition_design_scene::Picture;
@@ -94,9 +94,14 @@ fn near_edge(seen: &Seen<'_, '_>, item: &Item<'_, '_>, found: &mut Found) {
 
 /// Layers of the page this one is another size of that it has not got.
 fn left_out(model: &DesignModel, seen: &Seen<'_, '_>, found: &mut Found) {
-    fn missing<'a>(layers: &'a [Layer], here: &BTreeSet<&ObjectId>, all: &mut Vec<&'a Layer>) {
+    fn missing<'a>(model: &DesignModel, layers: &'a [Layer], here: &BTreeSet<&ObjectId>, all: &mut Vec<&'a Layer>) {
         for layer in layers.iter().filter(|layer| !layer.hidden) {
-            if here.contains(&layer.id) { missing(&layer.layers, here, all) } else { all.push(layer) }
+            // What an arrangement drew around the words is another on every size; what is in it is looked for.
+            if here.contains(&layer.id) || kition_design_model::compose::is_decoration(model, layer) {
+                missing(model, &layer.layers, here, all);
+            } else {
+                all.push(layer);
+            }
         }
     }
     let page = seen.sheet.page;
@@ -108,7 +113,7 @@ fn left_out(model: &DesignModel, seen: &Seen<'_, '_>, found: &mut Found) {
         });
     }
     let mut all = Vec::new();
-    missing(&source.layers, &here, &mut all);
+    missing(model, &source.layers, &here, &mut all);
     if !all.is_empty() {
         let names: Vec<String> = all.iter().take(5).map(|layer| format!("{} ({})", called(layer), named(types::LAYER, &layer.id))).collect();
         let more = if all.len() > 5 { format!(" and {} more", all.len() - 5) } else { String::new() };
@@ -312,20 +317,19 @@ fn colors(seen: &Seen<'_, '_>, found: &mut Found) {
     }
 }
 
-/// What a layer of another size sets itself, so that a change of its source does not show here.
+/// What a layer of another size sets itself, so that a change of its source does not show here. A look of its own may be
+/// meant to be there; words that stay as they are when the first page says something else are told in any case.
 fn detached(layer: &Layer, found: &mut Found) {
+    const CODE: &str = "detached-from-source";
     if layer.source.is_none() {
         return;
     }
-    let own: Vec<&str> = layer
-        .own
-        .keys()
-        .map(String::as_str)
-        .filter(|name| FOLLOWED.contains(name) && !["position", "size", "sizing", "rotation"].contains(name))
-        .collect();
+    let is_meant = layer.ignored.contains(&format!("design.{CODE}"));
+    let own = layer.own.keys().map(String::as_str).filter(|name| FOLLOWED.contains(name) && !ARRANGED.contains(name));
+    let own: Vec<&str> = own.filter(|name| !is_meant || *name == "text").collect();
     if !own.is_empty() {
         let message = format!("{} has {} of its own here, which no longer follow the page it came from.", called(layer), own.join(", "));
-        found.layer("detached-from-source", Severity::Info, layer, message);
+        found.always(CODE, Severity::Info, layer, message);
     }
 }
 

@@ -1,0 +1,17 @@
+format: 1
+id: design.sizes/composed-with-own
+feature: design.sizes
+intent: >-
+  What was added to a composed page is on its other sizes too.
+layer: gate
+dimension: function
+source:
+  kind: synthetic
+  from: "designs built with the kit's own commands"
+  license: owned
+input: []
+steps:
+  - cargo-test: { package: kition-design-kit, test: compose, filter: another_size_of_a_page_with_layers_of_its_own_has_them_too }
+expected:
+  - { actual: "out:cargo-test", compare: exit, value: 0 }
+since: "2026-12-28"

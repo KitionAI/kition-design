@@ -9,7 +9,7 @@ use kition_kit::kdm::{KdmState, ObjectId, UndoScope};
 use kition_kit::{Premise, Under, Within};
 use serde_json::Value;
 
-use crate::compose::brand;
+use crate::compose::{brand, worn};
 use crate::find::{Query, matches};
 use crate::pages::first_of;
 use crate::params::{Params, bare, named, typed};
@@ -79,15 +79,23 @@ pub fn under(model: &DesignModel, command: &str, params: &Value) -> Under {
             }
             premises.extend(brand(model).iter().map(|id| on(types::SWATCH, id, &["name", "color"])));
         }
-        // New colors are read where those before them were; without brand colors each layer takes its own.
-        "page.recolor" => match brand(model).as_slice() {
-            [] => {
-                for page in ids.iter().filter_map(|id| model.page(id)).filter_map(|page| model.page(first_of(page))) {
-                    page.layers.iter().for_each(|layer| all_of(layer, &mut premises));
+        // New colors are read where those before them were; on a page that has no brand color each layer takes its own,
+        // by how large its words are, which a style may say.
+        "page.recolor" => {
+            for page in ids.iter().filter_map(|id| model.page(id)).filter_map(|page| model.page(first_of(page))) {
+                if let Some(paints) = worn(model, page) {
+                    premises.extend(paints.all().iter().map(|id| on(types::SWATCH, id, &["name", "color"])));
+                    continue;
                 }
+                premises.push(on(types::PAGE, &page.id, &["fill", "fillSwatch", "layers"]));
+                let mut styles: BTreeSet<ObjectId> = BTreeSet::new();
+                for layer in &page.layers {
+                    all_of(layer, &mut premises);
+                    layer.each(&mut |layer| styles.extend(layer.own.get("textStyle").and_then(Value::as_str).map(ObjectId::from_string)));
+                }
+                premises.extend(styles.iter().map(|id| on(types::TEXT_STYLE, id, &["fontSize", "color", "colorSwatch"])));
             }
-            colors => premises.extend(colors.iter().map(|id| on(types::SWATCH, id, &["name", "color"]))),
-        },
+        }
         // What is in them goes, comes along or gets larger with them.
         "edit.delete" | "edit.duplicate" | "layer.resize" | "arrange.ungroup" => {
             for id in &ids {

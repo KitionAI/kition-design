@@ -13,7 +13,7 @@ impl Drawing {
     /// The whole page as a JPEG file, `scale` pixels to a point, on white where nothing covers it: JPEG has
     /// nothing see-through. `quality` is 1 to 100.
     pub fn jpeg(&self, scale: f64, quality: u8) -> Result<Vec<u8>, String> {
-        let (width, height) = self.pixel_size(scale);
+        let (width, height) = self.pixel_size(scale)?;
         let pixels = self.pixels(0.0, 0.0, scale, width, height)?;
         // Premultiplied over white.
         let on_white = |color: u8, alpha: u8| color.saturating_add(255 - alpha);

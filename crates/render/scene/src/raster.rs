@@ -9,6 +9,8 @@ use crate::svg::{Behind, Letters, Options, Pictures, page_svg, reach};
 
 /// The most pixels a picture has.
 pub const MOST_PIXELS: f64 = 100_000_000.0;
+/// The most pixels a JPEG has on a side; a PNG that is larger is opened by few programs.
+const MOST_SIDE: f64 = 65_535.0;
 /// The most pixels drawn around a picture and cut off again, on each side.
 const MOST_AROUND: f64 = 2_000.0;
 
@@ -97,15 +99,18 @@ impl Drawing {
         self.pixels(x, y, scale, width, height)?.encode_png().map_err(|error| format!("the picture was not written: {error}"))
     }
 
-    /// How many pixels it has at `scale`.
-    pub fn pixel_size(&self, scale: f64) -> (u32, u32) {
-        let side = |side: f64| (side * scale).round().clamp(1.0, 65_535.0) as u32;
-        (side(self.size.width), side(self.size.height))
+    /// How many pixels it has at `scale`; refused when that is more than a picture has on a side.
+    pub fn pixel_size(&self, scale: f64) -> Result<(u32, u32), String> {
+        let [width, height] = [self.size.width, self.size.height].map(|side| (side * scale).round().max(1.0));
+        if width.max(height) > MOST_SIDE {
+            return Err(format!("the picture would be {width} × {height} pixels, and {MOST_SIDE} is the most on a side: give a smaller `scale`"));
+        }
+        Ok((width as u32, height as u32))
     }
 
     /// The whole page as a PNG file, `scale` pixels to a point.
     pub fn png(&self, scale: f64) -> Result<Vec<u8>, String> {
-        let (width, height) = self.pixel_size(scale);
+        let (width, height) = self.pixel_size(scale)?;
         self.png_of(0.0, 0.0, scale, width, height)
     }
 }

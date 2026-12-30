@@ -162,12 +162,18 @@ export type PictureFile = { name: string; bytes: Uint8Array }
 
 export const readFiles = (files: readonly File[]): Promise<PictureFile[]> => Promise.all(files.map(async (file) => ({ name: file.name, bytes: new Uint8Array(await file.arrayBuffer()) })))
 
-/** What an image command is given for a file: the host's reference, or its bytes. `null`: it is no picture the kit reads. */
-async function pictureParams(assets: PictureAssets | null, { name, bytes }: PictureFile): Promise<Record<string, unknown> | null> {
+/** The message that says why a picture was not added. */
+export type NoPicture = 'picture.unread' | 'picture.unkept'
+
+/**
+ * What an image command is given for a file: the reference the host keeps it under. It is refused when it is no
+ * picture the kit reads, and where the host keeps none: the bytes are never written into the design instead.
+ */
+async function pictureParams(assets: PictureAssets | null, { name, bytes }: PictureFile): Promise<{ asset: object } | NoPicture> {
   const mimeType = typeOf(bytes)
-  if (!mimeType) return null
+  if (!mimeType) return 'picture.unread'
   const asset = await assets?.take(name, mimeType, bytes).catch(() => null)
-  return asset ? { asset } : { data: base64(bytes), mimeType }
+  return asset ? { asset } : 'picture.unkept'
 }
 
 const nameOf = (file: string): string => file.replace(/\.[^.]+$/, '').slice(0, 200)
@@ -178,8 +184,13 @@ function tellMissing({ t }: OpenDesign, { missingFonts, missingImages }: Answer)
   if (typeof missingImages === 'number' && missingImages > 0) toast.info(t('import.images', { count: missingImages }))
 }
 
-/** Brings in a file as pages of its own, after the page that is worked on, and goes to the first. */
-export async function importPages(openDesign: OpenDesign, { name, bytes }: PictureFile): Promise<void> {
+/**
+ * Brings in a file as pages of its own, after the page that is worked on, and goes to the first. A picture is added to
+ * the page, as when it is let go of there: the host keeps it, or it is refused.
+ */
+export async function importPages(openDesign: OpenDesign, file: PictureFile): Promise<void> {
+  const { name, bytes } = file
+  if (typeOf(bytes)) return addPictures(openDesign, openDesign.assets, [file])
   const at = openDesign.design.pages.findIndex(({ id }) => id === activePage(openDesign)?.id)
   const named = nameOf(name)
   const answer = await openDesign.run('file.import', { base64: base64(bytes), index: at + 1, ...(named ? { name: named } : {}) })
@@ -206,8 +217,8 @@ async function sizeOfDrawing(bytes: Uint8Array): Promise<{ width: number; height
 async function addDrawing(openDesign: OpenDesign, { name, bytes }: PictureFile, at?: Point): Promise<void> {
   const page = activePage(openDesign)
   if (!page) return
-  const [size, { x, y }, named] = [await sizeOfDrawing(bytes), at ?? middle(page), nameOf(name)]
-  const box = size && placed(page, size, { x, y })
+  const [size, named] = [await sizeOfDrawing(bytes), nameOf(name)]
+  const box = size && boxFor(openDesign, page, size, at)
   const answer = await openDesign.run('file.import', { base64: base64(bytes), parent: page.id, ...(named ? { name: named } : {}), ...(box ? { frame: box } : {}) })
   const ids = Array.isArray(answer?.ids) ? (answer.ids as unknown[]).filter((id): id is string => typeof id === 'string') : []
   if (!answer || !ids.length) return
@@ -230,6 +241,12 @@ function placed(page: Page, size: { width: number; height: number }, { x, y }: P
   return { x: tidy(x - width / 2), y: tidy(y - height / 2), width, height }
 }
 
+/** The box of something new of this size: about `at`, or where the page has room, so that it does not lie on the words. */
+function boxFor(openDesign: OpenDesign, page: Page, size: { width: number; height: number }, at?: Point): Box {
+  const { width, height } = placed(page, size, middle(page))
+  return placed(page, size, at ?? roomFor(openDesign, page, width, height))
+}
+
 /** The size of a picture in pixels, turned as a camera says. */
 async function sizeOf(bytes: Uint8Array): Promise<{ width: number; height: number } | null> {
   const bitmap = await createImageBitmap(new Blob([new Uint8Array(bytes)])).catch(() => null)
@@ -239,21 +256,30 @@ async function sizeOf(bytes: Uint8Array): Promise<{ width: number; height: numbe
   return { width, height }
 }
 
-/** Adds pictures as one step, the first with its middle at `at`, the others a little further each. */
+/** Adds pictures as one step, the first with its middle at `at` or where there is room, the others a little further each. */
 export async function addPictures(openDesign: OpenDesign, assets: PictureAssets | null, files: readonly PictureFile[], at?: Point, unread = 'picture.unread'): Promise<void> {
   const page = activePage(openDesign)
   if (!page || !files.length) return
-  const steps: Step[] = []
+  const [steps, refused] = [[] as Step[], new Set<NoPicture>()]
+  let first: Point | undefined = at
   for (const file of files) {
     const [params, size] = await Promise.all([pictureParams(assets, file), sizeOf(file.bytes)])
-    if (!params) continue
-    const { x, y } = at ?? middle(page)
+    if (typeof params === 'string') {
+      refused.add(params)
+      continue
+    }
+    if (size && !first) {
+      const { x, y, width, height } = boxFor(openDesign, page, size)
+      first = { x: x + width / 2, y: y + height / 2 }
+    }
+    const { x, y } = first ?? middle(page)
     const by = steps.length * Math.round(shortSide(page) / 40)
     const frame = size ? placed(page, size, { x: x + by, y: y + by }) : undefined
     const name = nameOf(file.name)
     steps.push({ command: 'image.add', params: { parent: page.id, ...params, ...(name ? { name } : {}), ...(frame ? { frame } : {}) } })
   }
-  if (steps.length < files.length) toast.error(openDesign.t(unread))
+  if (refused.has('picture.unread')) toast.error(openDesign.t(unread))
+  if (refused.has('picture.unkept')) toast.error(openDesign.t('picture.unkept'))
   if (!steps.length) return
   const answers = await openDesign.steps(steps)
   const ids = (answers ?? []).flatMap(({ id }) => (typeof id === 'string' ? [id] : []))
@@ -263,6 +289,6 @@ export async function addPictures(openDesign: OpenDesign, assets: PictureAssets 
 /** Puts another file in the place of a picture; the part that was cut out of the old one is not that of the new. */
 export async function replacePicture(openDesign: OpenDesign, assets: PictureAssets | null, id: string, file: PictureFile): Promise<void> {
   const params = await pictureParams(assets, file)
-  if (params) await openDesign.run('image.set', { id, ...params, crop: null, focus: null })
-  else toast.error(openDesign.t('picture.unread'))
+  if (typeof params === 'string') toast.error(openDesign.t(params))
+  else await openDesign.run('image.set', { id, ...params, crop: null, focus: null })
 }

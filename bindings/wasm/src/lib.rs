@@ -1,4 +1,4 @@
-//! `kition-design-kit`: the Design kit's engine (`kit.design`) on the Kition SDK, engine contract 2.
+//! `kition-design-kit`: the Design kit's engine (`kit.design`) on Kition Base, engine contract 2.
 //!
 //! A design is a KDM state (`kition-design-kdm`), its `.kdesign` file the content of that state. An SVG is
 //! opened as a design too, and saved as the SVG it was (`kition_design_import::native`). A command is
@@ -10,10 +10,10 @@ use std::sync::{Arc, Mutex, PoisonError};
 use kition_design_import::native::{self, SvgFile};
 use kition_design_kdm::file::{self, FileBase};
 use kition_design_kdm::{DesignModel, types};
-use kition_design_model::compose::{self, Composed};
+use kition_design_model::compose::{self, Left, Step};
 use kition_design_model::find::{self, Query};
 use kition_design_model::params::{Params, bare, typed};
-use kition_design_model::{Edit, catalogue, layers, premises, read};
+use kition_design_model::{Edit, catalogue, edit, layers, premises, read};
 use kition_design_scene::{Behind, Drawing, sheet};
 use kition_kit::kdm::{ActorId, KdmState, ObjectId, Origin, UndoScope, Version};
 use kition_kit::outputs::Outputs;
@@ -81,15 +81,26 @@ struct Shown {
     height: u32,
 }
 
+/// What the last `save` wrote, which is so once the host has stored it.
+#[derive(Default)]
+struct Saving {
+    /// None for an SVG, whose changes are always those since it was opened.
+    base: Option<Base>,
+    /// The name it was saved under, where that was said.
+    file_name: Option<String>,
+}
+
 /// One open design.
 pub struct DesignDocument {
     session: KitSession<DesignModel>,
+    /// What its file is called, without the extension: the files it is exported as are called after it. The name in
+    /// the design is the one it was made with, and stays when the file is saved under another.
+    file_name: String,
     /// The files of its pictures, as far as they are here.
     shelf: pictures::Shelf,
     base: Base,
-    /// What the last `save` wrote, taken as the base by `mark_saved` once the host has stored it. None for an SVG,
-    /// whose changes are always those since it was opened.
-    saving: Mutex<Option<Base>>,
+    /// Taken as the base by `mark_saved`.
+    saving: Mutex<Saving>,
     revision: u64,
     /// Whether the design is what its file holds.
     saved: SavedState,
@@ -100,6 +111,8 @@ pub struct DesignDocument {
     outputs: Outputs,
     /// What was looked for last and where it was found: the next search goes on there.
     searched: Option<Searched>,
+    /// What `page.compose` and `page.adapt` left on the pages: a new design takes the place of one that is still so.
+    left: Left,
 }
 
 /// Where a search stands: at a character of a text.
@@ -109,7 +122,7 @@ struct Searched {
     start: usize,
 }
 
-/// A new design's name: the file's, without its folder and extension.
+/// What a file is called, without its folder and extension: a new design's name.
 fn name_of(file: &str) -> String {
     let stem = std::path::Path::new(file).file_stem().map(|stem| stem.to_string_lossy().chars().take(200).collect::<String>()).unwrap_or_default();
     if stem.trim().is_empty() { "Design".to_owned() } else { stem }
@@ -120,20 +133,22 @@ pub(crate) fn invalid(message: impl std::fmt::Display) -> String {
 }
 
 impl DesignDocument {
-    fn attach(kdm_state: KdmState, base: Base, shelf: pictures::Shelf) -> Result<Self, String> {
+    fn attach(name: &str, kdm_state: KdmState, base: Base, shelf: pictures::Shelf) -> Result<Self, String> {
         let session = KitSession::from_kdm_state(kdm_state, Box::new(MemoryBlobs::default()))?;
         let saved = SavedState::opened(session.kdm_state());
         Ok(Self {
             session,
+            file_name: name_of(name),
             shelf,
             base,
-            saving: Mutex::new(None),
+            saving: Mutex::default(),
             revision: 0,
             saved,
             brought: false,
             shown: Mutex::new(None),
             outputs: Outputs::default(),
             searched: None,
+            left: Left::default(),
         })
     }
 
@@ -162,7 +177,7 @@ impl DesignDocument {
             }
             None => read(bytes, &mut shelf)?,
         };
-        Self::attach(state, Base::Svg(Box::new(file)), shelf)
+        Self::attach(name, state, Base::Svg(Box::new(file)), shelf)
     }
 
     fn is_svg(&self) -> bool {
@@ -257,6 +272,9 @@ impl DesignDocument {
         if let Some(query) = replaces {
             return Ok(self.replaced(query, &answer));
         }
+        if let Some(page) = answer.get("id").and_then(Value::as_str).filter(|_| command == "page.adapt").map(bare) {
+            self.left.note(self.session.model(), &[page]);
+        }
         let one = matches!(command, "frame.add" | "shape.add" | "text.add" | "image.add" | "code.add");
         let set = matches!(command, "frame.set" | "shape.set" | "text.set" | "image.set" | "code.set" | "layer.resize");
         let id = if one { answer.get("id").cloned() } else { params.get("id").filter(|_| set).cloned() };
@@ -318,7 +336,9 @@ impl DesignDocument {
             "file.render" => self.render_view(&params),
             "file.export" => self.export_files(&params),
             "file.inspect" => self.structure(),
-            "page.compose" | "page.recolor" => self.composed(command, &params, origin),
+            "page.compose" => self.composed(&params, origin),
+            "page.recolor" => self.recolored(&params, origin),
+            "page.adapt" => self.adapted(&params, origin),
             _ if *mutates => self.edit(command, &params, origin),
             _ => Ok(kition_design_model::read(self.model(), command, &params)?),
         }
@@ -360,28 +380,93 @@ impl DesignDocument {
         Ok(json!({ "results": results }))
     }
 
-    /// `page.compose` and `page.recolor`: the commands an arrangement or a look comes to, as one step to undo.
-    fn composed(&mut self, command: &str, params: &Value, origin: &Origin) -> Result<Value, String> {
-        let given = Params::new(params)?;
-        let is_composed = command == "page.compose";
-        let Composed { steps, left_out } = if is_composed {
-            compose::compose(self.model(), given)?
-        } else {
-            Composed { steps: compose::recolor(self.model(), given)?, left_out: Vec::new() }
+    /// Runs the commands that something comes to. What each answered.
+    fn run_all(&mut self, steps: &[Step], origin: &Origin) -> Result<Vec<Value>, String> {
+        let mut results: Vec<Value> = Vec::with_capacity(steps.len());
+        for step in steps {
+            results.push(self.run(step.command, filled(&step.params, &results), origin)?);
+        }
+        Ok(results)
+    }
+
+    /// Changes pages in a way no command does.
+    fn change(&mut self, origin: &Origin, work: impl FnOnce(&mut Edit<'_, '_>) -> kition_design_model::params::Result<()>) -> Result<(), String> {
+        let ((), damage) = self.session.execute(origin, |model: &DesignModel, tx: &mut kition_kit::kdm::Tx<'_>| work(&mut Edit { model, tx }))?;
+        self.changed(&damage);
+        Ok(())
+    }
+
+    /// `page.recolor`: the commands the colors of a look come to, as one step to undo.
+    fn recolored(&mut self, params: &Value, origin: &Origin) -> Result<Value, String> {
+        let steps = compose::recolor(self.model(), Params::new(params)?)?;
+        // They have other colors then, and are still as they were made.
+        let untouched = self.left.untouched(self.model());
+        self.together(origin, |design| design.run_all(&steps, origin).map(drop))?;
+        self.left.note(self.session.model(), &untouched);
+        Ok(json!({}))
+    }
+
+    /// `page.adapt`: a page that was made here is arranged anew for the size, any other has its layers placed there.
+    fn adapted(&mut self, params: &Value, origin: &Origin) -> Result<Value, String> {
+        let Some(sized) = compose::sized(self.model(), &self.left, Params::new(params)?)? else {
+            return self.edit("page.adapt", params, origin);
         };
+        let mut made = None;
         self.together(origin, |design| {
-            let mut results: Vec<Value> = Vec::new();
-            for step in &steps {
-                results.push(design.run(step.command, filled(&step.params, &results), origin)?);
-            }
+            let results = design.run_all(&sized.steps, origin)?;
+            let page = results.first().and_then(|page| page.get("id")).and_then(Value::as_str).map(bare).ok_or("there is no new page")?;
+            design.change(origin, |edit| compose::follow(edit, &page, &sized.first))?;
+            design.left.note(design.session.model(), std::slice::from_ref(&page));
+            made = Some(page);
             Ok(())
         })?;
-        if !is_composed {
-            return Ok(json!({}));
+        Ok(json!({ "id": made.map(|page| typed(types::PAGE, &page)), "needsReview": sized.needs_review }))
+    }
+
+    /// `page.compose`: the commands an arrangement comes to, as one step to undo.
+    fn composed(&mut self, params: &Value, origin: &Origin) -> Result<Value, String> {
+        let composed = compose::compose(self.model(), &self.left, Params::new(params)?)?;
+        if composed.page.is_none() && self.is_svg() {
+            return Err(invalid(
+                "the page has work of its own on it, which a new design would take the place of, and an SVG has no other page: delete its layers first (edit.delete), or save it as a .kdesign file",
+            ));
         }
-        let page = self.model().page(&given.id("id")?);
-        let ids: Vec<Value> = page.into_iter().flat_map(|page| &page.layers).map(|layer| typed(types::LAYER, &layer.id)).collect();
-        Ok(if left_out.is_empty() { json!({ "ids": ids }) } else { json!({ "ids": ids, "leftOut": left_out }) })
+        let untouched = self.left.untouched(self.model());
+        let mut on = composed.page.clone();
+        self.together(origin, |design| {
+            if !composed.alone.is_empty() {
+                design.change(origin, |edit| edit::stand_alone(edit, &composed.alone))?;
+            }
+            let results = design.run_all(&composed.steps, origin)?;
+            let new = || results.first().and_then(|page| page.get("id")).and_then(Value::as_str).map(bare);
+            let page = on.take().or_else(new).ok_or("the design has no page")?;
+            design.left.note(design.session.model(), &untouched);
+            design.left.remember(design.session.model(), &page, &composed);
+            for size in &composed.sizes {
+                let mut size = size.clone();
+                if let Some(size) = size.as_object_mut() {
+                    size.insert("id".into(), json!(typed(types::PAGE, &page)));
+                }
+                design.run("page.adapt", size, origin)?;
+            }
+            on = Some(page);
+            Ok(())
+        })?;
+        let page = on.ok_or("the design has no page")?;
+        let there = self.model().page(&page).into_iter().flat_map(|page| &page.layers);
+        let of = |layer: &kition_design_kdm::Layer| typed(types::LAYER, &layer.id);
+        let (kept, ids): (Vec<_>, Vec<_>) = there.partition(|layer| composed.kept.contains(&layer.id));
+        let mut answer = json!({ "id": typed(types::PAGE, &page), "ids": ids.into_iter().map(of).collect::<Vec<_>>() });
+        if let Some(answer) = answer.as_object_mut() {
+            let kept: Vec<Value> = kept.into_iter().map(of).chain(composed.alone.iter().map(|page| typed(types::PAGE, page))).collect();
+            if !composed.left_out.is_empty() {
+                answer.insert("leftOut".into(), json!(composed.left_out));
+            }
+            if !kept.is_empty() {
+                answer.insert("kept".into(), json!(kept));
+            }
+        }
+        Ok(answer)
     }
 
     /// Runs `work`, which is several commands, as one step to undo: all or none. Within other steps it is one with them.
@@ -390,7 +475,13 @@ impl DesignDocument {
             return work(self);
         }
         let scope = history_scope(&Value::Null, origin)?;
-        let before = Before { revision: self.revision, depth: self.session.undo_depth(scope), shelf: self.shelf.clone(), brought: self.brought };
+        let before = Before {
+            revision: self.revision,
+            depth: self.session.undo_depth(scope),
+            shelf: self.shelf.clone(),
+            brought: self.brought,
+            left: self.left.clone(),
+        };
         self.session.begin_undo_group()?;
         if let Err(refused) = work(self) {
             self.take_back(before, scope).map_err(|error| format!("{refused}; {error}"))?;
@@ -402,6 +493,7 @@ impl DesignDocument {
 
     /// Ends the open group of steps and leaves nothing of it in the design.
     fn take_back(&mut self, before: Before, scope: UndoScope) -> Result<(), String> {
+        self.left = before.left;
         match self.session.cancel_undo_group() {
             Ok(damage) => {
                 self.stepped(&damage);
@@ -429,7 +521,7 @@ impl DesignDocument {
 
     /// The design is what its file holds now.
     fn is_read_again(&mut self) -> bool {
-        *self.saving.get_mut().unwrap_or_else(PoisonError::into_inner) = None;
+        *self.saving.get_mut().unwrap_or_else(PoisonError::into_inner) = Saving::default();
         self.saved.took_in(self.session.kdm_state(), true);
         self.brought = false;
         true
@@ -444,7 +536,7 @@ impl DesignDocument {
         }
         let page = self.model().pages.first().ok_or("the design has no page")?;
         let drawing = Drawing::of(&sheet(page), &self.shelf, Behind::Page)?;
-        let (width, height) = drawing.pixel_size(1.0);
+        let (width, height) = drawing.pixel_size(1.0)?;
         let drawn = Arc::new(Shown { revision: self.revision, fonts, rgba: drawing.rgba(0.0, 0.0, 1.0, width, height)?, width, height });
         *shown = Some(drawn.clone());
         Ok(drawn)
@@ -477,6 +569,7 @@ struct Before {
     depth: usize,
     shelf: pictures::Shelf,
     brought: bool,
+    left: Left,
 }
 
 /// Says which of several steps was refused, after the word that says why.
@@ -487,17 +580,29 @@ fn at_step(at: usize, command: &str, error: &str) -> String {
     }
 }
 
-/// `value` with the id the step number `n` answered in place of every `$n`.
-fn filled(value: &Value, results: &[Value]) -> Value {
-    match value {
-        Value::String(text) => {
-            let answered = text.strip_prefix('$').and_then(|at| at.parse().ok()).and_then(|at: usize| results.get(at)?.get("id"));
-            answered.unwrap_or(value).clone()
-        }
-        Value::Array(items) => items.iter().map(|item| filled(item, results)).collect(),
-        Value::Object(members) => members.iter().map(|(name, value)| (name.clone(), filled(value, results))).collect(),
-        _ => value.clone(),
-    }
+/// The parameters that name objects. Only there `$n` stands for what a step answered: anywhere else it is a price.
+const NAMES_OBJECTS: [&str; 7] = ["id", "ids", "parent", "fillSwatch", "strokeSwatch", "colorSwatch", "textStyle"];
+
+/// `params` with the id the step number `n` answered in place of `$n`, where an object is named.
+fn filled(params: &Value, results: &[Value]) -> Value {
+    let answered = |value: &Value| {
+        let at = value.as_str().and_then(|text| text.strip_prefix('$')?.parse::<usize>().ok());
+        at.and_then(|at| results.get(at)?.get("id")).unwrap_or(value).clone()
+    };
+    let within = |members: &serde_json::Map<String, Value>| -> Value {
+        let member = |(name, value): (&String, &Value)| {
+            let value = match value {
+                Value::Array(items) if NAMES_OBJECTS.contains(&name.as_str()) => items.iter().map(answered).collect(),
+                // The parts of a text name brand colors.
+                Value::Array(items) if name == "ranges" => items.iter().map(|item| filled(item, results)).collect(),
+                value if NAMES_OBJECTS.contains(&name.as_str()) => answered(value),
+                value => value.clone(),
+            };
+            (name.clone(), value)
+        };
+        Value::Object(members.iter().map(member).collect())
+    };
+    params.as_object().map_or_else(|| params.clone(), within)
 }
 
 impl KitDocument for DesignDocument {
@@ -525,7 +630,7 @@ impl KitDocument for DesignDocument {
             return Self::open_svg(name, bytes, None);
         }
         let opened = file::open_file(bytes, ActorId::random())?;
-        Self::attach(opened.kdm_state, Base::Design(Some(opened.base)), pictures::Shelf::of(opened.assets))
+        Self::attach(name, opened.kdm_state, Base::Design(Some(opened.base)), pictures::Shelf::of(opened.assets))
     }
 
     /// A new design named after its file, with one white page of this size.
@@ -536,7 +641,7 @@ impl KitDocument for DesignDocument {
         }
         let origin = Origin::system("create");
         let state = kition_design_kdm::create_kdm_state(&name_of(name), f64::from(width), f64::from(height), ActorId::random(), &origin)?;
-        Self::attach(state, Base::Design(None), pictures::Shelf::default())
+        Self::attach(name, state, Base::Design(None), pictures::Shelf::default())
     }
 
     fn fork_file(bytes: &[u8], _format: &str) -> Result<Vec<u8>, String> {
@@ -640,7 +745,7 @@ impl KitDocument for DesignDocument {
     /// The same design gives the same bytes.
     fn save(&self, name: Option<&str>) -> Result<Vec<u8>, String> {
         let own = if self.is_svg() { Format::Svg } else { Format::Design };
-        let (bytes, saved) = match (&self.base, name.map_or(Ok(own), Format::of)?) {
+        let (bytes, base) = match (&self.base, name.map_or(Ok(own), Format::of)?) {
             (Base::Svg(file), Format::Svg) => (file.save(self.model(), &self.shelf)?, None),
             (Base::Design(_), Format::Svg) => {
                 return Err("unsupported: a design is saved as a .kdesign file; file.export writes an SVG of it".to_owned());
@@ -651,14 +756,18 @@ impl KitDocument for DesignDocument {
                 (saved.bytes, Some(Base::Design(Some(saved.base))))
             }
         };
-        *self.saving.lock().unwrap_or_else(PoisonError::into_inner) = saved;
+        *self.saving.lock().unwrap_or_else(PoisonError::into_inner) = Saving { base, file_name: name.map(name_of) };
         self.saved.gave(self.session.kdm_state());
         Ok(bytes)
     }
 
     fn mark_saved(&mut self) {
-        if let Some(base) = self.saving.get_mut().unwrap_or_else(PoisonError::into_inner).take() {
+        let Saving { base, file_name } = std::mem::take(self.saving.get_mut().unwrap_or_else(PoisonError::into_inner));
+        if let Some(base) = base {
             self.base = base;
+        }
+        if let Some(name) = file_name {
+            self.file_name = name;
         }
         self.saved.saved(self.session.kdm_state());
         self.brought = false;
@@ -666,7 +775,7 @@ impl KitDocument for DesignDocument {
 
     /// The bytes of the last save did not reach the file, which holds what it held before.
     fn save_dropped(&mut self) {
-        *self.saving.get_mut().unwrap_or_else(PoisonError::into_inner) = None;
+        *self.saving.get_mut().unwrap_or_else(PoisonError::into_inner) = Saving::default();
         self.saved.dropped();
     }
 
@@ -699,7 +808,7 @@ impl KitDocument for DesignDocument {
                 .collect();
         }
         if command == "page.compose" {
-            let composed = Params::new(params).and_then(|given| compose::compose(self.model(), given));
+            let composed = Params::new(params).and_then(|given| compose::compose(self.model(), &self.left, given));
             return composed.map_or_else(
                 |_| Vec::new(),
                 |composed| composed.steps.iter().flat_map(|step| fonts::command_fonts(self.model(), &step.params)).collect(),

@@ -12,7 +12,7 @@ export function SizeCards({ chosen, off = [], onPick }: { chosen: readonly strin
           <h3>{t(`scene.${scene}`)}</h3>
           <div className="design-size-cards">
             {PRESETS.filter((preset) => preset.scene === scene).map((preset) => {
-              const { name, width, height } = preset
+              const { name, width, height, paper } = preset
               const scale = 44 / Math.max(width, height)
               const there = off.some((size) => size.width === width && size.height === height)
               return (
@@ -21,7 +21,7 @@ export function SizeCards({ chosen, off = [], onPick }: { chosen: readonly strin
                     <span style={{ width: Math.max(8, width * scale), height: Math.max(8, height * scale) }} />
                   </span>
                   <span className="design-size-name">{t(`size.${name}`)}</span>
-                  <span className="design-page-size">{there ? t('sizes.there') : sizeName(preset)}</span>
+                  <span className="design-page-size">{there ? t('sizes.there') : paper ? `${sizeName(paper)} mm` : sizeName(preset)}</span>
                 </button>
               )
             })}

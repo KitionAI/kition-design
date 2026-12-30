@@ -1,6 +1,6 @@
 [package]
 name = "kition-design-kit"
-description = "The Design engine for Kition's in-page editor: open, edit and save Kition designs (.kdesign) from JavaScript (WebAssembly), on the Kition SDK."
+description = "The Design engine for Kition's in-page editor: open, edit and save Kition designs (.kdesign) from JavaScript (WebAssembly), on Kition Base."
 version.workspace = true
 edition.workspace = true
 license.workspace = true
