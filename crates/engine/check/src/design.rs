@@ -317,15 +317,19 @@ fn colors(seen: &Seen<'_, '_>, found: &mut Found) {
     }
 }
 
-/// What a layer of another size sets itself, so that a change of its source does not show here.
+/// What a layer of another size sets itself, so that a change of its source does not show here. A look of its own may be
+/// meant to be there; words that stay as they are when the first page says something else are told in any case.
 fn detached(layer: &Layer, found: &mut Found) {
+    const CODE: &str = "detached-from-source";
     if layer.source.is_none() {
         return;
     }
-    let own: Vec<&str> = layer.own.keys().map(String::as_str).filter(|name| FOLLOWED.contains(name) && !ARRANGED.contains(name)).collect();
+    let is_meant = layer.ignored.contains(&format!("design.{CODE}"));
+    let own = layer.own.keys().map(String::as_str).filter(|name| FOLLOWED.contains(name) && !ARRANGED.contains(name));
+    let own: Vec<&str> = own.filter(|name| !is_meant || *name == "text").collect();
     if !own.is_empty() {
         let message = format!("{} has {} of its own here, which no longer follow the page it came from.", called(layer), own.join(", "));
-        found.layer("detached-from-source", Severity::Info, layer, message);
+        found.always(CODE, Severity::Info, layer, message);
     }
 }
 

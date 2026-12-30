@@ -25,7 +25,8 @@
 //! | `design.uneven-spacing` | info | The room between layers below or beside each other is nearly the same, not quite |
 //! | `design.detached-from-source` | info | A layer of another size has words or a look of its own, which no longer follow |
 //!
-//! A layer that names a code in its `ignoredChecks` is not told of it.
+//! A layer that names a code in its `ignoredChecks` is not told of it, but for words of its own on another size: those are
+//! always told.
 
 mod design;
 mod seen;
@@ -56,11 +57,15 @@ impl Found {
 
     /// Something about a layer, unless that layer says it is meant to be so.
     pub(crate) fn layer(&mut self, code: &str, severity: Severity, layer: &kition_design_kdm::Layer, message: String) -> Option<&mut Diagnostic> {
-        let code = format!("design.{code}");
-        if layer.ignored.contains(&code) {
+        if layer.ignored.contains(&format!("design.{code}")) {
             return None;
         }
-        self.all.push(Diagnostic::new(code, severity, message).on(self.target(Some(&layer.id))));
+        self.always(code, severity, layer, message)
+    }
+
+    /// Something about a layer, whatever that says.
+    pub(crate) fn always(&mut self, code: &str, severity: Severity, layer: &kition_design_kdm::Layer, message: String) -> Option<&mut Diagnostic> {
+        self.all.push(Diagnostic::new(format!("design.{code}"), severity, message).on(self.target(Some(&layer.id))));
         self.all.last_mut()
     }
 

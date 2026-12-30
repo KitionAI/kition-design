@@ -1,0 +1,17 @@
+format: 1
+id: design.sizes/title-in-two
+feature: design.sizes
+intent: >-
+  A title that breaks otherwise on another size still follows the first page.
+layer: gate
+dimension: data-safety
+source:
+  kind: synthetic
+  from: "designs built with the kit's own commands"
+  license: owned
+input: []
+steps:
+  - cargo-test: { package: kition-design-kit, test: compose, filter: a_title_that_breaks_otherwise_on_another_size_follows }
+expected:
+  - { actual: "out:cargo-test", compare: exit, value: 0 }
+since: "2026-12-28"

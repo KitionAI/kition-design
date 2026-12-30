@@ -12,9 +12,19 @@ use super::{Place, Plan, Step, apart, drawn, said};
 use crate::Edit;
 use crate::compose::left::Left;
 use crate::compose::looks::{Look, Paints, colors_of, paints_of};
-use crate::compose::words::seen;
+use crate::compose::words::{Said, said_by, seen};
 use crate::pages::{first_of, size};
 use crate::params::{Params, Result, named};
+
+/// Texts by what they are called and which of that name they are, as layers are found on another size.
+fn counted(texts: impl Iterator<Item = Said>) -> impl Iterator<Item = (String, usize, String)> {
+    let mut count: HashMap<String, usize> = HashMap::new();
+    texts.map(move |Said { name, text, .. }| {
+        let at = count.entry(name.clone()).or_default();
+        *at += 1;
+        (name, *at, text)
+    })
+}
 
 pub struct Sized {
     /// The first of them makes the page.
@@ -26,7 +36,9 @@ pub struct Sized {
 }
 
 /// What makes another size of a page that `page.compose` made and on which nothing but words was changed since; none
-/// for any other page, whose layers are placed anew one by one.
+/// for any other page, whose layers are placed anew one by one. None also where the arrangement sets the words in other
+/// layers or lines on that size, such as a title in two parts: a text that is not the one it follows would stay as it
+/// is when that changes.
 pub fn sized(model: &DesignModel, left: &Left, given: Params<'_>) -> Result<Option<Sized>> {
     let named_page = model.page(&given.id("id")?);
     let first = named_page.and_then(|page| model.page(first_of(page)));
@@ -51,6 +63,10 @@ pub fn sized(model: &DesignModel, left: &Left, given: Params<'_>) -> Result<Opti
     let place = Place { page: "$0", size: Size { width, height }, paints, keeps: true, after: 1 };
     let made = drawn(&plan, place);
     let texts: Vec<_> = made.iter().filter(|step| step.command == "text.add").map(said).collect();
+    let there: BTreeSet<_> = counted(seen(first).into_iter().filter_map(said_by)).collect();
+    if counted(texts.iter().cloned()).any(|text| !there.contains(&text)) {
+        return Ok(None);
+    }
     let needs_review = !plan.words.left_out(&texts).is_empty();
     steps.extend(made);
     Ok(Some(Sized { steps, first: first.id.clone(), needs_review }))

@@ -787,6 +787,37 @@ fn another_size_of_a_composed_page_is_composed_as_well() {
     assert!(said.is_empty(), "{}", said.join("\n"));
 }
 
+/// A title that is set in two parts on another size is not in one part that follows and one that does not.
+#[test]
+fn a_title_that_breaks_otherwise_on_another_size_follows() {
+    let mut doc = new(1920, 500);
+    let first = page(&doc);
+    let compose = |arrangement: &str| json!({ "id": first, "arrangement": arrangement, "look": "harvest", "words": { "title": "Autumn market" } });
+    run(&mut doc, "page.compose", compose("label"));
+    run(&mut doc, "page.adapt", json!({ "id": first, "width": 1080, "height": 1440, "name": "Tall" }));
+    assert_eq!(texts(&doc), ["Autumn market"]);
+    let title = pages(&doc)[0]["layers"].as_array().unwrap().iter().find_map(titled).unwrap();
+    run(&mut doc, "text.set", json!({ "id": title, "text": "Winter fair" }));
+    assert_eq!((texts_on(&doc, 0), texts_on(&doc, 1)), (vec!["Winter fair".to_owned()], vec!["Winter fair".to_owned()]));
+    // A look that is meant to be there is not told; words of its own are, also then.
+    let own = pages(&doc)[1]["layers"].as_array().unwrap().iter().find_map(titled).unwrap();
+    let detached = |doc: &DesignDocument| -> Vec<String> {
+        doc.check().iter().filter(|one| one.code == "design.detached-from-source").map(|one| one.message.clone()).collect()
+    };
+    run(&mut doc, "layer.set", json!({ "ids": [own], "opacity": 0.5, "ignoredChecks": ["design.detached-from-source"] }));
+    assert_eq!(detached(&doc), Vec::<String>::new());
+    run(&mut doc, "text.set", json!({ "id": own, "text": "Here alone" }));
+    let told = detached(&doc);
+    assert!(told.len() == 1 && told[0].contains("has text of its own"), "{told:?}");
+    for _ in 0..3 {
+        run(&mut doc, "edit.undo", json!({}));
+    }
+    // Nobody worked on it, so it is made again with the first.
+    let made = run(&mut doc, "page.compose", compose("bands"));
+    assert_eq!((&made["id"], made.get("kept"), pages(&doc).len()), (&json!(first), None, 2));
+    assert_eq!(pages(&doc)[1]["source"], json!(first));
+}
+
 /// The id of the title in a layer or within it.
 fn titled(layer: &Value) -> Option<String> {
     if layer["name"] == "Title" {
