@@ -118,9 +118,10 @@ export async function changePage(openDesign: OpenDesign, latest: () => OpenDesig
       // The page was not made here and stays as it is: its words go on a new one, as they are wanted.
       const { words } = made
       if (!words) return done(nothing)
-      const instead = !now.morePages
-      if (instead && !(await giveUp())) return done()
-      placed = await putPlan(latest(), { ...plan, words }, instead ? there : null, language, there.name, { recolors: edits.look !== null, instead })
+      const { revision } = now.design
+      if (!now.morePages && !(await giveUp())) return done()
+      if (!now.morePages && latest().design.revision !== revision) return done(meanwhile)
+      placed = await putPlan(latest(), { ...plan, words }, now.morePages ? null : there, language, there.name, { recolors: edits.look !== null, ...(now.morePages ? {} : { instead: revision }) })
     }
   }
   done()

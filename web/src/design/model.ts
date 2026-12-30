@@ -55,6 +55,8 @@ export type TextStyle = {
 }
 
 export type Design = {
+  /** The engine's number for the design as it is here: another after every change. */
+  revision: number
   name: string
   pages: readonly Page[]
   swatches: readonly Swatch[]
@@ -80,7 +82,7 @@ function layerOf(told: Told, parent: string, page: string, all: Map<string, Laye
   return layer
 }
 
-export function designOf(told: Readonly<Record<string, unknown>>): Design {
+export function designOf(told: Readonly<Record<string, unknown>>): Omit<Design, 'revision'> {
   const layers = new Map<string, Layer>()
   const pages = list(told.pages).map((page) => {
     const id = String(page.id)

@@ -81,9 +81,9 @@ function placed(openDesign: OpenDesign, answer: Answer | undefined, on: Page | n
 /**
  * Puts `plan` on a page there is room on (`roomFor`), or on a new one; `null` when the design refused. The other
  * pages keep their colors, and lend them to this one, unless it `recolors` the design. `instead`: the person gave up
- * what is on the page, which goes first.
+ * what is on the page, which goes first, as the design was at this revision; of one that is another by now nothing goes.
  */
-export async function putPlan(openDesign: OpenDesign, given: Plan, on: Page | null, language: Language, name: string, { recolors = false, instead = false } = {}): Promise<Placed | null> {
+export async function putPlan(openDesign: OpenDesign, given: Plan, on: Page | null, language: Language, name: string, { recolors = false, instead }: { recolors?: boolean; instead?: number } = {}): Promise<Placed | null> {
   const { design, steps: run } = openDesign
   const plan = recolors ? given : keeping(given, boundColors(openDesign, on))
   const size = sizeOfPlan(plan)
@@ -91,11 +91,9 @@ export async function putPlan(openDesign: OpenDesign, given: Plan, on: Page | nu
   if (!on) {
     const at = design.pages.findIndex(({ id }) => id === activePage(openDesign)?.id)
     steps.push({ command: 'page.insert', params: { ...size, name, index: at + 1 } })
-  } else {
-    if (instead) steps.push({ command: 'edit.delete', params: { ids: on.layers.map(({ id }) => id) } })
-  }
+  } else if (instead !== undefined) steps.push({ command: 'edit.delete', params: { ids: on.layers.map(({ id }) => id) } })
   steps.push(composing(plan, on?.id ?? '$0', language, size))
-  return placed(openDesign, (await run(steps))?.at(-1), on, plan.kind)
+  return placed(openDesign, (await run(steps, instead))?.at(-1), on, plan.kind)
 }
 
 /**

@@ -44,24 +44,27 @@ export function usePut(): Puts {
         busy.current = false
       })
   }
-  const instead = async (plan: Plan, page: Page) => {
+  // What goes is what `shown` has on the page, not what came to be there while the person was asked.
+  const instead = async (plan: Plan, page: Page, { design: { revision } }: OpenDesign) => {
     if (!(await giveUp())) return null
     const now = latest.current
-    return putPlan(now, plan, now.design.pages.find(({ id }) => id === page.id) ?? page, now.language, page.name, { instead: true })
+    if (now.design.revision === revision) return putPlan(now, plan, page, now.language, page.name, { instead: revision })
+    toast.info(now.t('ready.replace.changed'))
+    return null
   }
   return {
     put: (plan) =>
       once(async () => {
         const now = latest.current
         const [active, page] = [activePage(now), await roomFor(now)]
-        if (!page && active && !now.morePages) return instead(plan, active)
+        if (!page && active && !now.morePages) return instead(plan, active, now)
         return putPlan(now, plan, page, now.language, page?.name ?? now.t(`kind.${plan.kind}`))
       }),
     rearrange: (plan, page) =>
       once(async () => {
         const now = latest.current
         const made = now.morePages ? null : await madeOf(now, page)
-        return made && !made.composed ? instead(plan, page) : arrange(now, plan, page, now.language)
+        return made && !made.composed ? instead(plan, page, now) : arrange(now, plan, page, now.language)
       }),
   }
 }

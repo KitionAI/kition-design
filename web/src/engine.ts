@@ -12,4 +12,4 @@ export function engineManifest(): KitModuleManifest {
 }
 
 /** The design in the engine's `inspect`. */
-export const describe = (info: KitEngineInfo): Design => designOf(info.inspected as Readonly<Record<string, unknown>>)
+export const describe = ({ inspected, revision }: KitEngineInfo): Design => ({ ...designOf(inspected as Readonly<Record<string, unknown>>), revision })

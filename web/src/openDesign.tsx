@@ -30,8 +30,8 @@ export type OpenDesign = {
   view: Store<View>
   /** Runs a command as one step to undo. Its answer; `null` when it was refused, which the person is told. */
   run: (command: string, params: Record<string, unknown>) => Promise<Answer | null>
-  /** Runs several commands as one step to undo: all, or none. What each answered. */
-  steps: (steps: readonly Step[]) => Promise<readonly Answer[] | null>
+  /** Runs several commands as one step to undo: all, or none. What each answered. `at`: only while the design is at this revision. */
+  steps: (steps: readonly Step[], at?: number) => Promise<readonly Answer[] | null>
   /** Asks the engine, which changes nothing; `null` when it does not know. */
   query: <R>(command: string, params: Record<string, unknown>) => Promise<R | null>
   /** Begins a value under the hand. */

@@ -128,8 +128,8 @@ it goes on in the next line; `text.set` with `fit` sets other words, or larger l
   a person, the model and an agent alike. Another arrangement of a page takes away only layers it knows to have made,
   by their ids: what was added stays, a group with what was put in it too, and so do pages of other sizes that were
   worked on. The ids are kept while the design is open and are not in the file: when it is opened again every page
-  counts as a person's, and another arrangement goes on a new page. An SVG has one page: there a person is asked first
-  and an agent is refused.
+  counts as a person's, and another arrangement goes on a new page. An SVG has one page: there a person is asked first,
+  about the page as it is then, and an agent is refused.
 - **Other colors keep the words readable:** the five brand colors change, and each is made darker or lighter until
   what stands on it has contrast.
 
