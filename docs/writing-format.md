@@ -73,13 +73,15 @@ No schema states a default; the parameter descriptions name the defaults that ex
   - `asset` object, A picture the host keeps, as it named it, instead of `path`
   - `colors` object, Colors of your own in place of the look's; they are made readable on each other
   - `data` string, The file's bytes, base64, instead of `path`
-  - `id` string, required, The page (`page:…`), of any size: page.set changes that first
+  - `height` number, How high the page of the design is, with `width`; as high as the page is without it
+  - `id` string, required, The page (`page:…`), of any size
   - `language` string, one of `en` | `zh`, The language layers and brand colors are named in (that of the title)
   - `look` string, one of `harvest` | `signal` | `espresso` | `night` | `lagoon` | `berry` | `meadow` | `ivory` | `pop` | `festival` | `slate` | `plum`, Its colors and letters; those of the design without it
   - `mark` string, one of `sprout` | `leaf` | `sunrise` | `peak` | `wave` | `cup` | `spark` | `orbit` | `petals` | `bloom` | `stack` | `cube` | `talk` | `bolt` | `home` | `heart` | `paw` | `fish` | `bowl` | `book` | `lens` | `play` | `knot` | `arrows` | `bars` | `grid` | `halves` | `moon` | `drop` | `flame` | `shield` | `ribbon`, The figure of a logo; an arrangement that is `marked` needs one
   - `mimeType` string, The media type of `data`, such as `image/png`
   - `path` file, The picture file to read: PNG, JPEG, WebP or GIF
   - `recolor` boolean, Whether the brand colors change to those given, on every page. Without it they stay when another page has them
+  - `width` number, How wide the page of the design is, with `height`; as wide as the page is without it
   - `words` object, What the page says. Without it the page's own words, and its picture, are arranged another way: in its place when it was made here, else on a new page
 - `page.recolor` (writes): Gives a page the colors of a look, readable on each other; its words and layers stay. Where the design has the brand colors of page.compose, every page that uses them changes. Give `look` or `colors`.
   - `colors` object, Colors of your own

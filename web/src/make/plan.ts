@@ -27,8 +27,8 @@ export const ownColors = ({ colors }: Look) => Object.fromEntries(Object.entries
 
 const how = ({ arrangement, look, keeps, mark }: Plan, page: string, language: 'en' | 'zh') => ({ id: page, arrangement, look: look.id, ...(look.own ? { colors: ownColors(look) } : {}), ...(mark ? { mark } : {}), recolor: !keeps, language })
 
-/** What puts `plan` on the page `page`, or on a new one after it when that has work on it. */
-export const composing = (plan: Plan, page: string, language: 'en' | 'zh'): Step => ({ command: 'page.compose', params: { ...how(plan, page, language), words: plan.words, ...plan.picture } })
+/** What puts `plan` on the page `page`, which is of this size then, or on a new one after it when that has work on it. */
+export const composing = (plan: Plan, page: string, language: 'en' | 'zh', { width, height }: Size): Step => ({ command: 'page.compose', params: { ...how(plan, page, language), width, height, words: plan.words, ...plan.picture } })
 
 /** What arranges the words and the picture that the page `page` has as `plan` does. */
 export const arranging = (plan: Plan, page: string, language: 'en' | 'zh'): Step => ({ command: 'page.compose', params: how(plan, page, language) })

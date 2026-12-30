@@ -92,9 +92,8 @@ export async function putPlan(openDesign: OpenDesign, given: Plan, on: Page | nu
     steps.push({ command: 'page.insert', params: { ...size, name, index: at + 1 } })
   } else {
     if (instead) steps.push({ command: 'edit.delete', params: { ids: on.layers.map(({ id }) => id) } })
-    if (!same(on.size, size)) steps.push({ command: 'page.set', params: { id: on.id, ...size } })
   }
-  steps.push(composing(plan, on?.id ?? '$0', language))
+  steps.push(composing(plan, on?.id ?? '$0', language, size))
   return placed(openDesign, (await run(steps))?.at(-1), on, plan.kind)
 }
 

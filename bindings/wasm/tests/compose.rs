@@ -570,6 +570,40 @@ fn a_design_that_was_opened_is_still_told_from_what_was_added_to_it() {
     assert!(failed.is_empty(), "{}", failed.join("\n"));
 }
 
+/// A page that was only made another size was worked on. The size a design is to have comes with it, so it is given to the
+/// page that is replaced and to no other.
+#[test]
+fn a_page_that_was_made_another_size_stays() {
+    let mut doc = new(1080, 1440);
+    let page = page(&doc);
+    let compose = |arrangement: &str, title: &str, (width, height): (u32, u32)| json!({ "id": page, "arrangement": arrangement, "look": "harvest", "words": { "title": title }, "width": width, "height": height });
+    let size = |doc: &DesignDocument, at: usize| pages(doc)[at]["size"].clone();
+    let is = |width: f64, height: f64| json!({ "width": width, "height": height });
+    // One that is as it was made is replaced, and has the size of the new design.
+    run(&mut doc, "page.compose", compose("bands", "Autumn market", (1080, 1440)));
+    assert_eq!(run(&mut doc, "page.compose", compose("bands", "Winter market", (1080, 1080)))["id"], json!(page));
+    assert_eq!((pages(&doc).len(), size(&doc, 0)), (1, is(1080.0, 1080.0)));
+    run(&mut doc, "page.set", json!({ "id": page, "width": 1080, "height": 700 }));
+    let there = pages(&doc);
+    let made = run(&mut doc, "page.compose", compose("bands", "Spring market", (1080, 1920)));
+    assert_eq!((pages(&doc).len(), &pages(&doc)[0], &made["id"]), (2, &there[0], &pages(&doc)[1]["id"]));
+    assert_eq!(size(&doc, 1), is(1080.0, 1920.0));
+    // Without the change it is as it was made.
+    run(&mut doc, "edit.undo", json!({}));
+    run(&mut doc, "edit.undo", json!({}));
+    assert_eq!(run(&mut doc, "page.compose", compose("sunrise", "Spring market", (1080, 1440)))["id"], json!(page));
+    let error = refused(&mut doc, "page.compose", json!({ "id": page, "arrangement": "bands", "words": some(), "width": 600 }));
+    assert!(error.contains("given together"), "{error}");
+
+    // So does one that follows it.
+    let square = id(&run(&mut doc, "page.adapt", json!({ "id": page, "width": 1080, "height": 1080, "name": "Square" })));
+    run(&mut doc, "page.set", json!({ "id": square, "width": 1080, "height": 700 }));
+    let made = run(&mut doc, "page.compose", json!({ "id": page, "arrangement": "bands" }));
+    assert_eq!((&made["id"], &made["kept"]), (&json!(page), &json!([square])));
+    let square = pages(&doc).into_iter().find(|one| one["id"] == json!(square)).unwrap();
+    assert_eq!(square["size"], is(1080.0, 700.0));
+}
+
 #[test]
 fn an_svg_with_work_on_it_is_not_replaced() {
     let svg =

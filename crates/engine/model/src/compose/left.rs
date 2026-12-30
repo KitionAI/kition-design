@@ -8,7 +8,7 @@ use std::sync::Arc;
 
 use kition_design_kdm::{DesignModel, Kind, Layer, Page};
 use kition_kit::kdm::ObjectId;
-use serde_json::{Map, Value};
+use serde_json::Value;
 
 use super::Plan;
 use super::looks::{PAINTS, paints_of};
@@ -50,15 +50,17 @@ fn told_by(layers: &[Layer], with_words: bool, all: &mut DefaultHasher) {
     }
 }
 
-fn background(fields: &Map<String, Value>, all: &mut DefaultHasher) {
-    ["fill", "fillSwatch"].map(|name| fields.get(name).map(Value::to_string)).hash(all);
+/// The size of a page and what is behind its layers. Its name is not in it: a page that is made again keeps that.
+fn own(page: &Page, all: &mut DefaultHasher) {
+    [page.size.width, page.size.height].map(f64::to_bits).hash(all);
+    ["fill", "fillSwatch"].map(|name| page.own.get(name).map(Value::to_string)).hash(all);
 }
 
-/// A number that is another one when anything on the page is, and when a brand color is that a composition brought. The
-/// size of the page is not in it: what lies there has its place whatever the size is.
+/// A number that is another one when anything on the page is, or its size, and when a brand color is that a composition
+/// brought.
 pub fn print(model: &DesignModel, page: &Page) -> u64 {
     let mut all = DefaultHasher::new();
-    background(&page.own, &mut all);
+    own(page, &mut all);
     told_by(&page.layers, true, &mut all);
     if let Some(paints) = paints_of(model) {
         for id in PAINTS.map(|paint| paints.of(paint).clone()) {
@@ -70,7 +72,7 @@ pub fn print(model: &DesignModel, page: &Page) -> u64 {
 
 fn laid(page: &Page) -> u64 {
     let mut all = DefaultHasher::new();
-    background(&page.own, &mut all);
+    own(page, &mut all);
     told_by(&page.layers, false, &mut all);
     all.finish()
 }

@@ -155,7 +155,7 @@ export class Drafts {
     // The colors of the open design are there before the plan, which leaves them as they are.
     const { keeps } = plan
     const brand = keeps ? PAINTS.map((paint) => ({ command: 'swatch.add', params: { name: PAINT_NAMES[language][paint], color: { rgb: keeps[paint] } } })) : []
-    const steps = [{ command: 'page.set', params: { id: PAGE, ...size } }, ...brand, composing(plan, PAGE, language)]
+    const steps = [...brand, composing(plan, PAGE, language, size)]
     await engine.execute('edit.steps', { steps })
     try {
       const look = async (known: Told['layers'] = {}) => {

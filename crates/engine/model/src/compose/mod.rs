@@ -12,7 +12,7 @@ use kition_kit::kdm::ObjectId;
 use kition_kit::kdm::asset::AssetRef;
 use serde_json::{Map, Value, json};
 
-use crate::pages::{first_of, names};
+use crate::pages::{first_of, names, size};
 use crate::params::{Params, Result, invalid, missing, named};
 use crate::values;
 
@@ -436,6 +436,7 @@ pub fn compose(model: &DesignModel, left: &Left, given: Params<'_>) -> Result<Co
     check(&plan, words_given)?;
 
     let mut steps = Vec::new();
+    let size = size(&given)?.map_or(page.size, |(width, height)| Size { width, height });
     let all = |ids: &[ObjectId]| ids.iter().map(|id| named(types::LAYER, id)).collect::<Vec<_>>();
     // On a free page nothing stays, and on a new one there is nothing.
     let [out, front, kept] = if is_here && !is_free { [apart.out, apart.front, apart.kept] } else { Default::default() };
@@ -450,13 +451,16 @@ pub fn compose(model: &DesignModel, left: &Left, given: Params<'_>) -> Result<Co
             steps.push(Step { command: "edit.delete", params: json!({ "ids": old }) });
         }
     } else {
+        if size != page.size {
+            steps.push(Step { command: "page.set", params: json!({ "id": page_id, "width": size.width, "height": size.height }) });
+        }
         let at = model.pages.iter().position(|other| other.id == id).map_or(model.pages.len(), |at| at + 1);
-        let params = json!({ "width": page.size.width, "height": page.size.height, "index": at });
+        let params = json!({ "width": size.width, "height": size.height, "index": at });
         steps.push(Step { command: "page.insert", params });
     }
     let swatch = |id: &ObjectId| named(types::SWATCH, id);
     let paints = paints.as_ref().and_then(|paints| Paints::each(|paint| Some(swatch(paints.of(paint)))));
-    let made = drawn(&plan, Place { page: &page_id, size: page.size, paints, keeps, after: steps.len() });
+    let made = drawn(&plan, Place { page: &page_id, size, paints, keeps, after: steps.len() });
     let texts: Vec<Said> = made.iter().filter(|step| step.command == "text.add").map(said).collect();
     let mut left_out = plan.words.left_out(&texts);
     if !words_given && apart.says_more && !left_out.contains(&"details") {
