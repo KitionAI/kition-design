@@ -3,6 +3,8 @@
 
 mod common;
 
+use std::collections::BTreeSet;
+
 use common::*;
 use kition_design_kit::DesignDocument;
 use kition_kit::KitDocument;
@@ -647,6 +649,53 @@ fn a_group_that_a_person_made_stays() {
     let there = get(&mut doc, &group);
     assert_eq!((&there["name"], &there["opacity"], &there["layers"]), (&json!("Corner"), &json!(0.3), &json!([star])));
     assert_eq!((bounds(&mut doc), ids_on(&doc, 0).last()), (had, Some(&json!(group))));
+}
+
+/// A frame that is as large as what is in it goes when a person deletes the last layer there. When that layer goes with
+/// the design, the frame is still the person's, whether it lies in a group, on the page or in what goes as well.
+#[test]
+fn a_frame_that_a_person_made_stays_when_it_is_emptied() {
+    for lies_in in ["group", "page", "design"] {
+        let mut doc = new(1080, 1440);
+        let page = page(&doc);
+        run(&mut doc, "page.compose", json!({ "id": page, "arrangement": "label", "look": "harvest", "words": some() }));
+        let made = |kind: &str| pages(&doc)[0]["layers"].as_array().unwrap().iter().find(|layer| layer["kind"] == kind).unwrap()["id"].clone();
+        let (circle, column) = (made("shape"), made("frame"));
+        let frame = json!({
+            "parent": page, "name": "Shelf", "frame": { "x": 60, "y": 60, "width": 300 }, "fill": red(),
+            "corners": { "topLeft": 16, "topRight": 16, "bottomRight": 16, "bottomLeft": 16 },
+            "layout": { "direction": "vertical", "gap": 12, "padding": { "left": 8, "top": 8, "right": 8, "bottom": 8 } },
+        });
+        let frame = id(&run(&mut doc, "frame.add", frame));
+        run(&mut doc, "layer.move", json!({ "ids": [circle], "parent": frame }));
+        if lies_in == "design" {
+            run(&mut doc, "layer.move", json!({ "ids": [frame], "parent": column }));
+        }
+        let star =
+            json!({ "parent": page, "geometry": { "preset": "star5" }, "frame": { "x": 700, "y": 40, "width": 90, "height": 90 }, "fill": red() });
+        let star = id(&run(&mut doc, "shape.add", star));
+        let mut stays = BTreeSet::from([frame.clone(), star.clone()]);
+        if lies_in == "group" {
+            stays = BTreeSet::from([id(&run(&mut doc, "arrange.group", json!({ "ids": [frame, star] })))]);
+        }
+        let look = |doc: &mut DesignDocument| {
+            let there = get(doc, &frame);
+            ["name", "fill", "corners", "layout", "sizing"].map(|field| there[field].clone())
+        };
+        let had = look(&mut doc);
+        assert_eq!((&had[0], &had[4]["vertical"], &get(&mut doc, &frame)["layers"]), (&json!("Shelf"), &json!("hug"), &json!([circle])));
+        assert!(had.iter().all(|value| !value.is_null()), "{had:?}");
+
+        let made = run(&mut doc, "page.compose", json!({ "id": page, "arrangement": "bands" }));
+        let kept = made["kept"].as_array().unwrap().iter().map(|id| id.as_str().unwrap().to_owned()).collect();
+        assert_eq!((&made["id"], stays), (&json!(page), kept), "{lies_in}");
+        assert_eq!((look(&mut doc), &get(&mut doc, &frame)["layers"]), (had, &json!([])), "{lies_in}");
+        assert!(!json!(pages(&doc)).to_string().contains(circle.as_str().unwrap()), "{lies_in}");
+        // When a person deletes the last layer there, it goes as before.
+        let last = id(&run(&mut doc, "shape.add", json!({ "parent": frame, "frame": { "width": 40, "height": 40 } })));
+        run(&mut doc, "edit.delete", json!({ "ids": [last] }));
+        assert!(!json!(pages(&doc)).to_string().contains(&frame), "{lies_in}");
+    }
 }
 
 /// What an undo took back is not what the page was made of, also when the page was changed since.

@@ -443,8 +443,12 @@ pub fn compose(model: &DesignModel, left: &Left, given: Params<'_>) -> Result<Co
     let [out, front, kept] = if is_here && !is_free { [apart.out, apart.front, apart.kept] } else { Default::default() };
     let page_id = if is_here { named(types::PAGE, &id) } else { "$0".to_owned() };
     if is_here {
-        if !out.is_empty() {
-            steps.push(Step { command: "layer.move", params: json!({ "ids": all(&out), "parent": page_id }) });
+        // `edit.delete` takes a frame that is as large as what is in it along with the last layer there. A person's own is
+        // to stay: what goes out of one is put on the page first, once that one is out of what goes itself.
+        let within: Vec<ObjectId> =
+            if is_free { Vec::new() } else { apart.gone.iter().filter(|gone| model.holder_of(gone) != Some(&id)).cloned().collect() };
+        for ids in [&out, &within].into_iter().filter(|ids| !ids.is_empty()) {
+            steps.push(Step { command: "layer.move", params: json!({ "ids": all(ids), "parent": page_id }) });
         }
         let mut old: Vec<String> = followers.iter().map(|page| named(types::PAGE, &page.id)).collect();
         old.extend(if is_free { page.layers.iter().map(|layer| named(types::LAYER, &layer.id)).collect() } else { all(&apart.gone) });
