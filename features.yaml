@@ -26,7 +26,7 @@ features:
     priority: P0
     status: has
     paths: ["bindings/headless/tests/one_way.rs", "crates/engine/model/src/**"]
-    cases: [design.agent.one-way/members, design.agent.one-way/read-equals-write, design.agent.one-way/basis, design.agent.one-way/write-guard, design.agent.one-way/undo-guard, design.agent.one-way/allow-list, design.agent.one-way/closed-commands]
+    cases: [design.agent.one-way/members, design.agent.one-way/read-equals-write, design.agent.one-way/basis, design.agent.one-way/write-guard, design.agent.one-way/undo-guard, design.agent.one-way/allow-list, design.agent.one-way/closed-commands, design.agent.one-way/recolor]
     since: "2026-12-27"
   - id: design.commands
     title: "Every command says what it does, takes what it declares and refuses the rest"

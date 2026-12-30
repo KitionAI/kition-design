@@ -436,8 +436,8 @@ pub fn compose(model: &DesignModel, left: &Left, given: Params<'_>) -> Result<Co
     let plan = Plan { arrangement, look, words, mark, picture, language };
     check(&plan, words_given)?;
 
-    let mut steps = Vec::new();
     let size = size(&given)?.map_or(page.size, |(width, height)| Size { width, height });
+    let mut steps = Vec::new();
     let all = |ids: &[ObjectId]| ids.iter().map(|id| named(types::LAYER, id)).collect::<Vec<_>>();
     // On a free page nothing stays, and on a new one there is nothing.
     let [out, front, kept] = if is_here && !is_free { [apart.out, apart.front, apart.kept] } else { Default::default() };
@@ -451,10 +451,10 @@ pub fn compose(model: &DesignModel, left: &Left, given: Params<'_>) -> Result<Co
         if !old.is_empty() {
             steps.push(Step { command: "edit.delete", params: json!({ "ids": old }) });
         }
-    } else {
         if size != page.size {
             steps.push(Step { command: "page.set", params: json!({ "id": page_id, "width": size.width, "height": size.height }) });
         }
+    } else {
         let at = model.pages.iter().position(|other| other.id == id).map_or(model.pages.len(), |at| at + 1);
         let params = json!({ "width": size.width, "height": size.height, "index": at });
         steps.push(Step { command: "page.insert", params });
@@ -497,6 +497,12 @@ fn wears(model: &DesignModel, page: &Page, paints: &Paints<ObjectId>) -> bool {
     is_worn
 }
 
+/// The brand colors that `page.recolor` changes for a page; none for one that has none of them on it, whose own colors
+/// change.
+pub fn worn(model: &DesignModel, page: &Page) -> Option<Paints<ObjectId>> {
+    paints_of(model).filter(|paints| wears(model, page, paints))
+}
+
 /// `page.recolor`: what gives a page the colors of a look. A page made by `page.compose` has them as brand colors, and
 /// they change on every page that has them. On another page the largest words take the main color, the others that of
 /// words, the shapes the accent and the quiet one, and the page its background.
@@ -511,9 +517,8 @@ pub fn recolor(model: &DesignModel, given: Params<'_>) -> Result<Vec<Step>> {
         (None, None) => return Err(invalid("give `look` or `colors`")),
     };
     let told = |color: &Rgb| json!({ "rgb": color.to_string() });
-    let there = paints_of(model);
-    if let Some(paints) = there.as_ref().filter(|paints| wears(model, page, paints)) {
-        let colors = colors.wearing(&colors_of(model, paints));
+    if let Some(paints) = worn(model, page) {
+        let colors = colors.wearing(&colors_of(model, &paints));
         let set = |paint: Paint| Step {
             command: "swatch.set",
             params: json!({ "id": named(types::SWATCH, paints.of(paint)), "color": told(colors.of(paint)) }),
@@ -521,6 +526,7 @@ pub fn recolor(model: &DesignModel, given: Params<'_>) -> Result<Vec<Step>> {
         return Ok(PAINTS.map(set).into());
     }
     let colors = colors.sound();
+    let there = paints_of(model);
     let mut steps: Vec<Step> = Vec::new();
     // The brand colors are those of other pages where there are any, and stay as they are: this page has its own.
     let paint = |paint: Paint, swatch: &str, own: &str| match (&there, own) {

@@ -1,0 +1,17 @@
+format: 1
+id: design.agent.one-way/recolor
+feature: design.agent.one-way
+intent: >-
+  A recolor gives way to a color that somebody gave the page itself.
+layer: gate
+dimension: ai
+source:
+  kind: synthetic
+  from: "designs built with the kit's own commands"
+  license: owned
+input: []
+steps:
+  - cargo-test: { package: kition-design, test: one_way, filter: a_recolor_gives_way_to_a_color_of_the_page_itself }
+expected:
+  - { actual: "out:cargo-test", compare: exit, value: 0 }
+since: "2026-12-28"
