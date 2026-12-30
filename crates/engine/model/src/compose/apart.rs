@@ -1,22 +1,24 @@
 //! A page taken apart to be arranged another way: what it says, its picture, and what on it is a person's own. That
-//! stays, whatever is made of the rest.
+//! stays, whatever is made of the rest. All is a person's own but the layers that are known to have been made here: what
+//! one is called, or the color it has, says nothing of that.
 
 use std::collections::BTreeSet;
 
-use kition_design_kdm::{DesignModel, Kind, Layer, Page};
+use kition_design_kdm::{DesignModel, Kind, Layer, Page, types};
 use kition_kit::kdm::ObjectId;
 use kition_kit::kdm::asset::AssetRef;
-use serde_json::Value;
+use serde_json::{Map, Value};
 
 use super::NAMES;
 use super::left::Left;
 use super::looks::{Paints, paints_of};
 use super::words::{Said, Words, is_drawn, is_role, said_by, seen, words_of};
+use crate::params::named;
 
 pub struct Apart {
     pub words: Option<Words>,
     pub picture: Option<AssetRef>,
-    /// Whether `page.compose` made it: its own layers go when it is arranged another way.
+    /// Whether `page.compose` made it since the design was opened: what it made goes when it is arranged another way.
     pub is_composed: bool,
     /// Whether it says more than `words`.
     pub says_more: bool,
@@ -48,8 +50,8 @@ fn is_shade(layer: &Layer) -> bool {
         && layer.own.get("fill").is_some_and(|fill| fill.get("gradient").is_some())
 }
 
-/// Whether a layer was made by `page.compose`, by what the file says of it: it has the name such a layer has and one of
-/// the brand colors `paints`. A frame that has another name holds nothing but such layers.
+/// Whether a layer is like those `page.compose` makes: it has the name such a layer has and one of the brand colors
+/// `paints`. A frame that has another name holds nothing but such layers. A person's own may be like them too.
 fn looks_made(layer: &Layer, paints: Option<&Paints<ObjectId>>) -> bool {
     let is_paint = |field: &str| {
         let named = layer.own.get(field).and_then(Value::as_str);
@@ -69,7 +71,8 @@ fn looks_made(layer: &Layer, paints: Option<&Paints<ObjectId>>) -> bool {
     }
 }
 
-/// Whether an arrangement drew this for itself, a shape or what holds others: on another size it draws others.
+/// Whether this is like what an arrangement draws for itself, a shape or what holds others: on another size it draws
+/// others, so that the check does not miss it there.
 pub fn is_decoration(model: &DesignModel, layer: &Layer) -> bool {
     matches!(layer.kind, Kind::Shape | Kind::Frame) && looks_made(layer, paints_of(model).as_ref())
 }
@@ -103,7 +106,8 @@ impl Walk<'_> {
 
     /// `is_held`: what it lies in stays. `is_on_page`: that is the page.
     fn see(&mut self, layer: &Layer, is_held: bool, is_on_page: bool) {
-        let goes = !self.stays_whole(layer) && ((self.is_made)(layer) || layer.kind == Kind::Group);
+        let is_whole = self.stays_whole(layer);
+        let goes = !is_whole && (self.is_made)(layer);
         if goes {
             if is_held {
                 self.gone.push(layer.id.clone());
@@ -114,9 +118,11 @@ impl Walk<'_> {
                 self.out.push(layer.id.clone());
             }
             if is_on_page || !is_held {
+                // What goes out of a group or a frame that stays was as far in front as that is.
+                self.order.extend((!is_whole).then_some(None));
                 self.order.push(Some(layer.id.clone()));
             }
-            if self.stays_whole(layer) {
+            if is_whole {
                 return;
             }
         }
@@ -127,15 +133,19 @@ impl Walk<'_> {
 }
 
 impl Apart {
-    pub fn of(page: &Page, left: &Left, paints: Option<&Paints<ObjectId>>) -> Self {
+    /// `wanted`: what texts are to say by the ids of their layers, where that is something else; null for one that goes.
+    pub fn of(page: &Page, left: &Left, wanted: &Map<String, Value>) -> Self {
         let made = left.made_on(page);
-        let is_made = |layer: &Layer| made.as_ref().map_or_else(|| looks_made(layer, paints), |made| made.contains(&layer.id));
+        let is_composed = made.is_some();
+        let is_made = |layer: &Layer| made.as_ref().is_some_and(|made| made.contains(&layer.id));
         let seen = seen(page);
-        // A page of which nothing is known is one only when it has a title of ours in a brand color, or darkens a picture.
-        let is_title = |layer: &&Layer| layer.kind == Kind::Text && is_role(&layer.name) && layer.own.contains_key("colorSwatch");
-        let is_composed = made.is_some() || (paints.is_some() && seen.iter().any(|layer| is_shade(layer) || is_title(layer) && is_made(layer)));
         let texts: Vec<&Layer> = seen.iter().copied().filter(|layer| layer.kind == Kind::Text && (!is_composed || is_made(layer))).collect();
-        let said: Vec<Said> = texts.iter().copied().filter_map(said_by).collect();
+        let now = |layer: &Layer| {
+            let said = said_by(layer)?;
+            let text = wanted.get(&named(types::LAYER, &layer.id)).map(|text| text.as_str().unwrap_or_default().to_owned());
+            Some(Said { text: text.unwrap_or_else(|| said.text.clone()), ..said })
+        };
+        let said: Vec<Said> = texts.iter().copied().filter_map(now).collect();
         let (words, used) = words_of(&said).unzip();
         let used = used.unwrap_or_default();
         let picture = seen.iter().copied().find(|layer| layer.kind == Kind::Image && (!is_composed || is_made(layer)));

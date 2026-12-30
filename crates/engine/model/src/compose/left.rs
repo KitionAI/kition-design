@@ -81,6 +81,12 @@ fn ids_of(layers: &[Layer], all: &mut BTreeSet<ObjectId>) {
     layers.iter().for_each(|layer| layer.each(&mut |layer| all.extend([layer.id.clone()])));
 }
 
+fn ids_on(page: &Page) -> BTreeSet<ObjectId> {
+    let mut all = BTreeSet::new();
+    ids_of(&page.layers, &mut all);
+    all
+}
+
 fn keep_last<T>(all: &mut Vec<T>, most: usize) {
     all.drain(..all.len().saturating_sub(most));
 }
@@ -132,9 +138,10 @@ impl Left {
         self.compositions.iter().rev().map(Arc::as_ref).filter(move |one| one.page == id)
     }
 
-    /// What the page was made of last; the one it looks like now first, after an undo.
+    /// What the page was made of: the last composition of which a layer is still there. One that was undone is not it.
     pub(super) fn composition(&self, page: &Page) -> Option<&Composition> {
-        self.unchanged(page).or_else(|| self.of(page).next())
+        let there = ids_on(page);
+        self.of(page).find(|one| !one.made.is_disjoint(&there))
     }
 
     /// What the page was made of, while nothing but its words is otherwise.
@@ -152,8 +159,6 @@ impl Left {
     /// opened with its file.
     pub(super) fn made_on(&self, page: &Page) -> Option<BTreeSet<ObjectId>> {
         let made: BTreeSet<ObjectId> = self.of(page).flat_map(|one| one.made.iter().cloned()).collect();
-        let mut there = BTreeSet::new();
-        ids_of(&page.layers, &mut there);
-        (!made.is_disjoint(&there)).then_some(made)
+        (!made.is_disjoint(&ids_on(page))).then_some(made)
     }
 }

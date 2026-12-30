@@ -52,10 +52,11 @@ impl DesignDocument {
         Ok(json!({ "size": size, "background": background, "order": order, "layers": layers, "frames": frames, "plain": plain }))
     }
 
-    /// What a page is made of, for the editor to offer other designs for it ([`compose::told`]).
-    pub fn page_made(&self, page: &str) -> Result<Value, String> {
+    /// What a page is made of, for the editor to offer other designs for it; `wanted`: with these texts, by the ids of
+    /// their layers ([`compose::told`]).
+    pub fn page_made(&self, page: &str, wanted: &Value) -> Result<Value, String> {
         let page = self.model().page(&bare(page)).ok_or_else(|| format!("not-found: there is no page {page}"))?;
-        Ok(compose::told(self.model(), &self.left, page))
+        Ok(compose::told(self.model(), &self.left, page, wanted.as_object().unwrap_or(&Map::new())))
     }
 
     /// Where the letters of a text lie in its box, for a caret and a selection: `{top, lines: [{start, end, left,
@@ -94,8 +95,9 @@ mod web {
         }
 
         #[wasm_bindgen(js_name = pageMade)]
-        pub fn page_made(&self, page: &str) -> Result<String, JsError> {
-            self.0.page_made(page).map(|made| made.to_string()).map_err(error)
+        pub fn page_made(&self, page: &str, wanted: &str) -> Result<String, JsError> {
+            let wanted = serde_json::from_str(wanted).unwrap_or_default();
+            self.0.page_made(page, &wanted).map(|made| made.to_string()).map_err(error)
         }
 
         #[wasm_bindgen(js_name = textLines)]

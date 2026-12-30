@@ -24,8 +24,9 @@ export type Made = {
   picture?: unknown
 }
 
-export const madeOf = ({ doc }: OpenDesign, page: Page): Promise<Made | null> =>
-  doc.invoke<string>('pageMade', page.id).then(
+/** `wanted`: other texts by the ids of their layers, `null` for one that goes; `words` are then as they are wanted. */
+export const madeOf = ({ doc }: OpenDesign, page: Page, wanted: Readonly<Record<string, string | null>> = {}): Promise<Made | null> =>
+  doc.invoke<string>('pageMade', page.id, JSON.stringify(wanted)).then(
     (told) => JSON.parse(told) as Made,
     () => null,
   )

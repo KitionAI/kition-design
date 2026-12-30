@@ -6,7 +6,6 @@ import { askForPicture, askToEdit, askToMake, isEmpty, UNKEPT, type Refusal } fr
 import { KIND_SIZES, kindOf, type Kind } from './kinds'
 import { arrange, brandOf, keeping, leading, lookNow, madeOf, putPlan, readPage, wearing, type Placed } from './place'
 import type { Wish } from './vary'
-import type { Words } from './words'
 import type { Size } from '../design/model'
 
 export type Making = {
@@ -65,27 +64,6 @@ export async function makeNew(openDesign: OpenDesign): Promise<void> {
   if (!late()) making.set(asset ? { busy: null, wish: { ...wish, picks: [], picture: { asset } } } : { busy: null, wish, refusal: UNKEPT })
 }
 
-const plain = (text: string): string => text.split(/\s+/).join(' ').trim()
-
-/** The words of a page as the model wants them, by the texts they are taken from; `null` when none are left. */
-function editedWords(words: Words, texts: readonly { text: string; wanted: string | null }[]): Words | null {
-  const wanted = new Map(texts.map((one) => [plain(one.text), one.wanted]))
-  const now = (text: string | undefined): string | undefined => {
-    const its = text === undefined ? undefined : wanted.get(plain(text))
-    return its === undefined ? text : (its ?? undefined)
-  }
-  const { title, subtitle, details = [], ...others } = words
-  const left = { title: now(title), subtitle: now(subtitle), details: details.flatMap((one) => now(one) ?? []) }
-  const first = left.title ?? left.subtitle ?? left.details.shift()
-  if (!first) return null
-  const edited: Words = { title: first, ...(left.title && left.subtitle ? { subtitle: left.subtitle } : {}), ...(left.details.length ? { details: left.details } : {}) }
-  for (const role of ['kicker', 'action', 'figure', 'brand'] as const) {
-    const text = now(others[role])
-    if (text) edited[role] = text
-  }
-  return edited
-}
-
 /**
  * Changes the page as the person said: all of it as one step to undo, or nothing. Where that came out; `null` when
  * nothing was changed. `giveUp` asks whether a page may be replaced where the design cannot have another.
@@ -115,10 +93,13 @@ export async function changePage(openDesign: OpenDesign, latest: () => OpenDesig
   // The answer is to the page as it was asked about. What was done on it since is not written over.
   const now = latest()
   const there = now.design.pages.find(({ id }) => id === page.id)
-  if (!there || (await madeOf(now, there))?.print !== read.made.print) return done({ reason: 'meanwhile', message: '' })
-
   const changed = new Map(edits.texts.map(({ id, text: words }) => [id, words]))
   const gone = new Set(edits.remove)
+  const meanwhile: Refusal = { reason: 'meanwhile', message: '' }
+  if (!there) return done(meanwhile)
+  const made = await madeOf(now, there, Object.fromEntries([...changed, ...edits.remove.map((id) => [id, null] as const)]))
+  if (made?.print !== read.made.print) return done(meanwhile)
+
   const steps: Step[] = [
     ...(edits.look && !edits.arrangement ? [wearing(there, edits.look, language)] : []),
     ...read.texts.filter(({ id }) => !gone.has(id) && (changed.has(id) || edits.sizes.some((one) => one.id === id))).map(({ id, ranges, drawn }) => {
@@ -135,7 +116,7 @@ export async function changePage(openDesign: OpenDesign, latest: () => OpenDesig
     if (read.made.composed) placed = await arrange(now, plan, there, language, steps)
     else {
       // The page was not made here and stays as it is: its words go on a new one, as they are wanted.
-      const words = editedWords(read.words, told.map((one) => ({ text: one.text, wanted: gone.has(one.id) ? null : (changed.get(one.id) ?? one.text) })))
+      const { words } = made
       if (!words) return done(nothing)
       const instead = !now.morePages
       if (instead && !(await giveUp())) return done()

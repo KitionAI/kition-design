@@ -383,9 +383,10 @@ fn words_there(page: &Page, left: &Left, apart: &Apart) -> Option<Words> {
 
 /// What the editor asks of a page to offer other arrangements of it: `free`, whether a new design may take its place;
 /// `composed`, whether it was made by `page.compose`, which then arranges it where it is; the `words` and the `picture`
-/// that are arranged; and `print`, which is another when anything on the page or on another size of it is.
-pub fn told(model: &DesignModel, left: &Left, page: &Page) -> Value {
-    let apart = Apart::of(page, left, paints_of(model).as_ref());
+/// that are arranged; and `print`, which is another when anything on the page or on another size of it is. `wanted`:
+/// other texts by the ids of their layers, null for one that goes, which `words` then has as they are wanted.
+pub fn told(model: &DesignModel, left: &Left, page: &Page, wanted: &Map<String, Value>) -> Value {
+    let apart = Apart::of(page, left, wanted);
     let prints: Vec<String> = [page].into_iter().chain(model.sizes_of(&page.id)).map(|page| format!("{:016x}", print(model, page))).collect();
     let mut told = json!({ "free": left.is_free(model, page), "composed": apart.is_composed, "print": prints.join(" ") });
     if let Some(told) = told.as_object_mut() {
@@ -397,7 +398,7 @@ pub fn told(model: &DesignModel, left: &Left, page: &Page) -> Value {
 
 /// `page.compose`: what makes `words` a page. The design takes the place of a page that is empty, or still as it was
 /// made here. One that a person worked on stays, and the design goes on a new page after it. Without `words` a page
-/// that was made here is arranged another way where it is, and what a person put on it stays.
+/// that was made here since the design was opened is arranged another way where it is, and what a person put on it stays.
 pub fn compose(model: &DesignModel, left: &Left, given: Params<'_>) -> Result<Composed> {
     let id = given.id("id")?;
     let page = model.page(&id).ok_or_else(|| missing(types::PAGE, &id))?;
@@ -410,7 +411,7 @@ pub fn compose(model: &DesignModel, left: &Left, given: Params<'_>) -> Result<Co
     let paints = paints_of(model);
     let own = own_words(&given)?;
     let words_given = own.is_some();
-    let apart = Apart::of(page, left, paints.as_ref());
+    let apart = Apart::of(page, left, &Map::new());
     let words = own.or_else(|| words_there(page, left, &apart));
     let words = words.ok_or_else(|| invalid("`words` is required: the page says nothing yet"))?;
     let mark = given.word("mark", &marks())?.and_then(|id| MARKS.iter().find(|mark| mark.id == id));

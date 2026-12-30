@@ -106,7 +106,7 @@ features:
     status: has
     commands: [arrangement.list, page.compose, page.recolor]
     paths: ["crates/engine/model/src/compose/**", "crates/engine/model/data/**"]
-    cases: [design.compose/readable, design.compose/one-step, design.compose/left-out, design.compose/again, design.compose/brand, design.compose/other-sizes, design.compose/own-colors, design.compose/recolor, design.compose/needs, design.compose/list, design.compose/any-size, design.compose/room, design.compose/all-said, design.compose/typed-longer, design.compose/breaks, design.compose/worked-on, design.compose/own-layers, design.compose/in-a-frame, design.compose/by-hand, design.compose/hidden, design.compose/sizes-worked-on, design.compose/opened, design.compose/svg, design.compose/small, design.compose/price, design.compose/one-page-recolored, design.compose/resized]
+    cases: [design.compose/readable, design.compose/one-step, design.compose/left-out, design.compose/again, design.compose/brand, design.compose/other-sizes, design.compose/own-colors, design.compose/recolor, design.compose/needs, design.compose/list, design.compose/any-size, design.compose/room, design.compose/all-said, design.compose/typed-longer, design.compose/breaks, design.compose/worked-on, design.compose/own-layers, design.compose/in-a-frame, design.compose/by-hand, design.compose/hidden, design.compose/sizes-worked-on, design.compose/opened, design.compose/svg, design.compose/small, design.compose/price, design.compose/one-page-recolored, design.compose/resized, design.compose/wanted, design.compose/grouped, design.compose/undone]
     since: "2026-12-28"
   - id: design.picture
     title: "A design is drawn as it is exported"

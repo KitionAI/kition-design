@@ -67,6 +67,8 @@ fn colors(doc: &DesignDocument) -> Vec<String> {
 }
 
 const HARVEST: [&str; 5] = ["#F6EFE2", "#23302A", "#1F5C45", "#E8742A", "#E7DABF"];
+const SVG: &str =
+    r##"<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300"><rect x="20" y="20" width="90" height="60" fill="#C8102E"/></svg>"##;
 const SIGNAL: [&str; 5] = ["#F1EEE7", "#141414", "#C62E22", "#F2B705", "#DDD7CA"];
 
 #[test]
@@ -534,40 +536,43 @@ fn a_page_of_another_size_that_was_worked_on_stays() {
     assert_ne!(named("Small")["id"], json!(small));
 }
 
+/// What a layer is called and which color it has does not say who made it, and the file does not either.
 #[test]
-fn a_design_that_was_opened_is_still_told_from_what_was_added_to_it() {
-    let list = listed(&mut new(100, 100), None);
-    let mut failed = Vec::new();
-    for (language, has_button) in [("en", true), ("zh", true), ("en", false)] {
-        let mut words = words(language);
-        if !has_button {
-            words.as_object_mut().unwrap().remove("action");
-        }
-        for arrangement in list["arrangements"].as_array().unwrap() {
-            let is_logo = arrangement["kinds"][0] == "logo";
-            let (width, height, other) = if is_logo { (1000, 1000, "logoWord") } else { (1080, 1440, "bands") };
-            let mut doc = new(width, height);
-            let page = page(&doc);
-            let mut params =
-                json!({ "id": page, "arrangement": arrangement["id"], "look": "harvest", "words": words, "language": language, "mark": "leaf" });
-            if arrangement["pictured"] == true {
-                params["data"] = json!(picture(400, 400));
-            }
-            run(&mut doc, "page.compose", params);
-            let star =
-                json!({ "parent": page, "geometry": { "preset": "star5" }, "frame": { "x": 40, "y": 40, "width": 90, "height": 90 }, "fill": red() });
-            let star = id(&run(&mut doc, "shape.add", star));
-            let old = ids_on(&doc, 0);
-            let mut doc = opened_again(&doc);
-            let other = if arrangement["pictured"] == true { "photo" } else { other };
-            let made = run(&mut doc, "page.compose", json!({ "id": page, "arrangement": other }));
-            let stayed: Vec<Value> = ids_on(&doc, 0).into_iter().filter(|id| old.contains(id)).collect();
-            if (&made["id"], &made["kept"], &stayed) != (&json!(page), &json!([star]), &vec![json!(star)]) {
-                failed.push(format!("{} {language} {has_button}: {made} {stayed:?}", arrangement["id"]));
-            }
-        }
-    }
-    assert!(failed.is_empty(), "{}", failed.join("\n"));
+fn a_design_that_was_opened_is_a_persons_own() {
+    let mut doc = new(1080, 1440);
+    let page = page(&doc);
+    let first = json!({ "id": page, "arrangement": "photo", "look": "harvest", "words": some(), "data": picture(400, 400) });
+    run(&mut doc, "page.compose", first);
+    // As a person draws them: a star of a brand color that is called what it was called for them, and a shade.
+    let main = doc.inspect().unwrap()["swatches"][2]["id"].clone();
+    let at = |x: u32| json!({ "x": x, "y": 40, "width": 90, "height": 90 });
+    let star = json!({ "parent": page, "geometry": { "preset": "star5" }, "frame": at(40), "fillSwatch": main });
+    let stops = json!([{ "position": 0, "color": { "rgb": "#000000" } }, { "position": 1, "color": { "rgb": "#000000", "alpha": 0 } }]);
+    let shade = json!({ "parent": page, "name": "Shade", "frame": at(200), "fill": { "gradient": { "angle": 90, "stops": stops } } });
+    let own = [star, shade].map(|shape| id(&run(&mut doc, "shape.add", shape)));
+    assert_eq!(get(&mut doc, &own[0])["name"], "Shape");
+
+    let mut doc = opened_again(&doc);
+    let (there, bare) = (pages(&doc), json!({ "id": page, "arrangement": "gallery" }));
+    assert_eq!(doc.page_made(&page, &json!({})).unwrap()["composed"], false);
+    let made = run(&mut doc, "page.compose", bare);
+    assert_ne!(made["id"], json!(page));
+    assert_eq!((pages(&doc).len(), &pages(&doc)[0]), (2, &there[0]));
+    assert!(texts_on(&doc, 1).contains(&"Autumn market".to_owned()), "{:?}", texts_on(&doc, 1));
+
+    // An SVG has no other page. While it is open what was made is known, and once more it is not.
+    let mut doc = DesignDocument::open("Harbour.svg", SVG.as_bytes()).unwrap();
+    let page = crate::page(&doc);
+    let ids = ids_on(&doc, 0);
+    run(&mut doc, "edit.delete", json!({ "ids": ids }));
+    run(&mut doc, "page.compose", json!({ "id": page, "arrangement": "bands", "look": "harvest", "words": some() }));
+    run(&mut doc, "page.compose", json!({ "id": page, "arrangement": "sunrise" }));
+    let mut doc = DesignDocument::open("Harbour.svg", &doc.save(None).unwrap()).unwrap();
+    let (page, there) = (crate::page(&doc), pages(&doc));
+    assert_eq!(doc.page_made(&page, &json!({})).unwrap()["composed"], false);
+    let error = refused(&mut doc, "page.compose", json!({ "id": page, "arrangement": "bands", "look": "harvest" }));
+    assert!(error.contains("edit.delete"), "{error}");
+    assert_eq!(pages(&doc), there);
 }
 
 /// A page that was only made another size was worked on. The size a design is to have comes with it, so it is given to the
@@ -604,12 +609,73 @@ fn a_page_that_was_made_another_size_stays() {
     assert_eq!(square["size"], is(1080.0, 700.0));
 }
 
+/// Two prices that are the same: the one that is meant is told by its layer.
+#[test]
+fn a_text_that_is_wanted_otherwise_is_told_by_its_layer() {
+    let mut doc = new(1080, 1440);
+    let page = page(&doc);
+    let mut text = |text: &str, size: u32, y: u32| {
+        id(&run(&mut doc, "text.add", json!({ "parent": page, "text": text, "fontSize": size, "frame": { "x": 40, "y": y } })))
+    };
+    let ids = [("Menu", 90, 40), ("All day", 50, 200), ("$5", 30, 300), ("$5", 30, 400)].map(|(words, size, y)| text(words, size, y));
+    let words = |wanted: Value| doc.page_made(&page, &wanted).unwrap()["words"].clone();
+    let said = |title: &str, details: &[&str]| json!({ "title": title, "subtitle": "All day", "details": details });
+    assert_eq!(words(json!({})), said("Menu", &["$5", "$5"]));
+    assert_eq!(words(json!({ &ids[3]: "$7" })), said("Menu", &["$5", "$7"]));
+    assert_eq!(words(json!({ &ids[2]: "$7", &ids[0]: "Lunch" })), said("Lunch", &["$7", "$5"]));
+    assert_eq!(words(json!({ &ids[2]: null })), said("Menu", &["$5"]));
+    let all = json!({ &ids[0]: null, &ids[1]: null, &ids[2]: null, &ids[3]: null });
+    let print = |wanted: Value| doc.page_made(&page, &wanted).unwrap()["print"].clone();
+    assert_eq!((words(all.clone()), print(all)), (json!(null), print(json!({}))));
+}
+
+/// A group is a person's, whatever was put in it: it goes on with its look and with what else is in it.
+#[test]
+fn a_group_that_a_person_made_stays() {
+    let mut doc = new(1080, 1440);
+    let page = page(&doc);
+    run(&mut doc, "page.compose", json!({ "id": page, "arrangement": "label", "look": "harvest", "words": some() }));
+    let circle = pages(&doc)[0]["layers"].as_array().unwrap().iter().find(|layer| layer["kind"] == "shape").unwrap()["id"].clone();
+    let star = json!({ "parent": page, "geometry": { "preset": "star5" }, "frame": { "x": 40, "y": 40, "width": 90, "height": 90 }, "fill": red() });
+    let star = id(&run(&mut doc, "shape.add", star));
+    let group = id(&run(&mut doc, "arrange.group", json!({ "ids": [circle, star], "name": "Corner" })));
+    run(&mut doc, "layer.set", json!({ "ids": [group], "opacity": 0.3 }));
+    let bounds = |doc: &mut DesignDocument| get(doc, &star)["bounds"].clone();
+    let had = bounds(&mut doc);
+    let made = run(&mut doc, "page.compose", json!({ "id": page, "arrangement": "bands" }));
+    assert_eq!((&made["id"], &made["kept"]), (&json!(page), &json!([group])));
+    let there = get(&mut doc, &group);
+    assert_eq!((&there["name"], &there["opacity"], &there["layers"]), (&json!("Corner"), &json!(0.3), &json!([star])));
+    assert_eq!((bounds(&mut doc), ids_on(&doc, 0).last()), (had, Some(&json!(group))));
+}
+
+/// What an undo took back is not what the page was made of, also when the page was changed since.
+#[test]
+fn words_of_a_design_that_was_undone_do_not_come_back() {
+    let (mut doc, page) = {
+        let doc = new(1000, 1000);
+        let page = page(&doc);
+        (doc, page)
+    };
+    let compose = |arrangement: &str, words: Value| json!({ "id": page, "arrangement": arrangement, "look": "harvest", "words": words });
+    run(&mut doc, "page.compose", compose("label", some()));
+    let mut words = some();
+    words["action"] = json!("Private sale Monday");
+    let made = run(&mut doc, "page.compose", compose("logoWord", words));
+    assert!(made["leftOut"].as_array().unwrap().contains(&json!("action")), "{made}");
+    run(&mut doc, "edit.undo", json!({}));
+    let star = json!({ "parent": page, "geometry": { "preset": "star5" }, "frame": { "x": 40, "y": 40, "width": 90, "height": 90 }, "fill": red() });
+    run(&mut doc, "shape.add", star);
+    assert_eq!(doc.page_made(&page, &json!({})).unwrap()["words"], some());
+    let made = run(&mut doc, "page.compose", json!({ "id": page, "arrangement": "bands" }));
+    assert_eq!(made["id"], json!(page));
+    assert!(!texts(&doc).contains(&"Private sale Monday".to_owned()), "{:?}", texts(&doc));
+}
+
 #[test]
 fn an_svg_with_work_on_it_is_not_replaced() {
-    let svg =
-        r##"<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300"><rect x="20" y="20" width="90" height="60" fill="#C8102E"/></svg>"##;
     with_fonts();
-    let mut doc = DesignDocument::open("Harbour.svg", svg.as_bytes()).unwrap();
+    let mut doc = DesignDocument::open("Harbour.svg", SVG.as_bytes()).unwrap();
     let (page, before) = (page(&doc), pages(&doc));
     let words = json!({ "id": page, "arrangement": "bands", "look": "harvest", "words": some() });
     let error = refused(&mut doc, "page.compose", words.clone());

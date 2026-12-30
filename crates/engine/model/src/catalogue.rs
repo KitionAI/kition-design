@@ -730,7 +730,7 @@ fn composing() -> Vec<KitCommand> {
     let compose = change(
         "page.compose",
         "Compose page",
-        "Makes a finished page of words: the arrangement sizes and places them, the look gives colors and letters. It goes on a page that is empty, or still as it was made here, and pages of other sizes that follow it are made again. A page that was worked on stays as it is, and the design goes on a new page after it. Without `words` a page that was made here is arranged another way in its place, and what was added to it stays. What it makes are layers and brand colors like any others.",
+        "Makes a finished page of words: the arrangement sizes and places them, the look gives colors and letters. It goes on a page that is empty, or still as it was made here, and pages of other sizes that follow it are made again. A page that was worked on stays as it is, and the design goes on a new page after it. Without `words` a page that was made here is arranged another way in its place, and what was added to it stays. Here means since the design was opened: a page that came with its file is one that was worked on. What it makes are layers and brand colors like any others.",
         joined(
             json!({
                 "id": page("The page (`page:…`), of any size"),

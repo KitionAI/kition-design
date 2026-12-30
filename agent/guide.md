@@ -20,8 +20,8 @@ the id you read: `page:…`, `layer:…`, `swatch:…`, `textStyle:…`; a new d
 3. Few words: who it is for, and what must be read first, as the `title`. Never make up a date, a place or a price.
    No emoji: the fonts have none.
 4. `design_check`, then **look**: `design_inspect` with `"preview": true`. Not right? Compose the page again
-   with another `arrangement` or `look`, without `words`: it keeps those it has and what you added. With `words`, a
-   page that was worked on stays, and the design is on a new one: the `id` in the answer. `page.recolor` changes
+   with another `arrangement` or `look`, without `words`: it keeps those it has and what you added. A page that was
+   worked on, or came with its file, stays, and the design is on a new one: the `id` in the answer. `page.recolor` changes
    colors alone. All it made are layers like any others: `text.set`, `layer.set`.
 5. What no arrangement does is built by hand, or added to a composed page: `swatch.add` and `style.add` first,
    used by name; `text.add` without a `height`, and with a `width` for lines that break; texts that belong
@@ -108,10 +108,13 @@ large. Shapes and words of an SVG can be changed like any others; a page of a PD
 
 ## Words, arrangements and looks
 
-`page.compose` puts a design on a page that is empty or still as it was made, and makes the pages of other sizes that
-follow it again. A page that was worked on is never written over: the design goes on a new page after it. Without
-`words` a page that was made is arranged another way in its place: what was added to it stays, and `kept` names it.
-An `.svg` has one page: with work of its own on it, it is refused until `edit.delete` makes room.
+`page.compose` puts a design on a page that is empty or still as it was made, `width` by `height` large when you give
+them, and makes the pages of other sizes that follow it again. A page that was worked on, also only made another size,
+is never written over: the design goes on a new page after it. Without `words` a page that was made is arranged another
+way in its place: what was added to it stays, and `kept` names it. All this is known only while the design is open: a
+page that came with its file is taken for one that was worked on, so the design goes on a new page, and `edit.delete`
+takes the old one away when nobody needs it. An `.svg` has one page: with work of its own on it, it is refused until
+`edit.delete` makes room.
 
 The `words` have a `title`, and where they help a `kicker` over it, a `subtitle`, `details` (facts, or the points of
 a list), an `action`, a `figure` (a price, `50%`) and the `brand` it is from.
