@@ -38,6 +38,8 @@ await withEditor(
     // An agent makes the page and changes it, and the editor shows it.
     const { id } = (await inspect()).pages[0]
     const compose = (more = {}) => agent([{ command: 'page.compose', params: { id, arrangement: 'loud', look: 'signal', words: WORDS, recolor: true, language: 'en', ...more } }])
+    // A page that was changed is never replaced: what is made again takes its place once the change is undone.
+    const takeBack = (changes) => agent(Array.from({ length: changes }, () => ({ command: 'edit.undo', params: {} })))
     await compose()
     await says('an agent makes the page', async () => (await texts()).includes(WORDS.title), true)
     const [before, wore] = [await texts(), await colors()]
@@ -51,6 +53,7 @@ await withEditor(
     const blue = { paper: '#EAF3FB', ink: '#0E2A47', main: '#1565C0', accent: '#4FA3E0', soft: '#CFE3F5' }
     const own = Object.fromEntries(Object.entries(blue).map(([paint, rgb]) => [paint, { rgb }]))
     const wears = async () => [(await colors())[0], (await colors())[2]]
+    await takeBack(2)
     await compose()
     await agent([{ command: 'page.recolor', params: { id, colors: own, language: 'en' } }])
     await says('all in blue: its colors, and the same words', async () => [await wears(), await texts()], [[blue.paper, blue.main], before])
@@ -63,6 +66,7 @@ await withEditor(
     await agent([{ command: 'text.set', params: { id: titled, fontSize: Math.round(size * 1.8), fit: true } }])
     await says('the title is larger', async () => (await heading()).fontSize > size, true)
     step('and on the page', (await heading()).frame.width <= 1080 && !(await inspect()).pages[0].layers.some(({ frame }) => frame.x + frame.width > 1081 && frame.x > 0))
+    await takeBack(1)
     await compose()
     await says('and as before again', async () => [await texts(), (await heading()).fontSize], [before, size])
 
@@ -110,6 +114,8 @@ await withEditor(
     await shot('style')
 
     // Work of the person's own is not written over: the logo goes on a page of its own.
+    await tab('things')
+    await kit.getByTestId('design-add-shape.ellipse').click()
     await tab('ready')
     await kit.getByTestId('design-ready-kind-logo').click()
     await kit.getByTestId('design-logo-name').fill('Little Oven')
