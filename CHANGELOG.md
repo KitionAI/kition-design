@@ -4,6 +4,8 @@ Changes to Kition Design, newest first. A version is the `version` in `kit.json`
 
 ## Unreleased
 
+## 0.2.2026123007
+
 - The editor has no AI of its own any more: the AI tab, the box on the start page, Rewrite over a chosen text and the
   picture drawn from a sentence are gone. Ask the agent, which makes and changes the page with the same commands.
 
