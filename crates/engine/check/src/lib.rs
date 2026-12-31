@@ -29,8 +29,11 @@
 //! always told.
 
 mod design;
+mod review;
 mod seen;
 mod words;
+
+pub use review::needs_review;
 
 use kition_design_kdm::{DesignModel, types};
 use kition_design_model::params::named;

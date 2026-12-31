@@ -68,7 +68,17 @@ A picture or an area of color that goes across with nothing on it gets thicker o
 to change less. What lies together moves together; each block keeps its margin at the edge it was nearest to, and
 what an edge cut off is cut off again. Blocks that would lie on each other are pushed apart, and get smaller when
 there is no room. Layers that `ids` does not name are hidden on the new page, and their room is closed.
-`needsReview` in the answer says that the shape is so different that a person or an agent should look.
+
+On a wide cover, a vertical list can sit beside a heading with a sign-up code and notes below it.
+The list must fit and the heading must still lead. A title in an empty corner of a cropped ellipse can
+move separately. The placement pass checks the curve again at the new size and keeps a figure that was
+inside the page in view.
+
+`needsReview` asks a person or an agent to look. An arrangement can already ask for this during placement.
+After both hand-built and composed pages follow their sources, the kit also checks the resulting page
+for small, cut or covered words, margins, changes of heading, a short solid band and small QR modules.
+It estimates text size on a phone 360 pixels wide, at half size for landscape pages and in points for the
+842 × 1191 poster. These estimates do not check every loss of contrast, balance or QR readability.
 
 ## Commands
 

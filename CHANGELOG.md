@@ -4,6 +4,10 @@ Changes to Kition Design, newest first. A version is the `version` in `kit.json`
 
 ## Unreleased
 
+- `page.adapt` can fit a program beside a heading and a sign-up code on a wide page. A heading beside
+  a round illustration can stay on its own side. The answer also asks for a review when the finished
+  page has trouble such as hidden words, a lost heading or a QR code with very small modules.
+
 ## 0.2.2026123007
 
 - The editor has no AI of its own any more: the AI tab, the box on the start page, Rewrite over a chosen text and the
