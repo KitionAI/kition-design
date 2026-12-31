@@ -4,6 +4,9 @@ Changes to Kition Design, newest first. A version is the `version` in `kit.json`
 
 ## Unreleased
 
+- The design check points out an empty side, a band that no longer reaches across another size and
+  individual letters that disappear against the color behind them.
+
 ## 0.2.2026123007
 
 - The editor has no AI of its own any more: the AI tab, the box on the start page, Rewrite over a chosen text and the

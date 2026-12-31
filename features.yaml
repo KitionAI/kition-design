@@ -1,6 +1,6 @@
 format: 1
 kit: design
-updated: "2026-12-28"
+updated: "2026-12-31"
 gate_budget_s: 600
 protected: ["conformance/expected/**"]
 features:
@@ -141,7 +141,7 @@ features:
     priority: P0
     status: has
     paths: ["crates/engine/check/**", "agent/checks.json"]
-    cases: [design.check/each-code, design.check/clean, design.check/fixes, design.check/many, design.check/meant, design.check/by-agent, design.check/agent-ready, design.check/samples, design.check/no-address, design.check/no-letters]
+    cases: [design.check/each-code, design.check/clean, design.check/fixes, design.check/many, design.check/meant, design.check/by-agent, design.check/agent-ready, design.check/samples, design.check/no-address, design.check/no-letters, regressions/issue-1-checks]
     since: "2026-12-27"
   - id: design.history
     title: "Every change is one step to undo, and an undo keeps later changes of others"

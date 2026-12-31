@@ -152,3 +152,55 @@ fn letters_no_font_has_are_told() {
         assert!(!said(text).contains("design.missing-font"), "{text}");
     }
 }
+
+/// A side, a band and the end of a name can all be missed by whole-page averages.
+#[test]
+fn check_size_examples_report_the_part_that_is_missing() {
+    for (file, code) in [
+        ("check-short-band.kdesign", "design.empty-area"),
+        ("check-empty-side.kdesign", "design.empty-area"),
+        ("check-name-on-circle.kdesign", "design.low-contrast"),
+    ] {
+        let doc = open(file);
+        let found = doc.check();
+        assert_eq!(codes(&found), BTreeSet::from([code]), "{file}: {found:?}");
+        assert!(!doc.dirty());
+    }
+}
+
+#[test]
+fn check_size_uses_the_painted_row_inside_the_frame() {
+    let mut doc = new(1000, 600);
+    let page = page(&doc);
+    let strip = id(&run(&mut doc, "frame.add", json!({ "parent": page, "frame": { "width": 1000, "height": 120 } })));
+    for x in [0, 250, 500, 750] {
+        run(&mut doc, "shape.add", json!({ "parent": strip, "fill": red(), "frame": { "x": x, "width": 250, "height": 120 } }));
+    }
+    run(&mut doc, "shape.add", json!({ "parent": page, "fill": red(), "frame": { "x": 150, "y": 240, "width": 700, "height": 280 } }));
+    let made = run(&mut doc, "page.adapt", json!({ "id": page, "width": 1000, "height": 600 }));
+    let stripe = id(&doc.inspect().unwrap()["pages"][1]["layers"][0]["layers"][3]);
+    let gaps = |doc: &DesignDocument| doc.check().into_iter().filter(|one| one.code == "design.empty-area").collect::<Vec<_>>();
+    assert!(gaps(&doc).is_empty());
+    run(&mut doc, "layer.set", json!({ "ids": [stripe], "frame": { "width": 213 } }));
+    let warnings = gaps(&doc);
+    assert_eq!(warnings.len(), 1);
+    assert!(warnings[0].message.contains("37"));
+    assert_eq!(json!(warnings[0].target)["objectId"], made["id"]);
+    run(&mut doc, "layer.set", json!({ "ids": [stripe], "frame": { "width": 250 } }));
+    assert!(gaps(&doc).is_empty());
+}
+
+#[test]
+fn check_size_allows_an_inset_band_or_a_switch_to_a_side_panel() {
+    for width in [900, 1000] {
+        let mut doc = new(1000, 600);
+        let page = page(&doc);
+        run(&mut doc, "shape.add", json!({ "parent": page, "fill": red(), "frame": { "width": width, "height": 120 } }));
+        run(&mut doc, "shape.add", json!({ "parent": page, "fill": red(), "frame": { "x": 150, "y": 240, "width": 700, "height": 280 } }));
+        run(&mut doc, "page.adapt", json!({ "id": page, "width": 1000, "height": 600 }));
+        let band = id(&doc.inspect().unwrap()["pages"][1]["layers"][0]);
+        let height = if width == 1000 { 600 } else { 120 };
+        run(&mut doc, "layer.set", json!({ "ids": [band], "frame": { "width": 120, "height": height } }));
+        assert!(!codes(&doc.check()).contains("design.empty-area"));
+    }
+}

@@ -92,7 +92,7 @@
   {
     "code": "design.empty-area",
     "severity": "info",
-    "summary": "A large part of a page is empty.",
+    "summary": "A large area or one side is empty, or a band stops short on another size.",
     "fixture": "check-empty-area.kdesign"
   },
   {
