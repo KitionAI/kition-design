@@ -3,6 +3,8 @@
 Changes to Kition Design, newest first. A version is the `version` in `kit.json`.
 
 ## Unreleased
+- When a hand-built page changes size, stripes in a stretched frame and rows of tiles across the page
+  reach both edges again. Figures on each tile keep their proportions.
 
 ## 0.2.2026123007
 

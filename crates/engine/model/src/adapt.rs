@@ -31,6 +31,8 @@ use crate::Edit;
 use crate::pages::{first_of, size};
 use crate::params::{Params, Result, invalid, named, typed};
 
+mod pattern;
+
 /// The numbers the arrangement goes by, all in one place.
 mod by {
     /// Proportions that differ by less are the same.
@@ -43,6 +45,8 @@ mod by {
     pub const SAME_MARGIN: f64 = 0.03;
     /// What is no further from an edge than this part of the page belongs to that edge.
     pub const AT_EDGE: f64 = 0.13;
+    /// The most that edges of two adjacent tiles may differ through rounding.
+    pub const SEAM: f64 = 0.001;
     /// Layers closer than this part of the page's shorter side are one block.
     pub const TOUCH: f64 = 0.012;
     /// Lines of words closer than this many font sizes are one block.
@@ -859,6 +863,7 @@ pub fn adapt(edit: &mut Edit<'_, '_>, given: Params<'_>) -> Result<Value> {
     let mut plan = Plan::new();
     let proportions = (width / height) / (source.size.width / source.size.height);
     let mut review = arrange(&mut plan, &sheet.layers, &left_out, source.size, to);
+    pattern::fit(&mut plan, &sheet.layers, source.size.width, to.width);
     review |= !(1.0 / by::FAR..=by::FAR).contains(&proportions);
     review |= smallest(&sheet.layers, &plan, to) < by::LEAST_TEXT && smallest(&sheet.layers, &Plan::new(), source.size) >= by::LEAST_TEXT;
     let name = match given.given("name") {
