@@ -96,6 +96,9 @@ Known gaps: [docs/gaps.md](docs/gaps.md). What's next: [docs/roadmap.md](docs/ro
 
 ## Build and contribute
 
+[Compare eight sizes of a page](web/tests/measure/README.md) with its original, including the showcase
+and every ready page in English and Chinese.
+
 Build and test instructions are in [docs/development.md](docs/development.md). How the kit is built
 is in [docs/architecture.md](docs/architecture.md), and how it is tested in
 [docs/quality.md](docs/quality.md).

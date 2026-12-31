@@ -1,0 +1,202 @@
+[
+  {
+    "id": "lantern-repairs", "kind": "poster", "language": "en", "width": 1080, "height": 1440,
+    "prompt": "Our volunteer fixers need a 1080×1440 poster for the noticeboard. Can you make “Bring a broken lamp” glow in warm yellow against deep blue? Under it put “Free repair night”, “18 October, 6–9 pm”, “Driftmill Hall” and “One lamp per person”. That’s all the text.",
+    "words": ["Bring a broken lamp", "Free repair night", "18 October, 6–9 pm", "Driftmill Hall", "One lamp per person"]
+  },
+  {
+    "id": "print-exchange", "kind": "poster", "language": "zh", "width": 842, "height": 1191,
+    "prompt": "帮我做张贴在画室门口的海报，842×1191 点，想要老版画那种砖红配米白的味道。标题用“来换一张画”，下面只放“手工版画交换会”“4 月 16 日 14:00”“小弦巷版画室”“带两张自己的作品来”。",
+    "words": ["来换一张画", "手工版画交换会", "4 月 16 日 14:00", "小弦巷版画室", "带两张自己的作品来"]
+  },
+  {
+    "id": "evening-pool", "kind": "poster", "language": "en", "width": 1080, "height": 1920,
+    "prompt": "Make a 1080×1920 story poster to recruit adults for our first pool session. I’d like it to feel calm, with teal and cream. Use only “Learn to float at any age”, “Beginners welcome”, “Thursdays at 7 pm” and “Book at example.com/float”.",
+    "words": ["Learn to float at any age", "Beginners welcome", "Thursdays at 7 pm", "Book at example.com/float"]
+  },
+  {
+    "id": "kite-studio", "kind": "poster", "language": "zh", "width": 1080, "height": 1440, "picture": true,
+    "prompt": "我们给小朋友开了堂做风筝的课。请用我拍的风筝照片做一张 1080×1440 的招生海报，留住长长的红尾巴，整体轻快一点。文字就写“风是怎么跑起来的？”“亲子风筝课”“5 月 3 日上午九点”“杉豆公园南草坪”“限 12 组家庭”。",
+    "words": ["风是怎么跑起来的？", "亲子风筝课", "5 月 3 日上午九点", "杉豆公园南草坪", "限 12 组家庭"]
+  },
+  {
+    "id": "puppet-stage", "kind": "poster", "language": "en", "width": 842, "height": 1191, "picture": true,
+    "prompt": "I’ve got a window at the ticket desk for an 842×1191 pt poster. Give it the feel of a shadow puppet stage, in black and tangerine. Use my photo of the paper whale. The whole bill should read “The Whale Upstairs”, “A play in shadows”, “3–6 June”, “Pebblebox Theatre”, “Seats £8”.",
+    "words": ["The Whale Upstairs", "A play in shadows", "3–6 June", "Pebblebox Theatre", "Seats £8"]
+  },
+  {
+    "id": "hall-closure", "kind": "poster", "language": "zh", "width": 1080, "height": 1440,
+    "prompt": "食堂搬家，得让人隔着走廊就看清去哪儿吃饭。做张醒目的 1080×1440 黄黑海报，最大的一行是“午餐搬到二楼了”。其余文字只有“3 月 12 日起”“请走东侧楼梯”“供餐时间不变”。",
+    "words": ["午餐搬到二楼了", "3 月 12 日起", "请走东侧楼梯", "供餐时间不变"]
+  },
+  {
+    "id": "odd-seeds", "kind": "poster", "language": "en", "width": 1080, "height": 1440,
+    "prompt": "For a seed swap at our little allotment I need a 1080×1440 poster that feels like a vintage seed packet. Try pea green and lilac. Keep the copy to “Odd seeds wanted”, “Swap table”, “9 May, 10 am to noon”, “Fernhook Gardens” and “Label each envelope”.",
+    "words": ["Odd seeds wanted", "Swap table", "9 May, 10 am to noon", "Fernhook Gardens", "Label each envelope"]
+  },
+  {
+    "id": "radio-walk", "kind": "poster", "language": "zh", "width": 1080, "height": 1920,
+    "prompt": "想给夜游活动做一张 1080×1920 竖屏海报，深紫色里点一点荧光绿，像夜里调收音机。请原样排上“听一座城慢慢睡着”“声音散步第 07 站”“11 月 6 日 20:30”“斜月埠钟楼下集合”“自备耳机”，别加别的字。",
+    "words": ["听一座城慢慢睡着", "声音散步第 07 站", "11 月 6 日 20:30", "斜月埠钟楼下集合", "自备耳机"]
+  },
+  {
+    "id": "choir-rehearsal", "kind": "poster", "language": "en", "width": 842, "height": 1191,
+    "prompt": "We have space on the library wall for an 842×1191 pt recruitment poster. I want shy singers to feel at home. Go for a warm coral and an easy, open layout. Print just “Can you hum?”, “Join the Pennyroof Choir”, “Open rehearsal”, “21 August at 5 pm” and “No audition”.",
+    "words": ["Can you hum?", "Join the Pennyroof Choir", "Open rehearsal", "21 August at 5 pm", "No audition"]
+  },
+  {
+    "id": "slow-pottery", "kind": "poster", "language": "zh", "width": 842, "height": 1191,
+    "prompt": "用 842×1191 点帮我排一张陶艺展海报，挂在展厅入口。颜色像未上釉的陶土，安静一点。只写“留给泥土的三十六个夜晚”“祁悠的陶器小展”“9 月 1 日至 19 日”“井雀艺术空间”“周一休馆”。",
+    "words": ["留给泥土的三十六个夜晚", "祁悠的陶器小展", "9 月 1 日至 19 日", "井雀艺术空间", "周一休馆"]
+  },
+  {
+    "id": "bread-drop", "kind": "post", "language": "en", "width": 1080, "height": 1080, "picture": true,
+    "prompt": "Our bakery’s little Saturday batch sold out early again. Could you make a 1080×1080 update for our feed? Use the photo I took of the empty cooling rack, warm brown tones, and only the words “Gone by nine!”, “More rye on Tuesday” and “Thanks, neighbours”.",
+    "words": ["Gone by nine!", "More rye on Tuesday", "Thanks, neighbours"]
+  },
+  {
+    "id": "return-schedule", "kind": "post", "language": "zh", "width": 1080, "height": 1440,
+    "prompt": "给家长群发一张 1080×1440 的图，底色淡蓝，像一张清爽的备忘单。请只写“明天去看星星”“带好水杯”“穿一件厚外套”“校门口集合”“17:40 出发”“21:10 原地接回”。",
+    "words": ["明天去看星星", "带好水杯", "穿一件厚外套", "校门口集合", "17:40 出发", "21:10 原地接回"]
+  },
+  {
+    "id": "library-milestone", "kind": "post", "language": "en", "width": 1080, "height": 1080,
+    "prompt": "Give our reading club a big celebratory 1080×1080 post in ink blue and lemon. The number should be the first thing people see. All I want on it is “1,248”, “books passed along” and “One year of Shelf Relay”.",
+    "words": ["1,248", "books passed along", "One year of Shelf Relay"]
+  },
+  {
+    "id": "cat-found", "kind": "post", "language": "zh", "width": 1080, "height": 1920, "picture": true,
+    "prompt": "给小区群做一张 1080×1920 的寻猫图，用我传的猫照片，别挡住它右耳的缺口。白底配橘色，着急但别吓人。文字用“有人见过豆壳吗？”“灰背白爪，戴绿项圈”“最后出现在七叶桥北岸”“线索请发 cat@example.com”。",
+    "words": ["有人见过豆壳吗？", "灰背白爪，戴绿项圈", "最后出现在七叶桥北岸", "线索请发 cat@example.com"]
+  },
+  {
+    "id": "garden-tip", "kind": "post", "language": "en", "width": 1080, "height": 1440,
+    "prompt": "I share a one-minute garden tip every week. This time make a 1080×1440 post in moss and clay, with a clear step for each job. Use exactly “Save your basil seeds”, “Wait for brown flower spikes”, “Shake into a paper bag” and “Label with the date”.",
+    "words": ["Save your basil seeds", "Wait for brown flower spikes", "Shake into a paper bag", "Label with the date"]
+  },
+  {
+    "id": "sock-sale", "kind": "post", "language": "zh", "width": 1080, "height": 1080,
+    "prompt": "小店周末要上新，帮我做张 1080×1080 的方图，樱桃红配浅粉，热闹一点。只要“袜子也要过周末”“第二双半价”“6 月 8 日至 9 日”“仅限条纹系列”，优惠那句最醒目。",
+    "words": ["袜子也要过周末", "第二双半价", "6 月 8 日至 9 日", "仅限条纹系列"]
+  },
+  {
+    "id": "quiet-quote", "kind": "post", "language": "en", "width": 1080, "height": 1080,
+    "prompt": "For our weekly writing circle I’d like a quiet 1080×1080 quote post with a lot of breathing room. Put “I kept the map for the roads we never took.” in charcoal on pale peach and credit “Nell Orrow”. No other words.",
+    "words": ["I kept the map for the roads we never took.", "Nell Orrow"]
+  },
+  {
+    "id": "stair-challenge", "kind": "post", "language": "zh", "width": 1080, "height": 1920,
+    "prompt": "给同事做张 1080×1920 的打卡图，滑到它时能一眼看出目标。亮蓝和白色，像比赛计分牌。页面只用“今天爬楼了吗？”“15 层”“午休小挑战”“下班前来打卡”。",
+    "words": ["今天爬楼了吗？", "15 层", "午休小挑战", "下班前来打卡"]
+  },
+  {
+    "id": "yard-movie", "kind": "post", "language": "en", "width": 1080, "height": 1920,
+    "prompt": "We’ve had to move our outdoor screening. Please make a bold 1080×1920 story in dark purple and bright mint. Keep “Rain check” big, then “The film moves indoors”, “Same time, 8:15 pm” and “Wrenwharf Room 4”. Leave it at that.",
+    "words": ["Rain check", "The film moves indoors", "Same time, 8:15 pm", "Wrenwharf Room 4"]
+  },
+  {
+    "id": "plant-adoption", "kind": "post", "language": "zh", "width": 1080, "height": 1080,
+    "prompt": "想发一条 1080×1080 的领养帖，把窗台上的薄荷分给附近的人。用浅绿和奶白，感觉亲切一点。只放“薄荷找新家”“还剩 6 盆”“自带花盆来换”“留言约时间”。",
+    "words": ["薄荷找新家", "还剩 6 盆", "自带花盆来换", "留言约时间"]
+  },
+  {
+    "id": "slow-train", "kind": "cover", "language": "en", "width": 900, "height": 383, "picture": true,
+    "prompt": "Make a 900×383 cover for my travel essay using my railway window photo. Let some of the foggy hillside show and keep the type dark green. The only words should be “The train that waits for sheep” and “By Alba Winnet”.",
+    "words": ["The train that waits for sheep", "By Alba Winnet"]
+  },
+  {
+    "id": "flood-podcast", "kind": "cover", "language": "zh", "width": 1200, "height": 630,
+    "prompt": "给我们讲老街记忆的播客做张 1200×630 分享封面，蓝黑和灰白，像一张旧报纸。只出现“水退去以后，街角那家店还在吗？”“巷口录音簿”“第 18 期”。",
+    "words": ["水退去以后，街角那家店还在吗？", "巷口录音簿", "第 18 期"]
+  },
+  {
+    "id": "wheel-video", "kind": "cover", "language": "en", "width": 1280, "height": 720,
+    "prompt": "My bike repair video needs a 1280×720 thumbnail people can read on a phone. Try a punchy yellow against black. Set “Why does my wheel wobble?” as the title and “A five-minute fix” below it. Nothing else.",
+    "words": ["Why does my wheel wobble?", "A five-minute fix"]
+  },
+  {
+    "id": "research-report", "kind": "cover", "language": "zh", "width": 900, "height": 383,
+    "prompt": "我想给这期研究简报做个 900×383 的文章封面，稳重的藏蓝色，配一点铜色。标题请完整保留“从一粒种子到一座城市的屋顶花园”，再放“绿檐观察”“年度特刊”，除此以外不用字。",
+    "words": ["从一粒种子到一座城市的屋顶花园", "绿檐观察", "年度特刊"]
+  },
+  {
+    "id": "stitch-banner", "kind": "cover", "language": "en", "width": 1500, "height": 500,
+    "prompt": "I’m opening a page for my mending tutorials. Can you make a wide 1500×500 banner in faded denim and a bright red thread colour? Use “Patch by Patch” and “Visible mending lessons” and keep it to those two lines.",
+    "words": ["Patch by Patch", "Visible mending lessons"]
+  },
+  {
+    "id": "oat-video", "kind": "cover", "language": "zh", "width": 1280, "height": 720, "picture": true,
+    "prompt": "想给我的早餐视频做张 1280×720 的封面。用我拍的燕麦碗照片，碗边那圈蓝莓要露出来。底色暖黄，像早上的阳光。只写“燕麦的三种吃法”“不用开火”，第二句小一点。",
+    "words": ["燕麦的三种吃法", "不用开火"]
+  },
+  {
+    "id": "river-atlas", "kind": "cover", "language": "en", "width": 1200, "height": 630,
+    "prompt": "We’re sharing a new field guide by link. I need a 1200×630 cover in the colours of a river at dusk. Keep it spare with just the title “Where the Eels Turn” and the line “A pocket atlas of the Tallowfin”.",
+    "words": ["Where the Eels Turn", "A pocket atlas of the Tallowfin"]
+  },
+  {
+    "id": "rest-week", "kind": "cover", "language": "zh", "width": 1500, "height": 500,
+    "prompt": "请给工作室主页换一张 1500×500 的横幅，让来访的人知道我们在休假。用温柔的沙色和海蓝色，写“去海边歇几天”“8 月 21 日恢复接单”就好。",
+    "words": ["去海边歇几天", "8 月 21 日恢复接单"]
+  },
+  {
+    "id": "supper-table", "kind": "invitation", "language": "en", "width": 1080, "height": 1440,
+    "prompt": "I’d like a 1080×1440 invitation to text my friends. Make it feel like supper by candlelight, with burgundy and ivory. Use only “A table for eight”, “Come to dinner at ours”, “14 March, 7 pm”, “Larkspool Loft” and “RSVP to supper@example.com”.",
+    "words": ["A table for eight", "Come to dinner at ours", "14 March, 7 pm", "Larkspool Loft", "RSVP to supper@example.com"]
+  },
+  {
+    "id": "tiny-concert", "kind": "invitation", "language": "zh", "width": 1080, "height": 1440,
+    "prompt": "给女儿的第一次钢琴小演出做张 1080×1440 的电子请柬，发给亲友。象牙白配浅紫，像一页手写乐谱。请只写“诚邀你来听”“小芮的第一场音乐会”“7 月 9 日下午三点”“琴果小剧场”。",
+    "words": ["诚邀你来听", "小芮的第一场音乐会", "7 月 9 日下午三点", "琴果小剧场"]
+  },
+  {
+    "id": "studio-toast", "kind": "invitation", "language": "en", "width": 1080, "height": 1080,
+    "prompt": "We’ve finished converting the old mill into a studio. Could you give me a square 1080×1080 invite to send the builders? Use rust red and soft grey and keep it informal. Include just “Tools down!”, “A toast to the whole crew”, “1 July at 4 pm” and “The Bobbin Yard”.",
+    "words": ["Tools down!", "A toast to the whole crew", "1 July at 4 pm", "The Bobbin Yard"]
+  },
+  {
+    "id": "wedding-night", "kind": "invitation", "language": "zh", "width": 1080, "height": 1920,
+    "prompt": "帮我们做张 1080×1920 的婚礼请柬，在手机上看。想要深绿配金色，像夏夜的庭院。文字按原样放“江沐遥和许岸青”“邀请你见证我们的婚礼”“6 月 16 日 17:30”“栖杏园玻璃花房”“请于 5 月底前回复”。",
+    "words": ["江沐遥和许岸青", "邀请你见证我们的婚礼", "6 月 16 日 17:30", "栖杏园玻璃花房", "请于 5 月底前回复"]
+  },
+  {
+    "id": "retirement", "kind": "invitation", "language": "en", "width": 1080, "height": 1440,
+    "prompt": "Our departing librarian loves old bookplates. Make a 1080×1440 retirement tea invitation in that spirit, with navy ink on warm paper. The entire wording is “One last checkout”, “Tea for Dot Fenner”, “23 May at 3 pm”, “Upstairs at Willowstitch Library” and “Bring a favourite book”.",
+    "words": ["One last checkout", "Tea for Dot Fenner", "23 May at 3 pm", "Upstairs at Willowstitch Library", "Bring a favourite book"]
+  },
+  {
+    "id": "first-birthday", "kind": "invitation", "language": "zh", "width": 1080, "height": 1080,
+    "prompt": "请帮我做张 1080×1080 的周岁宴邀请图发到家庭群。鹅黄配天蓝，俏皮一点。图上只写“小麦粒一岁啦！”“来吃一块生日蛋糕吧”“10 月 8 日中午十二点”“星糖小院”。",
+    "words": ["小麦粒一岁啦！", "来吃一块生日蛋糕吧", "10 月 8 日中午十二点", "星糖小院"]
+  },
+  {
+    "id": "piano-tuner", "kind": "card", "language": "en", "width": 252, "height": 144,
+    "prompt": "I tune pianos and need a one-sided business card to leave with clients. Use 252×144 pt, black on warm white with a touch of brass. Please print just “Ivo Mallowby”, “Piano tuner”, “ivo@example.com” and “example.com/tune”.",
+    "words": ["Ivo Mallowby", "Piano tuner", "ivo@example.com", "example.com/tune"]
+  },
+  {
+    "id": "plant-dyer", "kind": "card", "language": "zh", "width": 252, "height": 144,
+    "prompt": "我要在手作集上派发一张单面名片，尺寸 252×144 点。用靛蓝和米白，像植物染布料。只要“池染秋”“植物染讲师”“青禾盏工坊”“dye@example.com”，名字大一点。",
+    "words": ["池染秋", "植物染讲师", "青禾盏工坊", "dye@example.com"]
+  },
+  {
+    "id": "lamp-rental", "kind": "card", "language": "en", "width": 252, "height": 144,
+    "prompt": "Can you lay out a 252×144 pt business card for our film lighting rentals? Make it easy to spot in a wallet, with a bright orange block on slate. Use only “Beam & Barrow”, “Lighting hire”, “Tess Gannet”, “kit@example.com” and “example.com/gear”.",
+    "words": ["Beam & Barrow", "Lighting hire", "Tess Gannet", "kit@example.com", "example.com/gear"]
+  },
+  {
+    "id": "weather-notes", "kind": "logo", "language": "zh", "width": 1000, "height": 1000,
+    "prompt": "我在做一款记天气的小工具，需要 1000×1000 的方形标志，当头像用。清透的湖蓝色，配个简单的太阳图形。标志上只写“晴笺”。",
+    "words": ["晴笺"]
+  },
+  {
+    "id": "camp-patch", "kind": "logo", "language": "en", "width": 1000, "height": 1000,
+    "prompt": "I’m making a patch for our night hiking group. Draw a simple 1000×1000 logo with a mountain shape in cream on midnight blue. The only lettering should be “Moth Ridge” and “NIGHT WALKS”.",
+    "words": ["Moth Ridge", "NIGHT WALKS"]
+  },
+  {
+    "id": "rice-wrap", "kind": "logo", "language": "zh", "width": 1000, "height": 1000,
+    "prompt": "给我的饭团摊做一个 1000×1000 的标志，以后要印在包装纸上。想要有点手工印章的感觉，用暗红色。文字就用“糯团巷”“手捏饭团”，小字要看得清。",
+    "words": ["糯团巷", "手捏饭团"]
+  }
+]

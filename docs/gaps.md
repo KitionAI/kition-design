@@ -12,6 +12,8 @@ Every known shortfall of Kition Design. The order of work is in [roadmap.md](roa
 
 ## Differences on what works
 
+- **Other sizes.** A band can end early and a wide page can leave one side empty even with no warning.
+  The [size comparison](../web/tests/measure/README.md) measures these separately from the editor's checks.
 - **How good a design is that an agent makes from a sentence** depends on its model, and is not measured.
 - **Fonts:** the kit comes with no Chinese serif and no very heavy Chinese sans serif. A weight a font does not
   have is taken from the nearest one.

@@ -1,0 +1,21 @@
+format: 1
+id: design.measure/controls
+feature: design.measure
+intent: >-
+  Each hand-built control passes in its original state and fails the intended
+  rule after damage. Undo restores the original pixels. The forty public
+  briefs keep their distribution and exact copy.
+layer: gate
+dimension: fidelity
+source:
+  kind: synthetic
+  from: "original designs made with the kit's commands and invented briefs"
+  license: owned
+input: []
+steps:
+  - exec:
+      cmd: [node, --test, web/tests/measure/briefs.test.mjs, web/tests/measure/geometry.test.mjs, web/tests/measure/controls.test.mjs]
+expected:
+  - { actual: "out:exec", compare: exit, value: 0 }
+since: "2026-12-31"
+timeout_s: 90
