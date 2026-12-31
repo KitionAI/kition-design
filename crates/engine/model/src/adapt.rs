@@ -157,6 +157,10 @@ fn has_words(placed: &Placed<'_>) -> bool {
     placed.words.is_some() || placed.layers.iter().any(has_words)
 }
 
+fn oval(layer: &Layer) -> bool {
+    layer.kind == Kind::Shape && layer.geometry.as_ref().is_some_and(|g| g["preset"] == "ellipse")
+}
+
 fn items<'a, 'b>(layers: &'b [Placed<'a>], from: Size) -> Vec<Item<'a, 'b>> {
     let spot = kition_design_scene::Spot::default();
     let shown = layers.iter().filter(|placed| !placed.layer.hidden);
@@ -166,6 +170,8 @@ fn items<'a, 'b>(layers: &'b [Placed<'a>], from: Size) -> Vec<Item<'a, 'b>> {
             let covers = |from: f64, to: f64, side: f64| (to.min(side) - from.max(0.0)) / side >= by::ACROSS;
             let level = placed.layer.rotation.rem_euclid(90.0) == 0.0 && placed.layer.kind != Kind::Text;
             let across = [level && covers(bounds[0], bounds[2], from.width), level && covers(bounds[1], bounds[3], from.height)];
+            // A disc whose bounds cover the page is still part of the picture.
+            let across = if across == [true; 2] && oval(placed.layer) { [false; 2] } else { across };
             let margins = [bounds[0], from.width - bounds[2]];
             let between = placed.layer.rotation.rem_euclid(180.0) == 0.0
                 && gives(placed.layer)
@@ -485,13 +491,7 @@ impl Axis {
 /// its box. Only bind the title to it when it reaches the paint.
 fn beside_oval(art: &Item<'_, '_>, text: &Item<'_, '_>, from: Size, touch: f64) -> bool {
     let layer = art.placed.layer;
-    if text.placed.layer.kind != Kind::Text
-        || text.placed.layer.rotation != 0.0
-        || layer.kind != Kind::Shape
-        || layer.rotation != 0.0
-        || layer.stroke.is_some()
-        || !layer.geometry.as_ref().is_some_and(|g| g["preset"] == "ellipse")
-    {
+    if text.placed.layer.kind != Kind::Text || text.placed.layer.rotation != 0.0 || !oval(layer) || layer.rotation != 0.0 || layer.stroke.is_some() {
         return false;
     }
     let [left, top, right, bottom] = art.bounds;
@@ -635,6 +635,11 @@ fn put(plan: &mut Plan, item: &Item<'_, '_>, (was, is): (Bounds, Bounds), scale:
     let (at, layer) = (item.position, item.placed.layer);
     let position = Point { x: is[0] + (at.x - was[0]) * scale, y: is[1] + (at.y - was[1]) * scale };
     scaled(plan, item.placed, position, scale);
+    // A ring can reach both edges without being a band. Keep the same
+    // scale and centre as the rest of its illustration.
+    if oval(layer) {
+        return;
+    }
     if let Some(own) = plan.get_mut(&layer.id).filter(|_| item.across != [false; 2]) {
         let mut bounds = item.bounds;
         for axis in Axis::BOTH {
