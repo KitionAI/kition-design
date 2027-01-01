@@ -4,6 +4,9 @@ Changes to Kition Design, newest first. A version is the `version` in `kit.json`
 
 ## Unreleased
 
+- A [measurement tool](web/tests/measure/README.md) compares the original and eight other sizes on contact
+  sheets. It includes twenty original test designs and forty English and Chinese briefs for manual evaluation.
+
 ## 0.2.2026123007
 
 - The editor has no AI of its own any more: the AI tab, the box on the start page, Rewrite over a chosen text and the

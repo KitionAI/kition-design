@@ -1,6 +1,6 @@
 format: 1
 kit: design
-updated: "2026-12-28"
+updated: "2026-12-31"
 gate_budget_s: 600
 protected: ["conformance/expected/**"]
 features:
@@ -224,6 +224,15 @@ features:
     paths: ["web/src/panels/**"]
     cases: [design.editor.panels/by-hand]
     since: "2026-12-27"
+  - id: design.measure
+    title: "Adapted pages can be measured against their source and inspected together"
+    dimension: [fidelity, ai]
+    priority: P1
+    status: has
+    commands: [page.adapt, file.render, layer.get]
+    paths: ["web/tests/measure.mjs", "web/tests/measure/**", "web/src/make/ready.ts", "web/src/design/sizes.ts"]
+    cases: [design.measure/controls]
+    since: "2026-12-31"
   - id: design.editor.sizes
     title: "A design is begun in a size, made in others and exported by hand"
     dimension: [function]

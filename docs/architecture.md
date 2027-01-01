@@ -70,6 +70,10 @@ what an edge cut off is cut off again. Blocks that would lie on each other are p
 there is no room. Layers that `ids` does not name are hidden on the new page, and their room is closed.
 `needsReview` in the answer says that the shape is so different that a person or an agent should look.
 
+The [size comparison](../web/tests/measure/README.md) is a separate test tool. It compares source and
+adapted layers and samples the rendered pages. It records `needsReview` alongside its findings so a false
+negative in the engine stays visible.
+
 ## Commands
 
 `crates/engine/model/src/catalogue.rs` declares them with their parameters. Every write is one transaction: it
