@@ -97,7 +97,7 @@ features:
     status: has
     commands: [page.adapt]
     paths: ["crates/engine/model/src/**", "crates/kdm/kdm-model/src/**"]
-    cases: [design.sizes/follows, design.sizes/margins, design.sizes/own-values, design.sizes/background, design.sizes/areas, design.sizes/beside, design.sizes/cut-off, design.sizes/on-a-band, design.sizes/some-layers, design.sizes/composed, design.sizes/composed-with-own, design.sizes/title-in-two]
+    cases: [design.sizes/follows, design.sizes/margins, design.sizes/own-values, design.sizes/background, design.sizes/areas, design.sizes/beside, design.sizes/cut-off, design.sizes/on-a-band, design.sizes/some-layers, design.sizes/composed, design.sizes/composed-with-own, design.sizes/title-in-two, regressions/issue-1]
     since: "2026-12-27"
   - id: design.compose
     title: "Words, an arrangement and a look become a finished page of any size"
