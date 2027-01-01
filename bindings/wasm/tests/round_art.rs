@@ -120,3 +120,112 @@ fn round_art_on_all_four_edges_stays_round_and_centred() {
         assert!((y + h / 2.0 - 315.0).abs() < 0.01);
     }
 }
+
+fn ellipse(doc: &mut DesignDocument, [x, y, width, height]: [i32; 4]) {
+    let p = page(doc);
+    run(
+        doc,
+        "shape.add",
+        json!({
+            "parent": p, "geometry": { "preset": "ellipse" }, "fill": red(),
+            "frame": { "x": x, "y": y, "width": width, "height": height }
+        }),
+    );
+}
+
+fn centred(doc: &mut DesignDocument, text: &str, size: u32, top: u32) {
+    let p = page(doc);
+    let width = doc.inspect().unwrap()["pages"][0]["size"]["width"].as_f64().unwrap();
+    run(
+        doc,
+        "text.add",
+        json!({
+            "parent": p, "text": text, "fontFamily": "Inter", "fontSize": size, "align": "center",
+            "frame": { "x": 100, "y": top, "width": width - 200.0 }
+        }),
+    );
+}
+
+/// The layers of the first page where they lie on a new one of another size.
+fn adapted(doc: &mut DesignDocument, width: u32, height: u32) -> Vec<[f64; 4]> {
+    let p = page(doc);
+    let made = run(doc, "page.adapt", json!({ "id": p, "width": width, "height": height }));
+    let design = doc.inspect().unwrap();
+    let layers = design["pages"].as_array().unwrap().iter().find(|item| item["id"] == made["id"]).unwrap()["layers"].clone();
+    layers.as_array().unwrap().iter().map(|layer| frame(doc, &id(layer))).collect()
+}
+
+/// The ground under a scene goes on beyond both sides, whether it is a flat ellipse or part of a large disc.
+#[test]
+fn round_art_that_is_the_ground_still_reaches_both_sides() {
+    for hill in [[-160, 1160, 1400, 560], [-160, 1000, 1400, 1400]] {
+        let mut doc = new(1080, 1440);
+        ellipse(&mut doc, hill);
+        centred(&mut doc, "Hill walk", 150, 120);
+        for (width, height) in [(1280, 720), (1080, 1080), (842, 1191)] {
+            let [x, y, w, _] = adapted(&mut doc, width, height)[0];
+            assert!(x <= 0.0 && x + w >= f64::from(width), "{width} x {height}: {hill:?} goes from {x} to {}", x + w);
+            assert!(y < f64::from(height));
+        }
+    }
+}
+
+/// A sun as wide as the page stays round, in the middle under its title.
+#[test]
+fn round_art_from_side_to_side_stays_round_below_a_centred_title() {
+    let mut doc = new(1080, 1080);
+    ellipse(&mut doc, [0, 540, 1080, 1080]);
+    centred(&mut doc, "Sunrise", 150, 120);
+    for (width, height) in [(1280, 720), (1500, 500), (842, 1191)] {
+        let [sun, title] = adapted(&mut doc, width, height)[..] else { panic!("two layers") };
+        let middle = f64::from(width) / 2.0;
+        assert!((sun[2] - sun[3]).abs() < 0.01, "{width} x {height}: {sun:?}");
+        assert!((sun[0] + sun[2] / 2.0 - middle).abs() < 0.51, "{width} x {height}: {sun:?}");
+        assert!((title[0] + title[2] / 2.0 - middle).abs() < 0.51, "{width} x {height}: {title:?}");
+        assert!(sun[1] + sun[3] > f64::from(height), "{width} x {height}: the foot of the page cuts it off");
+    }
+}
+
+/// A disc that both sides of the page cut off is a backdrop: it still fills the page behind its words.
+#[test]
+fn round_art_behind_centred_words_still_fills_the_page() {
+    for side in [1400, 2000] {
+        let mut doc = new(1080, 1440);
+        ellipse(&mut doc, [540 - side / 2, 720 - side / 2, side, side]);
+        centred(&mut doc, "Open house", 130, 500);
+        centred(&mut doc, "Saturday at ten", 50, 780);
+        for (width, height) in [(1080, 1080), (1280, 720), (1500, 500)] {
+            let [[x, y, w, h], words @ ..] = &adapted(&mut doc, width, height)[..] else { panic!("no layers") };
+            assert!(*x <= 0.0 && x + w >= f64::from(width), "{width} x {height}: the disc goes from {x} to {}", x + w);
+            for [left, top, wide, high] in words {
+                assert!((left + wide / 2.0 - f64::from(width) / 2.0).abs() < 0.51, "{width} x {height}: words from {left} to {}", left + wide);
+                assert!(top >= y && top + high <= y + h);
+            }
+        }
+    }
+}
+
+/// Rings that go beyond all four edges stay round and about the middle of the page.
+#[test]
+fn round_art_keeps_rings_beyond_every_edge_in_the_middle() {
+    let mut doc = new(1000, 1000);
+    let p = page(&doc);
+    for side in [1200, 800, 320] {
+        run(
+            &mut doc,
+            "shape.add",
+            json!({
+                "parent": p, "geometry": { "preset": "ellipse" }, "fill": { "none": true },
+                "stroke": { "color": { "rgb": "#935840" }, "width": 6 },
+                "frame": { "x": 500 - side / 2, "y": 500 - side / 2, "width": side, "height": side }
+            }),
+        );
+    }
+    for (width, height) in [(1200, 630), (1500, 500), (900, 1500)] {
+        for [x, y, w, h] in adapted(&mut doc, width, height) {
+            assert!((w - h).abs() < 0.01);
+            assert!((x + w / 2.0 - f64::from(width) / 2.0).abs() < 0.51, "{width} x {height}: a ring from {x} to {}", x + w);
+            assert!((y + h / 2.0 - f64::from(height) / 2.0).abs() < 0.51, "{width} x {height}: a ring from {y} to {}", y + h);
+        }
+    }
+}

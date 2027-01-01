@@ -178,3 +178,82 @@ fn transparent_tiles_and_rounded_squares_are_not_stretched_across_the_page() {
         }
     }
 }
+
+/// On a banner the title comes to stand beside the tiles. Both rows then keep clear of it
+/// and stay one pattern, also when it is only as high as the first of them.
+#[test]
+fn rows_do_not_go_across_a_title_that_now_stands_beside_them() {
+    for (text, size) in [("Tile\nfair", 170), ("Tile fair", 110)] {
+        let mut doc = new(1080, 1440);
+        let page = page(&doc);
+        let title = id(&run(
+            &mut doc,
+            "text.add",
+            json!({ "parent": page, "text": text, "fontFamily": "Inter", "fontSize": size, "frame": { "x": 80, "y": 80 } }),
+        ));
+        let rows = [900, 1170].map(|y| [0, 270, 540, 810].map(|x| shape(&mut doc, &page, [x, y, 270, 270], Value::Null)));
+        for (width, height, reaches) in [(1080, 1080, true), (1280, 720, true), (1500, 500, false), (900, 383, false)] {
+            let made = run(&mut doc, "page.adapt", json!({ "id": page, "width": width, "height": height }));
+            let content = layers(&doc, &made);
+            let [left, top, wide, high] = frame(&mut doc, &copy(&content, &title));
+            let spans = rows.each_ref().map(|row| {
+                let cells = row.each_ref().map(|tile| frame(&mut doc, &copy(&content, tile)));
+                for [x, y, w, h] in cells {
+                    let apart = x >= left + wide - 0.5 || x + w <= left + 0.5 || y >= top + high - 0.5 || y + h <= top + 0.5;
+                    assert!(apart, "{text:?} on {width} x {height}: the title at {left}, {top} is covered by the tile at {x}, {y}");
+                }
+                for pair in cells.windows(2) {
+                    near(pair[0][0] + pair[0][2], pair[1][0]);
+                }
+                (cells[0][0], cells[3][0] + cells[3][2])
+            });
+            near(spans[0].0, spans[1].0);
+            near(spans[0].1, spans[1].1);
+            if reaches {
+                near(spans[0].0, 0.0);
+                near(spans[0].1, f64::from(width));
+            } else {
+                assert_eq!(made["needsReview"], true);
+            }
+        }
+    }
+}
+
+/// A title turned on its side stands beside the tiles on a page that is wider than high. That leaves the
+/// pattern short of the edges, so the answer asks for a look.
+#[test]
+fn rows_do_not_go_across_a_turned_title_beside_them_and_need_a_review() {
+    let mut doc = new(1080, 1440);
+    let page = page(&doc);
+    let title = json!({
+        "parent": page, "text": "Tile fair", "fontFamily": "Inter", "fontSize": 80, "rotation": 270,
+        "frame": { "x": -160, "y": 380, "width": 600 }
+    });
+    let title = id(&run(&mut doc, "text.add", title));
+    let rows = [900, 1170].map(|y| [0, 270, 540, 810].map(|x| shape(&mut doc, &page, [x, y, 270, 270], Value::Null)));
+    let made = run(&mut doc, "page.adapt", json!({ "id": page, "width": 1440, "height": 1080 }));
+    let content = layers(&doc, &made);
+    let [x, y, length, height] = frame(&mut doc, &copy(&content, &title));
+    let (right, foot) = (x + (length + height) / 2.0, y + (height + length) / 2.0);
+    for row in &rows {
+        let [left, top, _, _] = frame(&mut doc, &copy(&content, &row[0]));
+        assert!(left >= right - 0.5 || top >= foot - 0.5, "the title goes to {right}, {foot}, a row begins at {left}, {top}");
+    }
+    assert_eq!(made["needsReview"], true);
+}
+
+/// A figure across a join of the second row keeps that row as it is, and the first row with it.
+#[test]
+fn rows_that_touch_go_across_the_page_together_or_not_at_all() {
+    let mut doc = new(1080, 1440);
+    let page = page(&doc);
+    let rows = [0, 360].map(|y| [0, 540].map(|x| shape(&mut doc, &page, [x, y, 540, 360], Value::Null)));
+    shape(&mut doc, &page, [450, 450, 180, 180], json!({ "preset": "ellipse" }));
+    let made = run(&mut doc, "page.adapt", json!({ "id": page, "width": 1080, "height": 1080 }));
+    let content = layers(&doc, &made);
+    let [first, second] = rows.map(|row| row.map(|tile| frame(&mut doc, &copy(&content, &tile))));
+    for (above, below) in first.into_iter().zip(second) {
+        near(above[0], below[0]);
+        near(above[2], below[2]);
+    }
+}

@@ -2,7 +2,7 @@
 //! stretch independently of its contents, and an entire pattern can be one block.
 //! Keep the solved height and vertical placement in both cases.
 
-use super::{Kind, Placed, Plan, Point, Size, To, by, gives};
+use super::{Bounds, Kind, Layer, ObjectId, Placed, Plan, Point, Size, To, by, gives, overlap, painted};
 
 fn visible(item: &Placed<'_>) -> bool {
     !item.layer.hidden && item.layer.opacity > 0.0 && item.size.width > 0.0 && item.size.height > 0.0
@@ -15,15 +15,15 @@ fn rectangle(item: &Placed<'_>) -> bool {
 
 fn tile(item: &Placed<'_>) -> bool {
     let layer = item.layer;
-    layer.kind == Kind::Shape
-        && layer.rotation == 0.0
-        && layer.words.is_none()
-        && rectangle(item)
-        && layer.fill.as_ref().is_some_and(|fill| fill["none"] != true && fill.pointer("/color/alpha").and_then(|alpha| alpha.as_f64()) != Some(0.0))
+    layer.kind == Kind::Shape && layer.rotation == 0.0 && layer.words.is_none() && rectangle(item) && painted(layer)
 }
 
 fn right(item: &Placed<'_>) -> f64 {
     item.position.x + item.size.width
+}
+
+fn bottom(item: &Placed<'_>) -> f64 {
+    item.position.y + item.size.height
 }
 
 fn near(a: f64, b: f64) -> bool {
@@ -59,10 +59,32 @@ fn on_tile(item: &Placed<'_>, tile: &Placed<'_>, target: To) -> Option<To> {
     Some(To { position, size: Size { width: item.size.width * scale, height: item.size.height * scale }, scale })
 }
 
-fn refit(plan: &mut Plan, layers: &[Placed<'_>], row: &[&Placed<'_>], from: f64, to: f64) -> Option<()> {
+/// The box around a layer, turned as it is.
+fn around(layer: &Layer, position: Point, size: Size) -> Bounds {
+    let (sin, cos) = layer.rotation.to_radians().sin_cos();
+    let half_x = ((size.width * cos).abs() + (size.height * sin).abs()) / 2.0;
+    let half_y = ((size.width * sin).abs() + (size.height * cos).abs()) / 2.0;
+    let (x, y) = (position.x + size.width / 2.0, position.y + size.height / 2.0);
+    [x - half_x, y - half_y, x + half_x, y + half_y]
+}
+
+/// Whether a layer that was above or below the row has come to stand beside it, where the row would lie on it
+/// when it goes from side to side.
+fn taken(plan: &Plan, layers: &[Placed<'_>], row: &[&Placed<'_>], from: f64, to: f64) -> bool {
+    let Some((first, target)) = row.first().and_then(|first| Some((first, plan.get(&first.layer.id)?))) else { return false };
+    let was = [0.0, first.position.y, from, bottom(first)];
+    let is = [0.0, target.position.y, to, target.position.y + target.size.height];
+    layers
+        .iter()
+        .filter(|item| visible(item) && !overlap(was, around(item.layer, item.position, item.size), 0.0))
+        .any(|item| plan.get(&item.layer.id).is_some_and(|now| overlap(is, around(item.layer, now.position, now.size), -0.5)))
+}
+
+/// Where the layers of a row lie when it goes from side to side.
+fn refit(plan: &Plan, layers: &[Placed<'_>], row: &[&Placed<'_>], from: f64, to: f64) -> Option<Vec<(ObjectId, To)>> {
     let first = row.first()?;
     let top = first.position.y;
-    let bottom = top + first.size.height;
+    let bottom = bottom(first);
     let mut changes = Vec::new();
     // Do not split a foreground element across two cells, or move just part of a row.
     for item in layers.iter().filter(|item| visible(item)) {
@@ -82,26 +104,35 @@ fn refit(plan: &mut Plan, layers: &[Placed<'_>], row: &[&Placed<'_>], from: f64,
         target.size.width = edge(right(cell)) - target.position.x;
         changes.push((item.layer.id.clone(), on_tile(item, cell, target)?));
     }
-    plan.extend(changes);
-    Some(())
+    Some(changes)
 }
 
-pub(super) fn fit(plan: &mut Plan, layers: &[Placed<'_>], from: f64, to: f64) {
+/// Answers whether a pattern stays narrower because something stands beside it.
+pub(super) fn fit(plan: &mut Plan, layers: &[Placed<'_>], from: f64, to: f64) -> bool {
     if from <= 0.0 || to <= 0.0 {
-        return;
+        return false;
     }
     let mut tiles: Vec<_> = layers.iter().filter(|item| visible(item) && tile(item) && item.size.width < from).collect();
     tiles.sort_by(|a, b| {
         a.position.y.total_cmp(&b.position.y).then(a.size.height.total_cmp(&b.size.height)).then(a.position.x.total_cmp(&b.position.x))
     });
-    for row in tiles.chunk_by(|a, b| a.position.y == b.position.y && a.size.height == b.size.height) {
-        if continuous(row, from) {
-            refit(plan, layers, row, from, to);
+    let rows: Vec<_> =
+        tiles.chunk_by(|a, b| a.position.y == b.position.y && a.size.height == b.size.height).filter(|row| continuous(row, from)).collect();
+    let mut narrow = false;
+    // Rows that touch are one pattern: all of them go from side to side, or none does.
+    for pattern in rows.chunk_by(|a, b| a.first().zip(b.first()).is_some_and(|(a, b)| near(bottom(a), b.position.y))) {
+        let changes: Option<Vec<_>> = pattern.iter().map(|row| refit(plan, layers, row, from, to)).collect();
+        let Some(changes) = changes else { continue };
+        if pattern.iter().any(|row| taken(plan, layers, row, from, to)) {
+            narrow = true;
+        } else {
+            plan.extend(changes.into_iter().flatten());
         }
     }
     for holder in layers.iter().filter(|item| visible(item) && !item.layers.is_empty() && item.layer.layout.is_none()) {
         if let Some(target) = plan.get(&holder.layer.id) {
-            fit(plan, &holder.layers, holder.size.width, target.size.width);
+            narrow |= fit(plan, &holder.layers, holder.size.width, target.size.width);
         }
     }
+    narrow
 }

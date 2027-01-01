@@ -3,8 +3,10 @@
 Changes to Kition Design, newest first. A version is the `version` in `kit.json`.
 
 ## Unreleased
+
 - When a hand-built page changes size, stripes in a stretched frame and rows of tiles across the page
-  reach both edges again. Figures on each tile keep their proportions.
+  reach both edges again, except where the new arrangement puts something beside the tiles. Figures on each
+  tile keep their proportions.
 
 - A [measurement tool](web/tests/measure/README.md) compares the original and eight other sizes on contact
   sheets. It includes twenty original test designs and forty English and Chinese briefs for manual evaluation.

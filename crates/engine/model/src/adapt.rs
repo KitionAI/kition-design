@@ -6,12 +6,14 @@
 //! 1. A page of the same proportions is scaled as a whole.
 //! 2. What fills the page, or goes across it, goes across the new one: a background, a band, a rule.
 //!    So does a picture, a shape or a card from margin to margin, between margins as much larger as it is.
+//!    A circle stays round instead, unless it is the ground: one of color that opposite edges cut off.
 //! 3. A picture or a plain area that goes across the page with nothing else on it takes up some of the
 //!    difference: it gets higher on a page that is higher, and lower on one that is lower.
 //! 4. All that does not fill the page is put together in blocks: layers that overlap or nearly touch, and
 //!    lines of words below each other. A block is scaled as one, with the area of the page. One that was at an
 //!    edge keeps its distance to it, as much larger as it is, so what was in line there still is; another keeps
-//!    its share of the room on either side of it. What was cut off by an edge is cut off by it again.
+//!    its share of the room on either side of it. What was cut off by an edge is cut off by it again, and what
+//!    went beyond two opposite edges has the same share of what is too much, or too little, on either side.
 //! 5. A block with words that could be read on a phone is as large as they have to be to be read there still.
 //! 6. Blocks that come to lie on each other, or nearly, are pushed apart, in the order they were in. When
 //!    there is no room for that they get smaller, small words too in the end; when even that does not help,
@@ -165,6 +167,10 @@ fn oval(layer: &Layer) -> bool {
     layer.kind == Kind::Shape && layer.geometry.as_ref().is_some_and(|g| g["preset"] == "ellipse")
 }
 
+fn painted(layer: &Layer) -> bool {
+    layer.fill.as_ref().is_some_and(|fill| fill["none"] != true && fill.pointer("/color/alpha").and_then(Value::as_f64) != Some(0.0))
+}
+
 fn items<'a, 'b>(layers: &'b [Placed<'a>], from: Size) -> Vec<Item<'a, 'b>> {
     let spot = kition_design_scene::Spot::default();
     let shown = layers.iter().filter(|placed| !placed.layer.hidden);
@@ -174,8 +180,11 @@ fn items<'a, 'b>(layers: &'b [Placed<'a>], from: Size) -> Vec<Item<'a, 'b>> {
             let covers = |from: f64, to: f64, side: f64| (to.min(side) - from.max(0.0)) / side >= by::ACROSS;
             let level = placed.layer.rotation.rem_euclid(90.0) == 0.0 && placed.layer.kind != Kind::Text;
             let across = [level && covers(bounds[0], bounds[2], from.width), level && covers(bounds[1], bounds[3], from.height)];
-            // A disc whose bounds cover the page is still part of the picture.
-            let across = if across == [true; 2] && oval(placed.layer) { [false; 2] } else { across };
+            // A disc or a ring is a figure and stays round, also when it is as wide as the page. One of color that
+            // goes from side to side and is cut off by opposite edges is the ground, and goes as far on the new page.
+            let round = oval(placed.layer) && (placed.size.width / placed.size.height - 1.0).abs() <= by::SAME;
+            let beyond = (bounds[0] < -0.5 && bounds[2] > from.width + 0.5) || (bounds[1] < -0.5 && bounds[3] > from.height + 0.5);
+            let across = if round && !(across[0] && beyond && painted(placed.layer)) { [false; 2] } else { across };
             let margins = [bounds[0], from.width - bounds[2]];
             let between = placed.layer.rotation.rem_euclid(180.0) == 0.0
                 && gives(placed.layer)
@@ -498,6 +507,10 @@ fn beside_oval(art: &Item<'_, '_>, text: &Item<'_, '_>, from: Size, touch: f64) 
     if text.placed.layer.kind != Kind::Text || text.placed.layer.rotation != 0.0 || !oval(layer) || layer.rotation != 0.0 || layer.stroke.is_some() {
         return false;
     }
+    // One that goes across the page does not keep its shape.
+    if art.across != [false; 2] {
+        return false;
+    }
     let [left, top, right, bottom] = art.bounds;
     if left >= 0.0 && top >= 0.0 && right <= from.width && bottom <= from.height {
         return false;
@@ -639,11 +652,6 @@ fn put(plan: &mut Plan, item: &Item<'_, '_>, (was, is): (Bounds, Bounds), scale:
     let (at, layer) = (item.position, item.placed.layer);
     let position = Point { x: is[0] + (at.x - was[0]) * scale, y: is[1] + (at.y - was[1]) * scale };
     scaled(plan, item.placed, position, scale);
-    // A ring can reach both edges without being a band. Keep the same
-    // scale and centre as the rest of its illustration.
-    if oval(layer) {
-        return;
-    }
     if let Some(own) = plan.get_mut(&layer.id).filter(|_| item.across != [false; 2]) {
         let mut bounds = item.bounds;
         for axis in Axis::BOTH {
@@ -725,7 +733,8 @@ fn placed(
             let (least, most, long) = (axis.of(least), axis.of(most), long(axis));
             match (first < -0.5, last > side + 0.5) {
                 _ if axis.of(block.across) => first * scale,
-                (true, true) => first * own,
+                // By as much of the difference on either side as it went beyond that edge.
+                (true, true) => first / (first + side - last) * (room - long),
                 (false, true) => cut_off((first, last), side, room, own),
                 (true, false) => room - long - cut_off((side - last, side - first), side, room, own),
                 (false, false) => {
@@ -941,7 +950,7 @@ pub fn adapt(edit: &mut Edit<'_, '_>, given: Params<'_>) -> Result<Value> {
     let mut plan = Plan::new();
     let proportions = (width / height) / (source.size.width / source.size.height);
     let mut review = arrange(&mut plan, &sheet.layers, &left_out, source.size, to);
-    pattern::fit(&mut plan, &sheet.layers, source.size.width, to.width);
+    review |= pattern::fit(&mut plan, &sheet.layers, source.size.width, to.width);
     review |= !(1.0 / by::FAR..=by::FAR).contains(&proportions);
     columns::fit(&mut plan, &sheet.layers, source.size, to);
     review |= smallest(&sheet.layers, &plan, to) < by::LEAST_TEXT && smallest(&sheet.layers, &Plan::new(), source.size) >= by::LEAST_TEXT;
