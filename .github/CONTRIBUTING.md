@@ -24,7 +24,7 @@ Use Rust 1.95 or later with rustfmt, clippy, and the `wasm32-unknown-unknown` ta
 ```sh
 cargo test --workspace
 cargo build --release -p kition-design
-cd web && pnpm install && pnpm engine && pnpm test:flow
+cd web && pnpm install && pnpm engine && pnpm test:make && pnpm test:sizes
 ```
 
 The editor installs the published `@kition/*` packages from npm at the versions the committed
