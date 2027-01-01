@@ -305,3 +305,34 @@ fn rows_do_not_go_across_without_the_pieces_that_go_on_with_them() {
     near(start[0], 0.0);
     near(end[0] + end[2], 1080.0);
 }
+
+/// Bricks set off by half a tile stay in register with the tiles above them.
+#[test]
+fn rows_do_not_go_across_when_bricks_below_are_set_off_by_half_a_tile() {
+    let mut doc = new(1080, 1440);
+    let page = page(&doc);
+    let tiles = [0, 270, 540, 810].map(|x| shape(&mut doc, &page, [x, 0, 270, 270], Value::Null));
+    let bricks = [135, 405, 675].map(|x| shape(&mut doc, &page, [x, 270, 270, 270], Value::Null));
+    let made = run(&mut doc, "page.adapt", json!({ "id": page, "width": 1080, "height": 1080 }));
+    let content = layers(&doc, &made);
+    for (tile, brick) in tiles.iter().zip(&bricks) {
+        let [tile, brick] = [tile, brick].map(|layer| frame(&mut doc, &copy(&content, layer)));
+        near(brick[0], tile[0] + tile[2] / 2.0);
+    }
+    assert_eq!(made["needsReview"], true);
+}
+
+/// A mark whose pieces keep their places needs no look, on a page of the same proportions or another.
+#[test]
+fn rows_that_go_across_with_every_piece_need_no_review() {
+    let mut doc = new(1080, 1440);
+    let page = page(&doc);
+    let mark = id(&run(&mut doc, "frame.add", json!({ "parent": page, "frame": { "x": 440, "y": 300, "width": 200, "height": 200 } })));
+    for (at, geometry) in [([0, 0], Value::Null), ([100, 0], json!({ "preset": "ellipse" })), ([0, 100], Value::Null), ([100, 100], Value::Null)] {
+        shape(&mut doc, &mark, [at[0], at[1], 100, 100], geometry);
+    }
+    for (width, height) in [(540, 720), (1080, 1080)] {
+        let made = run(&mut doc, "page.adapt", json!({ "id": page, "width": width, "height": height }));
+        assert_eq!(made["needsReview"], false, "{width} x {height}");
+    }
+}

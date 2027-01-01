@@ -80,13 +80,15 @@ fn taken(plan: &Plan, layers: &[Placed<'_>], row: &[&Placed<'_>], from: f64, to:
         .any(|item| plan.get(&item.layer.id).is_some_and(|now| overlap(is, around(item.layer, now.position, now.size), -0.5)))
 }
 
-/// Whether another piece of the pattern begins or ends where the rows do, with a side at one of their joins or
-/// ends: a picture among tiles, say. The joins would part when the rows went across without it.
+/// Whether another piece of the pattern begins or ends where the rows do, with a side at one of their joins,
+/// ends or middles: a picture among tiles, say, or bricks set off by half a tile. The joins would part when the
+/// rows went across without it.
 fn goes_on(layers: &[Placed<'_>], pattern: &[&[&Placed<'_>]], from: f64) -> bool {
     let (Some(first), Some(last)) = (pattern.first(), pattern.last()) else { return false };
     let meets = |item: &Placed<'_>, row: &[&Placed<'_>]| {
         let sides = [item.position.x, right(item)];
-        row.iter().any(|cell| sides.iter().any(|side| near(*side, cell.position.x) || near(*side, right(cell))))
+        let marks = |cell: &Placed<'_>| [cell.position.x, cell.position.x + cell.size.width / 2.0, right(cell)];
+        row.iter().any(|cell| marks(cell).iter().any(|mark| sides.iter().any(|side| near(*side, *mark))))
     };
     let across = |item: &Placed<'_>| item.position.x <= by::SEAM && right(item) >= from - by::SEAM;
     layers.iter().filter(|item| visible(item) && item.layer.kind != Kind::Text && !across(item)).any(|item| {
@@ -94,6 +96,12 @@ fn goes_on(layers: &[Placed<'_>], pattern: &[&[&Placed<'_>]], from: f64) -> bool
         let below = last.first().is_some_and(|cell| near(item.position.y, bottom(cell))) && meets(item, last);
         above || below
     })
+}
+
+/// Whether a row, where it is placed now, ends before one of the sides.
+fn short(plan: &Plan, row: &[&Placed<'_>], to: f64) -> bool {
+    let at = |cell: Option<&&Placed<'_>>| cell.and_then(|cell| plan.get(&cell.layer.id));
+    at(row.first()).is_some_and(|first| first.position.x > 0.5) || at(row.last()).is_some_and(|last| last.position.x + last.size.width < to - 0.5)
 }
 
 /// Where the layers of a row lie when it goes from side to side.
@@ -138,7 +146,7 @@ pub(super) fn fit(plan: &mut Plan, layers: &[Placed<'_>], from: f64, to: f64) ->
     // Rows that touch are one pattern: all of them go from side to side, or none does.
     for pattern in rows.chunk_by(|a, b| a.first().zip(b.first()).is_some_and(|(a, b)| near(bottom(a), b.position.y))) {
         if goes_on(layers, pattern, from) {
-            narrow = true;
+            narrow |= pattern.iter().any(|row| short(plan, row, to));
             continue;
         }
         let changes: Option<Vec<_>> = pattern.iter().map(|row| refit(plan, layers, row, from, to)).collect();
