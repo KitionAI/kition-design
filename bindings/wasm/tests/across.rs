@@ -257,3 +257,51 @@ fn rows_that_touch_go_across_the_page_together_or_not_at_all() {
         near(above[2], below[2]);
     }
 }
+
+/// A disc in the place of a tile, and discs above a strip, belong to the pattern: its joins stay in line. A
+/// picture set in from the sides does not, and the strip above it reaches both edges.
+#[test]
+fn rows_do_not_go_across_without_the_pieces_that_go_on_with_them() {
+    let disc = || json!({ "preset": "ellipse" });
+    let adapted = |doc: &mut DesignDocument, page: &str| {
+        let made = run(doc, "page.adapt", json!({ "id": page, "width": 1080, "height": 1080 }));
+        let content = layers(doc, &made);
+        (made, content)
+    };
+
+    let mut doc = new(1080, 1440);
+    let poster = page(&doc);
+    let first = [0, 270, 540, 810].map(|x| shape(&mut doc, &poster, [x, 0, 270, 270], if x == 270 { disc() } else { Value::Null }));
+    let second = [0, 270, 540, 810].map(|x| shape(&mut doc, &poster, [x, 270, 270, 270], Value::Null));
+    run(
+        &mut doc,
+        "text.add",
+        json!({ "parent": poster, "text": "Tile fair", "fontFamily": "Inter", "fontSize": 110, "frame": { "x": 80, "y": 800 } }),
+    );
+    let (made, content) = adapted(&mut doc, &poster);
+    for (above, below) in first.iter().zip(&second) {
+        let [above, below] = [above, below].map(|tile| frame(&mut doc, &copy(&content, tile)));
+        near(above[0], below[0]);
+        near(above[2], below[2]);
+    }
+    assert_eq!(made["needsReview"], true);
+
+    let mut doc = new(1080, 1440);
+    let poster = page(&doc);
+    let discs = [0, 540].map(|x| shape(&mut doc, &poster, [x, 0, 540, 540], disc()));
+    let strip = [0, 360, 720].map(|x| shape(&mut doc, &poster, [x, 540, 360, 180], Value::Null));
+    let (_, content) = adapted(&mut doc, &poster);
+    let [left, right] = discs.map(|disc| frame(&mut doc, &copy(&content, &disc)));
+    let [start, _, end] = strip.map(|tile| frame(&mut doc, &copy(&content, &tile)));
+    near(left[0], start[0]);
+    near(right[0] + right[2], end[0] + end[2]);
+
+    let mut doc = new(1080, 1440);
+    let poster = page(&doc);
+    let strip = [0, 360, 720].map(|x| shape(&mut doc, &poster, [x, 0, 360, 180], Value::Null));
+    shape(&mut doc, &poster, [100, 180, 880, 700], disc());
+    let (_, content) = adapted(&mut doc, &poster);
+    let [start, _, end] = strip.map(|tile| frame(&mut doc, &copy(&content, &tile)));
+    near(start[0], 0.0);
+    near(end[0] + end[2], 1080.0);
+}

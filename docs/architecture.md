@@ -71,7 +71,8 @@ that opposite edges cut off is the ground and goes across like a band. For a con
 rectangles across a page or a manually placed frame, the vertical positions and heights come from the block. The
 left and right edges follow the width of the parent. Outlines and paths that fill a tile follow its box. Smaller
 figures keep their proportions about its centre. Rows that touch are adjusted together. A gap, a hidden tile, a
-figure crossing a join or a layer that has come to stand beside the rows prevents this adjustment.
+figure crossing a join, another piece of the pattern above or below the rows or a layer that has come to stand
+beside them prevents this adjustment.
 Blocks that would lie on each other are pushed apart, and get smaller when
 there is no room. Layers that `ids` does not name are hidden on the new page, and their room is closed.
 

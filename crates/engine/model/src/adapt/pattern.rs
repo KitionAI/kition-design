@@ -80,6 +80,22 @@ fn taken(plan: &Plan, layers: &[Placed<'_>], row: &[&Placed<'_>], from: f64, to:
         .any(|item| plan.get(&item.layer.id).is_some_and(|now| overlap(is, around(item.layer, now.position, now.size), -0.5)))
 }
 
+/// Whether another piece of the pattern begins or ends where the rows do, with a side at one of their joins or
+/// ends: a picture among tiles, say. The joins would part when the rows went across without it.
+fn goes_on(layers: &[Placed<'_>], pattern: &[&[&Placed<'_>]], from: f64) -> bool {
+    let (Some(first), Some(last)) = (pattern.first(), pattern.last()) else { return false };
+    let meets = |item: &Placed<'_>, row: &[&Placed<'_>]| {
+        let sides = [item.position.x, right(item)];
+        row.iter().any(|cell| sides.iter().any(|side| near(*side, cell.position.x) || near(*side, right(cell))))
+    };
+    let across = |item: &Placed<'_>| item.position.x <= by::SEAM && right(item) >= from - by::SEAM;
+    layers.iter().filter(|item| visible(item) && item.layer.kind != Kind::Text && !across(item)).any(|item| {
+        let above = first.first().is_some_and(|cell| near(bottom(item), cell.position.y)) && meets(item, first);
+        let below = last.first().is_some_and(|cell| near(item.position.y, bottom(cell))) && meets(item, last);
+        above || below
+    })
+}
+
 /// Where the layers of a row lie when it goes from side to side.
 fn refit(plan: &Plan, layers: &[Placed<'_>], row: &[&Placed<'_>], from: f64, to: f64) -> Option<Vec<(ObjectId, To)>> {
     let first = row.first()?;
@@ -107,7 +123,7 @@ fn refit(plan: &Plan, layers: &[Placed<'_>], row: &[&Placed<'_>], from: f64, to:
     Some(changes)
 }
 
-/// Answers whether a pattern stays narrower because something stands beside it.
+/// Answers whether a pattern stays narrower because something stands beside it or goes on with it.
 pub(super) fn fit(plan: &mut Plan, layers: &[Placed<'_>], from: f64, to: f64) -> bool {
     if from <= 0.0 || to <= 0.0 {
         return false;
@@ -121,6 +137,10 @@ pub(super) fn fit(plan: &mut Plan, layers: &[Placed<'_>], from: f64, to: f64) ->
     let mut narrow = false;
     // Rows that touch are one pattern: all of them go from side to side, or none does.
     for pattern in rows.chunk_by(|a, b| a.first().zip(b.first()).is_some_and(|(a, b)| near(bottom(a), b.position.y))) {
+        if goes_on(layers, pattern, from) {
+            narrow = true;
+            continue;
+        }
         let changes: Option<Vec<_>> = pattern.iter().map(|row| refit(plan, layers, row, from, to)).collect();
         let Some(changes) = changes else { continue };
         if pattern.iter().any(|row| taken(plan, layers, row, from, to)) {
