@@ -86,6 +86,8 @@ struct To {
 
 type Plan = BTreeMap<ObjectId, To>;
 
+mod columns;
+
 /// Left, top, right, bottom.
 type Bounds = [f64; 4];
 
@@ -159,6 +161,10 @@ fn has_words(placed: &Placed<'_>) -> bool {
     placed.words.is_some() || placed.layers.iter().any(has_words)
 }
 
+fn oval(layer: &Layer) -> bool {
+    layer.kind == Kind::Shape && layer.geometry.as_ref().is_some_and(|g| g["preset"] == "ellipse")
+}
+
 fn items<'a, 'b>(layers: &'b [Placed<'a>], from: Size) -> Vec<Item<'a, 'b>> {
     let spot = kition_design_scene::Spot::default();
     let shown = layers.iter().filter(|placed| !placed.layer.hidden);
@@ -168,6 +174,8 @@ fn items<'a, 'b>(layers: &'b [Placed<'a>], from: Size) -> Vec<Item<'a, 'b>> {
             let covers = |from: f64, to: f64, side: f64| (to.min(side) - from.max(0.0)) / side >= by::ACROSS;
             let level = placed.layer.rotation.rem_euclid(90.0) == 0.0 && placed.layer.kind != Kind::Text;
             let across = [level && covers(bounds[0], bounds[2], from.width), level && covers(bounds[1], bounds[3], from.height)];
+            // A disc whose bounds cover the page is still part of the picture.
+            let across = if across == [true; 2] && oval(placed.layer) { [false; 2] } else { across };
             let margins = [bounds[0], from.width - bounds[2]];
             let between = placed.layer.rotation.rem_euclid(180.0) == 0.0
                 && gives(placed.layer)
@@ -483,16 +491,46 @@ impl Axis {
     }
 }
 
+/// A circle cut by the page edge can have a title in an empty corner of
+/// its box. Only bind the title to it when it reaches the paint.
+fn beside_oval(art: &Item<'_, '_>, text: &Item<'_, '_>, from: Size, touch: f64) -> bool {
+    let layer = art.placed.layer;
+    if text.placed.layer.kind != Kind::Text || text.placed.layer.rotation != 0.0 || !oval(layer) || layer.rotation != 0.0 || layer.stroke.is_some() {
+        return false;
+    }
+    let [left, top, right, bottom] = art.bounds;
+    if left >= 0.0 && top >= 0.0 && right <= from.width && bottom <= from.height {
+        return false;
+    }
+    clear_of_oval(art.bounds, text.bounds, touch)
+}
+
+fn clear_of_oval([left, top, right, bottom]: Bounds, [l, t, r, b]: Bounds, touch: f64) -> bool {
+    let distance = |start: f64, end: f64, low: f64, high: f64| {
+        let centre = (start + end) / 2.0;
+        ((low - centre).max(centre - high) - touch).max(0.0) / ((end - start) / 2.0).max(1e-6)
+    };
+    distance(left, right, l, r).hypot(distance(top, bottom, t, b)) > 1.0
+}
+
 /// Puts layers together that belong together.
-fn together(items: &[Item<'_, '_>], from: Size) -> Vec<Block> {
+fn together(items: &[Item<'_, '_>], from: Size, corners: &mut Vec<(usize, usize)>) -> Vec<Block> {
     let touch = from.width.min(from.height) * by::TOUCH;
     let letters = |item: &Item<'_, '_>| item.placed.layer.words.as_ref().map(|words| words.look.size);
-    let belongs = |one: &Item<'_, '_>, other: &Item<'_, '_>| {
+    let mut belongs = |a: usize, b: usize| {
+        let (Some(one), Some(other)) = (items.get(a), items.get(b)) else { return false };
         // Beside a band is not on it; two that go the same way lie on each other like lines.
         let bands = one.is_band() || other.is_band();
         let same_way = one.is_band() && other.is_band() && one.across == other.across;
         if overlap(one.bounds, other.bounds, if bands && !same_way { -touch } else { touch }) {
-            return true;
+            if beside_oval(one, other, from, touch) {
+                corners.push((a, b));
+            } else if beside_oval(other, one, from, touch) {
+                corners.push((b, a));
+            } else {
+                return true;
+            }
+            return false;
         }
         let (Some(size), Some(next)) = (letters(one), letters(other)) else { return false };
         let shared = one.bounds[2].min(other.bounds[2]) - one.bounds[0].max(other.bounds[0]);
@@ -500,9 +538,8 @@ fn together(items: &[Item<'_, '_>], from: Size) -> Vec<Block> {
         shared > 0.5 * wide(one.bounds).min(wide(other.bounds)) && gap < size.min(next) * by::LINES
     };
     let mut blocks: Vec<Vec<usize>> = Vec::new();
-    for (at, item) in items.iter().enumerate() {
-        let (near, mut far): (Vec<_>, Vec<_>) =
-            blocks.into_iter().partition(|block| block.iter().filter_map(|other| items.get(*other)).any(|other| belongs(item, other)));
+    for at in 0..items.len() {
+        let (near, mut far): (Vec<_>, Vec<_>) = blocks.into_iter().partition(|block| block.iter().any(|other| belongs(at, *other)));
         let mut own: Vec<usize> = near.into_iter().flatten().collect();
         own.push(at);
         own.sort_unstable();
@@ -538,7 +575,8 @@ fn together(items: &[Item<'_, '_>], from: Size) -> Vec<Block> {
 
 /// Arranges the layers that do not fill the page.
 fn blocks(plan: &mut Plan, items: &[Item<'_, '_>], from: Size, to: Size, area: f64) -> bool {
-    let blocks = together(items, from);
+    let mut corners = Vec::new();
+    let blocks = together(items, from, &mut corners);
     if blocks.is_empty() {
         return false;
     }
@@ -549,12 +587,32 @@ fn blocks(plan: &mut Plan, items: &[Item<'_, '_>], from: Size, to: Size, area: f
         let mut most = area;
         for _ in 0..by::TRIES {
             if let Some(places) = ways.iter().find_map(|whole| placed(&blocks, items, from, to, (most, least.as_slice()), *whole)) {
+                // An originally overlapping pair of boxes has no ordering constraint.
+                // Check the actual ellipse again before accepting its new position.
+                if !corners.is_empty() {
+                    let mut boxes = vec![[0.0; 4]; items.len()];
+                    for (block, (at, scale)) in blocks.iter().zip(&places) {
+                        for &index in &block.items {
+                            let (Some(item), Some(target)) = (items.get(index), boxes.get_mut(index)) else { continue };
+                            for axis in Axis::BOTH {
+                                let (start, end) = axis.span(item.bounds);
+                                let offset = axis.span(*at).0 - axis.span(block.bounds).0 * scale;
+                                *target = axis.with(*target, (offset + start * scale, offset + end * scale));
+                            }
+                        }
+                    }
+                    let clear = |&(art, text): &(usize, usize)| boxes.get(art).zip(boxes.get(text)).is_some_and(|(a, t)| clear_of_oval(*a, *t, 0.5));
+                    if !corners.iter().all(clear) {
+                        most *= by::STEP;
+                        continue;
+                    }
+                }
                 for (block, (bounds, scale)) in blocks.iter().zip(places) {
                     for item in block.items.iter().filter_map(|at| items.get(*at)) {
                         put(plan, item, (block.bounds, bounds), scale, most, (from, to));
                     }
                 }
-                return most < area * 0.75;
+                return !corners.is_empty() || most < area * 0.75;
             }
             most *= by::STEP;
         }
@@ -581,6 +639,11 @@ fn put(plan: &mut Plan, item: &Item<'_, '_>, (was, is): (Bounds, Bounds), scale:
     let (at, layer) = (item.position, item.placed.layer);
     let position = Point { x: is[0] + (at.x - was[0]) * scale, y: is[1] + (at.y - was[1]) * scale };
     scaled(plan, item.placed, position, scale);
+    // A ring can reach both edges without being a band. Keep the same
+    // scale and centre as the rest of its illustration.
+    if oval(layer) {
+        return;
+    }
     if let Some(own) = plan.get_mut(&layer.id).filter(|_| item.across != [false; 2]) {
         let mut bounds = item.bounds;
         for axis in Axis::BOTH {
@@ -748,8 +811,23 @@ fn placed(
     }
     let inside = |(place, block): (&(Bounds, f64), &Block)| {
         let was = block.bounds;
-        let (is, _) = place;
-        (was[0] < 0.0 || is[0] >= edge(was[0]) - 0.5)
+        let (is, own) = place;
+        // Let the backdrop bleed, without cutting off a figure on it that
+        // used to be entirely visible. Try a smaller scale if it would.
+        let visible = |item: &Item<'_, '_>| {
+            Axis::BOTH.into_iter().all(|axis| {
+                let (side, room) = (axis.of([from.width, from.height]), axis.of([to.width, to.height]));
+                let (start, end) = axis.span(was);
+                if axis.of(item.across) || (start >= 0.0 && end <= side) {
+                    return true;
+                }
+                let (near, far) = axis.span(item.bounds);
+                let offset = axis.span(*is).0 - start * own;
+                (near < 0.0 || offset + near * own >= -0.5) && (far > side || offset + far * own <= room + 0.5)
+            })
+        };
+        block.items.iter().filter_map(|at| items.get(*at)).all(visible)
+            && (was[0] < 0.0 || is[0] >= edge(was[0]) - 0.5)
             && (was[1] < 0.0 || is[1] >= edge(was[1]) - 0.5)
             && (was[2] > from.width || is[2] <= to.width + 0.5)
             && (was[3] > from.height || is[3] <= to.height + 0.5)
@@ -865,6 +943,7 @@ pub fn adapt(edit: &mut Edit<'_, '_>, given: Params<'_>) -> Result<Value> {
     let mut review = arrange(&mut plan, &sheet.layers, &left_out, source.size, to);
     pattern::fit(&mut plan, &sheet.layers, source.size.width, to.width);
     review |= !(1.0 / by::FAR..=by::FAR).contains(&proportions);
+    columns::fit(&mut plan, &sheet.layers, source.size, to);
     review |= smallest(&sheet.layers, &plan, to) < by::LEAST_TEXT && smallest(&sheet.layers, &Plan::new(), source.size) >= by::LEAST_TEXT;
     let name = match given.given("name") {
         Some(_) => given.title("name")?.to_owned(),

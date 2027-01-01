@@ -338,7 +338,16 @@ impl DesignDocument {
             "file.inspect" => self.structure(),
             "page.compose" => self.composed(&params, origin),
             "page.recolor" => self.recolored(&params, origin),
-            "page.adapt" => self.adapted(&params, origin),
+            "page.adapt" => {
+                let mut answer = self.adapted(&params, origin)?;
+                // Check the final layout after both placement and inheritance have taken effect.
+                if let Some(page) = answer.get("id").and_then(Value::as_str).and_then(|id| self.model().page(&bare(id)))
+                    && let Some(review) = answer.get_mut("needsReview").filter(|flag| flag.as_bool() == Some(false))
+                {
+                    *review = Value::Bool(kition_design_check::needs_review(self.model(), page));
+                }
+                Ok(answer)
+            }
             _ if *mutates => self.edit(command, &params, origin),
             _ => Ok(kition_design_model::read(self.model(), command, &params)?),
         }

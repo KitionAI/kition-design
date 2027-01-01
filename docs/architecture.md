@@ -72,7 +72,17 @@ follow the width of the parent. Outlines and paths that fill a tile follow its b
 their proportions about its centre. A gap, a hidden tile or a figure crossing a join prevents this adjustment.
 Blocks that would lie on each other are pushed apart, and get smaller when
 there is no room. Layers that `ids` does not name are hidden on the new page, and their room is closed.
-`needsReview` in the answer says that the shape is so different that a person or an agent should look.
+
+On a wide cover, a vertical list can sit beside a heading with a sign-up code and notes below it.
+The list must fit and the heading must still lead. A title in an empty corner of a cropped ellipse can
+move separately. The placement pass checks the curve again at the new size and keeps a figure that was
+inside the page in view.
+
+`needsReview` asks a person or an agent to look. An arrangement can already ask for this during placement.
+After both hand-built and composed pages follow their sources, the kit also checks the resulting page
+for small, cut or covered words, margins, changes of heading, a short solid band and small QR modules.
+It estimates text size on a phone 360 pixels wide, at half size for landscape pages and in points for the
+842 × 1191 poster. These estimates do not check every loss of contrast, balance or QR readability.
 
 The [size comparison](../web/tests/measure/README.md) is a separate test tool. It compares source and
 adapted layers and samples the rendered pages. It records `needsReview` alongside its findings so a false
