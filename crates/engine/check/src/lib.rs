@@ -18,7 +18,7 @@
 //! | `design.weak-heading` | info | The largest words are hardly larger than the others |
 //! | `design.near-alignment` | info | Two layers are nearly in line |
 //! | `design.near-edge` | info | Words are very close to the edge of the page |
-//! | `design.empty-area` | info | A large part of the page is empty |
+//! | `design.empty-area` | info | An area or one side is empty, or a band stops short on another size |
 //! | `design.too-many-fonts` | info | More than three fonts |
 //! | `design.too-many-colors` | info | More than eight colors on a page |
 //! | `design.off-brand-color` | info | A color that is not one of the brand's |
@@ -28,6 +28,7 @@
 //! A layer that names a code in its `ignoredChecks` is not told of it, but for words of its own on another size: those are
 //! always told.
 
+mod bands;
 mod design;
 mod seen;
 mod words;
@@ -117,6 +118,7 @@ pub fn check(model: &DesignModel, blobs: &dyn BlobSource) -> Vec<Diagnostic> {
         let mut found = Found { page: Some(page.id.clone()), all: Vec::new() };
         words::check(&seen, blobs, &mut found);
         design::check(model, &seen, blobs, &mut found);
+        bands::check(model, &seen, &mut found);
         all.extend(found.short());
     }
     let mut found = Found { page: None, all: Vec::new() };

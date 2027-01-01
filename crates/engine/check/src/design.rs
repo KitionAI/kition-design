@@ -3,11 +3,11 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use kition_design_kdm::validate::{ARRANGED, FOLLOWED};
-use kition_design_kdm::{DesignModel, Kind, Layer, types};
+use kition_design_kdm::{DesignModel, Kind, Layer, Size, types};
 use kition_design_model::params::named;
-use kition_design_scene::Picture;
 use kition_design_scene::paint::{color, num, stored_color, stored_fill};
-use kition_design_scene::svg::covered;
+use kition_design_scene::svg::{covered, words_top};
+use kition_design_scene::{Picture, Spot};
 use kition_kit::diagnostics::Severity;
 use kition_kit::kdm::ObjectId;
 use kition_kit::session::BlobSource;
@@ -261,6 +261,64 @@ fn empty(seen: &Seen<'_, '_>, alone: bool, found: &mut Found) {
     if widest.1 - widest.0 > size.height * EMPTY {
         let message = format!("Nothing is on the page from {} to {} points below its top.", num(widest.0.round()), num(widest.1.round()));
         found.whole("empty-area", Severity::Info, message);
+    } else if let Some(side) = empty_side(seen, &whole) {
+        let message = format!("The {side} side of the page is nearly empty. Check the spacing across the page.");
+        found.whole("empty-area", Severity::Info, message);
+    }
+}
+
+/// Compare the two outer strips of the page. A short signature at the foot
+/// of a banner should not make a mostly empty side look occupied.
+fn empty_side(seen: &Seen<'_, '_>, whole: &dyn Fn([f64; 4]) -> bool) -> Option<&'static str> {
+    let size = seen.sheet.page.size;
+    let strip = size.width * EMPTY;
+    let (mut left, mut right) = (0.0, 0.0);
+    for item in &seen.items {
+        let layer = item.placed.layer;
+        let mut clip = [0.0_f64, 0.0, size.width, size.height];
+        let mut holder = item.holder;
+        while let Some(frame) = holder.and_then(|at| seen.items.get(at)) {
+            if frame.placed.layer.clip {
+                let [l, t, r, b] = frame.bounds();
+                clip = [clip[0].max(l), clip[1].max(t), clip[2].min(r), clip[3].min(b)];
+            }
+            holder = frame.holder;
+        }
+        let mut count = |[l, t, r, b]: [f64; 4]| {
+            let height = (b.min(clip[3]) - t.max(clip[1])).max(0.0);
+            let (start, end) = (l.max(clip[0]), r.min(clip[2]));
+            left += height * (end.min(strip) - start).max(0.0);
+            right += height * (end - start.max(size.width - strip)).max(0.0);
+        };
+        // What fills a text box is its lines. A box may span the whole page
+        // while the lettering sits at just one end.
+        if let Some(words) = &item.placed.words {
+            let top = words_top(item.placed);
+            for line in &words.lines {
+                let at = item.spot.point(line.left, top + line.top);
+                let spot = Spot { x: at.x, y: at.y, ..item.spot };
+                count(spot.bounds(Size { width: line.width, height: line.height }));
+            }
+        } else if !whole(item.bounds()) {
+            let painted = |paint: &Value| {
+                paint.get("none").and_then(Value::as_bool) != Some(true) && paint.pointer("/color/alpha").and_then(Value::as_f64) != Some(0.0)
+            };
+            if !matches!(layer.kind, Kind::Image | Kind::Code) && !layer.fill.iter().chain(&layer.stroke).any(painted) {
+                continue;
+            }
+            count(item.bounds());
+        }
+    }
+    // Bounds overestimate ink, particularly where several layers overlap.
+    // Leave space that is intentional on both sides alone.
+    let area = strip * size.height;
+    let sparse = |one: f64, other: f64| one <= area * 0.08 && other >= area * 0.25;
+    if sparse(left, right) {
+        Some("left")
+    } else if sparse(right, left) {
+        Some("right")
+    } else {
+        None
     }
 }
 

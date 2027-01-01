@@ -1,11 +1,12 @@
 //! What makes words hard or impossible to read.
 
+use kition_design_kdm::view::Look;
 use kition_design_kdm::{Kind, Point, types};
 use kition_design_model::params::named;
 use kition_design_scene::Drawing;
 use kition_design_scene::paint::{color, num, stored_color, stored_fill};
 use kition_design_scene::place::look_of;
-use kition_design_scene::svg::module_side;
+use kition_design_scene::svg::{module_side, words_top};
 use kition_kit::diagnostics::Severity;
 use kition_kit::session::BlobSource;
 use kition_office_core::stored::Fill;
@@ -20,6 +21,8 @@ const LEAST: f64 = 12.0;
 /// The least contrast of words with what is behind them, and of large ones.
 const CONTRAST: f64 = 4.5;
 const CONTRAST_LARGE: f64 = 3.0;
+/// Below this ratio a letter nearly disappears into the background.
+const INDISTINCT: f64 = 1.1;
 /// The narrowest square of a QR code that a camera tells from the next, in pixels.
 const MODULE: f64 = 3.0;
 
@@ -317,13 +320,58 @@ fn ratio(one: Rgb, other: Rgb) -> f64 {
     (one.max(other) + 0.05) / (one.min(other) + 0.05)
 }
 
+fn ink_of(look: &Look) -> Option<(Rgb, f64)> {
+    let (ink, opacity) = color(&stored_color(&look.color)?);
+    Some((rgb(&ink)?, opacity))
+}
+
+/// Even one digit can matter. Look for ink almost identical to its background
+/// across the middle of a letter. A single edge passing behind it is not enough.
+fn lost_letter(item: &Item<'_, '_>, backdrop: &Backdrop) -> Option<f64> {
+    let layer = item.placed.layer;
+    let spaces: Vec<_> = layer.words.as_ref()?.text.chars().map(char::is_whitespace).collect();
+    let top = words_top(item.placed);
+    for line in &item.placed.words.as_ref()?.lines {
+        // Stops are in reading order. Runs are in visual order, and the next
+        // distinct stop to the right bounds the glyph even for joined letters.
+        let mut stops: Vec<_> = line.stops.iter().copied().zip(spaces.get(line.start..line.end)?).collect();
+        stops.sort_by(|a, b| a.0.total_cmp(&b.0));
+        let mut stops = stops.into_iter().peekable();
+        for run in &line.runs {
+            let end = run.left + run.width;
+            let Some(look) = look_of(layer, run.span) else { continue };
+            let Some((ink, opacity)) = ink_of(look) else { continue };
+            while let Some((left, space)) = stops.next_if(|(x, _)| *x < end) {
+                let right = stops.peek().map_or(end, |(x, _)| x.min(end));
+                if *space || left < run.left || right <= left || run.outline.is_empty() {
+                    continue;
+                }
+                let mut worst = f64::INFINITY;
+                let lost = [0.25, 0.75].into_iter().all(|along| {
+                    let x = left + along * (right - left);
+                    [0.2, 0.5].into_iter().all(|above| {
+                        let at = item.spot.point(x, top + line.baseline - above * look.size);
+                        let Some(behind) = backdrop.at(at) else { return false };
+                        let contrast = ratio(mixed(ink, behind, opacity * layer.opacity), behind);
+                        worst = worst.min(contrast);
+                        contrast < INDISTINCT
+                    })
+                });
+                if lost {
+                    return Some(worst);
+                }
+            }
+        }
+    }
+    None
+}
+
 fn contrast(item: &Item<'_, '_>, backdrop: &Backdrop, page_width: f64, found: &mut Found) {
     let layer = item.placed.layer;
     let (mut low, mut all, mut worst) = (0, 0, f64::INFINITY);
     for piece in item.pieces() {
         let Some(look) = look_of(layer, piece.span) else { continue };
-        let Some((ink, opacity)) = stored_color(&look.color).map(|of| color(&of)) else { continue };
-        let Some(ink) = rgb(&ink) else { continue };
+        let Some((ink, opacity)) = ink_of(look) else { continue };
         let shown = piece.size * PHONE / page_width;
         let least = if shown >= 18.0 || shown >= 14.0 && look.weight >= 700 { CONTRAST_LARGE } else { CONTRAST };
         for behind in piece.points.iter().filter_map(|at| backdrop.at(*at)) {
@@ -335,8 +383,9 @@ fn contrast(item: &Item<'_, '_>, backdrop: &Backdrop, page_width: f64, found: &m
             }
         }
     }
-    // A few points are an edge behind a letter.
-    if all > 0 && f64::from(low) / f64::from(all) > 0.2 {
+    // A few points may be an edge behind a letter, or a whole letter lost in a long line.
+    let widespread = all > 0 && f64::from(low) / f64::from(all) > 0.2;
+    if let Some(worst) = widespread.then_some(worst).or_else(|| lost_letter(item, backdrop)) {
         let message = format!(
             "The words of {} are hard to tell from what is behind them: a contrast of {worst:.1} to 1, and {CONTRAST} is needed, {CONTRAST_LARGE} for large letters.",
             called(layer)

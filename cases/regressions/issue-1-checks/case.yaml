@@ -1,0 +1,23 @@
+format: 1
+id: regressions/issue-1-checks
+feature: design.check
+intent: >-
+  A check finds an empty side even with a small signature, a band that used
+  to reach both edges and the end of a name lost against a shape. Existing
+  check codes and their severities still apply.
+layer: gate
+dimension: ai
+source:
+  kind: synthetic
+  from: "original controls made with the kit's editing commands"
+  license: owned
+input: []
+steps:
+  - cargo-test: { package: kition-design-kit, test: checks, filter: check_size_ }
+  - cargo-test: { package: kition-design-kit, test: empty_area, filter: empty_area_ }
+  - cargo-test: { package: kition-design-kit, test: contrast, filter: a_circle_hides_the_end_of_a_name }
+  - cargo-test: { package: kition-design-kit, test: contrast, filter: one_lost_letter_in_the_middle_but_not_the_space_next_to_it }
+  - cargo-test: { package: kition-design-kit, test: contrast, filter: a_single_styled_character_on_the_last_line_uses_its_own_ink }
+expected:
+  - { actual: "out:cargo-test", compare: exit, value: 0 }
+since: "2026-12-31"

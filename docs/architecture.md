@@ -88,6 +88,14 @@ kind.
 A write states what it rests on (`premises.rs`): the objects it names and the fields it reads. When another
 person or the agent changed one of those, it is refused as a conflict that names it.
 
+## Checking the page
+
+The check works from the placed layers. It compares the area taken up on the two sides of the page, counting
+lines of words where they are drawn and clipping them to their frames. On another size it also checks whether
+adjoining strips of color still reach both edges. The frame alone can stretch while its contents stop short.
+Both findings use `design.empty-area`. For `design.low-contrast`, a check inside each letter catches a lost
+character even when the rest of the line reads well. It skips spaces and uses each run's own color.
+
 ## The editor
 
 `web/src` keeps no copy of the design. It reads the engine's `file.inspect` after each change, and `layer.get`
