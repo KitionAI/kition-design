@@ -20,17 +20,17 @@ kition-design-import = { path = "crates/engine/import" }
 kition-design-check = { path = "crates/engine/check" }
 
 # kition-base, pinned by commit (one revision for every crate of it)
-kition-kit = { git = "https://github.com/KitionPkg/kition-base", rev = "6fc2f8ec5eaa56c092622321bedbc784725ca663", features = ["session"] }
-kition-container = { git = "https://github.com/KitionPkg/kition-base", rev = "6fc2f8ec5eaa56c092622321bedbc784725ca663" }
-kition-headless = { git = "https://github.com/KitionPkg/kition-base", rev = "6fc2f8ec5eaa56c092622321bedbc784725ca663" }
-kition-kit-server = { git = "https://github.com/KitionPkg/kition-base", rev = "6fc2f8ec5eaa56c092622321bedbc784725ca663" }
-kition-kit-host = { git = "https://github.com/KitionPkg/kition-base", rev = "6fc2f8ec5eaa56c092622321bedbc784725ca663" }
-kition-kits = { git = "https://github.com/KitionPkg/kition-base", rev = "6fc2f8ec5eaa56c092622321bedbc784725ca663" }
-kition-fontbook = { git = "https://github.com/KitionPkg/kition-base", rev = "6fc2f8ec5eaa56c092622321bedbc784725ca663" }
+kition-kit = { git = "https://github.com/KitionPkg/kition-base", rev = "de9e9c849735c3d17a350a4695e381dff1723921", features = ["session"] }
+kition-container = { git = "https://github.com/KitionPkg/kition-base", rev = "de9e9c849735c3d17a350a4695e381dff1723921" }
+kition-headless = { git = "https://github.com/KitionPkg/kition-base", rev = "de9e9c849735c3d17a350a4695e381dff1723921" }
+kition-kit-server = { git = "https://github.com/KitionPkg/kition-base", rev = "de9e9c849735c3d17a350a4695e381dff1723921" }
+kition-kit-host = { git = "https://github.com/KitionPkg/kition-base", rev = "de9e9c849735c3d17a350a4695e381dff1723921" }
+kition-kits = { git = "https://github.com/KitionPkg/kition-base", rev = "de9e9c849735c3d17a350a4695e381dff1723921" }
+kition-fontbook = { git = "https://github.com/KitionPkg/kition-base", rev = "de9e9c849735c3d17a350a4695e381dff1723921" }
 # The files of the fonts, for the headless server and the tests.
-kition-resources = { git = "https://github.com/KitionPkg/kition-base", rev = "6fc2f8ec5eaa56c092622321bedbc784725ca663" }
+kition-resources = { git = "https://github.com/KitionPkg/kition-base", rev = "de9e9c849735c3d17a350a4695e381dff1723921" }
 # Preset shapes, fills, strokes and effects, the forms every kit stores them in.
-kition-office-core = { git = "https://github.com/KitionPkg/kition-base", rev = "6fc2f8ec5eaa56c092622321bedbc784725ca663" }
+kition-office-core = { git = "https://github.com/KitionPkg/kition-base", rev = "de9e9c849735c3d17a350a4695e381dff1723921" }
 
 # foundation
 serde_json = "1"
