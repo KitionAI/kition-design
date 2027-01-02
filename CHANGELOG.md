@@ -4,6 +4,10 @@ Changes to Kition Design, newest first. A version is the `version` in `kit.json`
 
 ## Unreleased
 
+## 0.2.2027010117
+
+- Changes since 0.2.2027010100.
+
 ## 0.2.2027010100
 
 - When a hand-built page changes size, stripes in a stretched frame and rows of tiles across the page
